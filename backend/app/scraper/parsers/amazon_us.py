@@ -3,6 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 class AmazonUSParser(StoreParser):
@@ -28,27 +29,32 @@ class AmazonUSParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        # Price
-        price: Optional[float] = None
-        price_el = soup.select_one(".apexPriceToPay .a-offscreen") or \
-                   soup.select_one("#corePriceDisplay_desktop_feature_div .a-offscreen") or \
-                   soup.select_one("#priceblock_ourprice") or \
-                   soup.select_one("#priceblock_dealprice") or \
-                   soup.select_one(".a-price .a-offscreen")
-        
-        if price_el:
-            price = parse_numeric_price(price_el.get_text())
+        # Price & List Price (scoped strictly to buybox, avoiding carousels/accessories)
+        price_sels = [
+            ".apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+            "#corePrice_feature_div .a-price .a-offscreen",
+            "#priceblock_ourprice",
+            "#priceblock_dealprice",
+            "#apex_desktop .a-price .a-offscreen"
+        ]
+        strike_sels = [
+            ".a-price.a-text-price .a-offscreen",
+            ".basisPrice .a-offscreen",
+            "#priceblock_saleprice",
+            "#regularprice_savings"
+        ]
 
-        if not price:
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="USD",
+            domain="amazon.com"
+        )
+
+        if not price or price <= 0:
             return None
-
-        # Original Price / List Price
-        original_price: Optional[float] = None
-        strike_el = soup.select_one(".a-price.a-text-price .a-offscreen") or \
-                    soup.select_one("#priceblock_saleprice") or \
-                    soup.select_one(".basisPrice .a-offscreen")
-        if strike_el:
-            original_price = parse_numeric_price(strike_el.get_text())
 
         # Image
         image_url: Optional[str] = None

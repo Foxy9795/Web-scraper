@@ -5,6 +5,7 @@ from typing import Optional, Dict, Any, List
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.services.image_resolver import upgrade_cdn_image_url
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 logger = logging.getLogger("pricehound.embedded_state_extractor")
 
@@ -88,12 +89,10 @@ class EmbeddedStateExtractor:
                 v0 = variants[0]
                 raw_p = v0.get("price")
                 if raw_p is not None:
-                    p_val = float(raw_p)
-                    price = p_val / 100.0 if p_val > 1000 and "." not in str(raw_p) else p_val
+                    price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency="USD", domain=domain, source_type="shopify_variant")
                 raw_orig = v0.get("compare_at_price")
                 if raw_orig is not None:
-                    o_val = float(raw_orig)
-                    orig_price = o_val / 100.0 if o_val > 1000 and "." not in str(raw_orig) else o_val
+                    orig_price = UniversalPriceSanitizer.parse_numeric_price(raw_orig, currency="USD", domain=domain, source_type="shopify_variant")
                 in_stock = bool(v0.get("available", True))
                 sku = v0.get("sku")
 
@@ -103,10 +102,11 @@ class EmbeddedStateExtractor:
                 img = images[0]
 
             if title and price:
+                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
                 return ScrapedData(
                     title=str(title).strip(),
                     price=price,
-                    original_price=orig_price if (orig_price and orig_price > price) else None,
+                    original_price=orig_price,
                     in_stock=in_stock,
                     image_url=upgrade_cdn_image_url(img) if img else None,
                     sku=sku,
@@ -205,13 +205,17 @@ class EmbeddedStateExtractor:
                 or node.get("offerPrice")
                 or node.get("salePrice")
                 or node.get("priceAmount")
-                or node.get("unitPrice")
             )
-            price = parse_numeric_price(price_raw)
+            if not price_raw and "unitPrice" in node and not any(k in str(node.get("unitPrice")) for k in ["/oz", "/count", "/ct", "/lb"]):
+                price_raw = node.get("unitPrice")
+
+            price = UniversalPriceSanitizer.parse_numeric_price(price_raw, domain=domain, source_type="embedded_state")
 
             if title and price and price > 0 and len(str(title)) > 3:
                 orig_raw = node.get("originalPrice") or node.get("wasPrice") or node.get("listPrice") or node.get("mrp") or node.get("regularPrice")
-                orig_price = parse_numeric_price(orig_raw)
+                orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_raw, domain=domain, source_type="embedded_state")
+                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
+
                 img = node.get("image") or node.get("imageUrl") or node.get("heroImage") or node.get("primaryImage")
                 if isinstance(img, list) and img:
                     img = img[0]
@@ -221,7 +225,7 @@ class EmbeddedStateExtractor:
                 return ScrapedData(
                     title=str(title).strip(),
                     price=price,
-                    original_price=orig_price if (orig_price and orig_price > price) else None,
+                    original_price=orig_price,
                     image_url=upgrade_cdn_image_url(str(img)) if img else None,
                     store_domain=domain,
                     url=url,

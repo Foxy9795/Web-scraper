@@ -3,6 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 class FlipkartParser(StoreParser):
@@ -11,7 +12,7 @@ class FlipkartParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "INR"
             data.store_domain = "flipkart.com"
             data.resolution_layer = "layer2_flipkart_jsonld"
@@ -34,30 +35,34 @@ class FlipkartParser(StoreParser):
         if not title:
             return None
 
-        # 1. Price
-        price_el = (
-            soup.find("div", class_="Nx9bqj CxhGGd")
-            or soup.find("div", class_="Nx9bqj")
-            or soup.find("div", class_="_30jeq3 _16Jk6d")
-            or soup.find("div", class_="_30jeq3")
+        # 1. Price & Original Price
+        price_sels = [
+            "div.Nx9bqj.CxhGGd",
+            "div.Nx9bqj",
+            "div._30jeq3._16Jk6d",
+            "div._30jeq3"
+        ]
+        strike_sels = [
+            "div.yRaY8j.A68qe2",
+            "div.yRaY8j",
+            "div._3I9_wc._2p6lqe",
+            "div._3I9_wc"
+        ]
+
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="INR",
+            domain="flipkart.com"
         )
-        price = parse_numeric_price(price_el.get_text()) if price_el else None
-        if not price:
+        if not price or price <= 0:
             meta_p = soup.select_one("meta[itemprop='price'], meta[property='product:price:amount']")
             if meta_p and meta_p.get("content"):
-                price = parse_numeric_price(meta_p.get("content"))
+                price = UniversalPriceSanitizer.parse_numeric_price(meta_p.get("content"), currency="INR", domain="flipkart.com")
 
-        if not price:
+        if not price or price <= 0:
             return None
-
-        # 2. Original Price
-        strike_el = (
-            soup.find("div", class_="yRaY8j A68qe2")
-            or soup.find("div", class_="yRaY8j")
-            or soup.find("div", class_="_3I9_wc _2p6lqe")
-            or soup.find("div", class_="_3I9_wc")
-        )
-        original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
 
         # 3. Product Image
         img_el = (

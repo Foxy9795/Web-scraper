@@ -19,6 +19,7 @@ from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.entity_matcher import is_exact_entity_match, EntitySignature
 from app.services.store_registry import find_store_by_domain
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 logger = logging.getLogger("pricehound.universal_store_engine")
 
@@ -574,18 +575,14 @@ class UniversalStoreEngine:
                     if not is_valid or score < min_similarity:
                         continue
 
-                    # Extract price from snippet/title
-                    p_match = re.search(r"(?:₹|Rs\.?|INR|\$|£|€)\s*([\d,]+(?:\.\d{2})?)", snippet + " " + cand_title)
-                    if not p_match:
-                        continue
-
-                    price = parse_numeric_price(p_match.group(1))
+                    # Extract price from snippet/title using UniversalPriceSanitizer
+                    curr = infer_currency_from_domain_or_text(clean_d, snippet)
+                    price = UniversalPriceSanitizer.extract_best_price_from_snippet(snippet, cand_title, currency=curr)
                     if not price or price <= 0:
                         continue
 
                     store_meta = find_store_by_domain(clean_d)
                     store_name = store_meta["name"] if store_meta else clean_d.capitalize()
-                    curr = infer_currency_from_domain_or_text(clean_d, snippet)
 
                     results.append({
                         "title": cand_title,
@@ -625,8 +622,15 @@ class UniversalStoreEngine:
                         if isinstance(offers, list):
                             offers = offers[0] if offers else {}
 
-                        price = parse_numeric_price(str(offers.get("price", "")))
                         curr = offers.get("priceCurrency") or infer_currency_from_domain_or_text(domain)
+                        raw_p = offers.get("price") or offers.get("lowPrice")
+                        price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=curr, domain=domain, source_type="jsonld")
+                        
+                        orig_price = None
+                        if offers.get("highPrice"):
+                            orig_price = UniversalPriceSanitizer.parse_numeric_price(offers.get("highPrice"), currency=curr, domain=domain, source_type="jsonld")
+
+                        price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
                         avail = "InStock" in str(offers.get("availability", ""))
                         images = item.get("image", [])
                         img_url = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else None)
@@ -635,6 +639,7 @@ class UniversalStoreEngine:
                             return ScrapedData(
                                 title=name,
                                 price=price,
+                                original_price=orig_price,
                                 currency=curr,
                                 image_url=upgrade_cdn_image_url(img_url) if img_url else None,
                                 in_stock=avail,
@@ -649,7 +654,6 @@ class UniversalStoreEngine:
         soup = BeautifulSoup(html, "lxml")
         script = soup.find("script", id="__NEXT_DATA__")
         if not script or not script.string:
-            # Fallback regex with re.DOTALL
             m = re.search(r'<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)</script>', html)
             raw_json = m.group(1) if m else None
         else:
@@ -664,13 +668,19 @@ class UniversalStoreEngine:
             prod = props.get("product") or props.get("initialData", {}).get("product") or props.get("initialState", {}).get("product")
             if prod and isinstance(prod, dict):
                 title = prod.get("title") or prod.get("name")
-                price = parse_numeric_price(str(prod.get("price") or prod.get("currentPrice") or prod.get("offers", {}).get("price")))
+                curr = infer_currency_from_domain_or_text(domain)
+                price = UniversalPriceSanitizer.parse_numeric_price(
+                    prod.get("price") or prod.get("currentPrice") or prod.get("offers", {}).get("price"),
+                    currency=curr,
+                    domain=domain,
+                    source_type="embedded_state"
+                )
                 if price and price > 0:
                     img = prod.get("imageUrl") or prod.get("image")
                     return ScrapedData(
                         title=title,
                         price=price,
-                        currency=infer_currency_from_domain_or_text(domain),
+                        currency=curr,
                         image_url=upgrade_cdn_image_url(img) if img else None,
                         in_stock=True
                     )
@@ -680,13 +690,6 @@ class UniversalStoreEngine:
 
     @staticmethod
     def _extract_via_dom_selectors(soup: BeautifulSoup, html: str, url: str, domain: str) -> Optional[ScrapedData]:
-        # High-coverage selector list across major e-commerce platforms
-        price_selectors = [
-            "#priceblock_ourprice", "#priceblock_dealprice", ".a-price .a-offscreen",
-            "span[itemprop='price']", "div[data-automation-id='product-price'] span",
-            ".actual-price", "span.price", "div.product-price", ".priceView-customer-price span",
-            ".price--withoutTax", ".product__price", ".current-price", "p.price"
-        ]
         title_selectors = [
             "#productTitle", "h1[data-automation-id='product-title']", "h1.product-title",
             "h1.pdp-title", "h1.page-title", "h1", "h2.title"
@@ -699,24 +702,22 @@ class UniversalStoreEngine:
                 title = el.get_text(strip=True)
                 break
 
-        price = None
-        price_raw = ""
-        for sel in price_selectors:
-            el = soup.select_one(sel)
-            if el:
-                price_raw = el.get_text(strip=True)
-                price = parse_numeric_price(price_raw)
-                if price and price > 0:
-                    break
+        curr = infer_currency_from_domain_or_text(domain)
+        price, orig_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            currency=curr,
+            domain=domain
+        )
 
         if price and price > 0:
-            curr = infer_currency_from_domain_or_text(domain, price_raw)
             return ScrapedData(
                 title=title or "Tracked Product",
                 price=price,
+                original_price=orig_price,
                 currency=curr,
                 in_stock=True
             )
+        return None
         return None
 
     @staticmethod

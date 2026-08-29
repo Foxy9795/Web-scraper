@@ -3,6 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 class BestBuyParser(StoreParser):
@@ -11,7 +12,7 @@ class BestBuyParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "USD"
             data.store_domain = "bestbuy.com"
             data.resolution_layer = "layer2_bestbuy_jsonld"
@@ -26,17 +27,28 @@ class BestBuyParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price_el = soup.select_one(".priceView-hero-price span") or \
-                   soup.select_one(".priceView-customer-price span") or \
-                   soup.select_one("[data-testid='customer-price'] span") or \
-                   soup.select_one(".priceView-hero-price") or \
-                   soup.select_one("div[data-testid='customer-price']")
-        price = parse_numeric_price(price_el.get_text()) if price_el else None
-        if not price:
-            return None
+        price_sels = [
+            ".priceView-hero-price span",
+            ".priceView-customer-price span",
+            "div[data-testid='customer-price'] span",
+            ".priceView-hero-price",
+            "div[data-testid='customer-price']"
+        ]
+        strike_sels = [
+            ".pricing-price__regular-price",
+            ".priceView-regular-price",
+            "div[data-testid='regular-price']"
+        ]
 
-        strike_el = soup.select_one(".pricing-price__regular-price") or soup.select_one(".priceView-regular-price")
-        original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="USD",
+            domain="bestbuy.com"
+        )
+        if not price or price <= 0:
+            return None
 
         img_el = soup.select_one("img.primary-image") or soup.select_one("img.product-image")
         image_url = img_el.get("src") if img_el else None

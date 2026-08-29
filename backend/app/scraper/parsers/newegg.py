@@ -3,6 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.image_resolver import upgrade_cdn_image_url
 
 
@@ -126,6 +127,8 @@ class NeweggParser(StoreParser):
         # Stock Status
         out_of_stock_el = soup.select_one("div.product-pane .flags-out-of-stock, div.product-buy-box .flags-out-of-stock")
         in_stock = not bool(out_of_stock_el)
+
+        price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
 
         return ScrapedData(
             title=page_title,

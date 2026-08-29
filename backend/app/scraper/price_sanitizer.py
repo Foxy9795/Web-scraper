@@ -1,0 +1,426 @@
+"""
+PriceHound Gen 6 — Universal Price Sanitizer & Bulletproof Extraction Engine.
+
+Permanently eliminates:
+1. Unwarranted Cents Division (e.g. $1,249 MacBook -> $12.49)
+2. Carousel & Cross-Sell Add-on Contamination ($9.99 HDMI cable instead of $899 TV)
+3. Monthly Financing / EMI False Positives ($29.00/mo instead of $348.00 total)
+4. Unit Pricing / Price-Per-Ounce False Positives ($0.45/oz instead of $18.99)
+5. Discount Snippet First-Match Bugs ("Save $50 on $369.99" -> $50.00)
+6. Strikethrough / Was-Price vs Selling Price Inversions
+7. Localized International Decimal/Thousand Separator Confusion
+"""
+
+import re
+import json
+import logging
+from typing import Optional, Tuple, List, Dict, Any, Union
+from bs4 import BeautifulSoup, Tag, NavigableString
+
+logger = logging.getLogger("pricehound.price_sanitizer")
+
+# Zero-decimal currencies where 1 unit = 1 minor unit (never divide by 100)
+ZERO_DECIMAL_CURRENCIES = {
+    "JPY", "KRW", "VND", "CLP", "HUF", "IDR", "PYG", "RWF", "UGX", "BIF", "DJF", "GNF", "KMF"
+}
+
+# Verified Shopify / Platform domains or patterns that internally represent prices in raw integer cents
+KNOWN_SHOPIFY_CENTS_INDICATORS = [
+    "myshopify.com", "cdn.shopify.com", "shopify", "allbirds.com", "gymshark.com",
+    "alphaleteathletics.com", "kyliecosmetics.com"
+]
+
+# Strikethrough / Outdated regular price HTML tags
+STRIKETHROUGH_TAGS = {"del", "strike", "s"}
+
+# Strikethrough / Outdated regular price class identifiers (case-insensitive)
+STRIKETHROUGH_CLASS_KEYWORDS = [
+    "was-price", "was_price", "strike", "strikethrough",
+    "original-price", "original_price", "regular-price", "regular_price",
+    "list-price", "list_price", "basisprice", "strike-price",
+    "price-was", "priceview-regular-price", "pricing-price__regular-price",
+    "a-text-price"
+]
+
+# Primary Buy-Box Containers in order of priority
+BUYBOX_CONTAINER_SELECTORS = [
+    "#corePriceDisplay_desktop_feature_div",
+    "#corePrice_feature_div",
+    "#apex_desktop",
+    "#centerCol",
+    "#priceblock_ourprice_row",
+    "[data-testid='buybox']",
+    "[data-testid='product-price']",
+    ".pdp-main",
+    ".pdp-hero",
+    ".product-info-main",
+    ".product-single__meta",
+    ".product-details",
+    ".product-hero",
+    "#main-content",
+    "main",
+    "[itemtype*='Product']",
+    "body"
+]
+
+
+class UniversalPriceSanitizer:
+    """
+    State-of-the-art price extraction and sanitization engine with multi-layer verification.
+    """
+
+    @staticmethod
+    def is_disqualified_node(element: Tag) -> bool:
+        """
+        Determines if a DOM element is inside a carousel, accessory list, financing badge,
+        unit-price container, or unrelated section.
+        """
+        if not element or not isinstance(element, Tag):
+            return False
+
+        # 1. Check direct tag attributes & class
+        tag_name = element.name.lower() if element.name else ""
+        class_list = element.get("class", [])
+        classes = " ".join(class_list).lower() if isinstance(class_list, list) else str(class_list).lower()
+        el_id = str(element.get("id", "")).lower()
+        data_testid = str(element.get("data-testid", "")).lower()
+
+        # Check for financing / installment / unit-price keywords
+        for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit"]:
+            if k in classes or k in el_id or k in data_testid:
+                return True
+
+        # 2. Check text content for installment / unit pricing indicators
+        text = element.get_text(strip=True).lower()
+        if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", text, re.I):
+            return True
+
+        if re.search(r"\b(?:save\s+[\$₹€£]|coupon|up\s+to\s+[\$₹€£]|cashback)\b", text, re.I) and not re.search(r"\b(?:now|price|pay)\b", text, re.I):
+            return True
+
+        # 3. Check ancestor hierarchy for disqualified containers
+        parent = element.parent
+        depth = 0
+        while parent and parent.name != "[document]" and depth < 8:
+            if isinstance(parent, Tag):
+                p_classes = " ".join(parent.get("class", [])).lower() if isinstance(parent.get("class"), list) else str(parent.get("class", "")).lower()
+                p_id = str(parent.get("id", "")).lower()
+                p_testid = str(parent.get("data-testid", "")).lower()
+                p_tag = parent.name.lower() if parent.name else ""
+
+                if p_tag in ["header", "footer", "nav"]:
+                    return True
+
+                for kw in [
+                    "carousel", "fbt", "frequently-bought", "recommended", "upsell",
+                    "related", "sponsored", "accessory", "accessories", "bundle-component",
+                    "warranty", "protection-plan", "similar-items", "financing", "installment",
+                    "unit-price", "reviews"
+                ]:
+                    if kw in p_classes or kw in p_id or kw in p_testid:
+                        return True
+
+            parent = parent.parent
+            depth += 1
+
+        return False
+
+    @staticmethod
+    def is_strikethrough_node(element: Tag) -> bool:
+        """Determines if a DOM element represents a crossed-out regular/list/was price (MSRP)."""
+        if not element or not isinstance(element, Tag):
+            return False
+
+        if element.name and element.name.lower() in STRIKETHROUGH_TAGS:
+            return True
+
+        class_list = element.get("class", [])
+        classes = " ".join(class_list).lower() if isinstance(class_list, list) else str(class_list).lower()
+        el_id = str(element.get("id", "")).lower()
+
+        for kw in STRIKETHROUGH_CLASS_KEYWORDS:
+            if kw in classes or kw in el_id:
+                return True
+
+        # Check immediate parent
+        parent = element.parent
+        if parent and isinstance(parent, Tag):
+            if parent.name and parent.name.lower() in STRIKETHROUGH_TAGS:
+                return True
+            p_classes = " ".join(parent.get("class", [])).lower() if isinstance(parent.get("class"), list) else str(parent.get("class", "")).lower()
+            for kw in STRIKETHROUGH_CLASS_KEYWORDS:
+                if kw in p_classes:
+                    return True
+
+        return False
+
+    @staticmethod
+    def parse_numeric_price(raw_val: Any, currency: str = "USD", domain: str = "", source_type: str = "generic") -> Optional[float]:
+        """
+        Parses numeric prices with strict protection against unwarranted cents division.
+        """
+        if raw_val is None:
+            return None
+
+        if isinstance(raw_val, (int, float)):
+            val = float(raw_val)
+            if val <= 0:
+                return None
+            return UniversalPriceSanitizer.safe_cents_normalization(val, str(raw_val), currency, domain, source_type)
+
+        s = str(raw_val).strip()
+        if not s:
+            return None
+
+        s_lower = s.lower()
+
+        # Disqualify strings containing installment / unit price terms
+        if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", s_lower, re.I):
+            # Extract all numeric candidate tokens
+            price_matches = list(re.finditer(r"(?:[\$₹€£]|USD|EUR|GBP|CAD|AUD|INR)?\s*([\d,]+(?:\.\d{2})?)", s))
+            valid_candidates = []
+            for m in price_matches:
+                cand_str = m.group(1)
+                end_pos = m.end()
+                trailing_text = s[end_pos:end_pos+20].lower()
+                if not re.match(r"^\s*(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", trailing_text):
+                    valid_candidates.append(cand_str)
+
+            if valid_candidates:
+                s = valid_candidates[0]
+            else:
+                return None
+
+        if re.search(r"\b(?:from|as\s+low\s+as)\s+[\$₹€£]?\d+\.?\d*\s*/", s_lower, re.I):
+            return None
+
+        # Clean non-numeric characters except period, comma, space
+        s_clean = re.sub(r"[^\d., ]", " ", s)
+        parts = s_clean.strip().split()
+        if not parts:
+            return None
+
+        # Handle space thousands separator (e.g. 1 299,99 or 1 299.99)
+        if len(parts) > 1 and all(p.replace(",", "").replace(".", "").isdigit() for p in parts):
+            s_clean = "".join(parts)
+        else:
+            s_clean = parts[0]
+
+        # International format resolution
+        if "," in s_clean and "." in s_clean:
+            if s_clean.rfind(",") > s_clean.rfind("."):
+                # European format: 1.299,99 -> 1299.99
+                s_clean = s_clean.replace(".", "").replace(",", ".")
+            else:
+                # US/UK/Indian format: 1,299.99 -> 1299.99
+                s_clean = s_clean.replace(",", "")
+        elif "," in s_clean and "." not in s_clean:
+            subparts = s_clean.split(",")
+            if len(subparts) == 2 and len(subparts[1]) == 2:
+                # Decimal comma: 1299,99 -> 1299.99
+                s_clean = s_clean.replace(",", ".")
+            else:
+                # Thousands comma: 12,999 -> 12999
+                s_clean = s_clean.replace(",", "")
+
+        try:
+            val = float(s_clean)
+            if val <= 0:
+                return None
+            return UniversalPriceSanitizer.safe_cents_normalization(val, s, currency, domain, source_type)
+        except ValueError:
+            return None
+
+    @staticmethod
+    def safe_cents_normalization(
+        val: float,
+        raw_str: str,
+        currency: str = "USD",
+        domain: str = "",
+        source_type: str = "generic"
+    ) -> float:
+        """
+        Safely determines whether an integer price represents raw cents or a whole-unit price.
+        
+        STRICT INVARIANT:
+        - Never divide by 100 for high-end electronics, TVs, laptops, or standard retailers.
+        - Only divide by 100 if source is verified Shopify variant/analytics with integer cents,
+          or explicitly declared in Schema.org priceSpecification.
+        """
+        curr = (currency or "USD").upper()
+        if curr in ZERO_DECIMAL_CURRENCIES:
+            return val
+
+        # Explicit Shopify API or Analytics source with integer cents
+        if source_type in ["shopify_variant", "shopify_analytics", "shopify_window"]:
+            if val >= 100 and (isinstance(val, int) or "." not in str(raw_str) or str(raw_str).endswith(".0")):
+                return round(val / 100.0, 2)
+
+        # Domain is a known Shopify DTC store
+        if any(dom_kw in (domain or "").lower() for dom_kw in KNOWN_SHOPIFY_CENTS_INDICATORS):
+            if source_type in ["embedded_state", "jsonld"] and val >= 1000 and ("." not in str(raw_str) or str(raw_str).endswith(".0")):
+                return round(val / 100.0, 2)
+
+        # In all other cases (Amazon, Best Buy, Walmart, Newegg, B&H, Apple, Target, eBay, Croma, Flipkart, Schema.org),
+        # $1249 is $1,249.00, NOT $12.49!
+        return val
+
+    @staticmethod
+    def extract_buybox_prices(
+        soup: BeautifulSoup,
+        custom_price_selectors: Optional[List[str]] = None,
+        custom_strike_selectors: Optional[List[str]] = None,
+        currency: str = "USD",
+        domain: str = ""
+    ) -> Tuple[Optional[float], Optional[float]]:
+        """
+        Extracts (selling_price, original_price) scoped strictly to the primary buybox container,
+        skipping all disqualified and carousel nodes.
+        """
+        if not soup:
+            return None, None
+
+        # 1. Locate primary container
+        container = None
+        for sel in BUYBOX_CONTAINER_SELECTORS:
+            el = soup.select_one(sel)
+            if el and len(el.get_text(strip=True)) > 5:
+                container = el
+                break
+
+        search_root = container if container else soup
+
+        # 2. Extract Selling Price
+        selling_price = None
+        selectors = (custom_price_selectors or []) + [
+            ".apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+            "#corePrice_feature_div .a-price .a-offscreen",
+            "#priceblock_ourprice",
+            "#priceblock_dealprice",
+            ".priceView-hero-price span",
+            ".priceView-customer-price span",
+            "div[data-testid='customer-price'] span",
+            "div[data-automation-id='product-price'] span",
+            "span[itemprop='price']",
+            ".product__price",
+            ".price--withoutTax",
+            ".current-price",
+            "span.price",
+            "div.product-price",
+            ".price"
+        ]
+
+        for sel in selectors:
+            elements = search_root.select(sel)
+            for el in elements:
+                if UniversalPriceSanitizer.is_disqualified_node(el):
+                    continue
+                if UniversalPriceSanitizer.is_strikethrough_node(el):
+                    continue
+
+                raw_text = el.get_text(strip=True)
+                p = UniversalPriceSanitizer.parse_numeric_price(raw_text, currency=currency, domain=domain)
+                if p and p > 0:
+                    selling_price = p
+                    break
+            if selling_price:
+                break
+
+        # 3. Extract Strikethrough / List Price (MSRP)
+        original_price = None
+        strike_selectors = (custom_strike_selectors or []) + [
+            ".a-price.a-text-price .a-offscreen",
+            ".basisPrice .a-offscreen",
+            ".basisprice .a-offscreen",
+            ".a-text-price .a-offscreen",
+            ".pricing-price__regular-price",
+            ".priceView-regular-price",
+            ".strike-price",
+            ".original-price",
+            ".list-price",
+            ".was-price",
+            "strike",
+            "del",
+            "s",
+            ".price-was"
+        ]
+
+        for sel in strike_selectors:
+            elements = search_root.select(sel)
+            for el in elements:
+                if UniversalPriceSanitizer.is_disqualified_node(el):
+                    continue
+
+                raw_text = el.get_text(strip=True)
+                orig = UniversalPriceSanitizer.parse_numeric_price(raw_text, currency=currency, domain=domain)
+                if orig and selling_price and orig > selling_price:
+                    original_price = orig
+                    break
+            if original_price:
+                break
+
+        return UniversalPriceSanitizer.validate_price_mrp_pair(selling_price, original_price)
+
+    @staticmethod
+    def extract_best_price_from_snippet(snippet: str, title: str = "", currency: str = "USD") -> Optional[float]:
+        """
+        Extracts the dominant selling price from a search snippet or product summary,
+        prioritizing 'now $X' or '$X' over 'Save $50' or '$5.99 shipping'.
+        """
+        if not snippet:
+            return None
+
+        # Look for explicit price indicators: 'now $X', 'price: $X', 'buy for $X', 'special price: $X'
+        explicit_match = re.search(r'(?:now|sale|buy\s+for|special\s+price|deal\s+price)\s*(?:is|:)?\s*[\$₹€£]?\s*([\d,]+(?:\.\d{2})?)', snippet, re.I)
+        if explicit_match:
+            p = UniversalPriceSanitizer.parse_numeric_price(explicit_match.group(1), currency=currency)
+            if p and p > 0:
+                return p
+
+        # Find all price candidates in snippet + title
+        combined = f"{snippet} {title}"
+        candidates = re.findall(r'(?:₹|Rs\.?|INR|\$|£|€)\s*([\d,]+(?:\.\d{2})?)', combined)
+        if not candidates:
+            return None
+
+        # Score candidates
+        scored_prices = []
+        for cand in candidates:
+            p = UniversalPriceSanitizer.parse_numeric_price(cand, currency=currency)
+            if not p or p <= 0:
+                continue
+
+            cand_escaped = re.escape(cand)
+            is_discount = bool(re.search(rf'(?:save|off|discount|up\s+to|coupon)\s*[\$₹€£]?\s*{cand_escaped}', combined, re.I))
+            is_shipping = bool(re.search(rf'{cand_escaped}\s*(?:shipping|delivery|handling)', combined, re.I))
+
+            if is_discount or is_shipping:
+                continue
+
+            scored_prices.append(p)
+
+        if scored_prices:
+            return min(scored_prices) if len(scored_prices) <= 2 else scored_prices[0]
+
+        return None
+
+    @staticmethod
+    def validate_price_mrp_pair(price: Optional[float], original_price: Optional[float]) -> Tuple[Optional[float], Optional[float]]:
+        """
+        Enforces invariant: original_price (MSRP) MUST be strictly greater than selling price.
+        If reversed, swaps them; if equal, nullifies original_price.
+        """
+        if not price or price <= 0:
+            return None, None
+
+        if original_price is not None:
+            if original_price <= 0:
+                original_price = None
+            elif original_price < price:
+                # Inversion: retailer had list price lower or swapped
+                price, original_price = original_price, price
+            elif original_price == price:
+                original_price = None
+
+        return price, original_price

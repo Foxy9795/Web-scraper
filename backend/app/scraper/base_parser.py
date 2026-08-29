@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup
 
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 logger = logging.getLogger("pricehound.base_parser")
 
@@ -66,45 +67,22 @@ class ScrapedData:
 
 
 
-def parse_numeric_price(raw_val: Any) -> Optional[float]:
+def parse_numeric_price(
+    raw_val: Any,
+    currency: str = "USD",
+    domain: str = "",
+    source_type: str = "generic"
+) -> Optional[float]:
     """
-    Safely parses numeric prices from strings, numbers, or localized currency formatted values.
+    Safely parses numeric prices from strings, numbers, or localized currency formatted values
+    using the UniversalPriceSanitizer engine.
     """
-    if raw_val is None:
-        return None
-    if isinstance(raw_val, (int, float)):
-        return float(raw_val) if raw_val > 0 else None
-
-    s = str(raw_val).strip()
-    if not s:
-        return None
-
-    # Remove non-numeric characters except period and comma
-    s_clean = re.sub(r"[^\d.,]", "", s)
-    if not s_clean:
-        return None
-
-    # Handle European comma decimals vs standard thousand separators
-    if "," in s_clean and "." in s_clean:
-        if s_clean.rfind(",") > s_clean.rfind("."):
-            # European format: 1.299,99 -> 1299.99
-            s_clean = s_clean.replace(".", "").replace(",", ".")
-        else:
-            # US/UK/Indian format: 1,299.99 -> 1299.99
-            s_clean = s_clean.replace(",", "")
-    elif "," in s_clean and "." not in s_clean:
-        # Check if comma represents thousands or decimal
-        parts = s_clean.split(",")
-        if len(parts[-1]) == 2:
-            s_clean = s_clean.replace(",", ".")
-        else:
-            s_clean = s_clean.replace(",", "")
-
-    try:
-        val = float(s_clean)
-        return val if val > 0 else None
-    except ValueError:
-        return None
+    return UniversalPriceSanitizer.parse_numeric_price(
+        raw_val=raw_val,
+        currency=currency,
+        domain=domain,
+        source_type=source_type
+    )
 
 
 class BaseStoreParser:
@@ -214,19 +192,18 @@ class BaseStoreParser:
                 for off in offer_list:
                     if isinstance(off, dict):
                         raw_p = off.get("price") or off.get("lowPrice")
-                        p = parse_numeric_price(raw_p)
+                        if "priceCurrency" in off and off["priceCurrency"]:
+                            data.currency = str(off["priceCurrency"]).upper()
+
+                        p = parse_numeric_price(raw_p, currency=data.currency, domain=self.domain, source_type="jsonld")
                         if p and not data.price:
-                            if p >= 1000 and (isinstance(raw_p, (int, float)) and ("." not in str(raw_p) or str(raw_p).endswith(".0") or isinstance(raw_p, int))):
-                                if any(dom_kw in self.domain for dom_kw in ["allbirds", "shopify", "gymshark", "alphalete", "kylie"]) or (data.currency in ["USD", "EUR", "GBP", "CAD", "AUD"] and p >= 5000):
-                                    p /= 100.0
                             data.price = p
                             data.winning_selector = "jsonld:schema.org/Product.offers.price"
                             try:
                                 data.html_snapshot = json.dumps(off, default=str)[:1500]
                             except Exception:
                                 pass
-                        if "priceCurrency" in off and off["priceCurrency"]:
-                            data.currency = str(off["priceCurrency"]).upper()
+
                         if "availability" in off:
                             avail = str(off["availability"]).lower()
                             if "outofstock" in avail or "soldout" in avail:
@@ -234,17 +211,21 @@ class BaseStoreParser:
                             elif "instock" in avail or "in_stock" in avail:
                                 data.in_stock = True
 
+                        # Extract original / list price from priceSpecification or highPrice if present
+                        if off.get("highPrice"):
+                            hp = parse_numeric_price(off.get("highPrice"), currency=data.currency, domain=self.domain, source_type="jsonld")
+                            if hp and data.price and hp > data.price:
+                                data.original_price = hp
 
-                        # Extract original / list price from priceSpecification if present
                         pspec = off.get("priceSpecification")
                         if isinstance(pspec, dict):
-                            orig = parse_numeric_price(pspec.get("maxPrice") or pspec.get("originalPrice") or pspec.get("price"))
+                            orig = parse_numeric_price(pspec.get("maxPrice") or pspec.get("originalPrice") or pspec.get("price"), currency=data.currency, domain=self.domain, source_type="jsonld")
                             if orig and data.price and orig > data.price:
                                 data.original_price = orig
                         elif isinstance(pspec, list):
                             for ps in pspec:
                                 if isinstance(ps, dict):
-                                    orig = parse_numeric_price(ps.get("price") or ps.get("maxPrice"))
+                                    orig = parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=data.currency, domain=self.domain, source_type="jsonld")
                                     if orig and data.price and orig > data.price:
                                         data.original_price = orig
                                         break
@@ -362,38 +343,60 @@ class BaseStoreParser:
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         # Default generic CSS selectors
         if not data.title:
-            title_el = soup.select_one("h1#title, h1.product-title, h1[itemprop='name'], h1")
+            title_el = soup.select_one("h1#title, h1.product-title, h1[itemprop='name'], h1, #productTitle, .pdp-title")
             if title_el:
                 data.title = title_el.get_text(strip=True)
 
         if not data.price:
             price_selectors = [
+                ".apexPriceToPay .a-offscreen",
+                "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+                "#priceblock_ourprice",
+                "#priceblock_dealprice",
+                ".priceView-hero-price span",
+                ".priceView-customer-price span",
+                "div[data-testid='customer-price'] span",
+                "div[data-automation-id='product-price'] span",
+                "span[itemprop='price']",
+                ".product__price",
+                ".price--withoutTax",
+                ".current-price",
+                "span.price",
+                "div.product-price",
                 ".price",
                 ".product-price",
-                "[itemprop='price']",
-                ".a-price .a-offscreen",
-                "span.priceView-hero-price span",
                 "li.price-current",
                 "span.your-price span.value",
                 "div[data-selenium='pricingPrice']"
             ]
-            for sel in price_selectors:
-                price_el = soup.select_one(sel)
-                if price_el:
-                    p = parse_numeric_price(price_el.get_text(strip=True))
-                    if p:
-                        data.price = p
-                        data.winning_selector = f"css:{sel}"
-                        parent_el = price_el.parent or price_el
-                        data.html_snapshot = str(parent_el)[:1500]
-                        break
+            strike_selectors = [
+                ".a-price.a-text-price .a-offscreen",
+                ".priceView-regular-price",
+                ".pricing-price__regular-price",
+                ".strike-price",
+                ".original-price",
+                ".list-price",
+                ".was-price",
+                "strike",
+                "del",
+                ".price-was"
+            ]
 
-        if not data.original_price:
-            orig_el = soup.select_one(".strike-price, .original-price, .list-price, .was-price, strike, del, .price-was")
-            if orig_el:
-                orig = parse_numeric_price(orig_el.get_text(strip=True))
-                if orig and data.price and orig > data.price:
-                    data.original_price = orig
+            p, orig = UniversalPriceSanitizer.extract_buybox_prices(
+                soup=soup,
+                custom_price_selectors=price_selectors,
+                custom_strike_selectors=strike_selectors,
+                currency=data.currency,
+                domain=self.domain
+            )
+            if p:
+                data.price = p
+                data.winning_selector = "buybox:UniversalPriceSanitizer"
+            if orig and (not data.original_price or orig > data.price):
+                data.original_price = orig
+
+        # Final invariant verification: MSRP > Selling Price
+        data.price, data.original_price = UniversalPriceSanitizer.validate_price_mrp_pair(data.price, data.original_price)
 
 
 StoreParser = BaseStoreParser

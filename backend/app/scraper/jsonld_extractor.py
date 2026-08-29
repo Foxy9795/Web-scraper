@@ -3,8 +3,10 @@ import logging
 import re
 from typing import Optional, List, Dict, Any
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import ScrapedData, parse_numeric_price, extract_domain
+
+from app.scraper.base_parser import ScrapedData, extract_domain
 from app.services.image_resolver import upgrade_cdn_image_url
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 logger = logging.getLogger("pricehound.jsonld")
 
@@ -112,23 +114,35 @@ def _parse_product_node(node: Dict[str, Any], url: str) -> Optional[ScrapedData]
     elif isinstance(brand_node, str):
         brand = brand_node
 
+    domain = extract_domain(url)
+
     if isinstance(offers, dict):
-        price = parse_numeric_price(offers.get("price") or offers.get("lowPrice"))
-        if offers.get("highPrice"):
-            original_price = parse_numeric_price(offers.get("highPrice"))
         if offers.get("priceCurrency"):
             currency = str(offers.get("priceCurrency")).upper()
-        
+
+        raw_p = offers.get("price") or offers.get("lowPrice")
+        price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
+
+        if offers.get("highPrice"):
+            hp = UniversalPriceSanitizer.parse_numeric_price(offers.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
+            if hp and price and hp > price:
+                original_price = hp
+
         # Check priceSpecification for list/original price
         price_specs = offers.get("priceSpecification")
         if isinstance(price_specs, list):
             for ps in price_specs:
                 if isinstance(ps, dict):
                     price_type = str(ps.get("priceType", "")).lower()
-                    if "list" in price_type or "mrp" in price_type or "original" in price_type or "regular" in price_type:
-                        orig = parse_numeric_price(ps.get("price"))
+                    if any(k in price_type for k in ["list", "mrp", "original", "regular", "strike"]):
+                        orig = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
                         if orig and price and orig > price:
                             original_price = orig
+                            break
+        elif isinstance(pspec := price_specs, dict):
+            orig = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
+            if orig and price and orig > price:
+                original_price = orig
 
         avail = str(offers.get("availability", "")).lower()
         if any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"]):
@@ -137,22 +151,26 @@ def _parse_product_node(node: Dict[str, Any], url: str) -> Optional[ScrapedData]
     elif isinstance(offers, list) and len(offers) > 0:
         first_offer = offers[0]
         if isinstance(first_offer, dict):
-            price = parse_numeric_price(first_offer.get("price") or first_offer.get("lowPrice"))
-            if first_offer.get("highPrice"):
-                original_price = parse_numeric_price(first_offer.get("highPrice"))
             if first_offer.get("priceCurrency"):
                 currency = str(first_offer.get("priceCurrency")).upper()
+
+            raw_p = first_offer.get("price") or first_offer.get("lowPrice")
+            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
+
+            if first_offer.get("highPrice"):
+                hp = UniversalPriceSanitizer.parse_numeric_price(first_offer.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
+                if hp and price and hp > price:
+                    original_price = hp
+
             avail = str(first_offer.get("availability", "")).lower()
+            if any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"]):
+                in_stock = False
+
     if not price or price <= 0:
         return None
 
-    # Handle standard cents-formatted prices in USD/EUR/GBP/CAD
-    if currency in ["USD", "EUR", "GBP", "CAD", "AUD"] and price >= 1000:
-        raw_price_str = str(offers.get("price") if isinstance(offers, dict) else (offers[0].get("price") if offers else ""))
-        if "." not in raw_price_str or raw_price_str.endswith(".0"):
-            price /= 100.0
-            if original_price and original_price >= 1000:
-                original_price /= 100.0
+    # Validate price / MSRP invariant
+    price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
 
     # Image extraction
     img_data = node.get("image")

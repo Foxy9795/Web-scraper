@@ -2,6 +2,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 class BHPhotoParser(StoreParser):
@@ -10,7 +11,7 @@ class BHPhotoParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "USD"
             data.store_domain = "bhphotovideo.com"
             data.resolution_layer = "layer2_bhphoto_jsonld"
@@ -25,14 +26,28 @@ class BHPhotoParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price_el = soup.select_one("span[data-selenium='pricingPrice']") or \
-                   soup.select_one("span[data-selenium='uppedDecimalPriceString']") or \
-                   soup.select_one("span[data-selenium='price']") or \
-                   soup.select_one(".price_1DPoS") or \
-                   soup.select_one(".price_1Cpn_") or \
-                   soup.select_one("[itemprop='price']")
-        price = parse_numeric_price(price_el.get_text()) if price_el else None
-        if not price:
+        price_sels = [
+            "span[data-selenium='pricingPrice']",
+            "span[data-selenium='uppedDecimalPriceString']",
+            "span[data-selenium='price']",
+            ".price_1DPoS",
+            ".price_1Cpn_",
+            "[itemprop='price']"
+        ]
+        strike_sels = [
+            "span[data-selenium='regularPrice']",
+            "span[data-selenium='strikeThroughPrice']",
+            ".strikeThrough_1XG4t"
+        ]
+
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="USD",
+            domain="bhphotovideo.com"
+        )
+        if not price or price <= 0:
             return None
 
         img_el = soup.select_one("img[data-selenium='inlineMediaMainImage']") or \

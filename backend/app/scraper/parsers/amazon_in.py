@@ -3,6 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 class AmazonINParser(StoreParser):
@@ -12,7 +13,7 @@ class AmazonINParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "INR"
             data.store_domain = "amazon.in"
             data.resolution_layer = "layer2_amazon_in_jsonld"
@@ -24,21 +25,29 @@ class AmazonINParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price: Optional[float] = None
-        price_el = soup.select_one(".apexPriceToPay .a-offscreen") or \
-                   soup.select_one("#corePriceDisplay_desktop_feature_div .a-offscreen") or \
-                   soup.select_one("#priceblock_ourprice") or \
-                   soup.select_one("#priceblock_dealprice") or \
-                   soup.select_one(".a-price .a-offscreen")
-        if price_el:
-            price = parse_numeric_price(price_el.get_text())
+        price_sels = [
+            ".apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+            "#corePrice_feature_div .a-price .a-offscreen",
+            "#priceblock_ourprice",
+            "#priceblock_dealprice",
+            "#apex_desktop .a-price .a-offscreen"
+        ]
+        strike_sels = [
+            ".a-price.a-text-price .a-offscreen",
+            ".basisPrice .a-offscreen",
+            "#priceblock_saleprice"
+        ]
 
-        if not price:
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="INR",
+            domain="amazon.in"
+        )
+        if not price or price <= 0:
             return None
-
-        strike_el = soup.select_one(".a-price.a-text-price .a-offscreen") or \
-                    soup.select_one(".basisPrice .a-offscreen")
-        original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
 
         img_el = soup.find(id="landingImage")
         image_url = None

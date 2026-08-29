@@ -3,8 +3,7 @@ from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
-
-
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.image_resolver import upgrade_cdn_image_url
 
 
@@ -14,7 +13,7 @@ class TargetParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "USD"
             data.store_domain = "target.com"
             data.resolution_layer = "layer2_target_jsonld"
@@ -33,20 +32,27 @@ class TargetParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price_el = (
-            soup.select_one("span[data-test='product-price']")
-            or soup.select_one("span[data-test='current-price'] span")
-            or soup.select_one("span[data-test='current-price']")
-            or soup.select_one(".styles__CurrentPriceFontSize")
-            or soup.select_one("[data-test='product-price']")
-        )
-        price = parse_numeric_price(price_el.get_text()) if price_el else None
-        if not price:
-            return None
+        price_sels = [
+            "span[data-test='product-price']",
+            "span[data-test='current-price'] span",
+            "span[data-test='current-price']",
+            ".styles__CurrentPriceFontSize",
+            "[data-test='product-price']"
+        ]
+        strike_sels = [
+            "span[data-test='regular-price']",
+            "span[data-test='comparison-price']"
+        ]
 
-        # Original / Was Price
-        strike_el = soup.select_one("span[data-test='regular-price'], span[data-test='comparison-price']")
-        original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
+        price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
+            soup=soup,
+            custom_price_selectors=price_sels,
+            custom_strike_selectors=strike_sels,
+            currency="USD",
+            domain="target.com"
+        )
+        if not price or price <= 0:
+            return None
 
         # Image Extraction with CDN upgrade
         img_el = soup.select_one("img[data-test='product-image'], picture img, img[data-test='base-image-renderer']")
