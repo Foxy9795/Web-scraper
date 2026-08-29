@@ -40,10 +40,22 @@ async def init_database():
                     cursor.execute("ALTER TABLE store_products ADD COLUMN winning_selector VARCHAR(200);")
                 if cols and "last_html_snapshot" not in cols:
                     cursor.execute("ALTER TABLE store_products ADD COLUMN last_html_snapshot VARCHAR(4000);")
-                if cols and "scrape_attempt_count" not in cols:
-                    cursor.execute("ALTER TABLE store_products ADD COLUMN scrape_attempt_count INTEGER NOT NULL DEFAULT 0;")
-                if cols and "scrape_success_count" not in cols:
-                    cursor.execute("ALTER TABLE store_products ADD COLUMN scrape_success_count INTEGER NOT NULL DEFAULT 0;")
+                cursor.execute("PRAGMA table_info(price_alerts);")
+                alert_cols = {row[1] for row in cursor.fetchall()}
+                if alert_cols and "alert_type" not in alert_cols:
+                    cursor.execute("ALTER TABLE price_alerts ADD COLUMN alert_type VARCHAR(32) NOT NULL DEFAULT 'TARGET_PRICE';")
+                if alert_cols and "threshold_value" not in alert_cols:
+                    cursor.execute("ALTER TABLE price_alerts ADD COLUMN threshold_value FLOAT;")
+                cursor.execute("PRAGMA table_info(users);")
+                user_cols = {row[1] for row in cursor.fetchall()}
+                if user_cols and "notification_channel" not in user_cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN notification_channel VARCHAR(50) DEFAULT 'email';")
+                if user_cols and "telegram_chat_id" not in user_cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN telegram_chat_id VARCHAR(100);")
+                if user_cols and "webhook_url" not in user_cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN webhook_url VARCHAR(500);")
+                if user_cols and "preferred_currency" not in user_cols:
+                    cursor.execute("ALTER TABLE users ADD COLUMN preferred_currency VARCHAR(10) NOT NULL DEFAULT 'USD';")
             except Exception as e:
                 logger.debug(f"SQLite migration check error: {e}")
             finally:

@@ -4,8 +4,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "PriceHound Gen 5"
-    VERSION: str = "5.0.0"
+    PROJECT_NAME: str = "PriceHound Gen 6"
+    VERSION: str = "6.0.0"
     API_V1_PREFIX: str = "/api/v1"
     
     # Environment & Database

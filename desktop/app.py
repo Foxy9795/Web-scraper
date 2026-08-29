@@ -1,5 +1,5 @@
 """
-desktop_app.py — Dual-Mode Native Desktop Client for PriceHound Gen 5.
+desktop_app.py — Dual-Mode Native Desktop Client for PriceHound Gen 6.
 
 Supports:
   - High-performance PyWebview native frameless window with Win32 taskbar icon integration
@@ -25,7 +25,7 @@ def _set_win32_app_id():
     """Set Windows Taskbar Application ID so icon pins and groups properly."""
     try:
         import ctypes
-        myappid = "pricehound.pricehound.gen5.desktop"
+        myappid = "pricehound.pricehound.gen6.desktop"
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
     except Exception:
         pass
@@ -51,12 +51,12 @@ def run_pywebview_window(target_url: str):
         _set_win32_app_id()
 
         window = webview.create_window(
-            title="PriceHound Gen 5 — Autonomous Price Intelligence",
+            title="PriceHound Gen 6 — Autonomous Price Intelligence",
             url=target_url,
             width=1280,
             height=820,
             min_size=(900, 600),
-            background_color="#0a0c10",
+            background_color="#000000",
             text_select=True,
             confirm_close=False
         )
@@ -76,16 +76,16 @@ def run_tkinter_fallback():
     from tkinter import ttk, messagebox
 
     root = tk.Tk()
-    root.title("PriceHound Gen 5 - Desktop Companion")
+    root.title("PriceHound Gen 6 - Desktop Companion")
     root.geometry("860x580")
-    root.configure(bg="#0a0c10")
+    root.configure(bg="#000000")
 
     # Header
-    header = tk.Frame(root, bg="#12161f", height=60)
+    header = tk.Frame(root, bg="#09090b", height=60)
     header.pack(fill=tk.X, padx=10, pady=10)
 
     tk.Label(
-        header, text="🐕 PriceHound Gen 5", font=("Helvetica", 16, "bold"), fg="#10b981", bg="#12161f"
+        header, text="🐕 PriceHound Gen 6", font=("Helvetica", 16, "bold"), fg="#10b981", bg="#09090b"
     ).pack(side=tk.LEFT, padx=15, pady=10)
 
     # Quick Add
