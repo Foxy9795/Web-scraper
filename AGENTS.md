@@ -22,8 +22,8 @@ Any AI assistant or contributor modifying PriceHound must strictly follow these 
 ## 3. 📊 Transparent Store Coverage Tiers (No Inflated Claims)
 - Store coverage must NEVER be broadly advertised as "dedicated scrapers for all N stores" if only a subset have dedicated DOM selectors.
 - Always provide the explicit 3-tier breakdown:
-  1. **Tier 1 (Dedicated Custom DOM Selectors)**: 46 major enterprise retailers (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H, Nike, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay, etc.).
-  2. **Tier 2 (Universal Schema.org JSON-LD & Platform Engines)**: ~805 specialty, D2C, and independent retailers resolved dynamically via standard Microdata/JSON-LD, Redsky, and Shopify/WooCommerce platform scrapers.
+  1. **Tier 1 (Dedicated Custom DOM Selectors)**: 25 major enterprise retailers (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
+  2. **Tier 2 (Universal Schema.org JSON-LD & Platform Engines)**: ~826 specialty, D2C, and independent retailers resolved dynamically via standard Microdata/JSON-LD, Redsky, and Shopify/WooCommerce/Magento platform scrapers.
   3. **Tier 3 (Unverified / Fallback Fall-through)**: Catalog stores pending individual endpoint verification.
 
 ---

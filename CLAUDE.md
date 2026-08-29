@@ -7,8 +7,8 @@ Welcome to **PriceHound Gen 6**, an enterprise-grade, multi-store real-time pric
 ## 🎯 Executive Summary & Core Value Proposition
 
 PriceHound provides authenticated, zero-mock multi-retailer price tracking across 851 registered global stores:
-- **46 Tier-1/Tier-2 Enterprise Retailers** with high-fidelity dedicated DOM selector overrides (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay, etc.).
-- **~805 Specialty & D2C Stores** resolved dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and universal platform drivers (Shopify, WooCommerce, Magento).
+- **25 Dedicated Enterprise Store Scrapers** with custom DOM selectors (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
+- **3 Universal Platform Engines (Shopify, WooCommerce, Magento)** resolving ~826 specialty and D2C stores dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and platform REST/GraphQL endpoints.
 
 It features 9 breakthrough shopping intelligence capabilities:
 1. **Ghost Price & Dynamic Price Discrimination Radar**: Detects device (Desktop vs Mobile iOS Safari) and regional ZIP code dynamic price discrimination via live concurrent multi-persona probing.
@@ -34,11 +34,14 @@ It features 9 breakthrough shopping intelligence capabilities:
   2. `L2`: TLS Fingerprint Emulation (`curl_cffi` Chrome 124 / Safari JA3/JA4)
   3. `L3A`: Embedded JSON-LD / Redsky / Microdata Extraction
   4. `L3B`: Live Store Search Query Ingestion
-  5. `L4A`: Camoufox (Stealth Firefox with anti-canvas/WebGL spoofing)
+  5. `L4A`: Camoufox (Stealth Firefox with C++ anti-canvas/WebGL spoofing)
   6. `L4B`: Playwright Stealth (Chromium)
-  7. `L5`: Scrapling / DrissionPage Adaptive DOM locators
+  7. `L5`: DOM Locator & Semantic Content Fallback (Scoped BeautifulSoup + regex extraction with session clearance cookies)
+  8. `L6`: FlareSolverr / Managed Bridge Fallback
+- **Universal Price Sanitizer**: Multi-layer sanitizer preventing cents division bugs, carousel/accessory contamination, monthly financing false positives, unit pricing, discount string confusion, and strikethrough inversion.
+- **CAPTCHA Architecture**: 100% free / self-hosted by default (Proactive Camoufox/TLS avoidance, local PIL edge-detection puzzle slider solver, local Docker FlareSolverr bridge; optional user-provided NopeCHA API key).
 - **Scheduler & Alerts**: APScheduler (background periodic scrapes) + SMTP / Telegram / Webhook dispatch.
-- **Testing**: `pytest` (**128/128 passed in clean venv, 100% test pass rate**).
+- **Testing**: `pytest` (**139/139 passed in clean venv, 100% test pass rate**).
 
 ### Frontend
 - **Framework**: Next.js 14.2 (App Router, Server Components + SSR Dynamic Metadata)

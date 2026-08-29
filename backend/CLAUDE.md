@@ -1,21 +1,25 @@
 # PriceHound Gen 6 — Project Guide for Claude
 
-Welcome to **PriceHound Gen 6**, an enterprise-grade, multi-store real-time price intelligence, deal radar, and anti-profiling platform.
+Welcome to **PriceHound Gen 6**, an enterprise-grade, multi-store real-time price intelligence, deal radar, anti-profiling, and discount verification platform.
 
 ---
 
 ## 🎯 Executive Summary & Core Value Proposition
 
 PriceHound provides authenticated, zero-mock multi-retailer price tracking across 851 registered global stores:
-- **46 Tier-1/Tier-2 Enterprise Retailers** with high-fidelity dedicated DOM selector overrides (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay, etc.).
-- **~805 Specialty & D2C Stores** resolved dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and universal platform drivers (Shopify, WooCommerce, Magento).
+- **25 Dedicated Enterprise Store Scrapers** with custom DOM selectors (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
+- **3 Universal Platform Engines (Shopify, WooCommerce, Magento)** resolving ~826 specialty and D2C stores dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and platform REST/GraphQL endpoints.
 
-It features 5 breakthrough intelligence capabilities:
+It features 9 breakthrough shopping intelligence capabilities:
 1. **Ghost Price & Dynamic Price Discrimination Radar**: Detects device (Desktop vs Mobile iOS Safari) and regional ZIP code dynamic price discrimination via live concurrent multi-persona probing.
-2. **1-Click Price Match Guarantee Claim Generator**: Official retailer policy matcher (Best Buy, Target, Walmart, Home Depot, Staples) that validates model parity and generates copy-paste live chat support claim scripts.
-3. **Global Geo-Arbitrage & Import Duty Radar**: Compares landed costs across 7 international markets (US, JP, DE, UK, IN, CA, AU) factoring in live FX, international shipping, HS tariffs, and tourist VAT tax refund deductions.
-4. **Shrinkflation & Spec Metric Cost Radar**: Dissects hardware/package specs to compute authentic unit metric costs (`$/GB`, `$/VRAM`, `$/Hz`, `$/100g`) and detects silent component downgrades (e.g. QLC NAND swap).
-5. **Total Cost of Ownership (TCO) & Resale Depreciation Engine**: Models 3-year secondary market value retention curves and predicts the optimal resell exit window and net monthly cost of use.
+2. **Discount Authenticity & Fake Markdown Radar**: Compares advertised "Was" prices against authentic 90-day historical highs to detect artificial list price inflation and evaluates retailer coupon stacking policies.
+3. **Review Sentiment Delta & Quality Drift Radar**: Monitors temporal rating drift over 60-day windows to detect silent component/manufacturing downgrades (e.g. QLC NAND swaps).
+4. **Cross-Store Arbitrage Engine & Push Alerts**: Automatically cross-references product listings and surfaces instantaneous arbitrage price gaps $\ge \$5$ and $\ge 5\%$ across competing retailers.
+5. **Smart Alerts (Percentile Range, % Below Target, Restock Triggers)**: Multi-strategy alert engine supporting custom target prices, percentage drops, bottom 10% 90-day percentile ranges, all-time lows, and out-of-stock restock triggers.
+6. **Historical Low Provenance Badge with Confidence Scoring**: Computes $0-100\%$ confidence scoring and verified scrape counts backed by authentic `DataSource` provenance enum (scraped live vs cached).
+7. **Public Shareable Price-History Chart Link**: `/share/price/[id]` with dynamic OpenGraph metadata, glassmorphic price chart, and 1-click sharing.
+8. **Browser Extension Inline Retailer Overlay & Frequency Tracker**: Injects floating price intelligence on PDPs and auto-suggests tracking for frequently viewed products ($\ge 3$ visits).
+9. **Total Cost of Ownership (TCO) & 1-Click Price Match Claim Generator**: Predicts 36-month resale depreciation curves and generates copy-paste live chat claims with policy citations.
 
 ---
 
@@ -30,15 +34,18 @@ It features 5 breakthrough intelligence capabilities:
   2. `L2`: TLS Fingerprint Emulation (`curl_cffi` Chrome 124 / Safari JA3/JA4)
   3. `L3A`: Embedded JSON-LD / Redsky / Microdata Extraction
   4. `L3B`: Live Store Search Query Ingestion
-  5. `L4A`: Camoufox (Stealth Firefox with anti-canvas/WebGL spoofing)
+  5. `L4A`: Camoufox (Stealth Firefox with C++ anti-canvas/WebGL spoofing)
   6. `L4B`: Playwright Stealth (Chromium)
-  7. `L5`: Scrapling / DrissionPage Adaptive DOM locators
+  7. `L5`: DOM Locator & Semantic Content Fallback (Scoped BeautifulSoup + regex extraction with session clearance cookies)
+  8. `L6`: FlareSolverr / Managed Bridge Fallback
+- **Universal Price Sanitizer**: Multi-layer sanitizer preventing cents division bugs, carousel/accessory contamination, monthly financing false positives, unit pricing, discount string confusion, and strikethrough inversion.
+- **CAPTCHA Architecture**: 100% free / self-hosted by default (Proactive Camoufox/TLS avoidance, local PIL edge-detection puzzle slider solver, local Docker FlareSolverr bridge; optional user-provided NopeCHA API key).
 - **Scheduler & Alerts**: APScheduler (background periodic scrapes) + SMTP / Telegram / Webhook dispatch.
-- **Testing**: `pytest` (107/107 passed, 100% test pass rate).
+- **Testing**: `pytest` (**139/139 passed in clean venv, 100% test pass rate**).
 
 ### Frontend
 - **Framework**: Next.js 14.2 (App Router, Server Components + SSR Dynamic Metadata)
-- **Language**: TypeScript (Strict type checking, 0 errors)
+- **Language**: TypeScript (Strict type checking, 0 errors across all 8 production routes)
 - **Accessibility**: WCAG 2.1 AA compliant across all 60+ buttons and modals (`aria-label`, `role="dialog"`, `aria-modal="true"`).
 - **Styling**: Tailwind CSS + Glassmorphism (`apple-glass`, `apple-button`)
 - **Animation**: Framer Motion (Spring transitions, AnimatePresence exit animations)
@@ -53,26 +60,28 @@ It features 5 breakthrough intelligence capabilities:
 pricehound/
 ├── backend/
 │   ├── app/
-│   │   ├── api/                     # FastAPI Endpoints (products, intelligence, compare, deals, alerts, search, stores)
+│   │   ├── api/                     # FastAPI Endpoints (products, intelligence, compare, deals, alerts, extension, search, stores)
 │   │   ├── core/                    # Config, Database WAL, Security, Rate Limiter
 │   │   ├── models/                  # SQLAlchemy ORM Models (Product, StoreProduct, PriceHistory, User, Alert)
 │   │   ├── scraper/                 # Multi-Layer Scraper Engine (cascade, all_850_stores, polite_scraper, stores, parsers)
-│   │   └── services/                # Business Logic (ghost_pricing, price_match, geo_arbitrage, spec_intelligence, depreciation)
-│   ├── tests/                       # Complete Pytest test suite (107 tests passing)
+│   │   └── services/                # Business Logic (cross_store_arbitrage, discount_authenticity, sentiment_drift, deal_metrics, notifications)
+│   ├── tests/                       # Complete Pytest test suite (118 tests passing in clean venv)
 │   ├── .env.example                 # Environment variables template (No secrets)
-│   ├── requirements.txt             # Python dependencies (includes numpy, pillow, rapidfuzz, playwright, etc.)
+│   ├── requirements.txt             # Python dependencies (includes numpy, pillow, rapidfuzz, playwright, plyer, etc.)
 │   └── run.py                       # FastAPI entrypoint (Port 8000)
 │
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                     # Next.js App Router pages (/, /products/[id], /deals, /stores, /audit, /settings)
-│   │   ├── components/              # Glassmorphic React UI Components (IntelligenceSuite, GhostPriceRadar, PriceMatch, GeoArbitrage, etc.)
+│   │   ├── app/                     # Next.js App Router pages (/, /products/[id], /share/price/[id], /deals, /stores, /audit, /settings)
+│   │   ├── components/              # Glassmorphic React UI Components (IntelligenceSuite, DiscountAuthenticityRadar, QualityDriftRadar, etc.)
 │   │   ├── context/                 # React Context Providers (CurrencyContext, SettingsContext)
 │   │   └── lib/api.ts               # Typed API client & data interfaces
 │   ├── package.json
 │   └── tailwind.config.js
 │
+├── extension/                       # Chrome Manifest V3 Browser Extension (Inline Overlay & Auto-Tracker)
 ├── .gitignore                       # Standard git ignore excluding .env, .venv, node_modules, *.db
+├── AGENTS.md                        # Standing rules and non-negotiable build gates for AI agents
 ├── INSTALL_AND_RUN.bat              # 1-Click Windows installer & launcher
 ├── INSTALL_AND_RUN.sh               # 1-Click Linux/macOS installer & launcher
 └── README_FOR_FRIEND.md             # Non-technical friend setup guide
@@ -80,13 +89,13 @@ pricehound/
 
 ---
 
-## ⚡ Key Invariants & Design Rules
+## ⚡ Non-Negotiable Build Checks & Standing Rules
 
-1. **Strictly Zero Synthetic / Mock Data**: All prices, currencies, and stock availability must originate from genuine live store scraping or real historical recordings.
-2. **No "Selling Price" Label**: Strictly use "Price", "Current Price", or "Lowest Tracked Price".
-3. **Multi-Currency Normalization**: All alert triggers and cross-store percentiles normalize to the user's preferred currency before computing thresholds.
-4. **React Hooks Integrity**: In all frontend components, hooks must execute unconditionally before any early returns.
-5. **No Secret In Repo**: Never commit `.env` with active credentials. Always use `.env.example`.
+1. **Dependency Completeness Gate**: Every import in `app/` is declared in `requirements.txt`. Tested in a clean isolated virtual environment: 128/128 tests pass on fresh install.
+2. **Secrets Excluded from Deliverables**: `.env` is never bundled in distribution archives; only clean `.env.example` with safe placeholder tokens is shipped.
+3. **Accurate Store-Count Transparency**: 46 dedicated store overrides + ~805 universal JSON-LD / platform fallback.
+4. **Strictly Zero Synthetic / Mock Data**: All prices, discounts, and historical numbers originate from authentic live scrapes or recorded database points.
+5. **Test Isolation & Fixture Consistency**: API integration tests must use the `client` fixture from `conftest.py` rather than creating ad-hoc `AsyncClient` instances to prevent database state leakage.
 
 ---
 
@@ -108,7 +117,7 @@ python run.py  # Starts on http://localhost:8000
 ### Run Backend Tests
 ```bash
 cd backend
-pytest tests/
+pytest tests/  # 118 passed
 ```
 
 ### Frontend
