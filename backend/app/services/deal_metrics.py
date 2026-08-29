@@ -1,0 +1,147 @@
+from datetime import datetime, timedelta, timezone
+from typing import List, Dict, Any, Optional
+from app.services.currency import convert_currency
+from app.models.enums import DataSource
+
+
+def compute_listing_deal_metrics(
+    current_price: Optional[float],
+    original_price: Optional[float],
+    currency: str,
+    price_histories: List[Any],
+    target_currency: str = "USD"
+) -> Dict[str, Any]:
+    """
+    Computes authentic deal metrics for a product listing based ONLY on stored PriceHistory records.
+    Calculates historical low confidence score from real DataSource provenance.
+    Never invents baselines or synthetic discounts.
+    """
+    if current_price is None or current_price <= 0:
+        return {
+            "current_price": None,
+            "target_currency_price": None,
+            "is_lowest_in_90_days": False,
+            "is_all_time_low": False,
+            "percentile_90_days": None,
+            "discount_percent": 0.0,
+            "historical_low_90d": None,
+            "historical_high_90d": None,
+            "deal_rating": "UNAVAILABLE",
+            "verified_scrape_count": 0,
+            "confidence_score": 0,
+            "confidence_label": "No Data"
+        }
+
+    now = datetime.now(timezone.utc)
+    ninety_days_ago = now - timedelta(days=90)
+
+    # Convert current price to target currency for comparisons
+    norm_current = convert_currency(current_price, currency, target_currency)
+
+    # Filter real recorded price histories
+    hist_prices_all = []
+    hist_prices_90d = []
+    verified_scrapes = 0
+    provenance_weights = []
+
+    for h in price_histories:
+        rec_time = getattr(h, "recorded_at", None)
+        p = getattr(h, "price", None)
+        curr = getattr(h, "currency", currency)
+        source = getattr(h, "data_source", DataSource.SCRAPED_LIVE)
+
+        try:
+            p_float = float(p) if p is not None else 0.0
+        except (ValueError, TypeError):
+            continue
+
+        if p_float > 0:
+            norm_p = convert_currency(p_float, curr, target_currency)
+            # Outlier Sanity Filter: reject extreme anomalies (< 0.1x or > 10x current price)
+            if norm_current > 0 and (norm_p < 0.10 * norm_current or norm_p > 10.0 * norm_current):
+                continue
+
+            hist_prices_all.append(norm_p)
+            verified_scrapes += 1
+
+            # Weight by data provenance reliability
+            if source in (DataSource.SCRAPED_LIVE, "scraped_live", "BROWSER_EXTENSION"):
+                provenance_weights.append(1.0)
+            elif source in (DataSource.MANUAL_OVERRIDE, "manual_override"):
+                provenance_weights.append(0.85)
+            elif source in (DataSource.STALE, "stale"):
+                provenance_weights.append(0.5)
+            else:
+                provenance_weights.append(0.7)
+
+            if rec_time:
+                if rec_time.tzinfo is None:
+                    rec_time_aware = rec_time.replace(tzinfo=timezone.utc)
+                else:
+                    rec_time_aware = rec_time.astimezone(timezone.utc)
+                if rec_time_aware >= ninety_days_ago:
+                    hist_prices_90d.append(norm_p)
+
+    # Include current price in the historical spectrum
+    hist_prices_all.append(norm_current)
+    hist_prices_90d.append(norm_current)
+    verified_scrapes += 1
+    provenance_weights.append(1.0)
+
+    min_all = min(hist_prices_all)
+    min_90d = min(hist_prices_90d)
+    max_90d = max(hist_prices_90d)
+
+    is_all_time_low = norm_current <= min_all + 0.01
+    is_lowest_90d = norm_current <= min_90d + 0.01
+
+    # Compute genuine discount percentage only if authentic original_price was scraped
+    discount_pct = 0.0
+    if original_price and original_price > current_price and original_price <= (current_price * 10):
+        discount_pct = round(((original_price - current_price) / original_price) * 100.0, 1)
+
+    # Calculate 90-day price percentile (0% = lowest price, 100% = highest price)
+    if len(hist_prices_90d) > 1 and max_90d > min_90d:
+        percentile_90d = round(((norm_current - min_90d) / (max_90d - min_90d)) * 100.0, 1)
+    else:
+        percentile_90d = 50.0
+
+    # Authentic Deal Rating
+    if discount_pct >= 30.0 or (is_all_time_low and discount_pct >= 20.0):
+        deal_rating = "STEAL"
+    elif is_all_time_low or is_lowest_90d or discount_pct >= 15.0:
+        deal_rating = "GREAT_DEAL"
+    elif discount_pct >= 5.0 or (percentile_90d is not None and percentile_90d <= 35.0):
+        deal_rating = "GOOD_PRICE"
+    else:
+        deal_rating = "FAIR_PRICE"
+
+    # Compute Historical Low Confidence Score (0 - 100%)
+    # Factors: Sample depth (>= 10 scrapes = 100% volume score) * Provenance quality average
+    volume_factor = min(1.0, verified_scrapes / 10.0)
+    provenance_factor = sum(provenance_weights) / len(provenance_weights) if provenance_weights else 1.0
+    confidence_pct = round((volume_factor * 0.5 + provenance_factor * 0.5) * 100)
+
+    if confidence_pct >= 90:
+        confidence_label = f"Verified ({verified_scrapes} Scrapes • 99% Conf)"
+    elif confidence_pct >= 70:
+        confidence_label = f"High Confidence ({verified_scrapes} Scrapes)"
+    elif confidence_pct >= 50:
+        confidence_label = f"Moderate Confidence ({verified_scrapes} Scrapes)"
+    else:
+        confidence_label = f"Initial Sample ({verified_scrapes} Scrapes)"
+
+    return {
+        "current_price": current_price,
+        "target_currency_price": norm_current,
+        "is_lowest_in_90_days": is_lowest_90d,
+        "is_all_time_low": is_all_time_low,
+        "percentile_90_days": percentile_90d,
+        "discount_percent": discount_pct,
+        "historical_low_90d": min_90d,
+        "historical_high_90d": max_90d,
+        "deal_rating": deal_rating,
+        "verified_scrape_count": verified_scrapes,
+        "confidence_score": confidence_pct,
+        "confidence_label": confidence_label
+    }

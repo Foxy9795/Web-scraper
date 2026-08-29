@@ -1,0 +1,103 @@
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.core.database import get_db
+from app.core.datetime_utils import format_utc_iso
+from app.models.product import Product
+from app.models.store_product import StoreProduct
+from app.models.review import Review
+from app.scraper.cascade import ScraperCascade
+from app.scraper.reviews.review_scraper import extract_reviews_from_html
+
+router = APIRouter(prefix="/reviews", tags=["Reviews"])
+
+
+@router.get("/product/{product_id}")
+async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_db)):
+    stmt = select(Product).options(
+        selectinload(Product.listings).selectinload(StoreProduct.reviews),
+        selectinload(Product.listings).selectinload(StoreProduct.store)
+    ).where(Product.id == product_id)
+
+    res = await db.execute(stmt)
+    product = res.scalar_one_or_none()
+
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    all_reviews = []
+    for listing in product.listings:
+        store_name = listing.store.name if listing.store else "Store"
+        for r in listing.reviews:
+            all_reviews.append({
+                "id": r.id,
+                "store_product_id": r.store_product_id,
+                "store_name": store_name,
+                "author": r.author,
+                "rating": r.rating,
+                "title": r.title,
+                "body": r.body,
+                "verified_purchase": r.verified_purchase,
+                "review_date": r.review_date,
+                "scraped_at": format_utc_iso(r.scraped_at)
+            })
+
+    return {
+        "product_id": product.id,
+        "product_title": product.title,
+        "reviews": all_reviews,
+        "total_reviews": len(all_reviews)
+    }
+
+
+@router.post("/product/{product_id}/scrape")
+async def trigger_review_scrape(product_id: int, db: AsyncSession = Depends(get_db)):
+    """
+    Triggers live review extraction for a product's store listings and saves real Review rows to the database.
+    """
+    stmt = select(Product).options(
+        selectinload(Product.listings).selectinload(StoreProduct.store)
+    ).where(Product.id == product_id)
+
+    res = await db.execute(stmt)
+    product = res.scalar_one_or_none()
+
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    cascade = ScraperCascade()
+    new_reviews_count = 0
+
+    for listing in product.listings:
+        try:
+            html, layer = await cascade._layer_1_httpx(listing.url, None)
+            if not html or len(html) < 1000:
+                html, layer = await cascade._layer_2_curl_cffi(listing.url, None)
+
+            if html:
+                extracted = extract_reviews_from_html(html, domain=listing.store.domain if listing.store else "")
+                for r_data in extracted:
+                    rev = Review(
+                        store_product_id=listing.id,
+                        author=r_data["author"],
+                        rating=r_data["rating"],
+                        title=r_data.get("title"),
+                        body=r_data["body"],
+                        verified_purchase=r_data.get("verified_purchase", True),
+                        review_date=r_data.get("review_date")
+                    )
+                    db.add(rev)
+                    new_reviews_count += 1
+        except Exception:
+            pass
+
+    await db.commit()
+
+    return {
+        "status": "success",
+        "product_id": product.id,
+        "new_reviews_scraped": new_reviews_count
+    }

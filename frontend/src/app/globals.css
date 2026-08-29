@@ -1,0 +1,501 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #000000;
+    --surface: #09090b;
+    --surface-elevated: #121215;
+    --surface-glass: rgba(9, 9, 11, 0.92);
+    --surface-glass-border: rgba(255, 255, 255, 0.08);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
+    --foreground: #ffffff;
+    --foreground-muted: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(16, 185, 129, 0.4);
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.25);
+    --pill-bg: rgba(255, 255, 255, 0.06);
+    --pill-active-bg: #10b981;
+    --pill-active-text: #000000;
+    --card-glow: rgba(16, 185, 129, 0.14);
+    --selection-bg: #10b981;
+    --selection-text: #000000;
+    --mesh-1: rgba(16, 185, 129, 0.03);
+    --mesh-2: rgba(255, 255, 255, 0.015);
+    --mesh-3: rgba(0, 0, 0, 0);
+    --apple-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --apple-spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+    --spring-bounce: cubic-bezier(0.34, 1.35, 0.64, 1);
+    --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* ───────────────────────────────────────────────────────────────────────────── */
+  /* 10 DEEP WHOLE-PAGE THEME PROFILES                                             */
+  /* ───────────────────────────────────────────────────────────────────────────── */
+
+  /* 1. Midnight Dark */
+  [data-theme="midnight-dark"] {
+    --background: #000000;
+    --surface: #09090b;
+    --surface-elevated: #121215;
+    --surface-glass: rgba(9, 9, 11, 0.92);
+    --surface-glass-border: rgba(16, 185, 129, 0.16);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
+    --foreground: #ffffff;
+    --foreground-muted: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(16, 185, 129, 0.45);
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.25);
+    --pill-bg: rgba(16, 185, 129, 0.08);
+    --pill-active-bg: #10b981;
+    --pill-active-text: #000000;
+    --card-glow: rgba(16, 185, 129, 0.16);
+    --selection-bg: #10b981;
+    --selection-text: #000000;
+    --mesh-1: rgba(16, 185, 129, 0.03);
+    --mesh-2: rgba(255, 255, 255, 0.015);
+    --mesh-3: rgba(0, 0, 0, 0);
+  }
+
+  /* 2. Pure Apple Light */
+  [data-theme="pure-light"] {
+    --background: #f8fafc;
+    --surface: #ffffff;
+    --surface-elevated: #f1f5f9;
+    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass-border: rgba(37, 99, 235, 0.15);
+    --surface-glass-highlight: rgba(255, 255, 255, 1);
+    --foreground: #000000;
+    --foreground-muted: #64748b;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-hover: rgba(37, 99, 235, 0.4);
+    --accent: #2563eb;
+    --accent-glow: rgba(37, 99, 235, 0.2);
+    --pill-bg: rgba(37, 99, 235, 0.06);
+    --pill-active-bg: #2563eb;
+    --pill-active-text: #ffffff;
+    --card-glow: rgba(37, 99, 235, 0.12);
+    --selection-bg: #2563eb;
+    --selection-text: #ffffff;
+    --mesh-1: rgba(37, 99, 235, 0.06);
+    --mesh-2: rgba(56, 189, 248, 0.05);
+    --mesh-3: rgba(224, 231, 255, 0.6);
+  }
+
+  /* 3. Titanium Slate */
+  [data-theme="slate-gray"] {
+    --background: #000000;
+    --surface: #09090b;
+    --surface-elevated: #121215;
+    --surface-glass: rgba(9, 9, 11, 0.92);
+    --surface-glass-border: rgba(255, 255, 255, 0.12);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.14);
+    --foreground: #ffffff;
+    --foreground-muted: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hover: rgba(255, 255, 255, 0.4);
+    --accent: #e4e4e7;
+    --accent-glow: rgba(255, 255, 255, 0.2);
+    --pill-bg: rgba(255, 255, 255, 0.08);
+    --pill-active-bg: #e4e4e7;
+    --pill-active-text: #09090b;
+    --card-glow: rgba(255, 255, 255, 0.12);
+    --selection-bg: #e4e4e7;
+    --selection-text: #09090b;
+    --mesh-1: rgba(255, 255, 255, 0.02);
+    --mesh-2: rgba(161, 161, 170, 0.015);
+    --mesh-3: rgba(0, 0, 0, 0);
+  }
+
+  /* 4. Emerald Forest */
+  [data-theme="emerald-green"] {
+    --background: #030f0a;
+    --surface: #061912;
+    --surface-elevated: #0a261c;
+    --surface-glass: rgba(6, 25, 18, 0.88);
+    --surface-glass-border: rgba(16, 185, 129, 0.25);
+    --surface-glass-highlight: rgba(16, 185, 129, 0.2);
+    --foreground: #f0fdf4;
+    --foreground-muted: #86efac;
+    --border: rgba(16, 185, 129, 0.15);
+    --border-hover: rgba(16, 185, 129, 0.55);
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.3);
+    --pill-bg: rgba(16, 185, 129, 0.12);
+    --pill-active-bg: #10b981;
+    --pill-active-text: #022c22;
+    --card-glow: rgba(16, 185, 129, 0.22);
+    --selection-bg: #10b981;
+    --selection-text: #022c22;
+    --mesh-1: rgba(16, 185, 129, 0.12);
+    --mesh-2: rgba(5, 150, 105, 0.08);
+    --mesh-3: rgba(4, 120, 87, 0.14);
+  }
+
+  /* 5. Sapphire Ocean */
+  [data-theme="sapphire-blue"] {
+    --background: #020919;
+    --surface: #04142f;
+    --surface-elevated: #072048;
+    --surface-glass: rgba(4, 20, 47, 0.88);
+    --surface-glass-border: rgba(56, 189, 248, 0.22);
+    --surface-glass-highlight: rgba(56, 189, 248, 0.2);
+    --foreground: #f0f9ff;
+    --foreground-muted: #7dd3fc;
+    --border: rgba(56, 189, 248, 0.15);
+    --border-hover: rgba(56, 189, 248, 0.5);
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.3);
+    --pill-bg: rgba(56, 189, 248, 0.1);
+    --pill-active-bg: #38bdf8;
+    --pill-active-text: #082f49;
+    --card-glow: rgba(56, 189, 248, 0.2);
+    --selection-bg: #38bdf8;
+    --selection-text: #082f49;
+    --mesh-1: rgba(56, 189, 248, 0.1);
+    --mesh-2: rgba(37, 99, 235, 0.08);
+    --mesh-3: rgba(30, 58, 138, 0.15);
+  }
+
+  /* 6. Cyber Synthwave */
+  [data-theme="cyber-purple"] {
+    --background: #0f0517;
+    --surface: #190a26;
+    --surface-elevated: #28103d;
+    --surface-glass: rgba(25, 10, 38, 0.88);
+    --surface-glass-border: rgba(192, 132, 252, 0.25);
+    --surface-glass-highlight: rgba(232, 121, 249, 0.2);
+    --foreground: #faf5ff;
+    --foreground-muted: #d8b4fe;
+    --border: rgba(192, 132, 252, 0.18);
+    --border-hover: rgba(192, 132, 252, 0.55);
+    --accent: #c084fc;
+    --accent-glow: rgba(192, 132, 252, 0.32);
+    --pill-bg: rgba(192, 132, 252, 0.12);
+    --pill-active-bg: #c084fc;
+    --pill-active-text: #3b0764;
+    --card-glow: rgba(192, 132, 252, 0.22);
+    --selection-bg: #c084fc;
+    --selection-text: #3b0764;
+    --mesh-1: rgba(192, 132, 252, 0.12);
+    --mesh-2: rgba(232, 121, 249, 0.08);
+    --mesh-3: rgba(126, 34, 206, 0.16);
+  }
+
+  /* 7. Sunset Amber */
+  [data-theme="sunset-amber"] {
+    --background: #100a02;
+    --surface: #1d1205;
+    --surface-elevated: #2d1c08;
+    --surface-glass: rgba(29, 18, 5, 0.88);
+    --surface-glass-border: rgba(251, 191, 36, 0.22);
+    --surface-glass-highlight: rgba(251, 191, 36, 0.2);
+    --foreground: #fffbeb;
+    --foreground-muted: #fcd34d;
+    --border: rgba(251, 191, 36, 0.15);
+    --border-hover: rgba(251, 191, 36, 0.5);
+    --accent: #fbbf24;
+    --accent-glow: rgba(251, 191, 36, 0.3);
+    --pill-bg: rgba(251, 191, 36, 0.1);
+    --pill-active-bg: #fbbf24;
+    --pill-active-text: #451a03;
+    --card-glow: rgba(251, 191, 36, 0.2);
+    --selection-bg: #fbbf24;
+    --selection-text: #451a03;
+    --mesh-1: rgba(251, 191, 36, 0.1);
+    --mesh-2: rgba(249, 115, 22, 0.08);
+    --mesh-3: rgba(180, 83, 9, 0.14);
+  }
+
+  /* 8. Rose Crimson */
+  [data-theme="rose-crimson"] {
+    --background: #120408;
+    --surface: #20070e;
+    --surface-elevated: #320a16;
+    --surface-glass: rgba(32, 7, 14, 0.88);
+    --surface-glass-border: rgba(244, 63, 94, 0.25);
+    --surface-glass-highlight: rgba(244, 63, 94, 0.2);
+    --foreground: #fff1f2;
+    --foreground-muted: #fda4af;
+    --border: rgba(244, 63, 94, 0.18);
+    --border-hover: rgba(244, 63, 94, 0.55);
+    --accent: #f43f5e;
+    --accent-glow: rgba(244, 63, 94, 0.32);
+    --pill-bg: rgba(244, 63, 94, 0.12);
+    --pill-active-bg: #f43f5e;
+    --pill-active-text: #4c0519;
+    --card-glow: rgba(244, 63, 94, 0.22);
+    --selection-bg: #f43f5e;
+    --selection-text: #4c0519;
+    --mesh-1: rgba(244, 63, 94, 0.12);
+    --mesh-2: rgba(251, 113, 133, 0.08);
+    --mesh-3: rgba(190, 18, 60, 0.16);
+  }
+
+  /* 9. Nordic Polar */
+  [data-theme="nordic-frost"] {
+    --background: #f1f8fc;
+    --surface: #ffffff;
+    --surface-elevated: #e6f3fa;
+    --surface-glass: rgba(255, 255, 255, 0.94);
+    --surface-glass-border: rgba(2, 132, 199, 0.18);
+    --surface-glass-highlight: rgba(255, 255, 255, 1);
+    --foreground: #082f49;
+    --foreground-muted: #0284c7;
+    --border: rgba(2, 132, 199, 0.12);
+    --border-hover: rgba(2, 132, 199, 0.45);
+    --accent: #0284c7;
+    --accent-glow: rgba(2, 132, 199, 0.22);
+    --pill-bg: rgba(2, 132, 199, 0.08);
+    --pill-active-bg: #0284c7;
+    --pill-active-text: #ffffff;
+    --card-glow: rgba(2, 132, 199, 0.15);
+    --selection-bg: #0284c7;
+    --selection-text: #ffffff;
+    --mesh-1: rgba(2, 132, 199, 0.08);
+    --mesh-2: rgba(56, 189, 248, 0.06);
+    --mesh-3: rgba(186, 230, 253, 0.5);
+  }
+
+  /* 10. Titanium OLED */
+  [data-theme="oled-stealth"] {
+    --background: #000000;
+    --surface: #080808;
+    --surface-elevated: #111111;
+    --surface-glass: rgba(8, 8, 8, 0.92);
+    --surface-glass-border: rgba(255, 255, 255, 0.16);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.18);
+    --foreground: #ffffff;
+    --foreground-muted: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.12);
+    --border-hover: rgba(255, 255, 255, 0.5);
+    --accent: #ffffff;
+    --accent-glow: rgba(255, 255, 255, 0.22);
+    --pill-bg: rgba(255, 255, 255, 0.08);
+    --pill-active-bg: #ffffff;
+    --pill-active-text: #000000;
+    --card-glow: rgba(255, 255, 255, 0.15);
+    --selection-bg: #ffffff;
+    --selection-text: #000000;
+    --mesh-1: rgba(255, 255, 255, 0.04);
+    --mesh-2: rgba(161, 161, 170, 0.03);
+    --mesh-3: rgba(39, 39, 42, 0.1);
+  }
+
+  /* Universal Selection Color */
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--selection-text);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--background);
+    color: var(--foreground);
+    min-height: 100%;
+    transition: background-color 0.35s var(--apple-ease), color 0.35s var(--apple-ease);
+  }
+
+  body {
+    color: var(--foreground);
+    background-color: var(--background);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: -0.012em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    min-height: 100vh;
+    position: relative;
+    transition: background-color 0.35s var(--apple-ease), color 0.35s var(--apple-ease);
+  }
+
+  /* Atmospheric Ambient Specular Mesh Lighting */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: 
+      radial-gradient(at 15% 15%, var(--mesh-1) 0px, transparent 55%),
+      radial-gradient(at 85% 20%, var(--mesh-2) 0px, transparent 50%),
+      radial-gradient(at 50% 85%, var(--mesh-3) 0px, transparent 65%);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    transition: background-image 0.5s var(--apple-ease);
+  }
+}
+
+/* Custom Smooth Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────── */
+/* APPLE FLUID GLASSMORPHIC SYSTEM CONSUMING DYNAMIC THEME VARIABLES             */
+/* ───────────────────────────────────────────────────────────────────────────── */
+
+/* Apple Fluid Glassmorphic Panels (Navbar, Modals, Floating Islands) */
+.apple-glass {
+  background: var(--surface-glass);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--surface-glass-border);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--surface-glass-highlight);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: background 0.3s var(--apple-ease), border-color 0.25s var(--apple-ease), box-shadow 0.25s var(--apple-ease);
+}
+
+/* Apple Fluid Cards */
+.apple-glass-card {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%), var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--surface-glass-highlight);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: transform 0.25s var(--apple-ease), border-color 0.25s var(--apple-ease), box-shadow 0.25s var(--apple-ease), background 0.3s var(--apple-ease);
+  content-visibility: auto;
+  contain-intrinsic-size: 340px;
+}
+
+.apple-glass-card:hover {
+  transform: translate3d(0, -4px, 0) scale(1.01);
+  border-color: var(--border-hover);
+  box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.6), 0 0 25px -4px var(--card-glow), inset 0 1px 0 var(--surface-glass-highlight);
+}
+
+.apple-glass-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+  transition: transform 0.1s var(--apple-ease);
+}
+
+/* Apple Fluid Lightweight Pills */
+.apple-glass-pill {
+  background: var(--pill-bg);
+  border: 1px solid var(--border);
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  transition: background 0.2s var(--apple-ease), border-color 0.2s var(--apple-ease), transform 0.2s var(--apple-ease);
+}
+
+.apple-glass-pill:hover {
+  background: var(--border-hover);
+  border-color: var(--accent);
+  transform: translate3d(0, -1px, 0);
+}
+
+.apple-glass-pill:active {
+  transform: scale(0.96);
+  transition: transform 0.12s var(--apple-ease);
+}
+
+.apple-glass-pill-active {
+  background: var(--pill-active-bg) !important;
+  color: var(--pill-active-text) !important;
+  border: 1px solid var(--surface-glass-border);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+/* Apple Fluid Buttons */
+.apple-button {
+  transition: transform 0.25s var(--apple-ease), background 0.25s var(--apple-ease), box-shadow 0.25s var(--apple-ease);
+}
+
+.apple-button:hover {
+  transform: translate3d(0, -1.5px, 0);
+}
+
+.apple-button:active {
+  transform: scale(0.96);
+  transition: transform 0.1s var(--apple-ease);
+}
+
+/* ───────────────────────────────────────────────────────────────────────────── */
+/* Universal Light Mode Contrast Overrides                                       */
+/* ───────────────────────────────────────────────────────────────────────────── */
+
+[data-theme-mode="light"] h1,
+[data-theme-mode="light"] h2,
+[data-theme-mode="light"] h3,
+[data-theme-mode="light"] h4 {
+  color: #09090b !important;
+}
+
+[data-theme-mode="light"] p {
+  color: #475569;
+}
+
+[data-theme-mode="light"] .text-white {
+  color: #09090b !important;
+}
+
+[data-theme-mode="light"] .text-zinc-200 {
+  color: #334155 !important;
+}
+
+[data-theme-mode="light"] .text-zinc-300 {
+  color: #475569 !important;
+}
+
+[data-theme-mode="light"] .text-zinc-400 {
+  color: #64748b !important;
+}
+
+[data-theme-mode="light"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+[data-theme-mode="light"] button.text-white,
+[data-theme-mode="light"] .apple-button.text-white,
+[data-theme-mode="light"] .bg-emerald-500.text-white,
+[data-theme-mode="light"] .bg-rose-500.text-white,
+[data-theme-mode="light"] .bg-purple-600.text-white,
+[data-theme-mode="light"] .bg-blue-600.text-white {
+  color: #ffffff !important;
+}
+
+[data-theme-mode="light"] .bg-black\/20,
+[data-theme-mode="light"] .bg-black\/30,
+[data-theme-mode="light"] .bg-black\/40,
+[data-theme-mode="light"] .bg-black\/70 {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  color: #09090b !important;
+}
+
+[data-theme-mode="light"] input,
+[data-theme-mode="light"] textarea,
+[data-theme-mode="light"] select {
+  color: #09090b !important;
+}
+
+[data-theme-mode="light"] input::placeholder {
+  color: #94a3b8 !important;
+}
+
+[data-theme-mode="light"] table thead tr {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+
+[data-theme-mode="light"] table tbody tr:hover {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+

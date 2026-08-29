@@ -1,0 +1,77 @@
+from urllib.parse import urlparse
+from typing import Dict, Type
+
+from app.scraper.base_parser import BaseStoreParser
+from app.scraper.stores.amazon_us import AmazonUSParser
+from app.scraper.stores.amazon_in import AmazonINParser
+from app.scraper.stores.walmart import WalmartParser
+from app.scraper.stores.target import TargetParser
+from app.scraper.stores.bestbuy import BestBuyParser
+from app.scraper.stores.nike import NikeParser
+from app.scraper.stores.gamestop import GameStopParser
+from app.scraper.stores.newegg import NeweggParser, CostcoParser, BHPhotoParser
+from app.scraper.stores.flipkart import FlipkartParser, AjioParser
+from app.scraper.stores.croma import CromaParser
+from app.scraper.stores.reliancedigital import RelianceDigitalParser
+from app.scraper.stores.myntra import MyntraParser
+from app.scraper.stores.tatacliq import TataCliqParser
+from app.scraper.stores.microcenter import MicroCenterParser
+from app.scraper.stores.ebay import EbayParser
+from app.scraper.stores.currys import CurrysParser
+from app.scraper.stores.argos import ArgosParser
+from app.scraper.stores.sephora import SephoraUSParser
+from app.scraper.stores.shopify_universal import ShopifyUniversalParser
+from app.scraper.stores.woocommerce_universal import WooCommerceUniversalParser
+from app.scraper.stores.magento_universal import MagentoUniversalParser
+from app.scraper.stores.generic import GenericStoreParser
+
+PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
+    # Top Tier Enterprise Stores
+    "amazon.com": AmazonUSParser,
+    "amazon.in": AmazonINParser,
+    "amazon.co.uk": AmazonUSParser,
+    "walmart.com": WalmartParser,
+    "target.com": TargetParser,
+    "bestbuy.com": BestBuyParser,
+    "gamestop.com": GameStopParser,
+    "nike.com": NikeParser,
+    "newegg.com": NeweggParser,
+    "costco.com": CostcoParser,
+    "bhphotovideo.com": BHPhotoParser,
+    "microcenter.com": MicroCenterParser,
+    "ebay.com": EbayParser,
+    "ebay.co.uk": EbayParser,
+    "ebay.in": EbayParser,
+    "currys.co.uk": CurrysParser,
+    "argos.co.uk": ArgosParser,
+    "flipkart.com": FlipkartParser,
+    "myntra.com": MyntraParser,
+    "croma.com": CromaParser,
+    "ajio.com": AjioParser,
+    "reliancedigital.in": RelianceDigitalParser,
+    "tatacliq.com": TataCliqParser,
+    "sephora.com": SephoraUSParser,
+    
+    # Universal Platform Engine Shortcuts
+    "myshopify.com": ShopifyUniversalParser,
+    "shopify.com": ShopifyUniversalParser,
+}
+
+
+def get_parser_for_url(url: str) -> BaseStoreParser:
+    """
+    Returns the dedicated store parser based on domain, or universal platform / generic fallback.
+    """
+    parsed = urlparse(url or "")
+    domain = (parsed.netloc or "").lower().removeprefix("www.").strip()
+
+    if domain in PARSER_REGISTRY:
+        return PARSER_REGISTRY[domain]()
+
+    # Known Shopify brands
+    if any(s in domain for s in ["allbirds.com", "gymshark.com", "alphalete.com", "kyliecosmetics.com", "glossier.com", "decathlon.com"]):
+        return ShopifyUniversalParser(domain=domain)
+
+    # Check Shopify / WooCommerce / Magento indicators in domain or fallback to Universal Base
+    return GenericStoreParser(domain=domain)
+

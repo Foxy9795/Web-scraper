@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "PriceHound — Real-Time Price Radar & Overlay",
+  "version": "6.0.0",
+  "description": "Real-time price intelligence, inline retailer overlay, deal rating radar, and 1-click price tracking.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*",
+    "http://localhost:3000/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "PriceHound Radar"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

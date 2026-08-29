@@ -1,0 +1,74 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pricehound-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pricehound
+      POSTGRES_PASSWORD: pricehound_secure_password_123
+      POSTGRES_DB: pricehound
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pricehound -d pricehound"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: pricehound-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: pricehound-backend
+    restart: unless-stopped
+    environment:
+      PRICEHOUND_ENV: production
+      DATABASE_URL: postgresql+asyncpg://pricehound:pricehound_secure_password_123@postgres:5432/pricehound
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: ${SECRET_KEY:-pricehound_production_secret_key_change_me_987654321}
+      MANAGED_SCRAPER_API_KEY: ${MANAGED_SCRAPER_API_KEY:-}
+      DEFAULT_DOMAIN_DELAY_MS: 1500
+      CACHE_TTL_SECONDS: 900
+      TRACK_REFRESH_INTERVAL_MINUTES: 360
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: pricehound-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:

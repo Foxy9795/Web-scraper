@@ -1,0 +1,156 @@
+import re
+import logging
+from typing import Optional, Tuple, List
+from sqlalchemy import select, or_
+from sqlalchemy.ext.asyncio import AsyncSession
+from rapidfuzz import fuzz
+from app.models.product import Product
+
+logger = logging.getLogger("pricehound.matching")
+
+# Stopwords & marketing filler to strip for clean token matching
+MARKETING_FILLER = [
+    r"\bhot deal\b",
+    r"\bbest seller\b",
+    r"\bfree shipping\b",
+    r"\bauthentic\b",
+    r"\bofficial\b",
+    r"\bnew arrival\b",
+    r"\blimited edition\b",
+    r"\bhigh quality\b",
+    r"\bon sale\b",
+    r"\blowest price\b",
+    r"\bfree delivery\b",
+    r"\b100% original\b",
+]
+
+# Normalization replacement pairs
+UNIT_REPLACEMENTS = [
+    (r"\b(\d+)\s*(gb|tb|mb)\b", r"\1\2"),
+    (r"\b(\d+)\s*(inch|in|\")\b", r"\1-inch"),
+    (r"\bwi-fi\b", "wifi"),
+    (r"\bbluetooth\b", "bt"),
+    (r"\bwireless\b", "wireless"),
+]
+
+
+def normalize_title(title: str) -> str:
+    """Cleans title by removing marketing noise, unifying storage/screen units, and lowercasing."""
+    if not title:
+        return ""
+    
+    t = title.lower().strip()
+    # Strip marketing filler
+    for pattern in MARKETING_FILLER:
+        t = re.sub(pattern, " ", t, flags=re.IGNORECASE)
+
+    # Unify unit spacing
+    for pattern, repl in UNIT_REPLACEMENTS:
+        t = re.sub(pattern, repl, t, flags=re.IGNORECASE)
+
+    # Clean redundant punctuation and multiple spaces
+    t = re.sub(r"[\(\)\[\]\{\}\|,]", " ", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
+def compute_title_similarity(title1: str, title2: str) -> float:
+    """
+    Computes rapidfuzz token-set similarity between two titles.
+    Returns float score between 0.0 and 1.0.
+    """
+    norm1 = normalize_title(title1)
+    norm2 = normalize_title(title2)
+    if not norm1 or not norm2:
+        return 0.0
+    
+    # rapidfuzz token_set_ratio is robust against word reorderings & subsets
+    ratio = fuzz.token_set_ratio(norm1, norm2)
+    return round(ratio / 100.0, 3)
+
+
+async def resolve_or_create_product(
+    db: AsyncSession,
+    scraped_title: str,
+    gtin: Optional[str] = None,
+    category: str = "Electronics",
+    brand: Optional[str] = None,
+    image_url: Optional[str] = None,
+    threshold: float = 0.80
+) -> Tuple[Product, float]:
+    """
+    Resolves a scraped store listing to an existing canonical Product entity or creates a new one.
+    
+    Resolution hierarchy:
+      1. Exact GTIN / UPC / EAN barcode match (Confidence = 1.0)
+      2. Normalized Rapidfuzz Token-Set Fuzzy Matching within category (Confidence >= threshold)
+      3. Create new canonical Product entity (Confidence = 1.0)
+    """
+    clean_title = scraped_title.strip()[:500]
+
+    # 1. Exact GTIN Match
+    if gtin and gtin.strip():
+        clean_gtin = gtin.strip()
+        stmt = select(Product).where(Product.gtin == clean_gtin)
+        matched_gtin_prod = (await db.execute(stmt)).scalars().first()
+        if matched_gtin_prod:
+            logger.info(f"[Entity Match] GTIN exact match found: {matched_gtin_prod.canonical_name} (GTIN: {clean_gtin})")
+            return matched_gtin_prod, 1.0
+
+    # 2. Fuzzy Title Resolution with SQL Candidate Pre-Filtering (O(k) instead of O(N))
+    normalized = normalize_title(clean_title)
+    tokens = [t for t in normalized.split() if len(t) >= 3][:5]
+
+    filters = []
+    if brand and brand.strip():
+        filters.append(Product.brand.ilike(f"%{brand.strip()}%"))
+        filters.append(Product.title.ilike(f"%{brand.strip()}%"))
+    for t in tokens:
+        filters.append(Product.title.ilike(f"%{t}%"))
+
+    stmt = select(Product)
+    if category and category != "General":
+        stmt = stmt.where(Product.category == category)
+    if filters:
+        stmt = stmt.where(or_(*filters))
+    stmt = stmt.limit(50)
+
+    candidates = (await db.execute(stmt)).scalars().all()
+    
+    # Fallback to category recent items if token filter produced no candidates
+    if not candidates:
+        fallback_stmt = select(Product)
+        if category and category != "General":
+            fallback_stmt = fallback_stmt.where(Product.category == category)
+        fallback_stmt = fallback_stmt.order_by(Product.id.desc()).limit(50)
+        candidates = (await db.execute(fallback_stmt)).scalars().all()
+
+    best_candidate: Optional[Product] = None
+    best_score: float = 0.0
+
+    for cand in candidates:
+        score = compute_title_similarity(clean_title, cand.canonical_name)
+        if score > best_score:
+            best_score = score
+            best_candidate = cand
+
+    if best_candidate and best_score >= threshold:
+        logger.info(
+            f"[Entity Match] Fuzzy match: '{clean_title}' -> '{best_candidate.canonical_name}' (Score: {best_score})"
+        )
+        return best_candidate, best_score
+
+    # 3. Create New Canonical Product
+    new_product = Product(
+        canonical_name=clean_title,
+        category=category,
+        brand=brand,
+        gtin=gtin.strip() if gtin and gtin.strip() else None,
+        image_url=image_url,
+        description=f"Auto-resolved catalog entity for {clean_title}"
+    )
+    db.add(new_product)
+    await db.commit()
+    await db.refresh(new_product)
+    logger.info(f"[Entity Match] Created new canonical Product ID {new_product.id}: {new_product.canonical_name}")
+    return new_product, 1.0

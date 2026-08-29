@@ -1,0 +1,46 @@
+from typing import Optional
+from bs4 import BeautifulSoup
+from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
+from app.scraper.jsonld_extractor import extract_schema_jsonld
+
+
+class CromaParser(StoreParser):
+    def matches_domain(self, domain_or_url: str) -> bool:
+        return extract_domain(domain_or_url) == "croma.com"
+
+    def parse(self, html: str, url: str) -> Optional[ScrapedData]:
+        data = extract_schema_jsonld(html, url)
+        if data and data.price > 0:
+            data.currency = "INR"
+            data.store_domain = "croma.com"
+            data.resolution_layer = "layer2_croma_jsonld"
+            return data
+
+        soup = BeautifulSoup(html, "html.parser")
+        title_el = soup.find("h1", class_="pd-title") or soup.find("h1")
+        if not title_el:
+            return None
+        title = title_el.get_text(strip=True)
+
+        price_el = soup.select_one(".amount") or soup.select_one(".new-price") or soup.select_one(".product-price")
+        price = parse_numeric_price(price_el.get_text()) if price_el else None
+        if not price:
+            return None
+
+        strike_el = soup.select_one(".old-price") or soup.select_one(".mrp")
+        original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
+
+        img_el = soup.select_one(".product-img img") or soup.select_one("img.img-responsive")
+        image_url = img_el.get("src") if img_el else None
+
+        return ScrapedData(
+            title=title,
+            price=price,
+            original_price=original_price,
+            currency="INR",
+            in_stock=True,
+            image_url=image_url,
+            url=url,
+            store_domain="croma.com",
+            resolution_layer="layer2_croma_dom"
+        )

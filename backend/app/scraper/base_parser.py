@@ -1,0 +1,414 @@
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import List, Optional, Dict, Any
+from bs4 import BeautifulSoup
+
+from app.services.currency import infer_currency_from_domain_or_text
+from app.services.image_resolver import upgrade_cdn_image_url
+
+logger = logging.getLogger("pricehound.base_parser")
+
+
+@dataclass
+class ScrapedData:
+    title: Optional[str] = None
+    price: Optional[float] = None
+    original_price: Optional[float] = None
+    currency: str = "USD"
+    in_stock: bool = True
+    is_member_only: bool = False
+    gated_notice: Optional[str] = None
+    image_url: Optional[str] = None
+    image_candidates: List[str] = field(default_factory=list)
+    rating: Optional[float] = None
+    review_count: Optional[int] = None
+    raw_html: Optional[str] = None
+    resolved_url: Optional[str] = None
+    url: Optional[str] = None
+    store_domain: Optional[str] = None
+    resolution_layer: Optional[str] = None
+    winning_selector: Optional[str] = None
+    html_snapshot: Optional[str] = None
+    scrape_error: Optional[str] = None
+    brand: Optional[str] = None
+    gtin: Optional[str] = None
+    sku: Optional[str] = None
+    description: Optional[str] = None
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "title": self.title,
+            "price": self.price,
+            "original_price": self.original_price,
+            "currency": self.currency,
+            "in_stock": self.in_stock,
+            "is_member_only": self.is_member_only,
+            "gated_notice": self.gated_notice,
+            "image_url": self.image_url,
+            "image_candidates": self.image_candidates,
+            "rating": self.rating,
+            "review_count": self.review_count,
+            "resolved_url": self.resolved_url or self.url,
+            "url": self.url or self.resolved_url,
+            "store_domain": self.store_domain,
+            "resolution_layer": self.resolution_layer,
+            "winning_selector": self.winning_selector,
+            "html_snapshot": self.html_snapshot,
+            "scrape_error": self.scrape_error,
+            "brand": self.brand,
+            "gtin": self.gtin,
+            "sku": self.sku,
+            "description": self.description,
+        }
+
+
+
+
+def parse_numeric_price(raw_val: Any) -> Optional[float]:
+    """
+    Safely parses numeric prices from strings, numbers, or localized currency formatted values.
+    """
+    if raw_val is None:
+        return None
+    if isinstance(raw_val, (int, float)):
+        return float(raw_val) if raw_val > 0 else None
+
+    s = str(raw_val).strip()
+    if not s:
+        return None
+
+    # Remove non-numeric characters except period and comma
+    s_clean = re.sub(r"[^\d.,]", "", s)
+    if not s_clean:
+        return None
+
+    # Handle European comma decimals vs standard thousand separators
+    if "," in s_clean and "." in s_clean:
+        if s_clean.rfind(",") > s_clean.rfind("."):
+            # European format: 1.299,99 -> 1299.99
+            s_clean = s_clean.replace(".", "").replace(",", ".")
+        else:
+            # US/UK/Indian format: 1,299.99 -> 1299.99
+            s_clean = s_clean.replace(",", "")
+    elif "," in s_clean and "." not in s_clean:
+        # Check if comma represents thousands or decimal
+        parts = s_clean.split(",")
+        if len(parts[-1]) == 2:
+            s_clean = s_clean.replace(",", ".")
+        else:
+            s_clean = s_clean.replace(",", "")
+
+    try:
+        val = float(s_clean)
+        return val if val > 0 else None
+    except ValueError:
+        return None
+
+
+class BaseStoreParser:
+    """
+    Multi-Strategy Base Parser for e-commerce store listings:
+    1. JSON-LD Schema.org Product Extraction
+    2. OpenGraph / Microdata Meta Tag Extraction
+    3. Embedded JavaScript State Regex Extraction
+    4. Custom CSS Selector Cascade
+    """
+
+    def __init__(self, domain: str = ""):
+        self.domain = (domain or "").lower().removeprefix("www.").strip()
+
+    def parse(self, html: str, url: str = "") -> Optional[ScrapedData]:
+        if not html:
+            return None
+
+        soup = BeautifulSoup(html, "lxml")
+        data = ScrapedData()
+        # Only pass the first 500 chars of HTML for currency detection to avoid
+        # false positives from i18n/locale scripts deep in large SPA pages
+        data.currency = infer_currency_from_domain_or_text(self.domain or url, html[:500])
+
+        # Strategy 1: JSON-LD
+        self._parse_json_ld(soup, data)
+
+        # Strategy 2: OpenGraph & Meta Tags
+        if not data.title or not data.price or not data.image_url:
+            self._parse_meta_tags(soup, data)
+
+        # Strategy 3: Embedded JS State
+        if not data.title or not data.price:
+            self._parse_embedded_js(html, data)
+
+        # Strategy 4: CSS Selectors (Subclasses can override / extend)
+        if not data.title or not data.price:
+            self._parse_css_fallback(soup, data)
+
+        # Clean title & Reject 404 / Error Page titles
+        if data.title:
+            data.title = re.sub(r"\s+", " ", data.title).strip()
+            if re.search(r"\b(?:404|not found|page not found|access denied|access forbidden)\b", data.title, re.I):
+                data.title = None
+                data.price = None
+                return data
+
+        # Upgrade image URL
+        if data.image_url:
+            data.image_url = upgrade_cdn_image_url(data.image_url)
+            if data.image_url not in data.image_candidates:
+                data.image_candidates.insert(0, data.image_url)
+
+        # Check for Member-Gated Pricing (e.g. Costco, Sam's Club)
+        page_text = soup.get_text()
+        if re.search(r"\b(?:sign\s+in\s+for\s+price|sign\s+in\s+to\s+see\s+price|members?\s+only\s+item|exclusive\s+member\s+price|member\s+only\s+savings)\b", page_text, re.I):
+            data.is_member_only = True
+            data.gated_notice = "Sign in required to view member pricing"
+
+        return data if (data.title and (data.price and data.price > 0 or data.is_member_only)) else data
+
+
+
+    def _parse_json_ld(self, soup: BeautifulSoup, data: ScrapedData):
+        scripts = soup.find_all("script", type="application/ld+json")
+        for s in scripts:
+            if not s.string:
+                continue
+            try:
+                content = json.loads(s.string.strip())
+                items = content if isinstance(content, list) else [content]
+                for item in items:
+                    if isinstance(item, dict):
+                        # Handle @graph wrapper
+                        if "@graph" in item and isinstance(item["@graph"], list):
+                            for g_item in item["@graph"]:
+                                self._extract_product_from_json(g_item, data)
+                        else:
+                            self._extract_product_from_json(item, data)
+            except Exception:
+                continue
+
+    def _extract_product_from_json(self, node: Dict[str, Any], data: ScrapedData):
+        if not isinstance(node, dict):
+            return
+        ntype = node.get("@type", "")
+        if ntype == "Product" or "Product" in str(ntype):
+            if not data.title and "name" in node:
+                data.title = str(node["name"])
+
+            if not data.image_url and "image" in node:
+                img = node["image"]
+                if isinstance(img, list) and img:
+                    data.image_url = str(img[0])
+                    data.image_candidates.extend([str(i) for i in img if isinstance(i, str)])
+                elif isinstance(img, dict) and "url" in img:
+                    data.image_url = str(img["url"])
+                    data.image_candidates.append(str(img["url"]))
+                elif isinstance(img, str):
+                    data.image_url = img
+                    data.image_candidates.append(img)
+
+            # Offers
+            offers = node.get("offers")
+            if offers:
+                offer_list = offers if isinstance(offers, list) else [offers]
+                for off in offer_list:
+                    if isinstance(off, dict):
+                        raw_p = off.get("price") or off.get("lowPrice")
+                        p = parse_numeric_price(raw_p)
+                        if p and not data.price:
+                            if p >= 1000 and (isinstance(raw_p, (int, float)) and ("." not in str(raw_p) or str(raw_p).endswith(".0") or isinstance(raw_p, int))):
+                                if any(dom_kw in self.domain for dom_kw in ["allbirds", "shopify", "gymshark", "alphalete", "kylie"]) or (data.currency in ["USD", "EUR", "GBP", "CAD", "AUD"] and p >= 5000):
+                                    p /= 100.0
+                            data.price = p
+                            data.winning_selector = "jsonld:schema.org/Product.offers.price"
+                            try:
+                                data.html_snapshot = json.dumps(off, default=str)[:1500]
+                            except Exception:
+                                pass
+                        if "priceCurrency" in off and off["priceCurrency"]:
+                            data.currency = str(off["priceCurrency"]).upper()
+                        if "availability" in off:
+                            avail = str(off["availability"]).lower()
+                            if "outofstock" in avail or "soldout" in avail:
+                                data.in_stock = False
+                            elif "instock" in avail or "in_stock" in avail:
+                                data.in_stock = True
+
+
+                        # Extract original / list price from priceSpecification if present
+                        pspec = off.get("priceSpecification")
+                        if isinstance(pspec, dict):
+                            orig = parse_numeric_price(pspec.get("maxPrice") or pspec.get("originalPrice") or pspec.get("price"))
+                            if orig and data.price and orig > data.price:
+                                data.original_price = orig
+                        elif isinstance(pspec, list):
+                            for ps in pspec:
+                                if isinstance(ps, dict):
+                                    orig = parse_numeric_price(ps.get("price") or ps.get("maxPrice"))
+                                    if orig and data.price and orig > data.price:
+                                        data.original_price = orig
+                                        break
+
+            # Fallback MRP from description if not yet found
+            if not data.original_price and "description" in node and data.price:
+                m_desc = re.search(r'(?:Rs\.?|MSRP:?\s*[\$₹€£]?|List Price:?\s*[\$₹€£]?)\s*([\d.,]+)', str(node["description"]), re.I)
+                if m_desc:
+                    orig = parse_numeric_price(m_desc.group(1))
+                    if orig and orig > data.price:
+                        data.original_price = orig
+
+            # AggregateRating
+            agg = node.get("aggregateRating")
+            if isinstance(agg, dict):
+                r_val = agg.get("ratingValue")
+                r_count = agg.get("reviewCount") or agg.get("ratingCount")
+                if r_val is not None:
+                    try:
+                        data.rating = float(r_val)
+                    except ValueError:
+                        pass
+                if r_count is not None:
+                    try:
+                        data.review_count = int(r_count)
+                    except ValueError:
+                        pass
+
+    def _parse_meta_tags(self, soup: BeautifulSoup, data: ScrapedData):
+        # Title
+        if not data.title:
+            og_title = soup.find("meta", property="og:title") or soup.find("meta", attrs={"name": "twitter:title"})
+            if og_title and og_title.get("content"):
+                data.title = og_title["content"].strip()
+
+        # Image
+        if not data.image_url:
+            og_img = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
+            if og_img and og_img.get("content"):
+                data.image_url = og_img["content"].strip()
+                data.image_candidates.append(data.image_url)
+
+        # Price
+        if not data.price:
+            price_meta = (
+                soup.find("meta", property="product:price:amount") or
+                soup.find("meta", property="og:price:amount") or
+                soup.find("meta", attrs={"name": "twitter:data1"})
+            )
+            if price_meta and price_meta.get("content"):
+                p = parse_numeric_price(price_meta["content"])
+                if p:
+                    data.price = p
+                    data.winning_selector = f"meta[{price_meta.get('property') or price_meta.get('name')}]"
+                    data.html_snapshot = str(price_meta)[:1000]
+
+    def _parse_embedded_js(self, html: str, data: ScrapedData):
+        # Selling price patterns
+        patterns = [
+            r'"finalPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"currentPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"offerPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"salePrice"\s*:\s*"?([\d.,]+)"?',
+            r'"price"\s*:\s*"?([\d.,]+)"?',
+            r'"sellingPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"discountedPrice"\s*:\s*"?([\d.,]+)"?',
+        ]
+        for pat in patterns:
+            m = re.search(pat, html)
+            if m:
+                p = parse_numeric_price(m.group(1))
+                if p and not data.price:
+                    data.price = p
+                    data.winning_selector = f"embedded_js:{pat[:25]}"
+                    data.html_snapshot = html[max(0, m.start()-50):min(len(html), m.end()+150)]
+                    break
+
+
+        # Original / List Price patterns (MRP)
+        orig_patterns = [
+            r'"mrp"\s*:\s*"?([\d.,]+)"?',
+            r'"originalPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"listPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"strikePrice"\s*:\s*"?([\d.,]+)"?',
+            r'"highPrice"\s*:\s*"?([\d.,]+)"?',
+            r'"regularPrice"\s*:\s*"?([\d.,]+)"?',
+        ]
+        if not data.original_price:
+            for pat in orig_patterns:
+                m = re.search(pat, html)
+                if m:
+                    orig = parse_numeric_price(m.group(1))
+                    if orig and data.price and orig > data.price:
+                        data.original_price = orig
+                        break
+
+        # Stock availability patterns
+        stock_patterns = [
+            r'"availability"\s*:\s*"(?:https?://schema.org/)?(OutOfStock|InStock)"',
+            r'"inStock"\s*:\s*(true|false)',
+            r'"outOfStock"\s*:\s*(true|false)',
+            r'"listingStatus"\s*:\s*"([^"]+)"',
+        ]
+        for pat in stock_patterns:
+            m = re.search(pat, html, re.I)
+            if m:
+                val = m.group(1).lower()
+                if val in ["outofstock", "false"] or "out_of_stock" in val or "sold_out" in val:
+                    data.in_stock = False
+                    break
+                elif val in ["instock", "true"]:
+                    data.in_stock = True
+                    break
+
+    def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
+        # Default generic CSS selectors
+        if not data.title:
+            title_el = soup.select_one("h1#title, h1.product-title, h1[itemprop='name'], h1")
+            if title_el:
+                data.title = title_el.get_text(strip=True)
+
+        if not data.price:
+            price_selectors = [
+                ".price",
+                ".product-price",
+                "[itemprop='price']",
+                ".a-price .a-offscreen",
+                "span.priceView-hero-price span",
+                "li.price-current",
+                "span.your-price span.value",
+                "div[data-selenium='pricingPrice']"
+            ]
+            for sel in price_selectors:
+                price_el = soup.select_one(sel)
+                if price_el:
+                    p = parse_numeric_price(price_el.get_text(strip=True))
+                    if p:
+                        data.price = p
+                        data.winning_selector = f"css:{sel}"
+                        parent_el = price_el.parent or price_el
+                        data.html_snapshot = str(parent_el)[:1500]
+                        break
+
+        if not data.original_price:
+            orig_el = soup.select_one(".strike-price, .original-price, .list-price, .was-price, strike, del, .price-was")
+            if orig_el:
+                orig = parse_numeric_price(orig_el.get_text(strip=True))
+                if orig and data.price and orig > data.price:
+                    data.original_price = orig
+
+
+StoreParser = BaseStoreParser
+
+
+def extract_domain(url: str) -> str:
+    """Extract clean base domain from a URL."""
+    from urllib.parse import urlparse
+    try:
+        parsed = urlparse(url)
+        domain = parsed.netloc or parsed.path
+        domain = domain.lower().split(":")[0]
+        if domain.startswith("www."):
+            domain = domain[4:]
+        return domain
+    except Exception:
+        return ""
+

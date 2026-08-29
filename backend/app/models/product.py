@@ -1,0 +1,45 @@
+from typing import List, Optional
+from sqlalchemy import String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+from app.models.base import Base, TimestampMixin
+
+
+class Product(Base, TimestampMixin):
+    __tablename__ = "products"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(500), index=True, nullable=False)
+    canonical_slug: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    brand: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
+    category: Mapped[str] = mapped_column(String(100), index=True, default="Electronics", nullable=False)
+    image_url: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    gtin: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+
+    @property
+    def canonical_name(self) -> str:
+        return self.title
+
+    @canonical_name.setter
+    def canonical_name(self, value: str):
+        self.title = value
+
+
+    # Relationships
+    listings: Mapped[List["StoreProduct"]] = relationship("StoreProduct", back_populates="product", cascade="all, delete-orphan")
+    alerts: Mapped[List["PriceAlert"]] = relationship("PriceAlert", back_populates="product", cascade="all, delete-orphan")
+    watchlist_items: Mapped[List["WatchlistItem"]] = relationship("WatchlistItem", back_populates="product", cascade="all, delete-orphan")
+
+
+from sqlalchemy import event
+import re
+import uuid
+
+@event.listens_for(Product, "init")
+def _init_product_slug(target, args, kwargs):
+    if "canonical_name" in kwargs and "title" not in kwargs:
+        kwargs["title"] = kwargs.pop("canonical_name")
+    if "canonical_slug" not in kwargs and "title" in kwargs and kwargs["title"]:
+        slug = re.sub(r'[^a-zA-Z0-9]+', '-', kwargs["title"].lower()).strip('-')[:180]
+        kwargs["canonical_slug"] = f"{slug}-{uuid.uuid4().hex[:6]}"
+
