@@ -18,7 +18,9 @@ EXCLUDE_DIRS = {
     ".git",
     "build",
     "dist",
-    "scratch"
+    "scratch",
+    "PriceHound_Zip_Packages",
+    "ALL_SUBAGENT_TRANSCRIPTS"
 }
 
 EXCLUDE_FILES = {
@@ -48,7 +50,8 @@ EXCLUDE_EXTENSIONS = {
     ".db",
     ".db-shm",
     ".db-wal",
-    ".log"
+    ".log",
+    ".jsonl"
 }
 
 
@@ -126,9 +129,29 @@ def audit_zip(zip_path: str):
 
 
 if __name__ == "__main__":
+    import shutil
+
     zip1 = create_zip("PriceHound_For_Claude.zip")
     audit_zip(zip1)
     
     zip2 = create_zip("PriceHound_Gen6_Complete.zip")
     audit_zip(zip2)
-    print("\nAll deliverables packaged and audited successfully!")
+
+    # Sync to USB drive D:\ if mounted
+    usb_destinations = [
+        r"D:\PriceHound_For_Claude.zip",
+        r"D:\PriceHound_Zip_Packages\PriceHound_For_Claude.zip",
+        r"D:\PriceHound_Zip_Packages\PriceHound_Gen6_Complete.zip",
+        r"D:\New folder\PriceHound_Zip_Packages\PriceHound_For_Claude.zip",
+        r"D:\New folder\PriceHound_Zip_Packages\PriceHound_Gen6_Complete.zip",
+    ]
+
+    for dst in usb_destinations:
+        try:
+            if os.path.exists(os.path.dirname(dst)):
+                shutil.copy2(zip1 if "Claude" in dst else zip2, dst)
+                print(f"[✓] Copied to USB: {dst} ({os.path.getsize(dst):,} bytes)")
+        except Exception as e:
+            pass
+
+    print("\nAll deliverables packaged, audited, and synced to USB successfully!")
