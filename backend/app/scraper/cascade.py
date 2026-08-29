@@ -23,10 +23,10 @@ from app.scraper.antibot_detector import antibot_detector, AntiBotDiagnosis
 from app.scraper.ad_blocker import ad_blocker
 from app.scraper.browser_profile_storage import browser_profile_storage
 from app.scraper.managed_scraper_bridge import managed_scraper
-from app.scraper.session_manager import session_manager
 from app.scraper.smart_header_generator import SmartHeaderGenerator
 from app.scraper.domain_circuit_breaker import domain_circuit_breaker
 from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
+from app.scraper.diagnostic_logger import diagnostic_collector, ScrapeDiagnostic, FailureReason
 
 
 
@@ -542,15 +542,39 @@ class ScraperCascade:
                 return None, "CIRCUIT_BREAKER_OPEN"
 
             # 3. Execute Multi-Layer Cascade
+            start_t = time.time()
             data, layer = await self._execute_cascade(url, domain)
+            duration_ms = (time.time() - start_t) * 1000.0
+
             if data:
                 data = await self._finalize_scraped_data(data, url, domain)
 
             if data and data.title and len(data.title) >= 3 and ((data.price and data.price > 0) or data.is_member_only or not data.in_stock):
                 circuit_breaker.record_success(domain)
+                diagnostic_collector.record(ScrapeDiagnostic(
+                    url=url,
+                    domain=domain,
+                    success=True,
+                    price_extracted=data.price,
+                    currency_extracted=data.currency,
+                    title_extracted=data.title[:60] if data.title else None,
+                    winning_layer=layer,
+                    duration_ms=duration_ms,
+                    failure_reason=FailureReason.NONE
+                ))
                 return data, layer
             else:
                 circuit_breaker.record_failure(domain, reason="all cascade layers exhausted")
+                diagnostic_collector.record(ScrapeDiagnostic(
+                    url=url,
+                    domain=domain,
+                    success=False,
+                    winning_layer="FAILED",
+                    duration_ms=duration_ms,
+                    failure_reason=FailureReason.MISSING_DOM_SELECTOR,
+                    failure_stage="CASCADE_EXHAUSTED",
+                    suggested_action="Verify live store URL structure or inspect JSON-LD blocks"
+                ))
                 return None, "FAILED"
 
     async def _enrich_image_if_missing(self, data: ScrapedData, url: str):

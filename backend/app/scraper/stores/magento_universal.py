@@ -1,7 +1,11 @@
 import json
 import re
+from typing import Optional
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+from app.scraper.base_parser import BaseStoreParser, ScrapedData
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.services.currency import infer_currency_from_domain_or_text
+from app.services.image_resolver import upgrade_cdn_image_url
 
 
 class MagentoUniversalParser(BaseStoreParser):
@@ -15,61 +19,85 @@ class MagentoUniversalParser(BaseStoreParser):
 
     def _parse_embedded_js(self, html: str, data: ScrapedData):
         super()._parse_embedded_js(html, data)
+        currency = infer_currency_from_domain_or_text(self.domain)
 
-        m_jsonld = re.findall(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html, re.DOTALL | re.IGNORECASE)
-        for block in m_jsonld:
-            try:
-                payload = json.loads(block.strip())
-                if isinstance(payload, list):
-                    payload = payload[0] if payload else {}
-                if payload.get("@type") in ("Product", "IndividualProduct"):
-                    if not data.title and "name" in payload:
-                        data.title = payload["name"]
-                    offers = payload.get("offers", {})
-                    if isinstance(offers, list):
-                        offers = offers[0] if offers else {}
-                    if isinstance(offers, dict):
-                        p_val = offers.get("price")
-                        if p_val and not data.price:
-                            data.price = parse_numeric_price(str(p_val))
-                        curr = offers.get("priceCurrency")
-                        if curr:
-                            data.currency = curr
-                        avail = str(offers.get("availability", "")).lower()
-                        if "outofstock" in avail or "soldout" in avail:
-                            data.in_stock = False
-                    if not data.image_url and "image" in payload:
-                        im = payload["image"]
-                        data.image_url = im if isinstance(im, str) else (im[0] if isinstance(im, list) else None)
-            except Exception:
-                pass
+        # Check Magento x-magento-init JSON
+        soup = BeautifulSoup(html, "lxml")
+        scripts = soup.find_all("script", type="text/x-magento-init")
+        for sc in scripts:
+            if sc.string and "priceConfig" in sc.string:
+                try:
+                    payload = json.loads(sc.string.strip(), strict=False)
+                    for v in payload.values():
+                        if isinstance(v, dict) and "[data-role=priceBox]" in v:
+                            cfg = v["[data-role=priceBox]"].get("priceBox", {}).get("jsonConfig", {})
+                            prices = cfg.get("prices", {})
+                            fp = prices.get("finalPrice", {}).get("amount")
+                            op = prices.get("oldPrice", {}).get("amount")
+
+                            if fp is not None and not data.price:
+                                data.price = UniversalPriceSanitizer.parse_numeric_price(fp, currency=currency, domain=self.domain, source_type="embedded_state")
+                            if op is not None and not data.original_price:
+                                data.original_price = UniversalPriceSanitizer.parse_numeric_price(op, currency=currency, domain=self.domain, source_type="embedded_state")
+                except Exception:
+                    pass
+
+        # Check JSON-LD
+        from app.scraper.jsonld_extractor import extract_schema_jsonld
+        j_data = extract_schema_jsonld(html, data.url)
+        if j_data and j_data.price:
+            if not data.title:
+                data.title = j_data.title
+            if not data.price:
+                data.price = j_data.price
+            if not data.original_price and j_data.original_price:
+                data.original_price = j_data.original_price
+            if not data.image_url and j_data.image_url:
+                data.image_url = j_data.image_url
+            if j_data.currency:
+                data.currency = j_data.currency
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
+        currency = infer_currency_from_domain_or_text(self.domain)
+
         if not data.title:
-            title_el = soup.select_one("h1.page-title span, h1.product-name, h1")
+            title_el = soup.select_one("h1.page-title span, h1.product-name, .page-title h1, h1")
             if title_el:
                 data.title = title_el.get_text(strip=True)
 
         if not data.price:
-            price_el = soup.select_one(".price-box .special-price .price, .price-box .price-final_price .price, .product-info-price .price, [data-price-type='finalPrice'] .price")
+            # 1. Check for special / final price first
+            price_el = soup.select_one(
+                "span[data-price-type='finalPrice'] .price, [data-price-type='finalPrice'] span.price, "
+                ".special-price .price, .product-info-price .special-price .price"
+            )
+            if not price_el:
+                # 2. Check for non-old prices
+                for el in soup.select(".price-box .price, .product-info-price .price, [itemprop='price']"):
+                    if not el.find_parent(class_="old-price") and not el.find_parent(attrs={"data-price-type": "oldPrice"}):
+                        price_el = el
+                        break
+
             if price_el:
-                raw_p = price_el.get_text(strip=True)
-                m = re.search(r"(?:₹|\$|£|€)\s*([\d,]+(?:\.\d{2})?)", raw_p)
-                data.price = float(m.group(1).replace(",", "")) if m else parse_numeric_price(raw_p)
+                raw_p = price_el.get("content") or price_el.get_text(strip=True)
+                data.price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=self.domain, source_type="dom")
 
         if not data.original_price:
-            was_el = soup.select_one(".price-box .old-price .price, [data-price-type='oldPrice'] .price")
+            was_el = soup.select_one(
+                "span[data-price-type='oldPrice'] .price, .old-price .price, "
+                ".price-box .old-price .price, .price-box del .price, [data-price-type='oldPrice']"
+            )
             if was_el:
                 raw_w = was_el.get_text(strip=True)
-                m_w = re.search(r"(?:₹|\$|£|€)\s*([\d,]+(?:\.\d{2})?)", raw_w)
-                orig_val = float(m_w.group(1).replace(",", "")) if m_w else parse_numeric_price(raw_w)
-                if orig_val and data.price and orig_val > data.price:
-                    data.original_price = orig_val
+                data.original_price = UniversalPriceSanitizer.parse_numeric_price(raw_w, currency=currency, domain=self.domain, source_type="dom")
+
+        # Validate price / MSRP
+        if data.price:
+            data.price, data.original_price = UniversalPriceSanitizer.validate_price_mrp_pair(data.price, data.original_price)
 
         if not data.image_url:
-            img_el = soup.select_one("img.gallery-placeholder__image, img.fotorama__img, .product.media img")
+            img_el = soup.select_one(".gallery-placeholder img, .fotorama__img, .product.media img")
             if img_el:
-                data.image_url = img_el.get("src") or img_el.get("data-src")
-
-        if soup.select_one(".stock.unavailable") or "out of stock" in soup.get_text().lower():
-            data.in_stock = False
+                src = img_el.get("src") or img_el.get("data-src")
+                if src:
+                    data.image_url = upgrade_cdn_image_url(src)

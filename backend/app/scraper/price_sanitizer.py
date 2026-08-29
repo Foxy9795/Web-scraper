@@ -194,6 +194,11 @@ class UniversalPriceSanitizer:
         if re.search(r"\b(?:from|as\s+low\s+as)\s+[\$₹€£]?\d+\.?\d*\s*/", s_lower, re.I):
             return None
 
+        # If price range (e.g. "$49.99 - $89.99" or "₹1,499 to ₹2,999"), extract first (low) number
+        m_range = re.search(r'([\d,]+(?:\.\d{2})?)\s*(?:-|–|—|\bto\b)\s*([\d,]+(?:\.\d{2})?)', s, re.I)
+        if m_range:
+            s = m_range.group(1)
+
         # Clean non-numeric characters except period, comma, space
         s_clean = re.sub(r"[^\d., ]", " ", s)
         parts = s_clean.strip().split()
@@ -230,6 +235,28 @@ class UniversalPriceSanitizer:
             return UniversalPriceSanitizer.safe_cents_normalization(val, s, currency, domain, source_type)
         except ValueError:
             return None
+
+    @staticmethod
+    def parse_price_range(raw_val: Any, currency: str = "USD", domain: str = "") -> Tuple[Optional[float], Optional[float]]:
+        """
+        Parses price ranges such as '$49.99 - $89.99' or '₹1,499 to ₹2,999',
+        returning (low_price, high_price).
+        """
+        if not raw_val:
+            return None, None
+
+        s = str(raw_val).strip()
+        parts = re.split(r'\s*(?:-|–|—|\bto\b)\s*', s, flags=re.I)
+        if len(parts) >= 2:
+            low = UniversalPriceSanitizer.parse_numeric_price(parts[0], currency=currency, domain=domain)
+            high = UniversalPriceSanitizer.parse_numeric_price(parts[1], currency=currency, domain=domain)
+            if low and high and high > low:
+                return low, high
+            if low:
+                return low, None
+
+        single = UniversalPriceSanitizer.parse_numeric_price(s, currency=currency, domain=domain)
+        return single, None
 
     @staticmethod
     def safe_cents_normalization(

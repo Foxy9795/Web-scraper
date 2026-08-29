@@ -1,19 +1,30 @@
+"""
+PriceHound Gen 6 — Embedded Framework State Extractor.
+Extracts structured product data directly from serialized framework state trees:
+- Next.js __NEXT_DATA__ & RSC self.__next_f streams
+- Shopify window.ShopifyAnalytics & var meta.product
+- Nuxt 2 (__NUXT__) & Nuxt 3 (__NUXT_DATA__)
+- Remix window.__remixContext
+- BigCommerce window.BCData & Stencil objects
+- Magento x-magento-init JSON blocks
+"""
+
 import json
 import re
 import logging
 from typing import Optional, Dict, Any, List
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import ScrapedData, parse_numeric_price
+from app.scraper.base_parser import ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.services.currency import infer_currency_from_domain_or_text
 
 logger = logging.getLogger("pricehound.embedded_state_extractor")
 
 
 class EmbeddedStateExtractor:
     """
-    Extracts structured product data directly from serialized framework state trees
-    (Next.js __NEXT_DATA__, React Server Components, Nuxt, Remix, Apollo Client, Redux, Shopify, BigCommerce, Magento).
+    Extracts structured product data directly from serialized framework state trees.
     """
 
     @staticmethod
@@ -26,20 +37,20 @@ class EmbeddedStateExtractor:
         if next_res and next_res.price and next_res.price > 0:
             return next_res
 
-        # 2. Shopify Window Product Object
+        # 2. Shopify Window / Meta Product Object
         shopify_res = EmbeddedStateExtractor._extract_shopify_window(html, url, domain)
         if shopify_res and shopify_res.price and shopify_res.price > 0:
             return shopify_res
 
-        # 3. Redux / Nuxt / Remix / Window Initial State
-        state_res = EmbeddedStateExtractor._extract_window_state(html, url, domain)
-        if state_res and state_res.price and state_res.price > 0:
-            return state_res
-
-        # 4. React Server Component (RSC) chunks
+        # 3. Next.js App Router RSC Stream (self.__next_f)
         rsc_res = EmbeddedStateExtractor._extract_rsc_payload(html, url, domain)
         if rsc_res and rsc_res.price and rsc_res.price > 0:
             return rsc_res
+
+        # 4. Nuxt 2 / 3 & Remix Window State
+        state_res = EmbeddedStateExtractor._extract_window_state(html, url, domain)
+        if state_res and state_res.price and state_res.price > 0:
+            return state_res
 
         # 5. Magento / BigCommerce embedded JSON attributes
         platform_res = EmbeddedStateExtractor._extract_platform_dom_data(html, url, domain)
@@ -54,201 +65,227 @@ class EmbeddedStateExtractor:
         if not m:
             return None
         try:
-            data = json.loads(m.group(1))
+            data = json.loads(m.group(1), strict=False)
             props = data.get("props", {}).get("pageProps", {})
-            return EmbeddedStateExtractor._search_tree_for_product(props, url, domain)
+            return EmbeddedStateExtractor._search_tree_for_product(props, url, domain, "L3_EMBEDDED_NEXT_DATA")
         except Exception as e:
             logger.debug(f"Failed to parse __NEXT_DATA__: {e}")
             return None
 
     @staticmethod
     def _extract_shopify_window(html: str, url: str, domain: str) -> Optional[ScrapedData]:
-        m = re.search(r'var\s+meta\s*=\s*(\{.*?"product":\s*\{.*?\}\s*\});', html, re.DOTALL)
-        if not m:
-            m = re.search(r'ShopifyAnalytics\.meta\.product\s*=\s*(\{.*?\});', html, re.DOTALL)
-        if not m:
-            return None
-        try:
-            raw = m.group(1)
-            end_idx = raw.rfind("}")
-            if end_idx != -1:
-                raw = raw[: end_idx + 1]
-            data = json.loads(raw)
-            prod = data.get("product", data)
-            if not isinstance(prod, dict):
-                return None
-
-            title = prod.get("title") or prod.get("name")
-            variants = prod.get("variants", [])
-            price = None
-            orig_price = None
-            in_stock = True
-            sku = None
-
-            if variants and isinstance(variants, list):
-                v0 = variants[0]
-                raw_p = v0.get("price")
-                if raw_p is not None:
-                    price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency="USD", domain=domain, source_type="shopify_variant")
-                raw_orig = v0.get("compare_at_price")
-                if raw_orig is not None:
-                    orig_price = UniversalPriceSanitizer.parse_numeric_price(raw_orig, currency="USD", domain=domain, source_type="shopify_variant")
-                in_stock = bool(v0.get("available", True))
-                sku = v0.get("sku")
-
-            img = None
-            images = prod.get("images", [])
-            if images and isinstance(images, list):
-                img = images[0]
-
-            if title and price:
-                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
-                return ScrapedData(
-                    title=str(title).strip(),
-                    price=price,
-                    original_price=orig_price,
-                    in_stock=in_stock,
-                    image_url=upgrade_cdn_image_url(img) if img else None,
-                    sku=sku,
-                    store_domain=domain,
-                    url=url,
-                    resolution_layer="L3_EMBEDDED_STATE_SHOPIFY"
-                )
-        except Exception as e:
-            logger.debug(f"Failed to parse shopify window state: {e}")
-        return None
-
-    @staticmethod
-    def _extract_window_state(html: str, url: str, domain: str) -> Optional[ScrapedData]:
         patterns = [
-            r'window\.__INITIAL_STATE__\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.__PRELOADED_STATE__\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.__APOLLO_STATE__\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.__remixContext\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.__NUXT__\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.__INITIAL_DATA__\s*=\s*(\{.*?\});\s*</script>',
-            r'window\.BCData\s*=\s*(\{.*?\});',
-            r'window\.jsContext\s*=\s*(\{.*?\});',
+            r'var\s+meta\s*=\s*(\{.*?"product":\s*\{.*?\}\s*\});',
+            r'ShopifyAnalytics\.meta\.product\s*=\s*(\{.*?\});',
+            r'window\.__product\s*=\s*(\{.*?\});',
+            r'var\s+product\s*=\s*(\{.*?"variants":\s*\[.*?\].*?\});'
         ]
+
         for pat in patterns:
             m = re.search(pat, html, re.DOTALL)
             if m:
                 try:
                     raw = m.group(1)
-                    data = json.loads(raw)
-                    res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain)
-                    if res and res.price:
-                        return res
+                    end_idx = raw.rfind("}")
+                    if end_idx != -1:
+                        raw = raw[: end_idx + 1]
+                    data = json.loads(raw, strict=False)
+                    prod = data.get("product", data)
+                    if not isinstance(prod, dict):
+                        continue
+
+                    title = prod.get("title") or prod.get("name")
+                    variants = prod.get("variants", [])
+                    price = None
+                    orig_price = None
+                    in_stock = True
+                    sku = None
+                    currency = infer_currency_from_domain_or_text(domain)
+
+                    if variants and isinstance(variants, list):
+                        v0 = variants[0]
+                        raw_p = v0.get("price")
+                        if raw_p is not None:
+                            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="shopify_variant")
+                        raw_orig = v0.get("compare_at_price")
+                        if raw_orig is not None:
+                            orig_price = UniversalPriceSanitizer.parse_numeric_price(raw_orig, currency=currency, domain=domain, source_type="shopify_variant")
+                        in_stock = bool(v0.get("available", True))
+                        sku = v0.get("sku")
+
+                    img = None
+                    images = prod.get("images", [])
+                    if images and isinstance(images, list):
+                        img = images[0]
+
+                    if title and price and price > 0:
+                        price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
+                        return ScrapedData(
+                            title=str(title).strip(),
+                            price=price,
+                            original_price=orig_price,
+                            currency=currency,
+                            in_stock=in_stock,
+                            image_url=upgrade_cdn_image_url(img) if img else None,
+                            sku=str(sku) if sku else None,
+                            store_domain=domain,
+                            url=url,
+                            resolution_layer="L3_EMBEDDED_STATE_SHOPIFY"
+                        )
                 except Exception:
                     continue
         return None
 
     @staticmethod
-    def _extract_platform_dom_data(html: str, url: str, domain: str) -> Optional[ScrapedData]:
-        # Magento data-mage-init JSON payload
-        m_mage = re.search(r'data-mage-init=\'(\{.*?"priceBox":\s*\{.*?\}\s*\})\'', html, re.DOTALL)
-        if m_mage:
+    def _extract_rsc_payload(html: str, url: str, domain: str) -> Optional[ScrapedData]:
+        """Extracts product details from Next.js 13/14 React Server Component streams (self.__next_f)."""
+        rsc_chunks = []
+        for block in re.finditer(r'self\.__next_f\.push\(\[\s*\d+\s*,\s*(.*?)\s*\]\)', html, re.DOTALL):
+            chunk = block.group(1).strip()
+            if chunk.startswith('"') and chunk.endswith('"'):
+                chunk = chunk[1:-1]
+            rsc_chunks.append(chunk)
+
+        if not rsc_chunks:
+            return None
+
+        combined_text = "".join(rsc_chunks).replace('\\"', '"').replace('\\\\', '\\')
+        currency = infer_currency_from_domain_or_text(domain)
+
+        # Search for title, price, and imageUrl in RSC combined text
+        title_m = re.search(r'"(?:productTitle|title|name)":\s*"([^"]+)"', combined_text)
+        price_m = re.search(r'"(?:currentPrice|salePrice|price|offerPrice)":\s*"?([\d.,]+?)"?(?:,|\s|\})', combined_text)
+        image_m = re.search(r'"(?:imageUrl|primaryImage|image)":\s*"([^"]+)"', combined_text)
+
+        if title_m and price_m:
+            title = title_m.group(1).strip()
+            raw_p = price_m.group(1).rstrip(',').strip()
+            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="embedded_state")
+            if price and price > 0:
+                img_url = upgrade_cdn_image_url(image_m.group(1)) if image_m else None
+                return ScrapedData(
+                    title=title,
+                    price=price,
+                    currency=currency,
+                    image_url=img_url,
+                    in_stock=True,
+                    url=url,
+                    store_domain=domain,
+                    resolution_layer="L3_EMBEDDED_RSC"
+                )
+        return None
+
+    @staticmethod
+    def _extract_window_state(html: str, url: str, domain: str) -> Optional[ScrapedData]:
+        # Nuxt 2/3
+        nuxt_m = re.search(r'window\.__NUXT__\s*=\s*(\{.*?\});', html, re.DOTALL)
+        if nuxt_m:
             try:
-                d = json.loads(m_mage.group(1))
-                price_box = d.get("priceBox", {}).get("priceConfig", {}).get("prices", {})
-                final_p = price_box.get("finalPrice", {}).get("amount")
-                orig_p = price_box.get("oldPrice", {}).get("amount")
-                if final_p:
-                    return ScrapedData(
-                        title=None,
-                        price=float(final_p),
-                        original_price=float(orig_p) if (orig_p and float(orig_p) > float(final_p)) else None,
-                        store_domain=domain,
-                        url=url,
-                        resolution_layer="L3_MAGENTO_INIT"
-                    )
+                data = json.loads(nuxt_m.group(1), strict=False)
+                res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, "L3_EMBEDDED_NUXT")
+                if res:
+                    return res
             except Exception:
                 pass
+
+        # Remix
+        remix_m = re.search(r'window\.__remixContext\s*=\s*(\{.*?\});', html, re.DOTALL)
+        if remix_m:
+            try:
+                data = json.loads(remix_m.group(1), strict=False)
+                loader_data = data.get("state", {}).get("loaderData", {})
+                res = EmbeddedStateExtractor._search_tree_for_product(loader_data, url, domain, "L3_EMBEDDED_REMIX")
+                if res:
+                    return res
+            except Exception:
+                pass
+
         return None
 
     @staticmethod
-    def _extract_rsc_payload(html: str, url: str, domain: str) -> Optional[ScrapedData]:
-        chunks = re.findall(r'self\.__next_f\.push\(\[\d+,\s*"(.*?)"\]\)', html)
-        if not chunks:
-            return None
-        full_stream = "".join(chunks)
-        try:
-            m_title = re.search(r'"(?:name|title|productTitle)":"([^"]+)"', full_stream)
-            m_price = re.search(r'"(?:price|currentPrice|offerPrice|amount)":([0-9.]+)', full_stream)
-            m_img = re.search(r'"(?:imageUrl|largeImage|thumbnail|image)":"([^"]+)"', full_stream)
-            if m_title and m_price:
-                title = m_title.group(1).encode("utf-8").decode("unicode_escape", errors="ignore")
-                price = float(m_price.group(1))
-                img = m_img.group(1) if m_img else None
-                return ScrapedData(
-                    title=title.strip(),
-                    price=price,
-                    image_url=upgrade_cdn_image_url(img) if img else None,
-                    store_domain=domain,
-                    url=url,
-                    resolution_layer="L3_REACT_SERVER_COMPONENT"
-                )
-        except Exception:
-            pass
+    def _extract_platform_dom_data(html: str, url: str, domain: str) -> Optional[ScrapedData]:
+        soup = BeautifulSoup(html, "lxml")
+        currency = infer_currency_from_domain_or_text(domain)
+
+        # Magento
+        magento_scripts = soup.find_all("script", type="text/x-magento-init")
+        for sc in magento_scripts:
+            if sc.string and "priceConfig" in sc.string:
+                try:
+                    data = json.loads(sc.string.strip(), strict=False)
+                    for v in data.values():
+                        if isinstance(v, dict) and "[data-role=priceBox]" in v:
+                            cfg = v["[data-role=priceBox]"].get("priceBox", {}).get("jsonConfig", {})
+                            prices = cfg.get("prices", {})
+                            final_p = prices.get("finalPrice", {}).get("amount")
+                            old_p = prices.get("oldPrice", {}).get("amount")
+
+                            if final_p is not None:
+                                price = UniversalPriceSanitizer.parse_numeric_price(final_p, currency=currency, domain=domain, source_type="embedded_state")
+                                orig_price = UniversalPriceSanitizer.parse_numeric_price(old_p, currency=currency, domain=domain, source_type="embedded_state") if old_p else None
+                                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
+
+                                if price and price > 0:
+                                    h1 = soup.find("h1")
+                                    title = h1.get_text(strip=True) if h1 else "Tracked Product"
+                                    return ScrapedData(
+                                        title=title,
+                                        price=price,
+                                        original_price=orig_price,
+                                        currency=currency,
+                                        in_stock=True,
+                                        url=url,
+                                        store_domain=domain,
+                                        resolution_layer="L3_EMBEDDED_MAGENTO"
+                                    )
+                except Exception:
+                    pass
+
         return None
 
     @staticmethod
-    def _search_tree_for_product(node: Any, url: str, domain: str, depth: int = 0) -> Optional[ScrapedData]:
-        if depth > 10 or node is None:
-            return None
+    def _search_tree_for_product(data: Any, url: str, domain: str, layer_name: str = "L3_EMBEDDED_STATE") -> Optional[ScrapedData]:
+        currency = infer_currency_from_domain_or_text(domain)
 
-        if isinstance(node, dict):
-            title = node.get("title") or node.get("name") or node.get("productName") or node.get("heading")
-            price_raw = (
-                node.get("price")
-                or node.get("currentPrice")
-                or node.get("offerPrice")
-                or node.get("salePrice")
-                or node.get("priceAmount")
-            )
-            if not price_raw and "unitPrice" in node and not any(k in str(node.get("unitPrice")) for k in ["/oz", "/count", "/ct", "/lb"]):
-                price_raw = node.get("unitPrice")
+        if isinstance(data, dict):
+            title = data.get("title") or data.get("name") or data.get("productTitle")
+            price_val = data.get("price") or data.get("currentPrice") or data.get("offerPrice") or data.get("salePrice")
 
-            price = UniversalPriceSanitizer.parse_numeric_price(price_raw, domain=domain, source_type="embedded_state")
+            if title and price_val is not None:
+                price = UniversalPriceSanitizer.parse_numeric_price(price_val, currency=currency, domain=domain, source_type="embedded_state")
+                if price and price > 0:
+                    orig_val = data.get("originalPrice") or data.get("wasPrice") or data.get("compareAtPrice") or data.get("mrp")
+                    orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_val, currency=currency, domain=domain, source_type="embedded_state") if orig_val else None
+                    price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
 
-            if title and price and price > 0 and len(str(title)) > 3:
-                orig_raw = node.get("originalPrice") or node.get("wasPrice") or node.get("listPrice") or node.get("mrp") or node.get("regularPrice")
-                orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_raw, domain=domain, source_type="embedded_state")
-                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
+                    img = data.get("image") or data.get("imageUrl") or data.get("thumbnail")
+                    if isinstance(img, list) and img:
+                        img = img[0]
+                    if isinstance(img, dict):
+                        img = img.get("url") or img.get("src")
 
-                img = node.get("image") or node.get("imageUrl") or node.get("heroImage") or node.get("primaryImage")
-                if isinstance(img, list) and img:
-                    img = img[0]
-                if isinstance(img, dict):
-                    img = img.get("url") or img.get("src")
+                    return ScrapedData(
+                        title=str(title).strip(),
+                        price=price,
+                        original_price=orig_price,
+                        currency=currency,
+                        image_url=upgrade_cdn_image_url(str(img)) if img else None,
+                        in_stock=bool(data.get("inStock", data.get("available", True))),
+                        url=url,
+                        store_domain=domain,
+                        resolution_layer=layer_name
+                    )
 
-                return ScrapedData(
-                    title=str(title).strip(),
-                    price=price,
-                    original_price=orig_price,
-                    image_url=upgrade_cdn_image_url(str(img)) if img else None,
-                    store_domain=domain,
-                    url=url,
-                    resolution_layer="L3_EMBEDDED_STATE_TREE"
-                )
-
-            # Recurse children
-            for k, v in node.items():
-                if k in ("product", "pdp", "item", "productDetails", "productData", "initialData", "data", "catalog"):
-                    res = EmbeddedStateExtractor._search_tree_for_product(v, url, domain, depth + 1)
-                    if res:
-                        return res
-
-            for v in node.values():
+            for v in data.values():
                 if isinstance(v, (dict, list)):
-                    res = EmbeddedStateExtractor._search_tree_for_product(v, url, domain, depth + 1)
+                    res = EmbeddedStateExtractor._search_tree_for_product(v, url, domain, layer_name)
                     if res:
                         return res
 
-        elif isinstance(node, list):
-            for item in node:
+        elif isinstance(data, list):
+            for item in data:
                 if isinstance(item, (dict, list)):
-                    res = EmbeddedStateExtractor._search_tree_for_product(item, url, domain, depth + 1)
+                    res = EmbeddedStateExtractor._search_tree_for_product(item, url, domain, layer_name)
                     if res:
                         return res
 

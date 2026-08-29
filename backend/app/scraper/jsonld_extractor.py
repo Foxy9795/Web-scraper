@@ -7,104 +7,134 @@ from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData, extract_domain
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.services.currency import infer_currency_from_domain_or_text
 
 logger = logging.getLogger("pricehound.jsonld")
 
 PRODUCT_TYPES = {
-    "Product",
-    "IndividualProduct",
-    "ProductGroup",
-    "ProductModel",
-    "SomeProducts",
-    "Vehicle",
-    "Book",
-    "SoftwareApplication"
+    "product",
+    "individualproduct",
+    "productgroup",
+    "productmodel",
+    "someproducts",
+    "vehicle",
+    "book",
+    "softwareapplication"
 }
 
 
 def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     """
-    Universal Schema.org JSON-LD extractor.
+    Exhaustive, resilient Schema.org JSON-LD extractor.
     Extracts Product, Offer, PriceSpecification, and AggregateRating data
-    from HTML <script type="application/ld+json">.
+    across multiple script blocks, @graph structures, ItemList wrappers, and variant arrays.
     """
     if not html:
         return None
 
-    soup = BeautifulSoup(html, "html.parser")
+    soup = BeautifulSoup(html, "lxml")
     scripts = soup.find_all("script", type=lambda t: t and "ld+json" in t.lower())
 
+    candidates: List[ScrapedData] = []
+    domain = extract_domain(url)
+
     for script in scripts:
-        if not script.string:
+        raw_text = script.string or script.get_text()
+        if not raw_text:
             continue
+
+        raw_text = raw_text.strip().replace("\r\n", "\n")
+        # Strip line-start comments only (preserving https:// schema URLs)
+        raw_text = re.sub(r'(?m)^\s*//.*$', '', raw_text)
+
         try:
-            raw_text = script.string.strip()
-            # Clean common syntax errors in inline scripts
-            data = json.loads(raw_text)
+            data = json.loads(raw_text, strict=False)
         except Exception:
-            continue
+            # Try extracting JSON object/array substring
+            m = re.search(r'(\{[\s\S]*\}|\[[\s\S]*\])', raw_text)
+            if m:
+                try:
+                    data = json.loads(m.group(1), strict=False)
+                except Exception:
+                    continue
+            else:
+                continue
 
-        item = _find_product_node(data)
-        if item:
-            scraped = _parse_product_node(item, url)
-            if scraped and scraped.price and scraped.price > 0:
-                return scraped
+        product_nodes = _collect_all_product_nodes(data)
+        for node in product_nodes:
+            parsed = _parse_product_node(node, url, domain)
+            if parsed and parsed.price and parsed.price > 0:
+                candidates.append(parsed)
 
-    return None
+    if not candidates:
+        return None
+
+    # Pick the highest quality candidate (has title, valid price, and image)
+    candidates.sort(key=lambda c: (
+        1 if c.image_url else 0,
+        1 if c.original_price and c.original_price > (c.price or 0) else 0,
+        len(c.title or "")
+    ), reverse=True)
+
+    return candidates[0]
 
 
-def _find_product_node(data: Any) -> Optional[Dict[str, Any]]:
-    """Recursively traverses JSON-LD payload to find node with @type in PRODUCT_TYPES."""
+def _collect_all_product_nodes(data: Any) -> List[Dict[str, Any]]:
+    """Recursively traverses payload to find all nodes with @type matching Product."""
+    found: List[Dict[str, Any]] = []
+
     if isinstance(data, dict):
         obj_type = data.get("@type", "")
-        if isinstance(obj_type, list):
-            if any(t in PRODUCT_TYPES for t in obj_type):
-                return data
-        elif isinstance(obj_type, str) and obj_type in PRODUCT_TYPES:
-            return data
+        types_list = [obj_type.lower()] if isinstance(obj_type, str) else [t.lower() for t in obj_type if isinstance(t, str)]
 
-        # Check mainEntity if page type
-        if "mainEntity" in data:
-            res = _find_product_node(data["mainEntity"])
-            if res:
-                return res
+        if any(t in PRODUCT_TYPES for t in types_list):
+            found.append(data)
 
-        # Check @graph array
+        # Check @graph
         if "@graph" in data and isinstance(data["@graph"], list):
             for sub in data["@graph"]:
-                res = _find_product_node(sub)
-                if res:
-                    return res
+                found.extend(_collect_all_product_nodes(sub))
 
-        # Check sub-properties
-        for val in data.values():
-            if isinstance(val, (dict, list)):
-                res = _find_product_node(val)
-                if res:
-                    return res
+        # Check mainEntity
+        if "mainEntity" in data:
+            found.extend(_collect_all_product_nodes(data["mainEntity"]))
+
+        # Check ItemList / itemListElement
+        if "itemListElement" in data and isinstance(data["itemListElement"], list):
+            for el in data["itemListElement"]:
+                if isinstance(el, dict) and "item" in el:
+                    found.extend(_collect_all_product_nodes(el["item"]))
+                else:
+                    found.extend(_collect_all_product_nodes(el))
+
+        # Check hasVariant / model / isVariantOf
+        for variant_key in ["hasVariant", "model", "isVariantOf", "isSimilarTo"]:
+            if variant_key in data and isinstance(data[variant_key], list):
+                for sub in data[variant_key]:
+                    found.extend(_collect_all_product_nodes(sub))
+
+        # Recurse other dict values
+        for k, v in data.items():
+            if k not in ("@graph", "mainEntity", "itemListElement", "hasVariant", "model", "isVariantOf"):
+                if isinstance(v, (dict, list)):
+                    found.extend(_collect_all_product_nodes(v))
 
     elif isinstance(data, list):
         for sub in data:
-            res = _find_product_node(sub)
-            if res:
-                return res
+            found.extend(_collect_all_product_nodes(sub))
 
-    return None
+    return found
 
 
-def _parse_product_node(node: Dict[str, Any], url: str) -> Optional[ScrapedData]:
-    """Extracts ScrapedData from a schema.org Product node."""
+def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional[ScrapedData]:
+    """Extracts and sanitizes ScrapedData from a schema.org Product node."""
     title = node.get("name") or node.get("headline")
     if not title or not isinstance(title, str):
         return None
 
-    # Offers extraction
-    offers = node.get("offers")
-    price: Optional[float] = None
-    original_price: Optional[float] = None
-    currency: str = "USD"
-    in_stock: bool = True
-    sku = node.get("sku") or node.get("productID")
+    currency = infer_currency_from_domain_or_text(domain)
+    in_stock = True
+    sku = node.get("sku") or node.get("productID") or node.get("mpn")
     brand = None
 
     # Brand
@@ -114,57 +144,66 @@ def _parse_product_node(node: Dict[str, Any], url: str) -> Optional[ScrapedData]
     elif isinstance(brand_node, str):
         brand = brand_node
 
-    domain = extract_domain(url)
+    offers = node.get("offers")
+    price: Optional[float] = None
+    original_price: Optional[float] = None
 
+    # Flatten offers into list of offer dicts
+    offer_list: List[Dict[str, Any]] = []
     if isinstance(offers, dict):
-        if offers.get("priceCurrency"):
-            currency = str(offers.get("priceCurrency")).upper()
+        if "offers" in offers and isinstance(offers["offers"], list):
+            offer_list.extend(offers["offers"])
+        else:
+            offer_list.append(offers)
+    elif isinstance(offers, list):
+        offer_list.extend([o for o in offers if isinstance(o, dict)])
 
-        raw_p = offers.get("price") or offers.get("lowPrice")
-        price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
+    # Extract price & currency from offer candidates
+    valid_prices: List[float] = []
+    valid_orig_prices: List[float] = []
 
-        if offers.get("highPrice"):
-            hp = UniversalPriceSanitizer.parse_numeric_price(offers.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
-            if hp and price and hp > price:
-                original_price = hp
+    for off in offer_list:
+        if off.get("priceCurrency"):
+            currency = str(off.get("priceCurrency")).upper()
 
-        # Check priceSpecification for list/original price
-        price_specs = offers.get("priceSpecification")
-        if isinstance(price_specs, list):
-            for ps in price_specs:
+        raw_p = off.get("price") or off.get("lowPrice")
+        p_parsed = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
+        if p_parsed and p_parsed > 0:
+            valid_prices.append(p_parsed)
+
+        if off.get("highPrice"):
+            hp = UniversalPriceSanitizer.parse_numeric_price(off.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
+            if hp and hp > 0:
+                valid_orig_prices.append(hp)
+
+        # Inspect priceSpecification
+        pspec = off.get("priceSpecification")
+        if isinstance(pspec, list):
+            for ps in pspec:
                 if isinstance(ps, dict):
-                    price_type = str(ps.get("priceType", "")).lower()
-                    if any(k in price_type for k in ["list", "mrp", "original", "regular", "strike"]):
-                        orig = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
-                        if orig and price and orig > price:
-                            original_price = orig
-                            break
-        elif isinstance(pspec := price_specs, dict):
-            orig = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
-            if orig and price and orig > price:
-                original_price = orig
+                    pt = str(ps.get("priceType", "")).lower()
+                    if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
+                        op = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
+                        if op and op > 0:
+                            valid_orig_prices.append(op)
+        elif isinstance(pspec, dict):
+            pt = str(pspec.get("priceType", "")).lower()
+            if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
+                op = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
+                if op and op > 0:
+                    valid_orig_prices.append(op)
 
-        avail = str(offers.get("availability", "")).lower()
+        avail = str(off.get("availability", "")).lower()
         if any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"]):
             in_stock = False
 
-    elif isinstance(offers, list) and len(offers) > 0:
-        first_offer = offers[0]
-        if isinstance(first_offer, dict):
-            if first_offer.get("priceCurrency"):
-                currency = str(first_offer.get("priceCurrency")).upper()
+    if valid_prices:
+        price = min(valid_prices)
 
-            raw_p = first_offer.get("price") or first_offer.get("lowPrice")
-            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
-
-            if first_offer.get("highPrice"):
-                hp = UniversalPriceSanitizer.parse_numeric_price(first_offer.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
-                if hp and price and hp > price:
-                    original_price = hp
-
-            avail = str(first_offer.get("availability", "")).lower()
-            if any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"]):
-                in_stock = False
+    if valid_orig_prices:
+        max_orig = max(valid_orig_prices)
+        if price and max_orig > price:
+            original_price = max_orig
 
     if not price or price <= 0:
         return None
@@ -213,12 +252,10 @@ def _parse_product_node(node: Dict[str, Any], url: str) -> Optional[ScrapedData]
         except Exception:
             pass
 
-    domain = extract_domain(url)
-
     return ScrapedData(
         title=title.strip(),
         price=price,
-        original_price=original_price if (original_price and original_price > price) else None,
+        original_price=original_price,
         currency=currency,
         in_stock=in_stock,
         image_url=image_url,
