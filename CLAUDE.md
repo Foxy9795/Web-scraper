@@ -39,9 +39,15 @@ It features 9 breakthrough shopping intelligence capabilities:
   7. `L5`: DOM Locator & Semantic Content Fallback (Scoped BeautifulSoup + regex extraction with session clearance cookies)
   8. `L6`: FlareSolverr / Managed Bridge Fallback
 - **Universal Price Sanitizer**: Multi-layer sanitizer preventing cents division bugs, carousel/accessory contamination, monthly financing false positives, unit pricing, discount string confusion, and strikethrough inversion.
+- **Advanced Scraping & Evasion Suite (2026)**:
+  - Deep browser stealth init scripts (`browser_stealth_scripts.py`) masking `navigator.webdriver`, injecting AudioContext/WebGL non-deterministic noise.
+  - Automated popup and overlay dismisser (`popup_dismisser.py`) for OneTrust, Cookiebot, Klaviyo, and age gates.
+  - Smart Client Hints header generator (`smart_header_generator.py`) aligning `Sec-CH-UA` and User-Agent platform values.
+  - Per-domain circuit breaker (`domain_circuit_breaker.py`) with `CLOSED` -> `OPEN` -> `HALF_OPEN` cooldown state machines.
+  - Resilient multi-standard metadata extractor (`resilient_schema_extractor.py`) across JSON-LD `@graph`, Microdata, OpenGraph, and hydration trees.
 - **CAPTCHA Architecture**: 100% free / self-hosted by default (Proactive Camoufox/TLS avoidance, local PIL edge-detection puzzle slider solver, local Docker FlareSolverr bridge; optional user-provided NopeCHA API key).
 - **Scheduler & Alerts**: APScheduler (background periodic scrapes) + SMTP / Telegram / Webhook dispatch.
-- **Testing**: `pytest` (**139/139 passed in clean venv, 100% test pass rate**).
+- **Testing**: `pytest` (**145/145 passed in clean venv, 100% test pass rate**).
 
 ### Frontend
 - **Framework**: Next.js 14.2 (App Router, Server Components + SSR Dynamic Metadata)

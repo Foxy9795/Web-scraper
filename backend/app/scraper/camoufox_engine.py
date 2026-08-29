@@ -5,9 +5,12 @@ import re
 from typing import Optional, Dict, Any, List, Tuple
 from bs4 import BeautifulSoup
 
-from app.scraper.base_parser import ScrapedData, parse_numeric_price
+from app.scraper.base_parser import ScrapedData
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.browser_profiles import BrowserProfile, get_random_profile
+from app.scraper.browser_stealth_scripts import get_stealth_init_script
+from app.scraper.popup_dismisser import PopupDismisser
 
 logger = logging.getLogger("pricehound.camoufox_engine")
 
@@ -31,14 +34,14 @@ class CamoufoxScraperEngine:
         triggers lazy loading, and returns (hydrated_html, intercepted_scraped_data, intercepted_network_calls).
         """
         profile = profile or get_random_profile()
-        intercepted_api_data: Optional[ScrapedData] = None
-        intercepted_calls: List[Dict[str, Any]] = []
+        stealth_js = get_stealth_init_script()
 
         # Try Camoufox first (C++ anti-detect Firefox), then Playwright Chromium
         try:
             from camoufox.async_api import AsyncCamoufox
             async with AsyncCamoufox(headless=True, geoip=True) as browser:
                 page = await browser.new_page()
+                await page.add_init_script(stealth_js)
                 await page.set_viewport_size({"width": profile.viewport_width, "height": profile.viewport_height})
                 return await CamoufoxScraperEngine._execute_page_session(page, url, profile, timeout_sec)
         except Exception as e_camou:
@@ -63,13 +66,8 @@ class CamoufoxScraperEngine:
                     timezone_id=profile.timezone,
                     color_scheme="dark",
                 )
-                # Inject stealth evasions
-                await context.add_init_script("""
-                    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-                    Object.defineProperty(navigator, 'plugins', { get: () => [1, 2, 3, 4, 5] });
-                    Object.defineProperty(navigator, 'languages', { get: () => ['en-US', 'en'] });
-                    window.chrome = { runtime: {} };
-                """)
+                # Inject full stealth evasions
+                await context.add_init_script(stealth_js)
                 page = await context.new_page()
                 res = await CamoufoxScraperEngine._execute_page_session(page, url, profile, timeout_sec)
                 await browser.close()
@@ -137,10 +135,11 @@ class CamoufoxScraperEngine:
                             pass
                 await asyncio.sleep(1.0)
 
-            # Humanized interaction
+            # Humanized interaction & popup dismissal
             await simulate_human_mouse_movement(page, steps=10)
-            await simulate_human_scroll(page)
-            await asyncio.sleep(1.0)
+            await PopupDismisser.dismiss_all_overlays(page)
+            await PopupDismisser.humanized_scroll(page)
+            await asyncio.sleep(0.5)
         except Exception:
             pass
 
@@ -164,7 +163,7 @@ class CamoufoxScraperEngine:
             # Check direct candidate keys
             title = data.get("title") or data.get("name") or data.get("productTitle")
             price_val = data.get("price") or data.get("currentPrice") or data.get("offerPrice") or data.get("salePrice")
-            price = parse_numeric_price(price_val)
+            price = UniversalPriceSanitizer.parse_numeric_price(price_val, source_type="embedded_state")
 
             if title and price and price > 0:
                 img = data.get("image") or data.get("imageUrl") or data.get("thumbnail")
@@ -174,12 +173,13 @@ class CamoufoxScraperEngine:
                     img = img.get("url") or img.get("src")
 
                 orig = data.get("originalPrice") or data.get("wasPrice") or data.get("mrp")
-                orig_price = parse_numeric_price(orig)
+                orig_price = UniversalPriceSanitizer.parse_numeric_price(orig, source_type="embedded_state")
+                price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
 
                 return ScrapedData(
                     title=str(title).strip(),
                     price=price,
-                    original_price=orig_price if (orig_price and orig_price > price) else None,
+                    original_price=orig_price,
                     image_url=upgrade_cdn_image_url(str(img)) if img else None,
                     url=url,
                     resolution_layer="L4_NETWORK_INTERCEPTION"

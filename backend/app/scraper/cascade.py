@@ -22,9 +22,11 @@ from app.scraper.akamai_sensor import akamai_sensor
 from app.scraper.antibot_detector import antibot_detector, AntiBotDiagnosis
 from app.scraper.ad_blocker import ad_blocker
 from app.scraper.browser_profile_storage import browser_profile_storage
-from app.scraper.autoscaled_pool import autoscaled_pool
 from app.scraper.managed_scraper_bridge import managed_scraper
 from app.scraper.session_manager import session_manager
+from app.scraper.smart_header_generator import SmartHeaderGenerator
+from app.scraper.domain_circuit_breaker import domain_circuit_breaker
+from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
 
 
 
@@ -988,19 +990,9 @@ class ScraperCascade:
 
 
     async def _layer_1_httpx(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
-        headers = {
-            "User-Agent": random.choice(DESKTOP_USER_AGENTS),
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.9",
-            "Sec-Ch-Ua": '"Not)A;Brand";v="99", "Google Chrome";v="128", "Chromium";v="128"',
-            "Sec-Ch-Ua-Mobile": "?0",
-            "Sec-Ch-Ua-Platform": '"Windows"',
-            "Sec-Fetch-Dest": "document",
-            "Sec-Fetch-Mode": "navigate",
-            "Sec-Fetch-Site": "none",
-            "Sec-Fetch-User": "?1",
-            "Upgrade-Insecure-Requests": "1",
-        }
+        parsed = urlparse(url)
+        domain = (parsed.netloc or "").lower().replace("www.", "").strip()
+        headers = SmartHeaderGenerator.get_browser_headers(domain=domain)
         async with httpx.AsyncClient(http2=True, proxy=proxy, timeout=12.0, follow_redirects=True) as client:
             resp = await client.get(url, headers=headers)
             return resp.text, resp.status_code
@@ -1016,26 +1008,10 @@ class ScraperCascade:
 
         if "walmart.com" in url:
             profile = "safari17_0"
-            headers = {
-                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-            }
+            headers = SmartHeaderGenerator.get_browser_headers(domain=domain, is_mobile=True, platform="macos")
         else:
             profile = "chrome124"
-            headers = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Sec-Ch-Ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
-                "Sec-Ch-Ua-Mobile": "?0",
-                "Sec-Ch-Ua-Platform": '"Windows"',
-                "Sec-Fetch-Dest": "document",
-                "Sec-Fetch-Mode": "navigate",
-                "Sec-Fetch-Site": "none",
-                "Sec-Fetch-User": "?1",
-                "Upgrade-Insecure-Requests": "1",
-            }
+            headers = SmartHeaderGenerator.get_browser_headers(domain=domain, platform="windows")
 
         cookies = {}
         if "amazon" in domain:
