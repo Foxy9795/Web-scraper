@@ -160,18 +160,57 @@ def get_current_exchange_rates() -> Dict[str, float]:
     return EXCHANGE_RATES
 
 
+CURRENCY_ALIASES: Dict[str, str] = {
+    "RMB": "CNY",
+    "RS": "INR",
+    "RS.": "INR",
+    "RUPEE": "INR",
+    "RUPEES": "INR",
+    "YEN": "JPY",
+    "POUND": "GBP",
+    "POUNDS": "GBP",
+    "EURO": "EUR",
+    "EUROS": "EUR",
+    "CAN": "CAD",
+    "AUS": "AUD",
+    "US": "USD",
+    "USD$": "USD",
+    "UK": "GBP",
+}
+
+
+def normalize_currency_code(currency: str) -> str:
+    if not currency:
+        return "USD"
+    clean = re.sub(r"[^A-Z]", "", currency.upper().strip())
+    if not clean:
+        return "USD"
+    return CURRENCY_ALIASES.get(clean, clean)
+
+
 def convert_currency(amount: float, from_currency: str, to_currency: str) -> float:
     """
     Converts a price amount from one currency to another using authoritative real-time rates.
+    Handles currency normalization, aliases, and explicit warnings for unknown currency codes.
     """
     if not amount or amount <= 0:
         return 0.0
 
-    from_curr = (from_currency or "USD").upper().strip()
-    to_curr = (to_currency or "USD").upper().strip()
+    from_curr = normalize_currency_code(from_currency)
+    to_curr = normalize_currency_code(to_currency)
 
     if from_curr == to_curr:
         return round(amount, 2)
+
+    from_known = from_curr in EXCHANGE_RATES
+    to_known = to_curr in EXCHANGE_RATES
+
+    if not from_known or not to_known:
+        logger.warning(
+            f"Unrecognized FX currency code or missing exchange rate: "
+            f"from='{from_currency}' (normalized='{from_curr}', known={from_known}), "
+            f"to='{to_currency}' (normalized='{to_curr}', known={to_known}). Falling back to rate 1.0."
+        )
 
     from_rate = EXCHANGE_RATES.get(from_curr, 1.0)
     to_rate = EXCHANGE_RATES.get(to_curr, 1.0)

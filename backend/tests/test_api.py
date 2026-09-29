@@ -133,3 +133,31 @@ async def test_products_and_deals_api(client: AsyncClient, test_db, auth_headers
     # Verify product is removed
     get_after_del = await client.get(f"/api/v1/products/{product.id}")
     assert get_after_del.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_products_cache_concurrency():
+    """Verify thread-safe concurrent reads and writes to products API cache under heavy async load."""
+    import asyncio
+    from app.api.products import (
+        async_set_cached_product_response,
+        async_get_cached_product_response,
+        async_invalidate_products_cache
+    )
+
+    await async_invalidate_products_cache()
+
+    async def worker(worker_id: int):
+        for i in range(20):
+            key = f"key_{worker_id % 5}"
+            await async_set_cached_product_response(key, {"worker": worker_id, "i": i})
+            res = await async_get_cached_product_response(key)
+            assert res is not None
+
+    # Launch 50 concurrent workers executing simultaneous cache writes/reads
+    tasks = [worker(w) for w in range(50)]
+    await asyncio.gather(*tasks)
+
+    await async_invalidate_products_cache()
+    cached = await async_get_cached_product_response("key_0")
+    assert cached is None

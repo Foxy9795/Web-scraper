@@ -1,6 +1,18 @@
 import os
+import secrets
+import logging
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("pricehound.config")
+
+INSECURE_DEFAULT_SECRET_KEYS = {
+    "pricehound_gen5_insecure_development_secret_key_change_in_production",
+    "change_me_in_production",
+    "secret",
+    "password",
+    "123456",
+}
 
 
 class Settings(BaseSettings):
@@ -54,10 +66,21 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
     ]
 
+    def model_post_init(self, __context):
+        self.validate_security()
+
     def validate_security(self):
-        if self.ENVIRONMENT == "production":
-            if not self.SECRET_KEY or self.SECRET_KEY == "pricehound_gen5_insecure_development_secret_key_change_in_production":
-                raise RuntimeError("CRITICAL SECURITY ERROR: Production deployment requires a secure, non-default SECRET_KEY.")
+        is_insecure = not self.SECRET_KEY or self.SECRET_KEY in INSECURE_DEFAULT_SECRET_KEYS
+        is_prod = self.ENVIRONMENT in ("production", "prod", "staging")
+
+        if is_prod and is_insecure:
+            raise RuntimeError("CRITICAL SECURITY ERROR: Production deployment requires a secure, non-default SECRET_KEY.")
+        elif is_insecure:
+            ephemeral_key = secrets.token_hex(32)
+            object.__setattr__(self, "SECRET_KEY", ephemeral_key)
+            logger.warning(
+                "INSECURE SECRET_KEY DETECTED: Generated secure ephemeral runtime SECRET_KEY for development session."
+            )
 
     model_config = SettingsConfigDict(
         env_file=".env",

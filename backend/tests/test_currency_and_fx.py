@@ -42,3 +42,24 @@ async def test_live_fx_api_sync(db_session: AsyncSession):
         assert success is True
         assert currency_service.get_rate("INR") == 84.10
         assert currency_service.get_rate("EUR") == 0.91
+
+
+def test_currency_alias_normalization_and_warnings(caplog):
+    """Verify currency alias normalization (RMB -> CNY, YEN -> JPY, RS. -> INR) and warnings for unknown codes."""
+    import logging
+    from app.services.currency import convert_currency, normalize_currency_code
+
+    assert normalize_currency_code("RMB") == "CNY"
+    assert normalize_currency_code("RS.") == "INR"
+    assert normalize_currency_code("YEN") == "JPY"
+    assert normalize_currency_code("POUND") == "GBP"
+
+    # Test conversion using alias
+    cny_converted = convert_currency(100.0, "USD", "RMB")
+    assert cny_converted > 0
+
+    # Test unknown currency code logs warning
+    with caplog.at_level(logging.WARNING):
+        converted = convert_currency(100.0, "UNKNOWN_CODE_123", "USD")
+        assert converted == 100.0
+        assert "Unrecognized FX currency code" in caplog.text

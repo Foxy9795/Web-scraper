@@ -4,12 +4,11 @@ from app.core.config import Settings
 
 def test_production_secret_key_required():
     """Verify that in production, empty or missing SECRET_KEY raises RuntimeError."""
-    prod_settings_invalid = Settings(
-        ENVIRONMENT="production",
-        SECRET_KEY=""
-    )
     with pytest.raises(RuntimeError) as exc_info:
-        prod_settings_invalid.validate_security()
+        Settings(
+            ENVIRONMENT="production",
+            SECRET_KEY=""
+        )
     assert "CRITICAL SECURITY ERROR" in str(exc_info.value)
 
     # Valid secret in production passes
@@ -19,6 +18,16 @@ def test_production_secret_key_required():
     )
     prod_settings_valid.validate_security()
     assert prod_settings_valid.SECRET_KEY == "super_secure_production_secret_key_12345"
+
+
+def test_development_ephemeral_secret_key():
+    """Verify that in development mode, default insecure SECRET_KEY generates secure ephemeral key."""
+    dev_settings = Settings(
+        ENVIRONMENT="development",
+        SECRET_KEY="pricehound_gen5_insecure_development_secret_key_change_in_production"
+    )
+    assert dev_settings.SECRET_KEY != "pricehound_gen5_insecure_development_secret_key_change_in_production"
+    assert len(dev_settings.SECRET_KEY) == 64  # 32 bytes hex encoded = 64 chars
 
 
 def test_cors_allowlist_structure():
