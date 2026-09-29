@@ -41,6 +41,26 @@ def test_price_match_dossier_generation():
     assert "MU9D3LL/A" in dossier["primary_claim"]["claim_script"] or "Apple" in dossier["primary_claim"]["claim_script"]
 
 
+def test_price_match_rejects_stale_and_anomalous_listings():
+    """Stale, out of stock, and anomalous listings must not be cited in price match claims."""
+    listings = [
+        {"store_name": "Best Buy", "store_domain": "bestbuy.com", "converted_price": 499.99, "url": "https://bestbuy.com/p1", "data_source": "scraped_live", "in_stock": True},
+        {"store_name": "Amazon", "store_domain": "amazon.com", "converted_price": 299.99, "url": "https://amazon.com/p1", "data_source": "stale", "in_stock": True}, # Stale
+        {"store_name": "Target", "store_domain": "target.com", "converted_price": 199.99, "url": "https://target.com/p1", "data_source": "flagged_anomaly", "in_stock": True}, # Anomaly
+        {"store_name": "Walmart", "store_domain": "walmart.com", "converted_price": 349.99, "url": "https://walmart.com/p1", "data_source": "scraped_live", "in_stock": False} # Out of stock
+    ]
+    dossier = generate_price_match_dossier(
+        product_title="Apple iPad Air M2 11-inch",
+        brand="Apple",
+        model_or_sku="MU9D3LL/A",
+        listings=listings,
+        user_currency="USD"
+    )
+    # Only 1 valid live listing remains (Best Buy), so is_eligible must be False
+    assert dossier["is_eligible"] is False
+    assert len(dossier["all_claims"]) == 0
+
+
 def test_geo_arbitrage_calculation():
     res = calculate_geo_arbitrage(
         product_title="Sony Alpha 7 IV Mirrorless Camera",

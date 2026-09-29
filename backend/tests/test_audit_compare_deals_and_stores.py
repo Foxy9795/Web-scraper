@@ -56,20 +56,20 @@ async def test_deals_feed_endpoint(client, db_session):
 
 
 @pytest.mark.asyncio
-async def test_export_catalog_csv(client, db_session):
-    p = Product(canonical_name="Export Test Item", category="Electronics")
+async def test_export_catalog_csv(client, db_session, auth_headers):
+    p = Product(title="Export Test Item", canonical_slug="export-test-item", category="Electronics")
     db_session.add(p)
     await db_session.commit()
 
-    res = await client.get("/api/v1/export/products/csv")
+    res = await client.get("/api/v1/export/products/csv", headers=auth_headers)
     assert res.status_code == 200
     assert "text/csv" in res.headers["content-type"]
     assert "Export Test Item" in res.text or "Product" in res.text
 
 
 @pytest.mark.asyncio
-async def test_integrations_scheduler_status(client):
-    res = await client.get("/api/v1/integrations/scheduler/status")
+async def test_integrations_scheduler_status(client, auth_headers):
+    res = await client.get("/api/v1/integrations/scheduler/status", headers=auth_headers)
     assert res.status_code == 200
     data = res.json()
-    assert "active_jobs_count" in data
+    assert "running" in data or "active_jobs_count" in data

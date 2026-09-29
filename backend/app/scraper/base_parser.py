@@ -122,6 +122,32 @@ class BaseStoreParser:
         if not data.title or not data.price:
             self._parse_css_fallback(soup, data)
 
+        # Universal DOM Stock Status Verification
+        # Scope out-of-stock verification strictly to primary buybox elements or unambiguous full-page messages
+        buybox_oos = soup.select_one(
+            "#availability .a-color-state, #outOfStock, #outOfStock_feature_div, [id*='outOfStock'], "
+            ".pdp-main .out-of-stock, .pdp-hero .sold-out, [data-testid='buybox'] .out-of-stock, "
+            ".product-info-main .sold-out, [data-testid='oos-badge']"
+        )
+        if buybox_oos:
+            data.in_stock = False
+        else:
+            full_dom_text = soup.get_text(separator=" ").lower()
+            if any(k in full_dom_text for k in [
+                "sorry, this item is out of stock",
+                "this product is currently unavailable",
+                "we don't know when or if this item will be back in stock",
+                "cannot be shipped to your selected delivery location",
+                "no featured offers available",
+                "currently out of stock online",
+            ]):
+                data.in_stock = False
+
+        # Out-of-stock listings must NEVER carry active selling prices into the system
+        if not data.in_stock:
+            data.price = None
+            data.original_price = None
+
         # Clean title & Reject 404 / Error Page titles
         if data.title:
             data.title = re.sub(r"\s+", " ", data.title).strip()
@@ -136,11 +162,26 @@ class BaseStoreParser:
             if data.image_url not in data.image_candidates:
                 data.image_candidates.insert(0, data.image_url)
 
-        # Check for Member-Gated Pricing (e.g. Costco, Sam's Club)
-        page_text = soup.get_text()
-        if re.search(r"\b(?:sign\s+in\s+for\s+price|sign\s+in\s+to\s+see\s+price|members?\s+only\s+item|exclusive\s+member\s+price|member\s+only\s+savings)\b", page_text, re.I):
-            data.is_member_only = True
-            data.gated_notice = "Sign in required to view member pricing"
+        # Capture container-scoped HTML snapshot for precise selector diagnostics
+        if not data.html_snapshot:
+            for sel in [
+                "#corePriceDisplay_desktop_feature_div",
+                "#corePrice_feature_div",
+                "[data-testid='buybox']",
+                "[data-testid='product-price']",
+                ".pdp-main",
+                ".price-box",
+                ".product-info-main",
+                ".product-single__meta",
+                "main",
+                "body"
+            ]:
+                target_container = soup.select_one(sel)
+                if target_container:
+                    data.html_snapshot = str(target_container)[:4000]
+                    break
+            if not data.html_snapshot:
+                data.html_snapshot = html[:4000]
 
         return data if (data.title and (data.price and data.price > 0 or data.is_member_only)) else data
 
@@ -176,11 +217,27 @@ class BaseStoreParser:
             if not data.image_url and "image" in node:
                 img = node["image"]
                 if isinstance(img, list) and img:
-                    data.image_url = str(img[0])
-                    data.image_candidates.extend([str(i) for i in img if isinstance(i, str)])
-                elif isinstance(img, dict) and "url" in img:
-                    data.image_url = str(img["url"])
-                    data.image_candidates.append(str(img["url"]))
+                    first = img[0]
+                    if isinstance(first, dict):
+                        first_url = first.get("url") or first.get("contentUrl")
+                        if first_url:
+                            data.image_url = str(first_url)
+                            data.image_candidates.append(str(first_url))
+                    elif isinstance(first, str):
+                        data.image_url = first
+                        data.image_candidates.append(first)
+                    for i in img[1:]:
+                        if isinstance(i, str):
+                            data.image_candidates.append(i)
+                        elif isinstance(i, dict):
+                            u = i.get("url") or i.get("contentUrl")
+                            if u:
+                                data.image_candidates.append(str(u))
+                elif isinstance(img, dict):
+                    src = img.get("url") or img.get("contentUrl")
+                    if src:
+                        data.image_url = str(src)
+                        data.image_candidates.append(str(src))
                 elif isinstance(img, str):
                     data.image_url = img
                     data.image_candidates.append(img)
@@ -296,7 +353,7 @@ class BaseStoreParser:
         for pat in patterns:
             m = re.search(pat, html)
             if m:
-                p = parse_numeric_price(m.group(1))
+                p = parse_numeric_price(m.group(1), currency=data.currency, domain=self.domain, source_type="embedded_js")
                 if p and not data.price:
                     data.price = p
                     data.winning_selector = f"embedded_js:{pat[:25]}"
@@ -317,7 +374,7 @@ class BaseStoreParser:
             for pat in orig_patterns:
                 m = re.search(pat, html)
                 if m:
-                    orig = parse_numeric_price(m.group(1))
+                    orig = parse_numeric_price(m.group(1), currency=data.currency, domain=self.domain, source_type="embedded_js")
                     if orig and data.price and orig > data.price:
                         data.original_price = orig
                         break

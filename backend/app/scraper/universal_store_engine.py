@@ -218,7 +218,7 @@ class UniversalStoreEngine:
 
                 for card in cards[:12]:
                     title_el = card.select_one("span[data-automation-id='product-title'], a span.w_iUH7, h2")
-                    price_el = card.select_one("span[itemprop='price'], div[data-automation-id='product-price'] span.w_iUH7, span.ld_Ec")
+                    price_el = card.select_one("span[itemprop='price'], div[data-testid='unified-global-product-price'], [data-testid='ugpp-main-price'], div[data-automation-id='product-price'] span.w_iUH7, div[data-automation-id='product-price']")
                     link_el = card.select_one("a[href*='/ip/'], a")
                     img_el = card.select_one("img[data-testid='productTileImage'], img")
 

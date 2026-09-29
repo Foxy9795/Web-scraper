@@ -11,7 +11,7 @@ This USB drive contains the complete source code, test suite, and full conversat
    - `backend/`: FastAPI (Python 3.12) + SQLAlchemy 2.0 Async + SQLite (WAL mode) + Pydantic v2.
    - `frontend/`: Next.js 14 (App Router) + React 18 + Tailwind CSS + Lucide Icons + Chart.js.
    - `extension/`: Chrome Extension (Manifest V3) for 1-click authentic browser DOM ingestion.
-   - `desktop/`: Tauri + Rust desktop shell configuration.
+   - `desktop/`: PyWebview + Tkinter dual-mode native desktop client.
 2. **`PriceHound_Zip_Packages/`**:
    - `PriceHound_For_Claude.zip`: Curated source code pack for instant upload to Claude / Opus.
    - `PriceHound_Gen6_Complete.zip`: Complete production bundle.
@@ -47,7 +47,7 @@ This USB drive contains the complete source code, test suite, and full conversat
 To verify on any machine with Python 3.12 and Node 20+:
 
 ```bash
-# 1. Run full backend test suite (129 tests)
+# 1. Run full backend test suite (202 tests)
 cd PriceHound_Codebase/backend
 python -m pytest tests/
 

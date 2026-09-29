@@ -80,15 +80,30 @@ def generate_price_match_dossier(
             "claims": []
         }
 
-    # Extract valid in-stock listings sorted by price
-    valid_listings = [
-        l for l in listings
-        if l.get("converted_price") and l["converted_price"] > 0
-    ]
+    # Extract valid in-stock listings with verified SCRAPED_LIVE provenance
+    # Stale, flagged anomaly, or unavailable data is strictly excluded from retailer match claims
+    valid_listings = []
+    for l in listings:
+        if not (l.get("converted_price") and l["converted_price"] > 0):
+            continue
+        if l.get("in_stock") is False:
+            continue
+        
+        # Check provenance: reject stale / unavailable / flagged anomaly
+        ds = str(l.get("data_source", "")).lower()
+        if ds in ["stale", "unavailable", "flagged_anomaly"]:
+            continue
+        valid_listings.append(l)
+
     if len(valid_listings) < 2:
         return {
             "is_eligible": False,
-            "message": "Insufficient price data to generate a price match claim.",
+            "message": "At least 2 verified in-stock live retailer listings are required to generate authentic price match claims.",
+            "total_claims_found": 0,
+            "best_savings_amount": 0.0,
+            "best_savings_pct": 0.0,
+            "primary_claim": None,
+            "all_claims": [],
             "claims": []
         }
 

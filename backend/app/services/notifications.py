@@ -47,6 +47,11 @@ def load_alert_settings() -> Dict[str, Any]:
 
 def save_alert_settings(settings: Dict[str, Any]) -> Dict[str, Any]:
     """Save alert settings to disk."""
+    if "webhook_url" in settings and settings["webhook_url"]:
+        from app.services.image_resolver import is_safe_url_host
+        if not is_safe_url_host(settings["webhook_url"].strip()):
+            raise ValueError("Invalid, non-routable, or private/metadata webhook URL")
+
     current = load_alert_settings()
     current.update(settings)
     try:
@@ -104,8 +109,13 @@ def send_webhook_alert(
     if not webhook_url:
         return False
 
+    from app.services.image_resolver import is_safe_url_host
+    if not is_safe_url_host(webhook_url):
+        logger.warning(f"[SSRF Guard] Blocked webhook alert to unsafe/private URL: {webhook_url}")
+        return False
+
     try:
-        import requests
+        import httpx
 
         currency_symbol = "$" if currency_code == "USD" else ("₹" if currency_code == "INR" else f"{currency_code} ")
 
@@ -136,7 +146,7 @@ def send_webhook_alert(
                 "username": "PriceHound Bot",
                 "embeds": [embed]
             }
-            resp = requests.post(webhook_url, json=payload, timeout=6)
+            resp = httpx.post(webhook_url, json=payload, timeout=6.0)
             return resp.status_code in (200, 204)
 
         # 2. Slack Webhook
@@ -150,7 +160,7 @@ def send_webhook_alert(
                 f"<{product_url}|View Product Directly>"
             )
             payload = {"text": text}
-            resp = requests.post(webhook_url, json=payload, timeout=6)
+            resp = httpx.post(webhook_url, json=payload, timeout=6.0)
             return resp.status_code == 200
 
         # 3. Generic JSON Webhook
@@ -168,7 +178,7 @@ def send_webhook_alert(
                 "image_url": image_url,
                 "timestamp": datetime.now(timezone.utc).isoformat()
             }
-            resp = requests.post(webhook_url, json=payload, timeout=6)
+            resp = httpx.post(webhook_url, json=payload, timeout=6.0)
             return resp.status_code < 400
 
     except Exception as e:

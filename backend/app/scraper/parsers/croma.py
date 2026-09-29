@@ -10,10 +10,15 @@ class CromaParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "INR"
             data.store_domain = "croma.com"
             data.resolution_layer = "layer2_croma_jsonld"
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one(".old-price, .mrp, span.old-price, span.mrp")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
             return data
 
         soup = BeautifulSoup(html, "html.parser")
@@ -22,12 +27,12 @@ class CromaParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price_el = soup.select_one(".amount") or soup.select_one(".new-price") or soup.select_one(".product-price")
+        price_el = soup.select_one("[data-testid='new-price'], .new-price, .amount, .product-price")
         price = parse_numeric_price(price_el.get_text()) if price_el else None
         if not price:
             return None
 
-        strike_el = soup.select_one(".old-price") or soup.select_one(".mrp")
+        strike_el = soup.select_one("[data-testid='old-price'], .old-price, .mrp, span.old-price, span.mrp, .strike")
         original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
 
         img_el = soup.select_one(".product-img img") or soup.select_one("img.img-responsive")

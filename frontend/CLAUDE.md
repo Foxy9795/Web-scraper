@@ -7,15 +7,19 @@ Welcome to **PriceHound Gen 6**, an enterprise-grade, multi-store real-time pric
 ## 🎯 Executive Summary & Core Value Proposition
 
 PriceHound provides authenticated, zero-mock multi-retailer price tracking across 851 registered global stores:
-- **46 Tier-1/Tier-2 Enterprise Retailers** with high-fidelity dedicated DOM selector overrides (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay, etc.).
-- **~805 Specialty & D2C Stores** resolved dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and universal platform drivers (Shopify, WooCommerce, Magento).
+- **25 Dedicated Enterprise Store Scrapers** with custom DOM selectors (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
+- **3 Universal Platform Engines (Shopify, WooCommerce, Magento)** resolving ~826 specialty and D2C stores dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and platform REST/GraphQL endpoints.
 
-It features 5 breakthrough intelligence capabilities:
+It features 9 breakthrough shopping intelligence capabilities:
 1. **Ghost Price & Dynamic Price Discrimination Radar**: Detects device (Desktop vs Mobile iOS Safari) and regional ZIP code dynamic price discrimination via live concurrent multi-persona probing.
 2. **1-Click Price Match Guarantee Claim Generator**: Official retailer policy matcher (Best Buy, Target, Walmart, Home Depot, Staples) that validates model parity and generates copy-paste live chat support claim scripts.
 3. **Global Geo-Arbitrage & Import Duty Radar**: Compares landed costs across 7 international markets (US, JP, DE, UK, IN, CA, AU) factoring in live FX, international shipping, HS tariffs, and tourist VAT tax refund deductions.
 4. **Shrinkflation & Spec Metric Cost Radar**: Dissects hardware/package specs to compute authentic unit metric costs (`$/GB`, `$/VRAM`, `$/Hz`, `$/100g`) and detects silent component downgrades (e.g. QLC NAND swap).
 5. **Total Cost of Ownership (TCO) & Resale Depreciation Engine**: Models 3-year secondary market value retention curves and predicts the optimal resell exit window and net monthly cost of use.
+6. **Price Forecast & Recommendation Engine**: EWMA trajectory and 30-day projection giving "Buy Now" vs "Wait" recommendations.
+7. **Multi-Variant Upgrade Matrix**: Real-time attribute matrix (RAM, Storage, Color, Size) showing exact cross-store upgrade cost deltas.
+8. **Product Groups & Split Cart Optimizer**: Computes cheapest split-store cart across multiple retailers vs single-store convenience basket.
+9. **Universal Custom CSS/XPath Rule Extractor**: Ad-hoc tracking for arbitrary unlisted e-commerce websites.
 
 ---
 
@@ -34,11 +38,11 @@ It features 5 breakthrough intelligence capabilities:
   6. `L4B`: Playwright Stealth (Chromium)
   7. `L5`: Scrapling / DrissionPage Adaptive DOM locators
 - **Scheduler & Alerts**: APScheduler (background periodic scrapes) + SMTP / Telegram / Webhook dispatch.
-- **Testing**: `pytest` (107/107 passed, 100% test pass rate).
+- **Testing**: `pytest` (202/202 passed in clean venv, 100% test pass rate).
 
 ### Frontend
 - **Framework**: Next.js 14.2 (App Router, Server Components + SSR Dynamic Metadata)
-- **Language**: TypeScript (Strict type checking, 0 errors)
+- **Language**: TypeScript (Strict type checking, 0 errors across all routes)
 - **Accessibility**: WCAG 2.1 AA compliant across all 60+ buttons and modals (`aria-label`, `role="dialog"`, `aria-modal="true"`).
 - **Styling**: Tailwind CSS + Glassmorphism (`apple-glass`, `apple-button`)
 - **Animation**: Framer Motion (Spring transitions, AnimatePresence exit animations)
@@ -53,26 +57,26 @@ It features 5 breakthrough intelligence capabilities:
 pricehound/
 ├── backend/
 │   ├── app/
-│   │   ├── api/                     # FastAPI Endpoints (products, intelligence, compare, deals, alerts, search, stores)
+│   │   ├── api/                     # FastAPI Endpoints (products, intelligence, compare, deals, alerts, search, stores, groups, auth)
 │   │   ├── core/                    # Config, Database WAL, Security, Rate Limiter
-│   │   ├── models/                  # SQLAlchemy ORM Models (Product, StoreProduct, PriceHistory, User, Alert)
+│   │   ├── models/                  # SQLAlchemy ORM Models (Product, StoreProduct, PriceHistory, User, Alert, ProductGroup)
 │   │   ├── scraper/                 # Multi-Layer Scraper Engine (cascade, all_850_stores, polite_scraper, stores, parsers)
 │   │   └── services/                # Business Logic (ghost_pricing, price_match, geo_arbitrage, spec_intelligence, depreciation)
-│   ├── tests/                       # Complete Pytest test suite (107 tests passing)
+│   ├── tests/                       # Complete Pytest test suite (202 tests passing in clean venv)
 │   ├── .env.example                 # Environment variables template (No secrets)
-│   ├── requirements.txt             # Python dependencies (includes numpy, pillow, rapidfuzz, playwright, etc.)
+│   ├── requirements.txt             # Python dependencies (numpy, pillow, rapidfuzz, playwright, plyer, curl_cffi, etc.)
 │   └── run.py                       # FastAPI entrypoint (Port 8000)
 │
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                     # Next.js App Router pages (/, /products/[id], /deals, /stores, /audit, /settings)
-│   │   ├── components/              # Glassmorphic React UI Components (IntelligenceSuite, GhostPriceRadar, PriceMatch, GeoArbitrage, etc.)
-│   │   ├── context/                 # React Context Providers (CurrencyContext, SettingsContext)
+│   │   ├── app/                     # Next.js App Router pages (/, /products/[id], /deals, /stores, /groups, /groups/[id], /audit, /settings, /login, /register)
+│   │   ├── components/              # Glassmorphic React UI Components (IntelligenceSuite, AuthModal, PriceForecastCard, VariantMatrixCard, etc.)
+│   │   ├── context/                 # React Context Providers (AuthContext, CurrencyContext, SettingsContext)
 │   │   └── lib/api.ts               # Typed API client & data interfaces
 │   ├── package.json
 │   └── tailwind.config.js
 │
-├── .gitignore                       # Standard git ignore excluding .env, .venv, node_modules, *.db
+├── .gitignore                       # Standard git ignore excluding .env, .venv, node_modules, *.db, .browser_profiles
 ├── INSTALL_AND_RUN.bat              # 1-Click Windows installer & launcher
 ├── INSTALL_AND_RUN.sh               # 1-Click Linux/macOS installer & launcher
 └── README_FOR_FRIEND.md             # Non-technical friend setup guide

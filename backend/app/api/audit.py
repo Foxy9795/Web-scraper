@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.services.audit import audit_engine
 from app.services.scrape_health import compute_scrape_health_report
 
@@ -9,7 +10,8 @@ router = APIRouter(tags=["Self-Audit Health Engine"])
 
 
 @router.get("/audit/health")
-async def get_system_audit_health(db: AsyncSession = Depends(get_db)):
+@limiter.limit("30/minute")
+async def get_system_audit_health(request: Request, db: AsyncSession = Depends(get_db)):
     """
     Runs the comprehensive 8-check SQL self-audit health engine on the live database.
     Evaluates duplicate products, currency mismatches, rating coverage, price outliers,
@@ -21,7 +23,8 @@ async def get_system_audit_health(db: AsyncSession = Depends(get_db)):
 
 @router.get("/admin/scrape-health")
 @router.get("/audit/scrape-health")
-async def get_scrape_health_telemetry(db: AsyncSession = Depends(get_db)):
+@limiter.limit("30/minute")
+async def get_scrape_health_telemetry(request: Request, db: AsyncSession = Depends(get_db)):
     """
     Returns forensic scraper visibility:
     - Per-store success rate over last N attempts

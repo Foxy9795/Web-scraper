@@ -8,13 +8,16 @@ Provides API routes for:
 """
 
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
+from app.api.auth import get_current_user
+from app.models.user import User
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.services.sheets_sync import (
@@ -62,7 +65,11 @@ class SchedulerIntervalSchema(BaseModel):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/sheets/status")
-async def get_sheets_status():
+@limiter.limit("30/minute")
+async def get_sheets_status(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+):
     settings = get_sheets_settings()
     has_creds = sheets_creds_exist()
     return {
@@ -74,13 +81,23 @@ async def get_sheets_status():
 
 
 @router.post("/sheets/settings")
-async def update_sheets_settings(req: SheetsSettingsSchema):
+@limiter.limit("20/minute")
+async def update_sheets_settings(
+    request: Request,
+    req: SheetsSettingsSchema,
+    _current_user: User = Depends(get_current_user),
+):
     saved = save_sheets_settings(req.model_dump())
     return {"status": "success", "settings": saved}
 
 
 @router.post("/sheets/sync")
-async def trigger_sheets_sync(db: AsyncSession = Depends(get_db)):
+@limiter.limit("10/minute")
+async def trigger_sheets_sync(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     if not sheets_creds_exist():
         raise HTTPException(
             status_code=400,
@@ -127,7 +144,11 @@ async def trigger_sheets_sync(db: AsyncSession = Depends(get_db)):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/drive/status")
-async def get_drive_status():
+@limiter.limit("30/minute")
+async def get_drive_status(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+):
     settings = get_drive_settings()
     has_creds = drive_creds_exist()
     folder_id = settings.get("folder_id", "")
@@ -143,13 +164,22 @@ async def get_drive_status():
 
 
 @router.post("/drive/settings")
-async def update_drive_settings(req: DriveSettingsSchema):
+@limiter.limit("20/minute")
+async def update_drive_settings(
+    request: Request,
+    req: DriveSettingsSchema,
+    _current_user: User = Depends(get_current_user),
+):
     saved = save_drive_settings(req.model_dump())
     return {"status": "success", "settings": saved}
 
 
 @router.post("/drive/backup")
-async def trigger_drive_backup():
+@limiter.limit("10/minute")
+async def trigger_drive_backup(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+):
     if not drive_creds_exist():
         raise HTTPException(
             status_code=400,
@@ -168,12 +198,21 @@ async def trigger_drive_backup():
 # ─────────────────────────────────────────────────────────────────────────────
 
 @router.get("/scheduler/status")
-async def get_scheduler_runtime_status():
+@limiter.limit("60/minute")
+async def get_scheduler_runtime_status(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+):
     return get_scheduler_status()
 
 
 @router.post("/scheduler/interval")
-async def update_scheduler_interval(req: SchedulerIntervalSchema):
+@limiter.limit("20/minute")
+async def update_scheduler_interval(
+    request: Request,
+    req: SchedulerIntervalSchema,
+    _current_user: User = Depends(get_current_user),
+):
     seconds = req.interval_seconds
     if req.interval_hours is not None:
         seconds = int(req.interval_hours * 3600)
@@ -191,7 +230,11 @@ async def update_scheduler_interval(req: SchedulerIntervalSchema):
 
 
 @router.post("/scheduler/trigger-all")
-async def trigger_all_products_scrape_now():
+@limiter.limit("10/minute")
+async def trigger_all_products_scrape_now(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+):
     """Trigger an immediate 6-hour scrape cycle across all products in background."""
     import asyncio
     asyncio.create_task(scrape_all_active_catalog())
@@ -202,7 +245,12 @@ async def trigger_all_products_scrape_now():
 
 
 @router.post("/scheduler/trigger/{product_id}")
-async def trigger_product_scrape_now(product_id: int):
+@limiter.limit("30/minute")
+async def trigger_product_scrape_now(
+    request: Request,
+    product_id: int,
+    _current_user: User = Depends(get_current_user),
+):
     import asyncio
     asyncio.create_task(check_single_product(product_id))
     return {
@@ -210,3 +258,39 @@ async def trigger_product_scrape_now(product_id: int):
         "product_id": product_id,
         "message": "Price check running in background"
     }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Telegram Bot Webhook Endpoint
+# ─────────────────────────────────────────────────────────────────────────────
+
+@router.post("/telegram/webhook")
+@limiter.limit("60/minute")
+async def handle_telegram_bot_webhook(
+    request: Request,
+    req: Dict[str, Any],
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Receives Telegram Bot updates, processes commands (/deals, /price, /track),
+    and sends responses back via Telegram Bot API.
+    """
+    from app.services.telegram_bot import handle_telegram_command, send_telegram_message
+    from app.core.config import settings
+
+    message = req.get("message") or req.get("edited_message") or {}
+    chat = message.get("chat") or {}
+    chat_id = chat.get("id")
+    text = message.get("text", "")
+
+    if not chat_id or not text:
+        return {"status": "ignored", "reason": "No message text or chat ID found"}
+
+    reply_text = await handle_telegram_command(text, chat_id, db)
+    
+    bot_token = settings.TELEGRAM_BOT_TOKEN
+    if bot_token:
+        await send_telegram_message(bot_token, chat_id, reply_text)
+
+    return {"status": "processed", "reply": reply_text, "chat_id": chat_id}
+

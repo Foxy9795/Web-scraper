@@ -76,3 +76,62 @@ async def test_scrape_dedicated_gamestop_pdp():
         target_brand="Microsoft"
     )
     assert data_rejected is None
+
+
+def test_850_store_vertical_classification():
+    """Verifies that all 850 canonical stores are classified into a valid StoreVertical."""
+    from app.services.store_registry import CANONICAL_STORES, STORE_VERTICAL_MAP, StoreVertical, get_stores_for_verticals
+
+    assert len(CANONICAL_STORES) == 850
+    assert len(STORE_VERTICAL_MAP) == 850
+
+    for store in CANONICAL_STORES:
+        dom = store["domain"]
+        assert dom in STORE_VERTICAL_MAP, f"Store domain {dom} missing from STORE_VERTICAL_MAP"
+        vert = STORE_VERTICAL_MAP[dom]
+        assert isinstance(vert, StoreVertical), f"Store domain {dom} has invalid vertical {vert}"
+
+    # Verify that get_stores_for_verticals returns stores
+    electronics_stores = get_stores_for_verticals([StoreVertical.ELECTRONICS_COMPUTING])
+    assert len(electronics_stores) > 50
+
+    hypermarket_stores = get_stores_for_verticals([StoreVertical.HYPERMARKET])
+    assert len(hypermarket_stores) > 40
+
+
+def test_infer_verticals_from_product_accuracy():
+    """Verifies that product titles and categories accurately infer relevant retail verticals."""
+    from app.services.store_registry import infer_verticals_from_product, StoreVertical
+
+    # 1. Computer Hardware (Ryzen CPU)
+    v_cpu = infer_verticals_from_product("AMD Ryzen 7 7800X3D 8-Core Desktop Processor")
+    assert StoreVertical.ELECTRONICS_COMPUTING in v_cpu
+    assert StoreVertical.HYPERMARKET in v_cpu
+    assert StoreVertical.APPAREL_FOOTWEAR_SPORTS not in v_cpu
+
+    # 2. Footwear (Nike Pegasus)
+    v_shoe = infer_verticals_from_product("Nike Air Zoom Pegasus 40 Running Shoes")
+    assert StoreVertical.APPAREL_FOOTWEAR_SPORTS in v_shoe
+    assert StoreVertical.HYPERMARKET in v_shoe
+    assert StoreVertical.ELECTRONICS_COMPUTING not in v_shoe
+
+    # 3. Kitchen Appliance (Air Fryer)
+    v_appliance = infer_verticals_from_product("Ninja Air Fryer Pro 4-in-1")
+    assert StoreVertical.HOME_KITCHEN_APPLIANCES in v_appliance
+    assert StoreVertical.HYPERMARKET in v_appliance
+
+
+def test_is_store_relevant_for_product_coverage():
+    """Verifies that domain filtering respects store verticals."""
+    from app.scraper.search_scrapers import is_store_relevant_for_product
+
+    # Nike store should NOT be relevant for CPUs
+    assert not is_store_relevant_for_product("nike.com", "AMD Ryzen 7 7800X3D Processor", "Electronics", "AMD")
+
+    # Micro Center should be relevant for CPUs
+    assert is_store_relevant_for_product("microcenter.com", "AMD Ryzen 7 7800X3D Processor", "Electronics", "AMD")
+
+    # Amazon should be relevant for both
+    assert is_store_relevant_for_product("amazon.com", "AMD Ryzen 7 7800X3D Processor", "Electronics", "AMD")
+    assert is_store_relevant_for_product("amazon.com", "Nike Air Zoom Pegasus 40 Shoes", "Apparel", "Nike")
+

@@ -111,8 +111,13 @@ async def send_webhook_alert(
     url: str,
     currency: str = "USD"
 ) -> bool:
-    """Dispatches JSON payload to custom user webhook (Discord, Slack, IFTTT)."""
+    """Dispatches JSON payload to custom user webhook (Discord, Slack, IFTTT) with SSRF defense-in-depth."""
     if not webhook_url:
+        return False
+
+    from app.services.image_resolver import is_safe_url_host
+    if not is_safe_url_host(webhook_url):
+        logger.warning(f"[SSRF Guard] Blocked webhook dispatch to unsafe/private URL: {webhook_url}")
         return False
 
     payload = {

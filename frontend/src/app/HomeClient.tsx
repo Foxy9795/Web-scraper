@@ -6,6 +6,7 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
+import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
 import {
   Search,
@@ -214,7 +215,7 @@ export default function HomeClient() {
         <DashboardMetricsStrip products={products} currencySymbol={currencySymbol} />
 
         {/* Catalog Section Header with Interactive Sort Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-3 border-b border-white/5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-3 border-b border-white/5 mt-8">
           <div className="flex items-center gap-3">
             <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
               Tracked Catalog
@@ -250,13 +251,13 @@ export default function HomeClient() {
 
         {/* Big Impact Product Showcase Grid with Skeletons */}
         {isLoading ? (
-          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-8"} aria-live="polite">
-            {[...Array(6)].map((_, i) => (
+          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"} aria-live="polite">
+            {[...Array(8)].map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
           </div>
         ) : sortedProducts.length > 0 ? (
-          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-8"}>
+          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
             {sortedProducts.map((prod) => (
               <ProductCard
                 key={prod.id}

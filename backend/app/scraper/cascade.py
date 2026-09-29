@@ -3,6 +3,7 @@ import logging
 import random
 import re
 import json
+import time
 import urllib.parse
 from typing import Optional, Tuple, Dict, Any, List
 from urllib.parse import urlparse
@@ -14,8 +15,9 @@ from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_
 from app.scraper.stores import get_parser_for_url
 from app.scraper.proxy_rotator import proxy_manager
 from app.services.image_resolver import upgrade_cdn_image_url
-from app.scraper.polite_scraper import circuit_breaker, scrape_lock_manager, robots_policy, rate_limiter
+from app.scraper.polite_scraper import circuit_breaker, scrape_lock_manager, rate_limiter
 from app.scraper.adaptive_locator import adaptive_locator
+from app.scraper.schemer_extractor import schemer_extractor
 from app.scraper.flaresolverr_bridge import flaresolverr_bridge
 from app.scraper.captcha_sidecar_bridge import captcha_sidecar
 from app.scraper.akamai_sensor import akamai_sensor
@@ -27,6 +29,7 @@ from app.scraper.smart_header_generator import SmartHeaderGenerator
 from app.scraper.domain_circuit_breaker import domain_circuit_breaker
 from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
 from app.scraper.diagnostic_logger import diagnostic_collector, ScrapeDiagnostic, FailureReason
+from app.scraper.newegg_solver import newegg_solver, extract_newegg_item_id
 
 
 
@@ -42,13 +45,10 @@ logger = logging.getLogger("pricehound.cascade")
 # IMPORTANT: These are matched against VISIBLE TEXT ONLY (stripped of <script>/<style>) for large pages
 # to prevent false positives from minified JS variables like `this.blocked=!1`.
 CHALLENGE_SIGNATURES = [
-    r"challenge-platform",
-    r"just a moment\.\.\.",
-    r"checking your browser",
-    r"cloudflare-static",
+    r"<title>[^<]*(?:just a moment\.\.\.|attention required|robot check|security measure|access denied|\bblocked\b)[^<]*</title>",
     r"cf-browser-verification",
+    r"checking your browser before accessing",
     r"access to this page has been denied",
-    r"datadome",
     r"enter the characters you see below",
     r"robot check",
     r"api-services-support@amazon\.com",
@@ -66,8 +66,9 @@ STRICT_CHALLENGE_SIGNATURES = [
     r"px-captcha",
 ]
 
-# Global process lock for headless browser automation (guarantees isolated Juggler pipe lifecycle on Windows)
-_BROWSER_PROCESS_LOCK = asyncio.Lock()
+# Global process semaphore for headless browser automation (allows controlled concurrency on Windows)
+_BROWSER_PROCESS_LOCK = asyncio.Semaphore(3)
+
 
 # Domains that consistently block plain HTTP and must skip Layer 1 directly to Layer 2 (TLS Impersonation) or Layer 4 (Headless Stealth)
 # Enforces HTTP/2 and avoids burning IP reputation on Kasada, PerimeterX, Akamai, and DataDome targets
@@ -118,6 +119,7 @@ HARD_ANTI_BOT_DOMAINS = {
     "microcenter.com",
     "adorama.com",
     "vijaysales.com",
+    "dell.com",
 }
 
 # ── STORE SEARCH ENDPOINTS ──────────────────────────────────────────────────
@@ -184,6 +186,9 @@ STORE_SEARCH_ENDPOINTS = {
     "gap.com":           "https://www.gap.com/browse/search.do?searchText={q}",
     "oldnavy.gap.com":   "https://oldnavy.gap.com/browse/search.do?searchText={q}",
     "rei.com":           "https://www.rei.com/search?q={q}",
+    "samsclub.com":      "https://www.samsclub.com/s/{q}",
+    "nykaa.com":         "https://www.nykaa.com/search/result/?q={q}",
+    "decathlon.in":      "https://www.decathlon.in/search?q={q}",
     "chewy.com":         "https://www.chewy.com/s?query={q}",
     "petco.com":         "https://www.petco.com/shop/en/petcostore/search?query={q}",
     "autozone.com":      "https://www.autozone.com/searchresult?searchText={q}",
@@ -194,15 +199,16 @@ STORE_SEARCH_ENDPOINTS = {
 
 # CSS selectors for extracting price from each store's search results page
 STORE_SEARCH_PRICE_SELECTORS = {
-    "walmart.com":       ["span[itemprop='price']", "div[data-automation-id='product-price'] span.w_iUH7", "span.ld_Ec", "div[data-automation-id='product-price']", "[itemprop='price']"],
+    "walmart.com":       ["span[itemprop='price']", "div[data-testid='unified-global-product-price']", "[data-testid='ugpp-main-price']", "[data-testid='price-wrap']", "div[data-automation-id='product-price'] span.w_iUH7", "div[data-automation-id='product-price']", "[itemprop='price']"],
     "bestbuy.com":       ["div.priceView-hero-price span", ".priceView-customer-price span", "[data-testid='customer-price'] span", "span[aria-hidden='true']", ".price-block span"],
     "flipkart.com":      ["div._30jeq3._1_WHN1", "div._30jeq3", "div._25b18c div._30jeq3"],
     "nike.com":          ["div[data-testid='product-price']", ".product-price", ".css-b9fpep"],
     "nike.in":           ["div[data-testid='product-price']", ".product-price"],
     "newegg.com":        ["li.price-current", ".price-current strong", ".item-action .price-current"],
     "bhphotovideo.com":  ["span[data-selenium='pricingPrice']", ".price_1DPoS", "[itemprop='price']"],
-    "target.com":        ["span[data-test='current-price'] span", ".styles__CurrentPriceFontSize", "[data-test='product-price']"],
+    "target.com":        ["[data-test='product-price']", "div[data-test='@web/Price/PriceFull'] span", "span[data-test='current-price']", "span[data-test='current-price'] span", ".styles__CurrentPriceFontSize"],
     "costco.com":        ["div.price", ".your-price span", "[automation-id='itemPriceOutput']"],
+    "samsclub.com":      ["span.Price-characteristic", "[data-automation-id='product-price']", ".sc-channel-price", ".price"],
     "ebay.com":          ["span.s-item__price", ".s-item__price .BOLD"],
     "croma.com":         [".amount", ".new-price", ".product-price"],
     "reliancedigital.in":[".TextWeb__Text-sc-1cyx778-0", ".gDkWGO", ".price"],
@@ -221,8 +227,11 @@ STORE_SEARCH_PRICE_SELECTORS = {
     "sephora.com":       ["span[data-at='price']", "b.css-0", ".css-142f1f0"],
     "ulta.com":          ["span.Text-ds--title-6", ".ProductPricing span", "span.price"],
     "gamestop.com":      ["span.actual-price", "span.price", ".product-price"],
-    "tatacliq.com":      ["div.ProductDetailsMainCard__price span", "span.ProductPrice__price", ".actual-price"],
+    "tatacliq.com":      ["div.ProductDescription__discount", "h3.ProductDescription__boldText", "div.ProductDetailsMainCard__price span", "span.ProductPrice__price", ".actual-price"],
     "vijaysales.com":    [".clsPriceSection span.amount", ".vjs-price", ".pr-price"],
+    "nykaa.com":         ["div.css-1d0jf8e", "span.css-111z9ua", "span.css-1yjfidh", ".product-price", ".price"],
+    "decathlon.in":      [".product-price", ".price", ".price-container"],
+    "decathlon.com":     [".product-price", ".price", ".price-container"],
     "mediamarkt.de":     ["[data-test='mms-branded-price']", ".price", "span[itemprop='price']"],
     "otto.de":           [".find_tile__priceValue", ".price__regular"],
     "boulanger.com":     [".price__amount", ".fix-price"],
@@ -241,7 +250,7 @@ STORE_SEARCH_PRICE_SELECTORS = {
     "steampowered.com":  [".discount_final_price", ".game_purchase_price", ".search_price"],
     "macys.com":         [".lowest-sale-price", ".pricing-info .price", ".price"],
     "kohls.com":         [".prod_price_amount", ".money", ".pdp-product-price"],
-    "wayfair.com":       [".Pl-Box--Numeric", "[data-hb-id='Price']", ".price"],
+    "wayfair.com":       ["span[class*='_16fu6t1']", ".Pl-Box--Numeric", "[data-hb-id='Price']", ".price"],
     "ikea.com":          [".pip-price__integer", ".pip-temp-price__sr-text", ".price"],
     "zara.com":          [".price-current__amount", ".money-amount__main", ".price"],
     "hm.com":            [".item-price", ".price", "span.heading-m"],
@@ -396,9 +405,14 @@ def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict]
     html_lower = html.lower()
     is_large_page = len(html) > 10000
 
-    # Core signatures: always safe to check against full HTML
+    search_target = html_lower
+    if is_large_page:
+        # Strip script and style tags to prevent CDN analytics scripts from causing false positives
+        search_target = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', html_lower, flags=re.DOTALL)
+
+    # Core signatures: check against stripped text for large pages
     for sig in CHALLENGE_SIGNATURES:
-        if re.search(sig, html_lower):
+        if re.search(sig, search_target if not sig.startswith("<title") else html_lower):
             return True
 
     # Broad terms such as "blocked" and "perimeter" are only reliable on
@@ -474,28 +488,31 @@ def _extract_keywords_from_url(url: str) -> str:
         candidates.append(seg)
 
     if not candidates:
-        # Check for Amazon-style ASIN
+        # Check for Amazon-style ASIN or eBay item ID
         for i, seg in enumerate(segments):
             if seg.lower() in {"dp", "gp"} and i + 1 < len(segments):
                 asin = segments[i + 1]
                 if re.match(r"^[A-Z0-9]{10}$", asin, re.IGNORECASE):
                     return asin.upper()
+            if seg.lower() == "itm" and i + 1 < len(segments):
+                return segments[i + 1]
         return ""
 
     # Pick the longest descriptive segment (most likely the product slug)
     best = max(candidates, key=len)
+    best = re.sub(r"\.product\.\d+", "", best, flags=re.IGNORECASE)
+    best = re.sub(r"\.p\.\d+", "", best, flags=re.IGNORECASE)
 
     # If the only candidate is an ASIN or Newegg ID, return it directly
     if re.match(r"^[A-Z0-9]{10}$", best, re.IGNORECASE) or re.match(r"^N[0-9E]+$", best):
         return best.upper()
 
-
     # Clean up: replace hyphens, underscores with spaces; remove trailing IDs
-    cleaned = re.sub(r"[-_/]+", " ", best)
+    cleaned = re.sub(r"[-_/.]+", " ", best)
     # Remove trailing numeric IDs like /141014169 or /6505727
     cleaned = re.sub(r"\s+\d{5,}$", "", cleaned)
     # Remove leading/trailing generic terms
-    cleaned = re.sub(r"\b(REG|reg|SKU|sku)\b", "", cleaned)
+    cleaned = re.sub(r"\b(REG|reg|SKU|sku|product|prod)\b", "", cleaned, flags=re.IGNORECASE)
 
     return cleaned.strip()
 
@@ -530,11 +547,16 @@ class ScraperCascade:
         if not url:
             return None, "FAILED"
 
+
+        from app.services.store_registry import unwrap_tracking_url
+        url = unwrap_tracking_url(url)
         parsed_url = urlparse(url)
         domain = (parsed_url.netloc or "").lower().removeprefix("www.").strip()
 
+
         # 1. Concurrency Scrape Lock per URL
         lock = await scrape_lock_manager.get_lock(url)
+
         async with lock:
             # 2. Check Circuit Breaker State
             if not circuit_breaker.can_request(domain):
@@ -667,11 +689,35 @@ class ScraperCascade:
         return data
 
     async def _execute_cascade(self, url: str, domain: str) -> Tuple[Optional[ScrapedData], str]:
+        # 0. Specialized Store Solver Fast-Paths (Newegg Realtime API Solver)
+        if "newegg.com" in domain:
+            try:
+                newegg_data = await newegg_solver.solve_via_realtime_api(url)
+                if newegg_data and ((newegg_data.price and newegg_data.price > 0) or not newegg_data.in_stock):
+                    _DOMAIN_FAST_PATH_LAYER[domain] = "L1_NEWEGG_SOLVER"
+                    logger.info(f"[Cascade NeweggSolver SUCCESS] {domain} -> {newegg_data.title[:40]} (${newegg_data.price})")
+                    return newegg_data, "L1_NEWEGG_SOLVER"
+            except Exception as e:
+                logger.debug(f"[Cascade NeweggSolver FastPath Error]: {e}")
+
         active_parser = self.parser or get_parser_for_url(url)
         proxy = None
         # Only use custom/system proxies if explicitly configured or geo-required
         if proxy_manager.requires_us_proxy(domain):
             proxy = await proxy_manager.get_working_proxy(for_domain=domain)
+
+        # ── LAYER 0: Enterprise Public Direct APIs (Target, IKEA, REI, Home Depot, eBay) ──
+        try:
+            from app.scraper.enterprise_api_resolvers import enterprise_api_resolvers
+            ent_data, ent_layer = await enterprise_api_resolvers.try_resolve(url, domain)
+            if ent_data and ((ent_data.price and ent_data.price > 0) or ent_data.title):
+                if not ent_data.original_price and ent_data.price:
+                    ent_data.original_price = ent_data.price
+                ent_data.resolution_layer = ent_layer
+                logger.info(f"[Cascade {ent_layer} SUCCESS] {domain} -> {ent_data.title[:40]} ({ent_data.currency} {ent_data.price})")
+                return ent_data, ent_layer
+        except Exception as e:
+            logger.debug(f"[Cascade L0 Enterprise API Error] {domain}: {e}")
 
         # Check if domain has a known successful fast-path layer
         fast_path = _DOMAIN_FAST_PATH_LAYER.get(domain)
@@ -689,6 +735,14 @@ class ScraperCascade:
                     from app.scraper.jsonld_extractor import extract_schema_jsonld
                     jsonld_quick = extract_schema_jsonld(html, url)
                     if jsonld_quick and jsonld_quick.price and jsonld_quick.price > 0:
+                        soup_pre = BeautifulSoup(html, "html.parser")
+                        dom_text = soup_pre.get_text(separator=" ").lower()
+                        if any(k in dom_text for k in ["out of stock", "sold out", "currently unavailable", "get in-stock alert", "options from $", "available from other sellers"]):
+                            jsonld_quick.in_stock = False
+                        if soup_pre.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
+                            jsonld_quick.in_stock = False
+                        if not jsonld_quick.original_price:
+                            jsonld_quick.original_price = jsonld_quick.price
                         jsonld_quick.resolution_layer = "L1_HTTPX_JSONLD"
                         jsonld_quick.winning_selector = "jsonld:schema.org/Product"
                         _DOMAIN_FAST_PATH_LAYER[domain] = "L1_HTTPX"
@@ -696,15 +750,18 @@ class ScraperCascade:
                         return jsonld_quick, "L1_HTTPX"
 
                     data = active_parser.parse(html, url)
-                    if not data or (not data.price and not data.is_member_only):
+                    if not data or (not data.price and not data.is_member_only and data.in_stock):
                         soup = BeautifulSoup(html, "lxml")
                         data = (
                             self._extract_first_product_json_ld(soup)
                             or self._extract_next_data_product(html, domain)
                             or self._parse_rendered_dom_for_price(soup, domain)
                             or adaptive_locator.extract_product_data(html, url, domain)
+                            or schemer_extractor.extract(html, url, domain)
                         )
-                    if data and ((data.price and data.price > 0) or data.is_member_only):
+                    if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
+                        if not data.original_price and data.price:
+                            data.original_price = data.price
                         data.resolution_layer = "L1_HTTPX"
                         _DOMAIN_FAST_PATH_LAYER[domain] = "L1_HTTPX"
                         logger.info(f"[Cascade L1 SUCCESS] {domain} -> {data.title[:40]} (${data.price})")
@@ -721,6 +778,14 @@ class ScraperCascade:
                 from app.scraper.jsonld_extractor import extract_schema_jsonld
                 jsonld_quick = extract_schema_jsonld(html, url)
                 if jsonld_quick and jsonld_quick.price and jsonld_quick.price > 0:
+                    soup_pre = BeautifulSoup(html, "html.parser")
+                    dom_text = soup_pre.get_text(separator=" ").lower()
+                    if any(k in dom_text for k in ["out of stock", "sold out", "currently unavailable", "get in-stock alert", "options from $", "available from other sellers"]):
+                        jsonld_quick.in_stock = False
+                    if soup_pre.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
+                        jsonld_quick.in_stock = False
+                    if not jsonld_quick.original_price:
+                        jsonld_quick.original_price = jsonld_quick.price
                     jsonld_quick.resolution_layer = "L2_CURL_CFFI_JSONLD"
                     jsonld_quick.winning_selector = "jsonld:schema.org/Product"
                     _DOMAIN_FAST_PATH_LAYER[domain] = "L2_CURL_CFFI"
@@ -728,15 +793,16 @@ class ScraperCascade:
                     return jsonld_quick, "L2_CURL_CFFI"
 
                 data = active_parser.parse(html, url)
-                if not data or (not data.price and not data.is_member_only):
+                if not data or (not data.price and not data.is_member_only and data.in_stock):
                     soup = BeautifulSoup(html, "lxml")
                     data = (
                         self._extract_first_product_json_ld(soup)
                         or self._extract_next_data_product(html, domain)
                         or self._parse_rendered_dom_for_price(soup, domain)
                         or adaptive_locator.extract_product_data(html, url, domain)
+                        or schemer_extractor.extract(html, url, domain)
                     )
-                if data and ((data.price and data.price > 0) or data.is_member_only):
+                if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                     data.resolution_layer = "L2_CURL_CFFI"
                     _DOMAIN_FAST_PATH_LAYER[domain] = "L2_CURL_CFFI"
                     logger.info(f"[Cascade L2 SUCCESS] {domain} -> {data.title[:40]} (${data.price})")
@@ -750,7 +816,7 @@ class ScraperCascade:
             try:
                 logger.info(f"[Cascade L3: TLS Search Resolver] Resolving {domain} item via search card...")
                 data = await self._resolve_amazon_via_search(url, domain)
-                if data and ((data.price and data.price > 0) or data.is_member_only):
+                if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                     logger.info(f"[Cascade L3 SUCCESS] {domain} -> {data.title[:40]} ({data.currency} {data.price})")
                     return data, "L3_SEARCH_RESOLVER"
             except Exception as e:
@@ -762,7 +828,7 @@ class ScraperCascade:
             try:
                 logger.info(f"[Cascade L3B: Store Search Resolver] Querying {domain} search page...")
                 data = await self._resolve_via_store_search(url, domain, active_parser)
-                if data and ((data.price and data.price > 0) or data.is_member_only):
+                if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                     logger.info(f"[Cascade L3B SUCCESS] {domain} -> {data.title[:40]} ({data.currency} {data.price})")
                     return data, "L3B_STORE_SEARCH"
             except Exception as e:
@@ -785,7 +851,7 @@ class ScraperCascade:
                 sidecar_html, _ = await captcha_sidecar.solve_challenge(url, proxy=proxy)
                 if sidecar_html and not is_challenge_page(sidecar_html):
                     data = active_parser.parse(sidecar_html, url) or adaptive_locator.extract_product_data(sidecar_html, url, domain)
-                    if data and ((data.price and data.price > 0) or data.is_member_only):
+                    if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                         logger.info(f"[Cascade L3D SUCCESS: Sidecar] {domain} -> {data.title[:40]} (${data.price})")
                         return data, "L3D_SIDECAR"
             except Exception as e:
@@ -799,7 +865,7 @@ class ScraperCascade:
                 html = await self._layer_4_camoufox(url, proxy)
                 if html and not is_challenge_page(html):
                     data = active_parser.parse(html, url)
-                    if not data or (not data.price and not data.is_member_only):
+                    if not data or (not data.price and not data.is_member_only and data.in_stock):
                         soup = BeautifulSoup(html, "lxml")
                         data = (
                             self._extract_first_product_json_ld(soup)
@@ -807,7 +873,7 @@ class ScraperCascade:
                             or self._parse_rendered_dom_for_price(soup, domain)
                             or adaptive_locator.extract_product_data(html, url, domain)
                         )
-                    if data and ((data.price and data.price > 0) or data.is_member_only):
+                    if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                         logger.info(f"[Cascade L4A SUCCESS: Camoufox] {domain} -> {data.title[:40]} (${data.price})")
                         return data, "L4_CAMOUFOX"
             except Exception as e:
@@ -819,13 +885,14 @@ class ScraperCascade:
                 html = await self._layer_4_playwright(url, proxy)
                 if html and not is_challenge_page(html):
                     data = active_parser.parse(html, url)
-                    if not data or (not data.price and not data.is_member_only):
+                    if not data or (not data.price and not data.is_member_only and data.in_stock):
                         data = adaptive_locator.extract_product_data(html, url, domain)
-                    if data and data.price and data.price > 0:
+                    if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
                         logger.info(f"[Cascade L4B SUCCESS: Playwright] {domain} -> {data.title[:40]} (${data.price})")
                         return data, "L4_PLAYWRIGHT"
             except Exception as e:
                 logger.debug(f"[Cascade L4B Playwright Error] {domain}: {e}")
+
 
         # ── LAYER 5: Meta-Search Price Extractor (DDG + Bing Rich Snippets Fallback) ──
         try:
@@ -861,9 +928,11 @@ class ScraperCascade:
         from app.services.image_resolver import upgrade_cdn_image_url, is_valid_product_image_url
         from app.services.currency import infer_currency_from_domain_or_text
 
-        jina_url = f"https://r.jina.ai/{url}"
+        clean_url = re.sub(r'(\?|\&)(?:utm_[^=&]+|ref=[^=&]+|tag=[^=&]+|ascsubtag=[^=&]+|ref_=[^=&]+)=[^&#]*', '', url).rstrip('?&')
+        jina_url = f"https://r.jina.ai/{clean_url}"
         headers = {
             "Accept": "text/html,application/xhtml+xml,text/plain",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
         }
         try:
             async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
@@ -892,31 +961,35 @@ class ScraperCascade:
                     # 3. Clean markdown formatting for price extraction
                     clean_text = re.sub(r'\*+', '', text)
 
-                    # 4. Extract Price & Original Price (Handles BuyBox discounts, Was-Prices, and Sale tags)
+                    # 4. Extract Price & Original Price (Supports $, €, £, ₹, ¥, CAD, AUD, USD, GBP, EUR, INR)
                     price_val = None
                     orig_price = None
 
-                    # Pattern A: Buybox with discount/was-price e.g. "$419.99 $474.31[What's this?] Save: $54.32"
-                    m_buybox = re.search(r'\$\s*([0-9]{1,4}\.[0-9]{2})\s+(?:\$\s*([0-9]{1,4}\.[0-9]{2}))?\s*(?:\[What\'s this\?\]|Save:)', clean_text)
+                    # Pattern A: Buybox with discount/was-price e.g. "$419.99 $474.31[What's this?] Save: $54.32" or "£199.99 £249.99"
+                    m_buybox = re.search(r'(?:[$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s+(?:(?:[$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?))?\s*(?:\[What\'s this\?\]|Save:)', clean_text, re.IGNORECASE)
                     if m_buybox:
-                        price_val = float(m_buybox.group(1))
+                        price_val = parse_numeric_price(m_buybox.group(1))
                         if m_buybox.group(2):
-                            orig_price = float(m_buybox.group(2))
+                            orig_price = parse_numeric_price(m_buybox.group(2))
                     else:
-                        # Pattern B: Price followed by Save: $xx
-                        m_save = re.search(r'\$\s*([0-9]{1,4}\.[0-9]{2})\s*(?:\n|\s)+Save:\s*\$([0-9]{1,4}\.[0-9]{2})', clean_text)
+                        # Pattern B: Price followed by Save:
+                        m_save = re.search(r'(?:[$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)\s*(?:\n|\s)+Save:\s*(?:[$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)', clean_text, re.IGNORECASE)
                         if m_save:
-                            price_val = float(m_save.group(1))
-                            save_val = float(m_save.group(2))
-                            orig_price = round(price_val + save_val, 2)
+                            price_val = parse_numeric_price(m_save.group(1))
+                            save_val = parse_numeric_price(m_save.group(2))
+                            if price_val and save_val:
+                                orig_price = round(price_val + save_val, 2)
                         else:
-                            # Pattern C: Contextual scan
+                            # Pattern C: Contextual multi-currency scan
                             all_prices = []
-                            for m in re.finditer(r'\$\s*([0-9]{1,4}\.[0-9]{2})', clean_text):
-                                val = float(m.group(1))
+                            for m in re.finditer(r'(?:[$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,4}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)', clean_text, re.IGNORECASE):
+                                p_str = m.group(1)
+                                val = parse_numeric_price(p_str)
+                                if not val or val <= 0:
+                                    continue
                                 pos = m.start()
                                 ctx = clean_text[max(0, pos-80):min(len(clean_text), pos+80)].lower()
-                                if any(k in ctx for k in ["sponsored", "combo discount", "shipping", "value:$", "apr", "/mo", "free gift"]):
+                                if any(k in ctx for k in ["sponsored", "combo discount", "shipping", "value:$", "apr", "/mo", "free gift", "monthly"]):
                                     continue
                                 all_prices.append((val, pos))
                             if all_prices:
@@ -1000,7 +1073,7 @@ class ScraperCascade:
         html = await managed_scraper.fetch_page(url, render_js=True)
         if html and not is_challenge_page(html):
             data = active_parser.parse(html, url)
-            if not data or not data.price or data.price <= 0:
+            if not data or ((not data.price or data.price <= 0) and not data.is_member_only and data.in_stock):
                 soup = BeautifulSoup(html, "lxml")
                 data = (
                     self._extract_first_product_json_ld(soup)
@@ -1019,7 +1092,12 @@ class ScraperCascade:
         headers = SmartHeaderGenerator.get_browser_headers(domain=domain)
         async with httpx.AsyncClient(http2=True, proxy=proxy, timeout=12.0, follow_redirects=True) as client:
             resp = await client.get(url, headers=headers)
-            return resp.text, resp.status_code
+            if resp.status_code >= 400:
+                return None, resp.status_code
+            text = resp.text
+            if not text or len(text.strip()) == 0 or text.count('\x00') > 5 or sum(1 for c in text[:200] if ord(c) > 127 and not c.isalnum()) > 40:
+                return None, resp.status_code
+            return text, resp.status_code
 
     async def _layer_2_curl_cffi(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
         from curl_cffi.requests import AsyncSession
@@ -1030,9 +1108,49 @@ class ScraperCascade:
         # Check TokenBridge for cached telemetry (x-kpsdk-ct, x-kpsdk-st, _abck)
         telemetry = token_bridge.get_cached_telemetry(domain)
 
-        if "walmart.com" in url:
+        target_url = url
+        if "walmart.com" in url or "walmart.com" in domain:
+            profile = "safari17_2_ios"
+            headers = {
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+                "Sec-Fetch-Site": "none",
+                "Sec-Fetch-Mode": "navigate",
+                "Sec-Fetch-Dest": "document",
+            }
+        elif "ebay." in domain or "ebay.com" in url:
             profile = "safari17_0"
-            headers = SmartHeaderGenerator.get_browser_headers(domain=domain, is_mobile=True, platform="macos")
+            headers = {
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+            if "www.ebay.com" in target_url:
+                target_url = target_url.replace("www.ebay.com", "m.ebay.com")
+            elif "ebay.com" in target_url and "m.ebay.com" not in target_url:
+                target_url = target_url.replace("ebay.com", "m.ebay.com")
+        elif "tatacliq.com" in domain or "tatacliq.com" in url:
+            profile = "safari17_0"
+            headers = {
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-IN,en;q=0.9",
+            }
+        elif "dell.com" in domain or "dell.com" in url:
+            profile = "safari17_0"
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+        elif "lululemon.com" in domain or "lululemon.com" in url:
+            profile = "safari17_0"
+            headers = {
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
         else:
             profile = "chrome124"
             headers = SmartHeaderGenerator.get_browser_headers(domain=domain, platform="windows")
@@ -1058,15 +1176,49 @@ class ScraperCascade:
             headers.update(vault_headers)
 
         # Merge harvested session manager clearance cookies (DrissionPage-style hybrid sync)
+        from app.scraper.session_manager import session_manager
         harvested_cookies = session_manager.get_cookies(domain)
         if harvested_cookies:
             cookies.update(harvested_cookies)
 
+        # Inject standard operational cookies for specific retail domains
+        if "steampowered.com" in domain:
+            cookies.update({
+                "birthtime": "568022401",
+                "mature_content": "1",
+                "wants_mature_content": "1",
+                "lastagecheckage": "1-0-1988"
+            })
+        elif "microcenter.com" in domain:
+            cookies.update({"storeSelected": "029", "storeZip": "43228"})
+        elif "costco.com" in domain:
+            cookies.update({"deliveryPostalCode": "98101", "warehouse": "1"})
 
-        async with AsyncSession(impersonate=profile) as s:
-            proxies = {"http": proxy, "https": proxy} if proxy else None
-            resp = await s.get(url, headers=headers, cookies=cookies, timeout=15, proxies=proxies, allow_redirects=True)
+
+        proxies = {"http": proxy, "https": proxy} if proxy else None
+        resp = None
+        try:
+            async with AsyncSession(impersonate=profile) as s:
+                resp = await s.get(target_url, headers=headers, cookies=cookies, timeout=15, proxies=proxies, allow_redirects=True)
+        except Exception as e:
+            logger.debug(f"[Layer 2 initial session error] {domain}: {e}")
+
+        if (resp is None or resp.status_code in [403, 429]) and profile != "safari17_0":
+            try:
+                fallback_headers = {
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                }
+                async with AsyncSession(impersonate="safari17_0") as s_fallback:
+                    resp_fallback = await s_fallback.get(target_url, headers=fallback_headers, timeout=12, proxies=proxies, allow_redirects=True)
+                    if resp_fallback.status_code < 400 and len(resp_fallback.text) > 5000:
+                        return resp_fallback.text, resp_fallback.status_code
+            except Exception:
+                pass
+        if resp is not None:
             return resp.text, resp.status_code
+        return "", 500
 
     async def _resolve_amazon_via_search(self, url: str, domain: str) -> Optional[ScrapedData]:
         from curl_cffi.requests import AsyncSession
@@ -1312,19 +1464,29 @@ class ScraperCascade:
 
         if "walmart.com" in domain:
             from app.scraper.search_scrapers import search_walmart_live
+            from app.scraper.entity_matcher import is_exact_entity_match
+            from rapidfuzz import fuzz
             try:
                 wm_items = await search_walmart_live(keywords)
-                if wm_items:
-                    best = wm_items[0]
-                    return ScrapedData(
-                        title=best.get("title"),
-                        price=best.get("price"),
-                        original_price=best.get("original_price"),
-                        currency=best.get("currency", "USD"),
-                        image_url=best.get("image_url"),
-                        in_stock=best.get("in_stock", True),
-                        image_candidates=[best.get("image_url")] if best.get("image_url") else [],
-                    )
+                for cand in wm_items:
+                    cand_title = cand.get("title", "")
+                    _, is_valid = is_exact_entity_match(keywords, cand_title)
+                    score = fuzz.token_set_ratio(keywords.lower(), cand_title.lower())
+                    if is_valid or score >= 55:
+                        p = cand.get("price")
+                        if p and p > 0:
+                            return ScrapedData(
+                                title=cand.get("title"),
+                                price=p,
+                                original_price=cand.get("original_price") or p,
+                                currency=cand.get("currency", "USD"),
+                                image_url=cand.get("image_url"),
+                                in_stock=cand.get("in_stock", True),
+                                image_candidates=[cand.get("image_url")] if cand.get("image_url") else [],
+                                resolved_url=cand.get("url"),
+                                store_domain="walmart.com",
+                                resolution_layer="L3B_STORE_SEARCH"
+                            )
             except Exception as e:
                 logger.debug(f"Walmart search resolver error: {e}")
 
@@ -1344,11 +1506,7 @@ class ScraperCascade:
                 seen.add(t_low)
                 clean_tokens.append(t)
         
-        model_tokens = [t for t in clean_tokens if any(c.isdigit() for c in t)]
-        if len(clean_tokens) >= 2 and model_tokens:
-            best_m = model_tokens[-1] if len(model_tokens) > 1 else model_tokens[0]
-            search_query = f"{clean_tokens[0]} {best_m}"
-        elif clean_tokens:
+        if clean_tokens:
             search_query = " ".join(clean_tokens[:4])
         else:
             search_query = keywords
@@ -1446,7 +1604,7 @@ class ScraperCascade:
                                     pass
 
                         if not price_num:
-                            p_el = card.select_one("span[data-selenium='uppedDecimalPriceString'], span[data-selenium='price'], span.price_1Cpn_, div[data-automation-id='product-price'] span, span.ld_Ec, span[data-test='current-price'], span[data-test='product-price'], li.price-current, div.price-current, .priceView-customer-price span[aria-hidden='true'], div.priceView-hero-price span[aria-hidden='true'], [data-testid='customer-price'] span, span.a-price:not(.a-text-price) span.a-offscreen, div.Nx9bqj, div._30jeq3, span[itemprop='price'], [class*='pricesContainer'], [class*='sizePrice1'], span[data-selenium='pricingPrice'], .product-price")
+                            p_el = card.select_one("span[data-selenium='uppedDecimalPriceString'], span[data-selenium='price'], span.price_1Cpn_, div[data-testid='unified-global-product-price'], [data-testid='ugpp-main-price'], div[data-automation-id='product-price'] span, span[data-test='current-price'], span[data-test='product-price'], li.price-current, div.price-current, .priceView-customer-price span[aria-hidden='true'], div.priceView-hero-price span[aria-hidden='true'], [data-testid='customer-price'] span, span.a-price:not(.a-text-price) span.a-offscreen, div.Nx9bqj, div._30jeq3, span[itemprop='price'], [class*='pricesContainer'], [class*='sizePrice1'], span[data-selenium='pricingPrice'], .product-price")
                             if p_el:
                                 price_raw = p_el.get_text(strip=True)
                                 price_num = parse_numeric_price(price_raw)
@@ -1664,19 +1822,47 @@ class ScraperCascade:
             "Accept-Language": "en-US,en;q=0.9",
         }
 
-        # Try DDG first
-        ddg_result = await self._try_ddg_search(query, keywords, domain, headers)
+        # Try Yahoo first (high uptime, rich product snippet pricing)
+        yahoo_result = await self._try_yahoo_search(f"{keywords} {domain} price", keywords, domain, headers, url=url)
+        if not yahoo_result:
+            yahoo_result = await self._try_yahoo_search(query, keywords, domain, headers, url=url)
+        if yahoo_result:
+            return yahoo_result
+
+        # Try DDG next
+        ddg_result = await self._try_ddg_search(query, keywords, domain, headers, url=url)
         if ddg_result:
             return ddg_result
 
         # Fallback to Bing if DDG failed
-        bing_result = await self._try_bing_search(query, keywords, domain, headers)
+        bing_result = await self._try_bing_search(query, keywords, domain, headers, url=url)
         if bing_result:
             return bing_result
 
         return None
 
-    async def _try_ddg_search(self, query: str, keywords: str, domain: str, headers: dict) -> Optional[ScrapedData]:
+    async def _try_yahoo_search(self, query: str, keywords: str, domain: str, headers: dict, url: str = "") -> Optional[ScrapedData]:
+        """Try Yahoo web search for price data."""
+        from curl_cffi.requests import AsyncSession
+
+        yahoo_url = f"https://search.yahoo.com/search?p={urllib.parse.quote_plus(query)}"
+        try:
+            async with AsyncSession(impersonate="chrome124") as s:
+                resp = await s.get(yahoo_url, headers=headers, timeout=10, allow_redirects=True)
+                if not resp.text or resp.status_code != 200:
+                    return None
+
+                return self._parse_search_results_for_price(
+                    resp.text, keywords, domain,
+                    result_sel=".algo",
+                    title_sel="h3 a, h3",
+                    snippet_sel=".compText, .compText p, p",
+                    url=url,
+                )
+        except Exception:
+            return None
+
+    async def _try_ddg_search(self, query: str, keywords: str, domain: str, headers: dict, url: str = "") -> Optional[ScrapedData]:
         """Try DuckDuckGo HTML search for price data."""
         from curl_cffi.requests import AsyncSession
         from app.services.currency import infer_currency_from_domain_or_text
@@ -1696,9 +1882,10 @@ class ScraperCascade:
                 result_sel=".result",
                 title_sel=".result__title",
                 snippet_sel=".result__snippet",
+                url=url,
             )
 
-    async def _try_bing_search(self, query: str, keywords: str, domain: str, headers: dict) -> Optional[ScrapedData]:
+    async def _try_bing_search(self, query: str, keywords: str, domain: str, headers: dict, url: str = "") -> Optional[ScrapedData]:
         """Try Bing web search for price data."""
         from curl_cffi.requests import AsyncSession
 
@@ -1713,11 +1900,13 @@ class ScraperCascade:
                 result_sel=".b_algo",
                 title_sel="h2 a",
                 snippet_sel=".b_caption p",
+                url=url,
             )
 
     def _parse_search_results_for_price(
         self, html: str, keywords: str, domain: str,
         result_sel: str, title_sel: str, snippet_sel: str,
+        url: str = "",
     ) -> Optional[ScrapedData]:
         """Generic parser for search engine result pages (DDG, Bing, etc.)."""
         from app.services.currency import infer_currency_from_domain_or_text
@@ -1734,19 +1923,36 @@ class ScraperCascade:
 
             title_text = title_el.get_text(strip=True) if title_el else ""
             snippet_text = snippet_el.get_text(strip=True) if snippet_el else ""
-            combined = f"{title_text} {snippet_text}"
-
             if not title_text or len(title_text) < 5:
                 continue
+
+            # 1. Strip sponsored ad pollution from snippet before processing
+            cleaned_snippet = re.sub(
+                r'[^\.]*?[\$₹£€¥][\d,]+(?:\.\d{2})?\s*[–\-]?\s*\.?\s*Sponsored\b.*?(?:learn more|click here)[\.:]?',
+                '',
+                snippet_text,
+                flags=re.IGNORECASE
+            )
+            cleaned_snippet = re.sub(
+                r'Sponsored\s*\.?\s*(?:You[’\']re|You are) seeing this ad.*?(?:learn more|click here)[\.:]?',
+                '',
+                cleaned_snippet,
+                flags=re.IGNORECASE
+            )
+
+            combined = f"{title_text} {cleaned_snippet}"
 
             # Validate entity match
             _, is_valid = is_exact_entity_match(keywords, title_text)
             if not is_valid:
-                continue
+                _, is_valid_comb = is_exact_entity_match(keywords, combined[:250])
+                if not is_valid_comb:
+                    continue
 
-            # Extract prices excluding /mo financing and shipping thresholds
+            # Extract prices excluding /mo financing, shipping thresholds, and discount amounts
             p_candidates = []
-            for p_str in re.findall(r'[₹$£€]\s*[\d,]+(?:\.\d{1,2})?', combined):
+            used_candidates = []
+            for p_str in re.findall(r'[₹$£€¥￥]\s*[\d,]+(?:\.\d{1,2})?', combined):
                 # Filter out financing (e.g. $5.00/mo)
                 if re.search(re.escape(p_str) + r'\s*(?:/\s*mo|a\s+month|per\s+month)', combined, re.IGNORECASE):
                     continue
@@ -1755,22 +1961,55 @@ class ScraperCascade:
                     continue
                 if re.search(re.escape(p_str) + r'\s*(?:orders|purchase|minimum)', combined, re.IGNORECASE):
                     continue
+                # Filter discount deductions (e.g. "$40 Off", "save $60", "$60 off w/ promo code")
+                if re.search(rf'(?:save|off|discount|coupon|promo|rebate)\s*(?:up to\s*)?{re.escape(p_str)}', combined, re.IGNORECASE):
+                    continue
+                if re.search(rf'{re.escape(p_str)}\s*(?:off\b|discount|coupon|promo|rebate)', combined, re.IGNORECASE):
+                    continue
 
                 num_val = parse_numeric_price(p_str)
-                if num_val and num_val > 0 and num_val not in p_candidates:
-                    p_candidates.append(num_val)
+                if not num_val or num_val <= 0:
+                    continue
 
-            if p_candidates:
-                price_val = p_candidates[0]
-                if price_val < 15 and len(p_candidates) > 1 and max(p_candidates) > 20:
-                    price_val = max(p_candidates)
+                # Check if marked as used / refurbished / marketplace
+                is_used = bool(
+                    re.search(rf'(?:used|refurbished|pre-owned|open[\s-]box)\s*(?:from|at|for|:)?\s*{re.escape(p_str)}', combined, re.IGNORECASE) or
+                    re.search(rf'{re.escape(p_str)}\s*(?:used|refurbished|pre-owned|open[\s-]box)', combined, re.IGNORECASE)
+                )
+
+                if is_used:
+                    if num_val not in used_candidates:
+                        used_candidates.append(num_val)
+                else:
+                    if num_val not in p_candidates:
+                        p_candidates.append(num_val)
+
+            target_candidates = p_candidates if p_candidates else used_candidates
+            if target_candidates:
+                price_val = target_candidates[0]
+                orig_price_val = None
+
+                if len(target_candidates) > 1:
+                    # If multiple prices found (e.g. promo sale price and original price)
+                    min_p = min(target_candidates)
+                    max_p = max(target_candidates)
+                    if max_p > min_p:
+                        orig_price_val = max_p
+                        price_val = min_p
+
+                if price_val < 15 and len(target_candidates) > 1 and max(target_candidates) > 20:
+                    price_val = max(target_candidates)
 
                 curr = infer_currency_from_domain_or_text(domain, title_text)
                 return ScrapedData(
                     title=title_text,
                     price=price_val,
+                    original_price=orig_price_val or price_val,
                     currency=curr,
                     in_stock=True,
+                    url=url,
+                    store_domain=domain,
+                    resolution_layer="L3C_META_SEARCH",
                 )
 
         return None
@@ -1913,15 +2152,51 @@ class ScraperCascade:
         from app.services.currency import infer_currency_from_domain_or_text
 
         # 1. Extract title
-        title_el = soup.select_one("h1, h1.product-title, h1[data-selenium='productTitle'], .x-item-title__mainTitle span, .sku-title, title")
-        title_text = title_el.get_text(strip=True) if title_el else ""
-        if not title_text or len(title_text) < 5:
+        title_el = soup.select_one("h1, [data-test='product-title'], [data-at='product_name'], h1.product-title, h1[data-selenium='productTitle'], .x-item-title__mainTitle span, .sku-title, meta[property='og:title'], title")
+        title_text = ""
+        if title_el:
+            title_text = title_el.get("content") if title_el.name == "meta" else title_el.get_text(strip=True)
+        
+        # Clean generic title artifacts
+        title_text = re.sub(r'(\s*-\s*|\s*\|\s*)(?:Target|Sephora|IKEA|Sam\'s Club|Costco|Home Depot|REI|Micro Center|Newegg|GameStop|Best Buy|Walmart).*$', '', title_text, flags=re.I).strip()
+        if not title_text or len(title_text) < 4:
+            og_t = soup.select_one("meta[property='og:title'], meta[name='twitter:title']")
+            if og_t and og_t.get("content"):
+                title_text = og_t["content"].strip()
+                title_text = re.sub(r'(\s*-\s*|\s*\|\s*)(?:Target|Sephora|IKEA|Sam\'s Club|Costco|Home Depot|REI|Micro Center|Newegg|GameStop|Best Buy|Walmart).*$', '', title_text, flags=re.I).strip()
+
+        if not title_text or len(title_text) < 4:
             return None
 
         # 2. Extract price
         price_sels = [
+            "[data-test='product-price']",
+            "div[data-test='@web/Price/PriceFull'] span",
+            "[data-test='current-price']",
+            "div.css-1d0jf8e",
+            "span.css-111z9ua",
+            "span.css-1yjfidh",
+            "div.ProductDescription__discount",
+            "h3.ProductDescription__boldText",
+            "span[class*='_16fu6t1']",
+            "[data-hb-id='Price']",
+            "span.Price-characteristic",
+            "[data-test='product-price']",
+            "[data-test='current-price']",
+            "span[data-at='price']",
+            "div[data-comp*='Price']",
+            ".pip-price__sr-text",
+            ".pip-temp-price__sr-text",
+            ".pip-price__integer",
             "[data-selenium='pricingPrice']",
             "[data-selenium='uppedDecimalPriceString']",
+            ".price-format__large",
+            "[data-component='UnitPrice']",
+            ".price-current",
+            ".actual-price",
+            ".price-total",
+            ".price-value",
+            "#product-price",
             ".your-price", ".pricing strong", ".item-price",
             ".x-price-primary span.ux-textspans", ".s-item__price",
             ".clsPriceSection span.amount", ".vjs-price", ".pr-price",
@@ -1938,18 +2213,26 @@ class ScraperCascade:
                     price_val = num
                     break
 
-        if not price_val:
-            # Fallback to regex over body text excluding financing
-            text = soup.get_text(separator=" ", strip=True)
-            for p_str in re.findall(r'[₹$£€]\s*[\d,]+(?:\.\d{1,2})?', text):
-                if re.search(re.escape(p_str) + r'\s*(?:/\s*mo|a\s+month|per\s+month|shipping|orders|spend)', text, re.I):
-                    continue
-                num = parse_numeric_price(p_str)
-                if num and num > 5:
-                    price_val = num
-                    break
+        # Check stock status
+        in_stock = True
+        body_text_lower = soup.get_text(separator=" ", strip=True).lower()
+        if any(oos_term in body_text_lower for oos_term in [
+            "currently unavailable",
+            "out of stock",
+            "sold out",
+            "temporarily out of stock",
+            "item is out of stock",
+            "we don't know when or if this item will be back in stock",
+            "cannot be shipped to your selected delivery location",
+            "no featured offers available"
+        ]):
+            in_stock = False
 
-        if not price_val or price_val <= 0:
+        if soup.select_one("[data-testid='out-of-stock'], .out-of-stock, #outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+            in_stock = False
+
+        # Disallow returning pure guessing: if no anchored price selector matched and the item is in_stock, return None
+        if not price_val and in_stock:
             return None
 
         # 3. Extract Image
@@ -1980,7 +2263,7 @@ class ScraperCascade:
             title=title_text,
             price=price_val,
             currency=curr,
-            in_stock=True,
+            in_stock=in_stock,
             image_url=img_url,
             image_candidates=img_candidates,
         )
@@ -1993,53 +2276,56 @@ class ScraperCascade:
         Kasada x-kpsdk PoW tokens, and PerimeterX behavioral probes.
         """
         try:
-            async with _BROWSER_PROCESS_LOCK:
-                async with autoscaled_pool:
-                    from camoufox.async_api import AsyncCamoufox
-                    from app.scraper.pacer import simulate_human_mouse_movement, simulate_human_scroll
-                    proxy_dict = {"server": proxy} if proxy else None
-                    
-                    async def _run():
-                        async with AsyncCamoufox(
-                            headless=True,
-                            humanize=False,
-                            os="windows",
-                            proxy=proxy_dict
-                        ) as browser:
-                            page = await browser.new_page()
+            from camoufox.async_api import AsyncCamoufox
+            proxy_dict = {"server": proxy} if proxy else None
+            
+            async with AsyncCamoufox(
+                headless=True,
+                humanize=True,
+                os="windows",
+                proxy=proxy_dict
+            ) as browser:
+                page = await browser.new_page()
+                await page.goto(url, timeout=35000)
+                await asyncio.sleep(3.5)
+                content = await page.content()
 
-                            await page.goto(url, timeout=25000, wait_until="domcontentloaded")
-                            # Check for Turnstile / Cloudflare / Kasada PoW computation and wait for store transition
-                            from app.scraper.pacer import wait_for_interstitial_and_transition
-                            from urllib.parse import urlparse
-                            domain_netloc = urlparse(url).netloc.lower().removeprefix("www.")
-                            await wait_for_interstitial_and_transition(page, domain_netloc, max_wait_seconds=20.0)
-
-                            # Execute organic human Bezier movements and scroll gestures
-                            await simulate_human_mouse_movement(page, steps=10)
-                            await simulate_human_scroll(page)
-                            await asyncio.sleep(0.5)
-
-                            content = await page.content()
-
+                # Check if direct PDP has price; if not and domain has a search endpoint, try search fallback
+                soup = BeautifulSoup(content, "lxml")
+                from urllib.parse import urlparse
+                domain_netloc = urlparse(url).netloc.lower().removeprefix("www.")
+                
+                has_price = bool(soup.select_one("[data-test='product-price'], [data-test='current-price'], span[data-at='price'], .price, .item-price, span.amount, .pip-price__integer, .price-current, [itemprop='price']"))
+                if not has_price:
+                    search_tmpl = None
+                    for d_key, tmpl in STORE_SEARCH_ENDPOINTS.items():
+                        if d_key in domain_netloc:
+                            search_tmpl = tmpl
+                            break
+                    if search_tmpl:
+                        keywords = _extract_keywords_from_url(url)
+                        if keywords:
+                            tokens = keywords.split()
+                            search_query = " ".join(tokens[:4])
+                            search_url = search_tmpl.replace("{q}", urllib.parse.quote_plus(search_query))
                             try:
-                                from urllib.parse import urlparse
-                                domain_netloc = urlparse(url).netloc.lower().removeprefix("www.")
-                                cookies_list = await browser.cookies()
-                                if cookies_list:
-                                    c_dict = {c["name"]: c["value"] for c in cookies_list if "name" in c and "value" in c}
-                                    session_manager.store_cookies(domain_netloc, c_dict)
+                                await page.goto(search_url, timeout=30000)
+                                await asyncio.sleep(3.5)
+                                search_content = await page.content()
+                                search_soup = BeautifulSoup(search_content, "lxml")
+                                if bool(search_soup.select_one("[data-test='product-price'], [data-test='current-price'], span[data-test^='text-quill'], span[data-at='price'], .price, .item-price, span.amount, .pip-price__integer, .price-current, [itemprop='price'], [class*='_16fu6t1'], [class*='ProductDescription'], [class*='css-1d0jf8e']")):
+                                    content = search_content
                             except Exception:
                                 pass
-                            return content
 
-                    try:
-                        return await asyncio.wait_for(_run(), timeout=35.0)
-                    except asyncio.TimeoutError:
-                        logger.debug(f"[Camoufox Timeout] {url} exceeded 35s limit.")
-                        return None
-
-
+                try:
+                    cookies_list = await browser.cookies()
+                    if cookies_list:
+                        c_dict = {c["name"]: c["value"] for c in cookies_list if "name" in c and "value" in c}
+                        session_manager.store_cookies(domain_netloc, c_dict)
+                except Exception:
+                    pass
+                return content
         except Exception as e:
             logger.debug(f"[Camoufox Launch/Execution Error] {url}: {e}")
             return None
@@ -2112,6 +2398,9 @@ class ScraperCascade:
 
                             if nopecha_solver.is_configured:
                                 await nopecha_solver.solve_playwright_page(page, timeout_seconds=10.0)
+
+                            if "newegg.com" in domain_netloc:
+                                await newegg_solver.solve_perimeterx_challenge(page)
 
                             await wait_for_interstitial_and_transition(
                                 page,

@@ -10,10 +10,15 @@ class RelianceDigitalParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.currency = "INR"
             data.store_domain = "reliancedigital.in"
             data.resolution_layer = "layer2_reliancedigital_jsonld"
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one(".pdp__mrp, .mrp, span.pdp__mrp, span.mrp")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
             return data
 
         soup = BeautifulSoup(html, "html.parser")
@@ -22,12 +27,12 @@ class RelianceDigitalParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
-        price_el = soup.select_one(".pdp__offerPrice") or soup.select_one(".TextWeb__Text-sc-1cyx778-0") or soup.select_one(".price")
+        price_el = soup.select_one(".pdp__offerPrice, .pdp__priceSection__priceListText span:not(.strike), .TextWeb__Text-sc-1cyx778-0, .price")
         price = parse_numeric_price(price_el.get_text()) if price_el else None
         if not price:
             return None
 
-        strike_el = soup.select_one(".pdp__mrp") or soup.select_one(".mrp")
+        strike_el = soup.select_one(".pdp__mrp, .mrp, .strike, span.strike, .pdp__priceSection__priceListText span.strike")
         original_price = parse_numeric_price(strike_el.get_text()) if strike_el else None
 
         img_el = soup.select_one(".pdp__mainImg img") or soup.select_one("img.img-responsive")

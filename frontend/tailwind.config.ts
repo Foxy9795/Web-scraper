@@ -3,22 +3,54 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   darkMode: "class",
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/**/*.{js,ts,jsx,tsx,mdx}",
+  ],
+  safelist: [
+    {
+      pattern: /(bg|text|border|shadow|ring|from|to|via)-(emerald|blue|sky|purple|fuchsia|amber|orange|rose|pink|cyan|slate|zinc|white|black)(-\d+)?(\/\d+)?/,
+      variants: ["hover", "group-hover", "focus", "focus-within", "dark"],
+    },
   ],
   theme: {
     extend: {
       colors: {
-        background: "#000000",
-        surface: "#09090b",
-        surfaceElevated: "#121215",
-        surfaceBorder: "#27272a",
+        background: "var(--background)",
+        foreground: "var(--foreground)",
+        surface: "var(--surface)",
+        surfaceElevated: "var(--surface-elevated)",
+        surfaceBorder: "var(--border)",
+        obsidian: {
+          950: "#09090b",
+          900: "#121215",
+          850: "#15151a",
+          800: "#18181b",
+          700: "#27272a",
+        },
         primary: {
           50: "#ecfdf5",
+          400: "#34d399",
           500: "#10b981",
           600: "#059669",
           700: "#047857",
+        },
+      },
+      animation: {
+        "marquee": "marquee 35s linear infinite",
+        "pulse-subtle": "pulseSubtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "border-glow": "borderGlow 4s ease infinite",
+      },
+      keyframes: {
+        marquee: {
+          "0%": { transform: "translateX(0%)" },
+          "100%": { transform: "translateX(-50%)" },
+        },
+        pulseSubtle: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.6" },
+        },
+        borderGlow: {
+          "0%, 100%": { borderColor: "rgba(16, 185, 129, 0.3)" },
+          "50%": { borderColor: "rgba(99, 102, 241, 0.3)" },
         },
       },
     },
@@ -26,4 +58,3 @@ const config: Config = {
   plugins: [],
 };
 export default config;
-

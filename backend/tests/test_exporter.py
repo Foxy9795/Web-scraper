@@ -45,21 +45,26 @@ def test_generate_products_csv():
 
 def test_generate_history_csv():
     history = [
-        {"timestamp": "2026-08-01T10:00:00Z", "price": 249.99},
-        {"timestamp": "2026-08-15T12:00:00Z", "price": 189.99}
+        {"timestamp": "2026-08-01T10:00:00Z", "price": 249.99, "data_source": "scraped_live", "scrape_layer": "layer1_tls"},
+        {"timestamp": "2026-08-15T12:00:00Z", "price": 189.99, "data_source": "scraped_live", "scrape_layer": "layer1_tls"}
     ]
     csv_str = generate_history_csv("Apple AirPods Pro", history, "USD")
     reader = csv.reader(io.StringIO(csv_str))
     rows = list(reader)
 
     assert len(rows) == 3
-    assert rows[0] == ["Timestamp (UTC)", "Tracked Price", "Currency", "Product Title"]
+    assert rows[0] == ["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title"]
     assert rows[1][1] == "249.99"
+    assert rows[1][3] == "scraped_live"
     assert rows[2][1] == "189.99"
 
 
 @pytest.mark.asyncio
-async def test_export_api_endpoints(client, test_db):
+async def test_export_api_endpoints(client, test_db, auth_headers):
+    # 0. Unauthenticated full permission access
+    assert (await client.get("/api/v1/export/products/csv")).status_code == 200
+    assert (await client.get("/api/v1/export/backup/json")).status_code == 200
+
     # Retrieve a seeded store
     store = (await test_db.execute(select(Store))).scalars().first()
     assert store is not None
@@ -88,14 +93,14 @@ async def test_export_api_endpoints(client, test_db):
     test_db.add(listing)
     await test_db.commit()
 
-    # 1. Test CSV export endpoint
-    res_csv = await client.get("/api/v1/export/products/csv")
+    # 1. Test CSV export endpoint authenticated
+    res_csv = await client.get("/api/v1/export/products/csv", headers=auth_headers)
     assert res_csv.status_code == 200
     assert "text/csv" in res_csv.headers["content-type"]
     assert "Nike Air Force 1" in res_csv.text
 
-    # 2. Test JSON backup endpoint
-    res_json = await client.get("/api/v1/export/backup/json")
+    # 2. Test JSON backup endpoint authenticated
+    res_json = await client.get("/api/v1/export/backup/json", headers=auth_headers)
     assert res_json.status_code == 200
     data = res_json.json()
     assert data["version"] == "5.0"

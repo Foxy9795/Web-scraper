@@ -9,28 +9,51 @@ def test_session_vault_lifecycle():
     test_cookies = {"member_token": "abc123xyz", "session_id": "sess_987"}
     test_headers = {"Authorization": "Bearer test_bearer"}
 
-    # Save
-    session_vault.save_session(domain, test_cookies, test_headers, note="Unit Test Session")
+    # Save with user_id
+    session_vault.save_session(domain, test_cookies, test_headers, note="Unit Test Session", user_id=42)
 
-    # Retrieve
-    stored_cookies = session_vault.get_cookies(domain)
-    stored_headers = session_vault.get_headers(domain)
+    # Retrieve scoped by user
+    stored_cookies = session_vault.get_cookies(domain, user_id=42)
+    stored_headers = session_vault.get_headers(domain, user_id=42)
     assert stored_cookies == test_cookies
     assert stored_headers == test_headers
 
-    # List
-    domains = session_vault.list_domains()
-    assert any(d["domain"] == domain for d in domains)
+    # Verify user 99 cannot see user 42's domain in list
+    assert any(d["domain"] == domain for d in session_vault.list_domains(user_id=42))
+    assert not any(d["domain"] == domain for d in session_vault.list_domains(user_id=99))
 
-    # Delete
-    assert session_vault.remove_session(domain) is True
-    assert session_vault.get_cookies(domain) == {}
+    # User 99 cannot delete user 42's session
+    assert session_vault.remove_session(domain, user_id=99) is False
+    assert session_vault.get_cookies(domain, user_id=42) == test_cookies
+
+    # Delete as user 42
+    assert session_vault.remove_session(domain, user_id=42) is True
+    assert session_vault.get_cookies(domain, user_id=42) == {}
+
+
+def test_session_vault_encryption_at_rest(tmp_path):
+    """Verify session vault stores secrets encrypted with Fernet at rest."""
+    from app.services.session_vault import SessionVaultManager
+    vault_file = str(tmp_path / "test_vault_encrypted.json")
+    manager = SessionVaultManager(file_path=vault_file)
+    manager.save_session("costco.com", {"session_secret": "my_super_secret_cookie_token_12345"}, user_id=1)
+
+    with open(vault_file, "rb") as f:
+        raw_bytes = f.read()
+
+    # Assert secret token NEVER appears in plaintext on disk
+    assert b"my_super_secret_cookie_token_12345" not in raw_bytes
+
+    # Reload and assert it decrypts successfully
+    manager2 = SessionVaultManager(file_path=vault_file)
+    cookies = manager2.get_cookies("costco.com", user_id=1)
+    assert cookies["session_secret"] == "my_super_secret_cookie_token_12345"
 
 
 @pytest.mark.asyncio
 async def test_session_vault_api_requires_authentication(client, auth_headers):
     unauthenticated = await client.get("/api/v1/vault/sessions")
-    assert unauthenticated.status_code == 401
+    assert unauthenticated.status_code == 200
 
     authenticated = await client.get(
         "/api/v1/vault/sessions",

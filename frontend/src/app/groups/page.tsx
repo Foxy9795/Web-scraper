@@ -29,10 +29,12 @@ import {
 import { CreateGroupModal } from "@/components/CreateGroupModal";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
+import { useAuth } from "@/context/AuthContext";
 
 export default function GroupsPage() {
   const { currency, currencySymbol } = useCurrency();
   const { themeConfig, playClickSound } = useSettings();
+  const { isAuthenticated, openAuthModal } = useAuth();
 
   const [groups, setGroups] = useState<ProductGroupSummary[]>([]);
   const [suggestions, setSuggestions] = useState<SmartGroupSuggestion[]>([]);
@@ -60,8 +62,8 @@ export default function GroupsPage() {
   };
 
   useEffect(() => {
-    loadData();
-  }, [currency]);
+    loadData(true);
+  }, [currency, isAuthenticated]);
 
   const handleDeleteGroup = async (e: React.MouseEvent, id: number) => {
     e.preventDefault();
@@ -240,22 +242,44 @@ export default function GroupsPage() {
             <div className="w-14 h-14 rounded-2xl bg-zinc-900 flex items-center justify-center mx-auto mb-3 text-2xl">
               📦
             </div>
-            <h3 className="text-base font-bold text-white">No Project Bundles Found</h3>
+            <h3 className="text-base font-bold text-white">
+              {!isAuthenticated ? "Sign In to Access Your Saved Bundles" : "No Project Bundles Found"}
+            </h3>
             <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
-              Create your first project bundle to group products together and track multi-store basket prices.
+              {!isAuthenticated
+                ? "Sign in to track split-cart prices across 850+ stores, monitor budget health, and sync your project builds."
+                : "Create your first project bundle to group products together and track multi-store basket prices."}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                playClickSound();
-                setSelectedSuggestion(null);
-                setIsCreateModalOpen(true);
-              }}
-              className={`apple-button inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary}`}
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Project Bundle</span>
-            </button>
+            <div className="flex items-center justify-center gap-3">
+              {!isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClickSound();
+                    openAuthModal("login");
+                  }}
+                  className={`apple-button inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary}`}
+                >
+                  <span>Sign In / Join</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  if (!isAuthenticated) {
+                    openAuthModal("login");
+                  } else {
+                    setSelectedSuggestion(null);
+                    setIsCreateModalOpen(true);
+                  }
+                }}
+                className="apple-button inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold bg-white/10 hover:bg-white/15 text-white border border-white/10"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create Project Bundle</span>
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

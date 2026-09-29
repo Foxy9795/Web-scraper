@@ -3,9 +3,11 @@ from enum import Enum
 
 class DataSource(str, Enum):
     SCRAPED_LIVE = "scraped_live"
+    LIVE_SCRAPED = "scraped_live"  # Compatibility alias
     MANUAL_OVERRIDE = "manual_override"
     STALE = "stale"
     UNAVAILABLE = "unavailable"
+    FLAGGED_ANOMALY = "flagged_anomaly"
 
 
 class StoreTier(str, Enum):

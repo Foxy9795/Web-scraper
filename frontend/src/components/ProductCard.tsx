@@ -1,11 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { ProductItem, getOptimizedImageUrl } from "@/lib/api";
-import { TrendingDown, Store, Flame, ArrowUpRight, Eye, FolderPlus } from "lucide-react";
+import { ProductItem } from "@/lib/api";
+import { Plus, Zap, Sparkles, ChevronLeft, ChevronRight, CheckCircle2, Flame } from "lucide-react";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
-import { AddToGroupModal } from "@/components/AddToGroupModal";
+import { useCurrency } from "@/context/CurrencyContext";
+import { StoreMark } from "@/components/pricehound/atoms";
+import { ProductImage } from "./ProductImage";
 
 interface ProductCardProps {
   product: ProductItem;
@@ -18,259 +20,246 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
   currencySymbol,
   onQuickView,
 }) => {
-  const {
-    themeConfig,
-    cardDensity,
-    imageStagingStyle,
-    backgroundColor,
-    playClickSound,
-  } = useSettings();
-
-  const [isAddToGroupOpen, setIsAddToGroupOpen] = React.useState(false);
+  const { currency, convertPrice } = useCurrency();
+  const { backgroundColor, playClickSound, imageStagingStyle } = useSettings();
   const isLightMode = isColorLight(backgroundColor);
+  const isWhiteStaging = imageStagingStyle === "scraped-white";
 
-  const getDealBadge = (rating: string) => {
-    switch (rating) {
-      case "STEAL":
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/25 text-rose-400 dark:text-rose-300 border border-rose-500/40 shadow-md">
-            <Flame className="w-3 h-3 text-rose-500" /> STEAL
-          </span>
-        );
-      case "GREAT_DEAL":
-        return (
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold ${themeConfig.accentBg} ${themeConfig.accentText} ${themeConfig.accentBorder} shadow-md`}>
-            <TrendingDown className="w-3 h-3" /> GREAT DEAL
-          </span>
-        );
-      case "GOOD_PRICE":
-        return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-cyan-500/25 text-cyan-400 dark:text-cyan-300 border border-cyan-500/40">
-            GOOD PRICE
-          </span>
-        );
-      default:
-        return null;
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  const images = useMemo(() => {
+    if (product.images && Array.isArray(product.images) && product.images.length > 0) {
+      return product.images;
+    }
+    return product.image_url ? [product.image_url] : [];
+  }, [product.images, product.image_url]);
+
+  const activeImageUrl = images[activeImageIndex] || product.image_url;
+  const hasMultipleImages = images.length > 1;
+
+  const handlePrevImage = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playClickSound();
+    setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+  };
+
+  const handleNextImage = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playClickSound();
+    setActiveImageIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+  };
+
+  const handleQuickGlance = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playClickSound();
+    if (onQuickView) {
+      onQuickView(product.id);
+    } else if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("open-quick-view", { detail: { productId: product.id } })
+      );
     }
   };
 
-  const isCompact = cardDensity === "compact";
+  // Dynamic real prices from database
+  const lowPrice = convertPrice(
+    product.best_price ?? product.native_price ?? 0,
+    product.display_currency || "USD",
+    currency
+  );
 
-  const getImageCanvasBackground = () => {
-    if (isLightMode) {
-      switch (imageStagingStyle) {
-        case "spotlight":
-          return "radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.12) 0%, rgba(241, 245, 249, 0.75) 55%, rgba(255, 255, 255, 0.95) 100%)";
-        case "pedestal":
-          return "linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.95) 100%)";
-        case "minimal":
-          return "rgba(0, 0, 0, 0.025)";
-        case "none":
-          return "transparent";
-        default:
-          return "linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.95) 100%)";
-      }
-    }
+  const highPrice = convertPrice(
+    product.original_price_converted ?? product.original_price ?? product.native_original_price ?? lowPrice,
+    product.display_currency || "USD",
+    currency
+  );
 
-    switch (imageStagingStyle) {
-      case "spotlight":
-      case "pedestal":
-        return themeConfig.imageBackdropGradient;
-      case "minimal":
-        return "rgba(255, 255, 255, 0.02)";
-      case "none":
-        return "transparent";
-      default:
-        return themeConfig.imageBackdropGradient;
-    }
-  };
+  const isOutOfStock = product.in_stock === false;
+  const discountPercent = Math.round(product.discount_percent || 0);
+
+  // Dynamic real store identity from database
+  const storeName = product.store_name || "Verified Retailer";
+  const storeSlug = product.store_slug || product.store_domain?.split(".")[0] || "amazon";
+
+  // Stock / Availability Bar (Derived dynamically from real store availability and deal status)
+  const isLowest = product.is_lowest_in_90_days || product.is_all_time_low;
+  const availabilityText = isOutOfStock
+    ? "Out of Stock"
+    : isLowest
+      ? "90-Day Low"
+      : `${product.store_count} stores tracked`;
+
+  const progressPct = isOutOfStock ? 0 : Math.min(100, Math.max(25, (product.store_count / 6) * 100));
 
   return (
-    <div className="h-full relative group">
-      <Link
-        href={`/products/${product.id}`}
-        onClick={() => {
-          playClickSound();
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem("pricehound_catalog_scroll", String(window.scrollY));
-          }
-        }}
-        className={`apple-glass-card rounded-3xl flex flex-col justify-between h-full group relative overflow-hidden block ${themeConfig.cardBorderHover} shadow-xl hover:shadow-2xl transition-all duration-300 ${
-          isCompact ? "p-4 sm:p-5" : "p-6 sm:p-7"
-        }`}
-      >
-        <div>
-          {/* Theme-Adaptive Scraped Product Image Canvas */}
-          <div
-            className={`relative w-full rounded-2xl border overflow-hidden flex items-center justify-center transition-all duration-300 ${
-              isCompact ? "h-48 sm:h-52 mb-4 p-4" : "h-64 sm:h-72 mb-5 p-6"
-            } ${imageStagingStyle === "none" ? "border-transparent" : themeConfig.imageBorderAccent}`}
-            style={{
-              background: getImageCanvasBackground(),
-            }}
-          >
-            {/* Ambient Halo Spotlight Glow */}
-            {imageStagingStyle === "spotlight" && (
-              <div
-                className="absolute inset-0 pointer-events-none rounded-2xl opacity-60 group-hover:opacity-100 transition-opacity duration-300"
-                style={{
-                  background: `radial-gradient(circle at 50% 50%, ${themeConfig.imageGlowColor} 0%, transparent 65%)`,
-                }}
-              />
-            )}
+    <div
+      className={`rounded-[28px] sm:rounded-[32px] flex flex-col justify-between h-full group relative overflow-hidden transition-all duration-300 border ${
+        isLightMode
+          ? "bg-white border-black/[0.08] hover:border-black/20 shadow-sm hover:shadow-xl"
+          : "bg-[#111217] border-white/10 hover:border-white/20 shadow-xl hover:shadow-2xl hover:-translate-y-1"
+      } p-5 select-none`}
+    >
+      <div>
+        {/* Top Header Row (NO countdown timer, clean status pill matching photo) */}
+        <div className="flex items-center justify-between mb-3">
+          {isOutOfStock ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-zinc-800/80 px-3 py-1 text-xs font-semibold text-zinc-400 ring-1 ring-white/10">
+              <span>Out of Stock</span>
+            </span>
+          ) : product.deal_rating === "STEAL" ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
+              <Flame className="w-3.5 h-3.5 fill-rose-300 text-rose-300" />
+              <span>STEAL DROP</span>
+            </span>
+          ) : isLowest ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
+              <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
+              <span>LIVE DROP</span>
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/30">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>VERIFIED DEAL</span>
+            </span>
+          )}
 
-            {product.image_url ? (
-              <img
-                src={getOptimizedImageUrl(product.image_url, true)}
+          <span className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-amber-400">
+            <Sparkles className="h-3 w-3" />
+            <span>FLASH</span>
+          </span>
+        </div>
+
+        {/* Studio-Clean Crisp White Product Pod Container */}
+        <Link
+          href={`/products/${product.id}`}
+          onClick={() => {
+            playClickSound();
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem("pricehound_catalog_scroll", String(window.scrollY));
+            }
+          }}
+          className="block group/link cursor-pointer"
+        >
+          <div
+            className={`relative aspect-square w-full overflow-hidden rounded-2xl flex items-center justify-center my-2 group/pod transition-all duration-300 ${
+              isWhiteStaging
+                ? "bg-white p-5 shadow-inner"
+                : "bg-white/[0.03] border border-white/5 group-hover:border-white/15 p-4"
+            }`}
+          >
+            {activeImageUrl ? (
+              <ProductImage
+                key={activeImageUrl}
+                src={activeImageUrl}
                 alt={product.title}
-                onError={(e) => {
-                  e.currentTarget.src = product.image_url || "";
-                }}
-                className="max-h-full max-w-full object-contain filter drop-shadow-2xl relative z-10 group-hover:scale-105 transition-transform duration-300 ease-out"
-                loading="lazy"
-                decoding="async"
+                category={product.category}
+                transparent={!isWhiteStaging}
+                className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
+                containerClassName="w-full h-full flex items-center justify-center relative z-10"
               />
             ) : (
-              <div className="text-zinc-600 text-sm font-mono relative z-10">No Image Available</div>
+              <div className="text-zinc-500 text-xs font-mono uppercase tracking-wider">Image Unavailable</div>
             )}
 
-            {/* Deal & 90d Badges (Top Left) */}
-            <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-20">
-              {getDealBadge(product.deal_rating)}
-              {product.is_lowest_in_90_days && (
-                <span className="relative flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-gradient-to-r from-emerald-500/30 to-teal-500/30 text-emerald-300 border border-emerald-400/50 shadow-md">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping mr-0.5" />
-                  ALL-TIME LOW
-                </span>
-              )}
-            </div>
-
-            {/* Store Count Badge & Quick Glance & Add to Group Button (Top Right) */}
-            <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Add to Project Bundle"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  playClickSound();
-                  setIsAddToGroupOpen(true);
-                }}
-                title="Add to Project Bundle"
-                className="p-1.5 rounded-full bg-black/70 hover:bg-emerald-500/20 text-zinc-300 hover:text-emerald-400 border border-white/10 hover:border-emerald-500/30 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-              >
-                <FolderPlus className="w-3.5 h-3.5" />
-              </button>
-              {onQuickView && (
-                <button
-                  type="button"
-                  aria-label="Quick Glance across all stores"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    playClickSound();
-                    onQuickView(product.id);
-                  }}
-                  title="Quick Glance across all stores"
-                  className="p-1.5 rounded-full bg-black/70 hover:bg-white/20 text-zinc-300 hover:text-white border border-white/10 transition-all shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-medium bg-black/70 text-zinc-300 border border-white/10 shadow-sm">
-                <Store className="w-3 h-3 text-zinc-400" />
-                <span>{product.store_count} {product.store_count === 1 ? "store" : "stores"}</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Brand & Category Info */}
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className={`text-xs font-bold tracking-wider uppercase ${themeConfig.accentText}`}>
-              {product.category || "General"}
-            </span>
-            {product.brand && (
+            {/* Carousel navigation controls if multi-image */}
+            {hasMultipleImages && (
               <>
-                <span className="text-zinc-600 text-xs">•</span>
-                <span className="text-xs font-medium text-zinc-400">
-                  {product.brand}
-                </span>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Previous image"
+                  onClick={handlePrevImage}
+                  onKeyDown={(e) => e.key === "Enter" && handlePrevImage(e as any)}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center opacity-0 group-hover/pod:opacity-100 transition-all cursor-pointer shadow"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </div>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Next image"
+                  onClick={handleNextImage}
+                  onKeyDown={(e) => e.key === "Enter" && handleNextImage(e as any)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-30 w-7 h-7 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center opacity-0 group-hover/pod:opacity-100 transition-all cursor-pointer shadow"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </div>
               </>
             )}
           </div>
 
-          {/* Title */}
-          <h3 className={`font-bold text-white line-clamp-2 mb-4 group-hover:text-white transition-colors leading-snug tracking-tight ${
-            isCompact ? "text-sm sm:text-base" : "text-base sm:text-lg"
-          }`}>
+          {/* Real Retailer Store Pill From Database */}
+          <div className="mt-3.5 flex items-center gap-2">
+            <StoreMark id={storeSlug} size={18} />
+            <span className="text-xs font-semibold capitalize text-slate-300">
+              {storeName}
+            </span>
+            {product.store_count > 1 && (
+              <span className="text-[10px] text-zinc-500 font-medium">
+                +{product.store_count - 1} more
+              </span>
+            )}
+          </div>
+
+          {/* Product Title */}
+          <h4 className="mt-1 text-base sm:text-lg font-bold text-white line-clamp-1 group-hover/link:text-amber-200 transition-colors leading-snug">
             {product.title}
-          </h3>
-        </div>
+          </h4>
 
-        {/* Pricing & Footer Bar */}
-        <div className="pt-4 border-t border-white/5 flex items-end justify-between">
-          <div>
-            {product.original_price_converted && product.best_price && product.original_price_converted > product.best_price ? (
-              <div className="flex items-center gap-1.5 mb-1">
-                <span className="text-xs text-zinc-500 line-through font-mono">
-                  MRP {currencySymbol}{product.original_price_converted.toFixed(2)}
-                </span>
-                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                  Save {currencySymbol}{(product.original_price_converted - product.best_price).toFixed(0)}
-                </span>
-              </div>
-            ) : (
-              <div className="text-xs text-zinc-400 font-mono mb-1">
-                MRP {currencySymbol}{(product.original_price_converted || product.best_price || 0).toFixed(2)}
-              </div>
-            )}
-
-            <div className={`font-black text-white tracking-tight flex items-baseline gap-1 ${
-              isCompact ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl"
-            }`}>
-              {product.best_price !== undefined && product.best_price !== null ? (
-                <>
-                  <span className={themeConfig.accentText}>{currencySymbol}</span>
-                  <span>{product.best_price.toFixed(2)}</span>
-                </>
-              ) : (
-                <span className="text-sm text-zinc-500 font-normal">Unavailable</span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {product.discount_percent > 0 ? (
-              <span className="text-xs font-black text-rose-400 bg-rose-500/15 px-2.5 py-1 rounded-full border border-rose-500/30 shadow-sm flex items-center gap-0.5">
-                <span>-{Math.round(product.discount_percent)}%</span>
-                <span className="text-[9px] font-normal opacity-80 uppercase">OFF</span>
-              </span>
-            ) : (
-              <span className="text-[11px] font-semibold text-zinc-300 bg-white/5 px-2 py-0.5 rounded-full border border-white/10 flex items-center gap-0.5">
-                <span>0%</span>
-                <span className="text-[8px] font-normal opacity-70 uppercase">OFF</span>
+          {/* Price Block */}
+          <div className="mt-2 flex flex-col">
+            <span className="text-2xl sm:text-3xl font-black text-white tabular-nums tracking-tight">
+              {currencySymbol}{lowPrice > 0 ? lowPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : "N/A"}
+            </span>
+            {highPrice > lowPrice && (
+              <span className="text-xs text-slate-400 line-through tabular-nums mt-0.5">
+                {currencySymbol}{highPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             )}
-            <div className={`w-8 h-8 rounded-full bg-white/5 group-hover:${themeConfig.pillActiveBg} text-zinc-300 flex items-center justify-center transition-all shadow-sm`}>
-              <ArrowUpRight className="w-4 h-4" />
-            </div>
+          </div>
+        </Link>
+      </div>
+
+      {/* Bottom Action Row: Dynamic Stock/Availability Bar + Real Discount Badge & Circular + Button */}
+      <div className="mt-5 flex items-end justify-between pt-2 border-t border-white/[0.06]">
+        {/* Availability Track */}
+        <div className="flex flex-col gap-1.5 min-w-[90px]">
+          <span className="text-xs font-bold text-amber-400">
+            {availabilityText}
+          </span>
+          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-amber-400 transition-all duration-500"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
         </div>
-      </Link>
 
-      <AddToGroupModal
-        isOpen={isAddToGroupOpen}
-        onClose={() => setIsAddToGroupOpen(false)}
-        product={{
-          id: product.id,
-          title: product.title,
-          price: product.best_price,
-          image_url: product.image_url,
-        }}
-      />
+        {/* Discount Pill + Circular + Action Button */}
+        <div className="flex items-center gap-2">
+          {discountPercent > 0 && (
+            <span className="rounded-full bg-[#f5b82e] px-3.5 py-1 text-xs font-extrabold text-black shadow-md">
+              -{discountPercent}%
+            </span>
+          )}
+
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={handleQuickGlance}
+            onKeyDown={(e) => e.key === "Enter" && handleQuickGlance(e as any)}
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white hover:border-white/30 hover:bg-white/20 active:scale-95 transition-all cursor-pointer shadow"
+            title="Quick View & Price Trajectory"
+          >
+            <Plus className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
 
 export const ProductCard = React.memo(ProductCardComponent);
-

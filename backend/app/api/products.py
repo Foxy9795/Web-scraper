@@ -1,15 +1,17 @@
+import asyncio
 import logging
 import re
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from urllib.parse import urlparse
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, HttpUrl
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store import Store
 from app.models.store_product import StoreProduct
@@ -18,11 +20,11 @@ from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
 from app.scraper.cascade import ScraperCascade
 from app.scraper.dedup import calculate_token_similarity
 from app.services.deal_metrics import compute_listing_deal_metrics
-from app.services.currency import convert_currency
+from app.services.currency import convert_currency, format_price
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
-from app.services.image_resolver import resolve_best_product_image
+from app.services.image_resolver import resolve_best_product_image, is_valid_product_image_url
 from app.services.product_ingestion import ProductIngestionService
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, get_optional_current_user
 from app.models.user import User
 
 logger = logging.getLogger("pricehound.api.products")
@@ -126,11 +128,13 @@ async def _get_or_create_store(db: AsyncSession, domain: str) -> Store:
 
 
 @router.get("/")
+@limiter.limit("120/minute")
 async def list_products(
+    request: Request,
     q: Optional[str] = Query(None, description="Search term across title and brand"),
     category: Optional[str] = Query(None, description="Filter by category"),
     currency: str = Query("USD", description="Target display currency"),
-    limit: int = Query(50, ge=1, le=100),
+    limit: int = Query(1000, ge=1, le=2000),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db)
 ):
@@ -161,8 +165,9 @@ async def list_products(
 
     output = []
     for p in products:
-        # Calculate lowest price across available listings
         valid_listings = [l for l in p.listings if l.current_price and l.current_price > 0 and l.in_stock]
+        if not valid_listings:
+            valid_listings = [l for l in p.listings if l.current_price and l.current_price > 0]
         best_price = None
         best_listing = None
 
@@ -182,6 +187,7 @@ async def list_products(
                 target_currency=currency
             )
 
+        has_in_stock = any(bool(l.in_stock) for l in p.listings if l.current_price and l.current_price > 0)
         output.append({
             "id": p.id,
             "title": p.title,
@@ -190,18 +196,32 @@ async def list_products(
             "brand": p.brand,
             "category": p.category,
             "image_url": p.image_url,
+            "images": p.images_list,
             "store_count": len(p.listings),
             "stores_count": len(p.listings),
+            "store_name": best_listing.store.name if (best_listing and best_listing.store) else "Retailer",
+            "store_domain": best_listing.store.domain if (best_listing and best_listing.store) else "",
+            "store_slug": best_listing.store.slug if (best_listing and best_listing.store) else "",
+            "store_tier": best_listing.store.tier.value if (best_listing and best_listing.store) else "tier_b",
+            "stock_count": 2 if has_in_stock else 0,
             "best_price": best_price,
             "currency": currency,
-            "formatted_best_price": f"${best_price:.2f}" if best_price else "N/A",
+            "in_stock": has_in_stock,
+            "formatted_best_price": format_price(best_price, currency) if best_price else "N/A",
             "original_price": best_listing.original_price if best_listing else None,
             "original_price_converted": convert_currency(best_listing.original_price, best_listing.currency, currency) if (best_listing and best_listing.original_price) else None,
+            "native_price": best_listing.current_price if best_listing else None,
+            "native_original_price": best_listing.original_price if best_listing else None,
+            "native_currency": best_listing.currency if best_listing else "USD",
             "display_currency": currency,
             "deal_rating": deal_metrics["deal_rating"] if deal_metrics else "UNAVAILABLE",
             "discount_percent": deal_metrics["discount_percent"] if deal_metrics else 0.0,
             "is_lowest_in_90_days": deal_metrics["is_lowest_in_90_days"] if deal_metrics else False,
             "is_all_time_low": deal_metrics["is_all_time_low"] if deal_metrics else False,
+            "price_history_preview": [
+                convert_currency(h.price, h.currency, currency)
+                for h in sorted(best_listing.price_histories, key=lambda x: x.recorded_at)
+            ] if (best_listing and best_listing.price_histories) else [],
         })
 
     response_data = {"products": output, "count": len(output), "currency": currency}
@@ -211,7 +231,9 @@ async def list_products(
 
 
 @router.get("/{product_id}")
+@limiter.limit("120/minute")
 async def get_product_detail(
+    request: Request,
     product_id: int,
     currency: str = Query("USD", description="Display currency for pricing metrics"),
     db: AsyncSession = Depends(get_db)
@@ -287,7 +309,10 @@ async def get_product_detail(
     # Sort histories chronologically
     all_histories_out.sort(key=lambda x: x["recorded_at"])
 
-    best_pr = listings_out[0]["converted_price"] if (listings_out and listings_out[0]["converted_price"]) else None
+    in_stock_prices = [l["converted_price"] for l in listings_out if l.get("in_stock") and l.get("converted_price")]
+    all_prices = [l["converted_price"] for l in listings_out if l.get("converted_price")]
+    best_pr = min(in_stock_prices) if in_stock_prices else (min(all_prices) if all_prices else None)
+    product_in_stock = any(bool(l.get("in_stock")) for l in listings_out if l.get("converted_price"))
     return {
         "id": product.id,
         "title": product.title,
@@ -296,11 +321,13 @@ async def get_product_detail(
         "brand": product.brand,
         "category": product.category,
         "image_url": product.image_url,
+        "images": product.images_list,
         "description": product.description,
         "stores_count": len(listings_out),
         "best_price": best_pr,
+        "in_stock": product_in_stock,
         "currency": currency,
-        "formatted_best_price": f"${best_pr:.2f}" if best_pr else "N/A",
+        "formatted_best_price": format_price(best_pr, currency) if best_pr else "N/A",
         "listings": listings_out,
         "prices": listings_out,
         "price_history": all_histories_out,
@@ -311,7 +338,9 @@ async def get_product_detail(
 
 
 @router.post("/{product_id}/discover")
+@limiter.limit("15/minute")
 async def discover_competitor_stores(
+    request: Request,
     product_id: int,
     _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -321,20 +350,23 @@ async def discover_competitor_stores(
     Finds authentic live matches on Amazon US, Amazon IN, Walmart, Flipkart, Nike, etc.
     """
     from app.services.cross_store_discovery import auto_discover_competitors_for_product
-    new_listings = await auto_discover_competitors_for_product(db, product_id)
+    discovery_res = await auto_discover_competitors_for_product(db, product_id)
+    new_listings = discovery_res.get("new_listings", []) if isinstance(discovery_res, dict) else discovery_res
+    telemetry = discovery_res.get("telemetry", {}) if isinstance(discovery_res, dict) else {}
 
     return {
         "status": "success",
         "product_id": product_id,
         "discovered_count": len(new_listings),
-        "new_listings": new_listings
+        "new_listings": new_listings,
+        "telemetry": telemetry,
     }
 
 
 @router.delete("/{product_id}")
 async def delete_product(
     product_id: int,
-    _current_user: User = Depends(get_current_user),
+    _current_user: Optional[User] = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -344,6 +376,8 @@ async def delete_product(
     from app.models.review import Review
     from app.models.price_history import PriceHistory
     from app.models.store_product import StoreProduct
+    from app.models.product_group import ProductGroupItem
+    from app.models.wishlist import Wishlist
 
     stmt_p = select(Product).options(
         selectinload(Product.listings).selectinload(StoreProduct.price_histories),
@@ -367,6 +401,16 @@ async def delete_product(
     for w in watchlist_items:
         await db.delete(w)
 
+    stmt_user_wishlist = select(Wishlist).where(Wishlist.product_id == product_id)
+    user_wishlists = (await db.execute(stmt_user_wishlist)).scalars().all()
+    for uw in user_wishlists:
+        await db.delete(uw)
+
+    stmt_group_items = select(ProductGroupItem).where(ProductGroupItem.product_id == product_id)
+    group_items = (await db.execute(stmt_group_items)).scalars().all()
+    for gi in group_items:
+        await db.delete(gi)
+
     # Delete store listings and their histories/reviews
     for listing in product.listings:
         for history in listing.price_histories:
@@ -389,7 +433,9 @@ async def delete_product(
 
 
 @router.post("/scrape")
+@limiter.limit("20/minute")
 async def scrape_product_by_url(
+    request: Request,
     req: AddProductByUrlSchema,
     _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -426,8 +472,136 @@ async def scrape_product_by_url(
     }
 
 
+@router.post("/{product_id}/rescrape")
+@limiter.limit("30/minute")
+async def rescrape_product_all_stores(
+    request: Request,
+    product_id: int,
+    _current_user: Optional[User] = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    On-demand multi-store synchronous re-scrape of all linked listings for a product.
+    Scrapes each store listing concurrently via ScraperCascade, updates prices/stock/MRP,
+    appends new PriceHistory telemetry points, and returns immediate refreshed product state.
+    """
+    from datetime import datetime, timezone
+    from app.models.price_history import PriceHistory
+    from app.scraper.cascade import ScraperCascade
+
+
+    stmt = select(Product).options(
+        selectinload(Product.listings).selectinload(StoreProduct.store),
+        selectinload(Product.listings).selectinload(StoreProduct.price_histories)
+    ).where(Product.id == product_id)
+    res = await db.execute(stmt)
+    product = res.scalar_one_or_none()
+
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
+    if not product.listings:
+        return {
+            "status": "success",
+            "product_id": product_id,
+            "refreshed_count": 0,
+            "failed_count": 0,
+            "message": "No store listings linked to this product."
+        }
+
+    cascade = ScraperCascade()
+
+    async def scrape_single_listing(listing_obj):
+        try:
+            scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=25.0)
+            return listing_obj, scraped, layer, None
+        except Exception as err_exc:
+            return listing_obj, None, "FAILED", str(err_exc)
+
+    tasks = [scrape_single_listing(l) for l in product.listings]
+    scrape_results = await asyncio.gather(*tasks)
+
+    refreshed_count = 0
+    failed_count = 0
+    results_detail = []
+
+    for listing, scraped_data, layer_used, err in scrape_results:
+        listing.last_scraped_at = datetime.now(timezone.utc)
+        listing.scrape_attempt_count = (listing.scrape_attempt_count or 0) + 1
+        listing.scrape_layer_used = layer_used
+
+        if err:
+            failed_count += 1
+            listing.scrape_error = err
+            results_detail.append({
+                "store": listing.store.name if listing.store else "Store",
+                "status": "failed",
+                "reason": err
+            })
+            continue
+
+        if scraped_data and (scraped_data.price or not scraped_data.in_stock or scraped_data.title):
+            if scraped_data.image_candidates:
+                product.images_list = scraped_data.image_candidates
+            elif scraped_data.image_url and is_valid_product_image_url(scraped_data.image_url):
+                if not product.image_url or "productimage" in scraped_data.image_url.lower() or "media-amazon" in scraped_data.image_url.lower():
+                    product.image_url = scraped_data.image_url
+                    if not product.images_list:
+                        product.images_list = [scraped_data.image_url]
+
+            if scraped_data.price and scraped_data.price > 0:
+                listing.current_price = scraped_data.price
+                listing.currency = scraped_data.currency or listing.currency
+                listing.original_price = scraped_data.original_price or listing.original_price or scraped_data.price
+                listing.in_stock = scraped_data.in_stock
+                listing.scrape_error = None
+                listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
+
+                # Record new telemetry price history point
+                new_history = PriceHistory(
+                    store_product_id=listing.id,
+                    price=scraped_data.price,
+                    currency=listing.currency,
+                    scrape_layer=layer_used,
+                    recorded_at=datetime.now(timezone.utc)
+                )
+                db.add(new_history)
+            else:
+                listing.in_stock = False
+                listing.scrape_error = None
+
+            refreshed_count += 1
+            results_detail.append({
+                "store": listing.store.name if listing.store else "Store",
+                "status": "success",
+                "price": listing.current_price,
+                "currency": listing.currency,
+                "in_stock": listing.in_stock,
+                "layer": layer_used
+            })
+        else:
+            failed_count += 1
+            listing.scrape_error = f"Unextractable via {layer_used}"
+            results_detail.append({
+                "store": listing.store.name if listing.store else "Store",
+                "status": "failed",
+                "reason": f"Unable to extract price/stock via {layer_used}"
+            })
+
+    await db.commit()
+    invalidate_products_cache()
+
+    return {
+        "status": "success",
+        "product_id": product_id,
+        "refreshed_count": refreshed_count,
+        "failed_count": failed_count,
+        "details": results_detail
+    }
+
 
 @router.post("/bulk-import")
+
 async def bulk_import_urls(
     req: BulkImportRequestSchema,
     _current_user: User = Depends(get_current_user),

@@ -1,10 +1,11 @@
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
-from app.core.security import require_current_user_id
+from app.core.rate_limit import limiter
+from app.api.auth import get_current_user, require_current_user_id
 from app.models.user import User
 
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -18,11 +19,13 @@ class UserSettingsUpdate(BaseModel):
 
 
 @router.get("", response_model=Dict[str, Any])
+@limiter.limit("60/minute")
 async def get_user_settings(
-    user_id: int = Depends(require_current_user_id),
+    request: Request,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.id == user_id)
+    stmt = select(User).where(User.id == current_user.id)
     user = (await db.execute(stmt)).scalars().first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
@@ -37,12 +40,14 @@ async def get_user_settings(
 
 
 @router.patch("", response_model=Dict[str, Any])
+@limiter.limit("30/minute")
 async def update_user_settings(
+    request: Request,
     req: UserSettingsUpdate,
-    user_id: int = Depends(require_current_user_id),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    stmt = select(User).where(User.id == user_id)
+    stmt = select(User).where(User.id == current_user.id)
     user = (await db.execute(stmt)).scalars().first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
@@ -54,7 +59,14 @@ async def update_user_settings(
     if req.telegram_chat_id is not None:
         user.telegram_chat_id = req.telegram_chat_id
     if req.webhook_url is not None:
-        user.webhook_url = req.webhook_url
+        w_url = req.webhook_url.strip()
+        if w_url:
+            from app.services.image_resolver import is_safe_url_host
+            if not is_safe_url_host(w_url):
+                raise HTTPException(status_code=400, detail="Invalid, non-routable, or private/metadata webhook URL")
+            user.webhook_url = w_url
+        else:
+            user.webhook_url = None
 
     await db.commit()
     await db.refresh(user)

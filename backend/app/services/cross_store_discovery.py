@@ -11,21 +11,23 @@ from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
 from app.scraper.search_scrapers import discover_cross_store_listings
 from app.services.currency import convert_currency
+from app.services.store_registry import clean_canonical_product_url, is_genuine_product_pdp_url
 
 logger = logging.getLogger("pricehound.discovery")
 
 
-async def auto_discover_competitors_for_product(db: AsyncSession, product_id: int) -> List[Dict[str, Any]]:
+async def auto_discover_competitors_for_product(db: AsyncSession, product_id: int) -> Dict[str, Any]:
     """
-    Scans live competitor retailers for the given product using smart multi-query extraction,
-    filters candidates with multi-metric title similarity, brand verification, and price bounds,
-    and inserts authentic competitor listings into the database using native AsyncSession.
+    Scans live competitor retailers for the given product across the 850-store catalog using
+    dynamic vertical clustering, filters candidates with multi-metric title similarity, brand verification,
+    and price bounds, and inserts authentic competitor listings into the database using native AsyncSession.
+    Returns structured discovery results and scanning telemetry.
     """
     stmt_p = select(Product).where(Product.id == product_id)
     res_p = await db.execute(stmt_p)
     product = res_p.scalar_one_or_none()
     if not product:
-        return []
+        return {"new_listings": [], "telemetry": {}}
 
     # Get store products already tracked for this product
     stmt_sp = select(StoreProduct).where(StoreProduct.product_id == product_id)
@@ -51,13 +53,19 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
 
     logger.info(f"Initiating cross-store live discovery for product #{product_id}: '{product.title}' (Brand: {product.brand})")
 
-    candidates = await discover_cross_store_listings(
+    candidates, telemetry = await discover_cross_store_listings(
         query=product.title,
         target_title=product.title,
         brand=product.brand or "",
         category=product.category or "",
-        min_similarity=0.32
+        min_similarity=0.55,
+        return_telemetry=True,
     )
+
+    # Canonicalize candidate URLs and purge search/tracking provenance parameters
+    for item in candidates:
+        if item.get("url"):
+            item["url"] = clean_canonical_product_url(item["url"])
 
     # Fast existence check in SQL for candidate URLs only (avoids O(N) full-table RAM scan)
     candidate_urls = [item.get("url", "").strip() for item in candidates if item.get("url")]
@@ -70,9 +78,9 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
 
     for item in candidates:
         domain = item.get("domain", "").lower().strip()
-        pdp_url = item.get("url", "").strip()
+        pdp_url = clean_canonical_product_url(item.get("url", "").strip())
 
-        if not domain or not pdp_url:
+        if not domain or not pdp_url or not is_genuine_product_pdp_url(pdp_url):
             continue
 
         # Skip if this specific URL or domain is already tracked for this product
@@ -87,14 +95,26 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         rating = item.get("rating")
         review_count = item.get("review_count")
 
-        if not price or price <= 0:
+        if not price or price <= 0 or not item.get("in_stock", True):
             continue
 
-        # Price sanity check: competitor price must be between 0.20x and 4.0x of reference price
+        # Strict Invariant Verification: Reject model/capacity/tier/suffix divergence
+        if cand_title:
+            from app.scraper.entity_matcher import is_exact_entity_match
+            score, is_match = is_exact_entity_match(product.title, cand_title, product.brand)
+            if not is_match:
+                logger.info(f"[Discovery Strict Invariant Rejection] '{cand_title}' does not match target '{product.title}' (Score: {score})")
+                continue
+
+        # Price sanity check: For electronics/hardware with model numbers, tighten bounds to 0.35x - 2.5x
         if avg_ref_price_usd:
             cand_price_usd = convert_currency(price, currency, "USD")
-            if cand_price_usd < (0.20 * avg_ref_price_usd) or cand_price_usd > (4.0 * avg_ref_price_usd):
-                logger.debug(f"Rejecting candidate from {domain} due to out-of-bounds price: ${cand_price_usd:.2f} vs ref ${avg_ref_price_usd:.2f}")
+            cat_lower = (product.category or "").lower()
+            is_electronics = any(k in cat_lower for k in ["electron", "comput", "hardware", "cpu", "gpu", "phone", "tv", "audio"]) or any(k in product.title.lower() for k in ["ryzen", "intel", "rtx", "gtx", "radeon", "ddr5", "ddr4", "geforce"])
+            min_ratio = 0.35 if is_electronics else 0.20
+            max_ratio = 2.50 if is_electronics else 4.00
+            if cand_price_usd < (min_ratio * avg_ref_price_usd) or cand_price_usd > (max_ratio * avg_ref_price_usd):
+                logger.debug(f"Rejecting candidate from {domain} due to out-of-bounds price: ${cand_price_usd:.2f} vs ref ${avg_ref_price_usd:.2f} (bounds: {min_ratio}x - {max_ratio}x)")
                 continue
 
         # Find or create store
@@ -127,7 +147,7 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
             db.add(store)
             await db.flush()
         else:
-            store.verified_product_count += 1
+            store.verified_product_count = (store.verified_product_count or 0) + 1
 
 
         # Create StoreProduct listing
@@ -179,4 +199,7 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         await db.commit()
         logger.info(f"Discovered and linked {len(new_discoveries)} new store listings for product #{product_id}")
 
-    return new_discoveries
+    return {
+        "new_listings": new_discoveries,
+        "telemetry": telemetry,
+    }

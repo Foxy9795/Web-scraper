@@ -1,11 +1,12 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.user import User
 from app.models.product import Product
 from app.models.alert import PriceAlert, WatchlistItem
@@ -16,15 +17,18 @@ router = APIRouter(prefix="/alerts", tags=["Alerts & Watchlist"])
 
 class CreateAlertSchema(BaseModel):
     product_id: int
-    target_price: float
+    target_price: Optional[float] = 0.0
     currency: str = "USD"
     alert_type: Optional[str] = "TARGET_PRICE"
     threshold_value: Optional[float] = None
     notify_on_restock: Optional[bool] = False
 
 
+
 @router.get("/")
+@limiter.limit("60/minute")
 async def get_my_alerts(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -55,7 +59,9 @@ async def get_my_alerts(
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
+@limiter.limit("30/minute")
 async def create_price_alert(
+    request: Request,
     req: CreateAlertSchema,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -70,25 +76,29 @@ async def create_price_alert(
     )
     existing = (await db.execute(stmt)).scalar_one_or_none()
 
+    is_restock = bool(req.notify_on_restock or (req.alert_type and req.alert_type.upper() == "RESTOCK"))
+    final_alert_type = "RESTOCK" if (req.alert_type and req.alert_type.upper() == "RESTOCK") else (req.alert_type or "TARGET_PRICE")
+
     if existing:
-        existing.target_price = req.target_price
+        existing.target_price = req.target_price or 0.0
         existing.currency = req.currency.upper()
-        existing.alert_type = req.alert_type or "TARGET_PRICE"
+        existing.alert_type = final_alert_type
         existing.threshold_value = req.threshold_value
-        existing.notify_on_restock = bool(req.notify_on_restock)
+        existing.notify_on_restock = is_restock
         existing.is_active = True
         alert = existing
     else:
         alert = PriceAlert(
             user_id=current_user.id,
             product_id=req.product_id,
-            target_price=req.target_price,
+            target_price=req.target_price or 0.0,
             currency=req.currency.upper(),
-            alert_type=req.alert_type or "TARGET_PRICE",
+            alert_type=final_alert_type,
             threshold_value=req.threshold_value,
-            notify_on_restock=bool(req.notify_on_restock)
+            notify_on_restock=is_restock
         )
         db.add(alert)
+
 
     await db.commit()
     await db.refresh(alert)
@@ -155,7 +165,10 @@ async def update_notification_settings(
     req: AlertSettingsSchema,
     _current_user: User = Depends(get_current_user),
 ):
-    saved = save_alert_settings(req.model_dump())
+    try:
+        saved = save_alert_settings(req.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     return {"status": "success", "settings": saved}
 
 

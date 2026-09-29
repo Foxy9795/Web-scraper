@@ -1,18 +1,50 @@
 from typing import List, Optional
+from datetime import datetime
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
-from app.core.security import get_current_user_id
+from app.api.auth import get_current_user_id
 from app.core.rate_limit import limiter
 from app.models.product import Product
-from app.models.store_product import StoreProduct as StoreListing
-from app.api.products import ProductSummaryOut, _get_user_preferred_currency
+from app.models.store_product import StoreProduct
+from app.models.user import User
 from app.services.deal_metrics import compute_listing_deal_metrics
-from app.services.currency import currency_service, format_price
+from app.services.currency import convert_currency, format_price
 
 router = APIRouter(prefix="/search", tags=["search"])
+
+
+class ProductSummaryOut(BaseModel):
+    id: int
+    canonical_name: str
+    category: Optional[str] = None
+    brand: Optional[str] = None
+    image_url: Optional[str] = None
+    created_at: Optional[datetime] = None
+    stores_count: int = 0
+    best_price: Optional[float] = None
+    currency: str = "USD"
+    formatted_best_price: Optional[str] = None
+    converted_best_price: Optional[float] = None
+    converted_formatted: Optional[str] = None
+    preferred_currency: str = "USD"
+    deal_rating: Optional[str] = None
+    discount_percent: float = 0.0
+    is_all_time_low: bool = False
+
+
+async def _get_user_preferred_currency(user_id: Optional[int], db: AsyncSession) -> str:
+    if user_id:
+        try:
+            u = await db.get(User, user_id)
+            if u and getattr(u, "preferred_currency", None):
+                return u.preferred_currency
+        except Exception:
+            pass
+    return "USD"
 
 
 @router.get("", response_model=List[ProductSummaryOut])
@@ -34,16 +66,18 @@ async def search_products(
     pref_curr = await _get_user_preferred_currency(user_id, db)
 
     stmt = select(Product).options(
-        selectinload(Product.listings).selectinload(StoreListing.price_histories)
+        selectinload(Product.store_products).selectinload(StoreProduct.price_histories)
     )
 
     if q and q.strip():
         search_term = f"%{q.strip()}%"
         stmt = stmt.where(
-            Product.canonical_name.ilike(search_term) |
-            Product.category.ilike(search_term) |
-            Product.brand.ilike(search_term) |
-            Product.gtin.ilike(search_term)
+            or_(
+                Product.title.ilike(search_term),
+                Product.category.ilike(search_term),
+                Product.brand.ilike(search_term),
+                Product.gtin.ilike(search_term)
+            )
         )
 
     if category and category.strip() and category.lower() != "all":
@@ -53,11 +87,11 @@ async def search_products(
     results: List[ProductSummaryOut] = []
 
     for p in products:
-        all_listings = p.listings
+        all_listings = p.store_products or []
         if in_stock_only:
             all_listings = [l for l in all_listings if l.in_stock]
 
-        all_prices = [l.price for l in all_listings if l.price > 0]
+        all_prices = [l.current_price for l in all_listings if l.current_price and l.current_price > 0]
         if not all_prices:
             continue
 
@@ -65,15 +99,15 @@ async def search_products(
         base_curr = all_listings[0].currency if all_listings else "USD"
 
         # Apply price filters (converted to USD for fair comparison)
-        best_price_usd = currency_service.convert(best_price, base_curr, "USD")
+        best_price_usd = convert_currency(best_price, base_curr, "USD")
         if min_price is not None and best_price_usd < min_price:
             continue
         if max_price is not None and best_price_usd > max_price:
             continue
 
         all_histories = []
-        for l in p.listings:
-            all_histories.extend(l.price_histories)
+        for l in p.store_products or []:
+            all_histories.extend(l.price_histories or [])
 
         metrics = compute_listing_deal_metrics(
             current_price=best_price,
@@ -82,16 +116,16 @@ async def search_products(
             price_histories=all_histories
         )
 
-        conv_best = currency_service.convert(best_price, base_curr, pref_curr)
+        conv_best = convert_currency(best_price, base_curr, pref_curr)
 
         results.append(ProductSummaryOut(
             id=p.id,
-            canonical_name=p.canonical_name,
+            canonical_name=p.title,
             category=p.category,
             brand=p.brand,
             image_url=p.image_url,
             created_at=p.created_at,
-            stores_count=len(p.listings),
+            stores_count=len(p.store_products or []),
             best_price=best_price,
             currency=base_curr,
             formatted_best_price=format_price(best_price, base_curr),
@@ -111,6 +145,6 @@ async def search_products(
     elif sort == "discount":
         results.sort(key=lambda x: x.discount_percent, reverse=True)
     else:  # newest
-        results.sort(key=lambda x: x.created_at, reverse=True)
+        results.sort(key=lambda x: x.created_at or datetime.min, reverse=True)
 
     return results

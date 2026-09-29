@@ -1,10 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useRef } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from "react";
 
 export type AnimationStyle = "playful" | "silky" | "reduced";
 export type CardDensity = "comfortable" | "compact";
-export type ImageStagingStyle = "spotlight" | "pedestal" | "minimal" | "none";
+export type ImageStagingStyle = "scraped-white" | "spotlight" | "pedestal" | "minimal" | "none";
 export type SoundStyle = "pop" | "mechanical" | "cyber" | "tick" | "bubble";
 
 export type ThemeId =
@@ -18,6 +18,131 @@ export type ThemeId =
   | "rose-crimson"
   | "nordic-frost"
   | "oled-stealth";
+
+export type LayoutArchetype =
+  | "nordic-sage"
+  | "terminal-matrix"
+  | "acid-brutalist"
+  | "swiss-editorial"
+  | "cosmic-aurora"
+  | "teenage-synth"
+  | "tokyo-cyberpunk"
+  | "vogue-minimal"
+  | "kindle-epaper"
+  | "retro-macintosh"
+  | "liquid-glass";
+
+export interface ArchetypeMeta {
+  id: LayoutArchetype;
+  name: string;
+  category: "minimal" | "data" | "retro" | "futuristic" | "editorial";
+  tagline: string;
+  formatDescription: string;
+  accentColor: string;
+  badge: string;
+}
+
+export const ARCHETYPE_METADATA: Record<LayoutArchetype, ArchetypeMeta> = {
+  "nordic-sage": {
+    id: "nordic-sage",
+    name: "Nordic Sage Minimalist",
+    category: "minimal",
+    tagline: "Calming Scandinavian forest green banner with organic sage squares and lowercase typography",
+    formatDescription: "Direct user baseline from screenshot: Curved deep forest green banner ($318 saved this month), amber '6 drops today' pill, and sage square cards with lowercase category tags.",
+    accentColor: "#1b4332",
+    badge: "USER PREFERRED BASELINE",
+  },
+  "terminal-matrix": {
+    id: "terminal-matrix",
+    name: "Bloomberg Financial Terminal",
+    category: "data",
+    tagline: "High-frequency trading matrix with monospaced rows, live 30d SVG sparklines, and CLI command input",
+    formatDescription: "Dense monospaced financial ledger with SVG sparkline curves, bid/ask spreads, ticker symbols, and phosphor green terminal telemetry.",
+    accentColor: "#10b981",
+    badge: "HFT DATA MATRIX",
+  },
+  "acid-brutalist": {
+    id: "acid-brutalist",
+    name: "Neo-Brutalist Sticker Pop",
+    category: "retro",
+    tagline: "High-voltage electric lime, 4px heavy black borders, offset hard drop shadows, and tilted sticker stamps",
+    formatDescription: "Uncompromising neo-brutalism with chunky square blocks, hard offset black drop-shadows, jagged discount starbursts, and bold typography.",
+    accentColor: "#ccff00",
+    badge: "NEO-BRUTALISM",
+  },
+  "swiss-editorial": {
+    id: "swiss-editorial",
+    name: "Swiss Broadsheet Gazette",
+    category: "editorial",
+    tagline: "Ivory newsprint typography with broadsheet columns, dotted leader lines, and red editorial wax seal",
+    formatDescription: "Journalistic multi-column broadsheet newspaper layout with front-page featured lead story, classic serifs, and editorial analysis.",
+    accentColor: "#b91c1c",
+    badge: "BROADSHEET PRESS",
+  },
+  "cosmic-aurora": {
+    id: "cosmic-aurora",
+    name: "Cosmic Aurora Holo-Glass",
+    category: "futuristic",
+    tagline: "Deep midnight nebula with glowing violet-coral gradients and iridescent translucent glass cards",
+    formatDescription: "Interstellar space aesthetic with glowing ambient light orbs, holographic shimmer badges, and dynamic radiant cards.",
+    accentColor: "#8b5cf6",
+    badge: "HOLOGRAPHIC",
+  },
+  "teenage-synth": {
+    id: "teenage-synth",
+    name: "Teenage Engineering Synthesizer",
+    category: "retro",
+    tagline: "Industrial hardware audio rack with tactile rotary knobs, 7-segment digital green LCDs, and DIN-rail hex screws",
+    formatDescription: "Hardware modular audio instrument console with pocket-operator gray accents, safety orange knobs, and interactive parameter dials.",
+    accentColor: "#ff5500",
+    badge: "HARDWARE RACK",
+  },
+  "tokyo-cyberpunk": {
+    id: "tokyo-cyberpunk",
+    name: "Neo-Tokyo Cyberpunk HUD",
+    category: "futuristic",
+    tagline: "Optic cyan & warning magenta with 45° chamfered polygon cards, crosshairs, and Japanese telemetry",
+    formatDescription: "Tactical target acquisition interface with angled sci-fi polygon clipping, HUD targeting reticles, and real-time node scan telemetry.",
+    accentColor: "#00f0ff",
+    badge: "SCI-FI HUD",
+  },
+  "vogue-minimal": {
+    id: "vogue-minimal",
+    name: "Haute Couture Vogue Atelier",
+    category: "editorial",
+    tagline: "Silk ivory luxury catalog with italicized Didot serifs, generous whitespace, and numbered runway exhibits",
+    formatDescription: "Ultra-quiet French atelier gallery layout with architectural rules, numbered fashion exhibits (01. / 02.), and understated pricing elegance.",
+    accentColor: "#141210",
+    badge: "HAUTE COUTURE",
+  },
+  "kindle-epaper": {
+    id: "kindle-epaper",
+    name: "Kindle 300-DPI E-Paper",
+    category: "minimal",
+    tagline: "100% pure monochrome electronic paper with cross-hatch dithering and simulated e-ink refresh flash",
+    formatDescription: "Zero glare, zero color, 100% black-and-white e-ink document layout with battery indicator, page counters, and high-contrast typography.",
+    accentColor: "#2b2b2b",
+    badge: "300 DPI E-INK",
+  },
+  "retro-macintosh": {
+    id: "retro-macintosh",
+    name: "System 7 Macintosh 1995",
+    category: "retro",
+    tagline: "Classic 90s desktop operating system with pinstripe window headers and beveled 3D borders",
+    formatDescription: "Nostalgic 1995 desktop OS window manager with pinstripe title bars, square close boxes, Chicago font, and desktop folder categories.",
+    accentColor: "#c0c0c0",
+    badge: "SYSTEM 7 OS",
+  },
+  "liquid-glass": {
+    id: "liquid-glass",
+    name: "VisionOS Liquid Spatial Glass",
+    category: "futuristic",
+    tagline: "Apple VisionOS spatial frosted acrylic panels floating over dynamic ambient chromatic fluid orbs",
+    formatDescription: "Heavy translucent frosted glass panels with specular white edge highlights, silky fluid hover physics, and floating spatial cards.",
+    accentColor: "#38bdf8",
+    badge: "SPATIAL ACRYLIC",
+  },
+};
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -79,7 +204,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-blue-500 via-sky-400 to-zinc-100",
     primaryColor: "#2563eb",
     primaryGradient: "from-blue-600 to-sky-500",
-    defaultBackgroundColor: "#ffffff",
+    defaultBackgroundColor: "#f8fafc",
     accentText: "text-blue-600 dark:text-blue-400",
     accentBg: "bg-blue-500/15",
     accentBorder: "border-blue-500/30",
@@ -125,7 +250,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-emerald-400 via-green-500 to-emerald-950",
     primaryColor: "#10b981",
     primaryGradient: "from-emerald-400 to-teal-300",
-    defaultBackgroundColor: "#05130e",
+    defaultBackgroundColor: "#030f0a",
     accentText: "text-emerald-400",
     accentBg: "bg-emerald-500/20",
     accentBorder: "border-emerald-500/40",
@@ -148,7 +273,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-sky-400 via-blue-500 to-indigo-950",
     primaryColor: "#38bdf8",
     primaryGradient: "from-sky-400 to-blue-400",
-    defaultBackgroundColor: "#030c1e",
+    defaultBackgroundColor: "#020919",
     accentText: "text-sky-400",
     accentBg: "bg-sky-500/15",
     accentBorder: "border-sky-500/30",
@@ -171,7 +296,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-fuchsia-400 via-purple-500 to-pink-600",
     primaryColor: "#c084fc",
     primaryGradient: "from-fuchsia-400 via-purple-400 to-cyan-300",
-    defaultBackgroundColor: "#12091c",
+    defaultBackgroundColor: "#0f0517",
     accentText: "text-purple-400",
     accentBg: "bg-purple-500/15",
     accentBorder: "border-purple-500/30",
@@ -194,7 +319,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-amber-400 via-orange-500 to-amber-950",
     primaryColor: "#fbbf24",
     primaryGradient: "from-amber-400 to-orange-300",
-    defaultBackgroundColor: "#140d04",
+    defaultBackgroundColor: "#100a02",
     accentText: "text-amber-400",
     accentBg: "bg-amber-500/15",
     accentBorder: "border-amber-500/30",
@@ -240,7 +365,7 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     swatchGradient: "from-cyan-400 via-sky-300 to-slate-200",
     primaryColor: "#0284c7",
     primaryGradient: "from-cyan-500 to-blue-500",
-    defaultBackgroundColor: "#ffffff",
+    defaultBackgroundColor: "#f0f9ff",
     accentText: "text-cyan-600 dark:text-cyan-400",
     accentBg: "bg-cyan-500/15",
     accentBorder: "border-cyan-500/30",
@@ -367,12 +492,15 @@ interface SettingsContextType {
   setImageStagingStyle: (style: ImageStagingStyle) => void;
   // Tactile Sound Engine
   soundFeedback: boolean;
-  setSoundFeedback: (enabled: boolean) => void;
+  setSoundFeedback?: (enabled: boolean) => void;
   soundStyle: SoundStyle;
-  setSoundStyle: (style: SoundStyle) => void;
+  setSoundStyle?: (style: SoundStyle) => void;
   soundVolume: number;
-  setSoundVolume: (volume: number) => void;
+  setSoundVolume?: (volume: number) => void;
   playClickSound: (overrideStyle?: SoundStyle) => void;
+  // Creative Layout Archetypes (11 Distinct Layouts)
+  layoutArchetype: LayoutArchetype;
+  setLayoutArchetype: (archetype: LayoutArchetype) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType>({
@@ -397,18 +525,17 @@ const SettingsContext = createContext<SettingsContextType>({
   imageStagingStyle: "spotlight",
   setImageStagingStyle: () => {},
   soundFeedback: false,
-  setSoundFeedback: () => {},
   soundStyle: "pop",
-  setSoundStyle: () => {},
   soundVolume: 0.5,
-  setSoundVolume: () => {},
   playClickSound: () => {},
+  layoutArchetype: "nordic-sage",
+  setLayoutArchetype: () => {},
 });
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<ThemeId>("midnight-dark");
   const [backgroundColor, setBackgroundColorState] = useState<string>("#000000");
-  const [backgroundPreset, setBackgroundPresetState] = useState<string>("pitch-black");
+  const [backgroundPreset, setBackgroundPresetState] = useState<string>("default");
   const [animationStyle, setAnimationStyleState] = useState<AnimationStyle>("playful");
   const [navLayout, setNavLayoutState] = useState<NavigationLayout>("top");
   const [isSidebarExpanded, setIsSidebarExpandedState] = useState<boolean>(true);
@@ -417,43 +544,55 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [imageStagingStyle, setImageStagingStyleState] = useState<ImageStagingStyle>("spotlight");
   const [soundFeedback, setSoundFeedbackState] = useState<boolean>(false);
   const [soundStyle, setSoundStyleState] = useState<SoundStyle>("pop");
-  const [soundVolume, setSoundVolumeState] = useState<number>(0.5);
+  const [soundVolume, setSoundVolumeState] = useState<number>(0);
+  const [layoutArchetype, setLayoutArchetypeState] = useState<LayoutArchetype>("nordic-sage");
 
-  const soundFeedbackRef = useRef(soundFeedback);
-  const soundStyleRef = useRef(soundStyle);
-  const soundVolumeRef = useRef(soundVolume);
-
-  useEffect(() => {
-    soundFeedbackRef.current = soundFeedback;
-    soundStyleRef.current = soundStyle;
-    soundVolumeRef.current = soundVolume;
-  }, [soundFeedback, soundStyle, soundVolume]);
-
-  const applyBackgroundToDom = (color: string) => {
+  const applyBackgroundToDom = (color: string, currentTheme?: ThemeId) => {
     if (typeof document === "undefined") return;
     try {
-      document.documentElement.style.setProperty("--background", color);
-      document.documentElement.style.backgroundColor = color;
-      document.body.style.backgroundColor = color;
-      const isLight = isColorLight(color);
+      const activeTheme = currentTheme || (document.documentElement.getAttribute("data-theme") as ThemeId) || "midnight-dark";
+      const cfg = THEME_CONFIGS[activeTheme] || THEME_CONFIGS["midnight-dark"];
+      const effectiveColor = color || cfg.defaultBackgroundColor || "#000000";
+      const isLight = isColorLight(effectiveColor);
+
+      document.documentElement.setAttribute("data-theme", activeTheme);
+      document.documentElement.setAttribute("data-theme-mode", isLight ? "light" : "dark");
+      if (isLight) {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.add("light");
+      } else {
+        document.documentElement.classList.remove("light");
+        document.documentElement.classList.add("dark");
+      }
+
+      document.documentElement.style.setProperty("--background", effectiveColor);
+      document.documentElement.style.backgroundColor = effectiveColor;
+      document.body.style.backgroundColor = effectiveColor;
+
+      const isThemeNative = cfg.defaultBackgroundColor && effectiveColor.toLowerCase() === cfg.defaultBackgroundColor.toLowerCase();
+
       if (isLight) {
         document.documentElement.style.setProperty("--foreground", "#090d16");
         document.documentElement.style.setProperty("--surface", "#ffffff");
         document.documentElement.style.setProperty("--surface-elevated", "#f8fafc");
         document.documentElement.style.setProperty("--muted", "#64748b");
         document.documentElement.style.setProperty("--border", "rgba(0,0,0,0.08)");
-        document.documentElement.setAttribute("data-theme-mode", "light");
-        document.documentElement.classList.remove("dark");
-        document.documentElement.classList.add("light");
       } else {
-        document.documentElement.style.setProperty("--foreground", "#f8fafc");
-        document.documentElement.style.setProperty("--surface", "#0e121a");
-        document.documentElement.style.setProperty("--surface-elevated", "#151a24");
-        document.documentElement.style.setProperty("--muted", "#94a3b8");
-        document.documentElement.style.setProperty("--border", "rgba(255,255,255,0.08)");
-        document.documentElement.setAttribute("data-theme-mode", "dark");
-        document.documentElement.classList.remove("light");
-        document.documentElement.classList.add("dark");
+        if (isThemeNative) {
+          // Native dark theme: clear inline overrides so [data-theme="..."] in globals.css provides the tailored colors!
+          document.documentElement.style.removeProperty("--surface");
+          document.documentElement.style.removeProperty("--surface-elevated");
+          document.documentElement.style.removeProperty("--muted");
+          document.documentElement.style.removeProperty("--border");
+          document.documentElement.style.removeProperty("--foreground");
+        } else {
+          // Custom dark background color
+          document.documentElement.style.setProperty("--foreground", "#f8fafc");
+          document.documentElement.style.setProperty("--surface", "#0e121a");
+          document.documentElement.style.setProperty("--surface-elevated", "#151a24");
+          document.documentElement.style.setProperty("--muted", "#94a3b8");
+          document.documentElement.style.setProperty("--border", "rgba(255,255,255,0.08)");
+        }
       }
     } catch (e) {
       console.warn("Could not apply background to DOM", e);
@@ -462,24 +601,28 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     try {
+      const savedArchetype = localStorage.getItem("pricehound_layout_archetype") as LayoutArchetype;
+      if (savedArchetype && ARCHETYPE_METADATA[savedArchetype]) {
+        setLayoutArchetypeState(savedArchetype);
+      } else {
+        setLayoutArchetypeState("nordic-sage");
+      }
+
       const savedTheme = localStorage.getItem("pricehound_theme") as ThemeId;
       const activeThemeId = savedTheme && THEME_CONFIGS[savedTheme] ? savedTheme : "midnight-dark";
+      const cfg = THEME_CONFIGS[activeThemeId];
+
       setThemeState(activeThemeId);
-      document.documentElement.setAttribute("data-theme", activeThemeId);
 
-      const savedBg = localStorage.getItem("pricehound_bg_color");
-      const savedPreset = localStorage.getItem("pricehound_bg_preset");
-      const themeDefaultBg = THEME_CONFIGS[activeThemeId].defaultBackgroundColor || "#07090e";
-      const effectiveBg = savedBg || themeDefaultBg;
+      // Background strictly driven by theme default
+      const themeDefaultBg = cfg.defaultBackgroundColor || "#000000";
+      setBackgroundColorState(themeDefaultBg);
+      setBackgroundPresetState("default");
+      applyBackgroundToDom(themeDefaultBg, activeThemeId);
 
-      setBackgroundColorState(effectiveBg);
-      if (savedPreset) {
-        setBackgroundPresetState(savedPreset);
-      } else {
-        const matched = BACKGROUND_PRESETS.find((p) => p.color.toLowerCase() === effectiveBg.toLowerCase());
-        setBackgroundPresetState(matched ? matched.id : "default");
-      }
-      applyBackgroundToDom(effectiveBg);
+      // Clean up legacy custom background overrides
+      localStorage.removeItem("pricehound_bg_color");
+      localStorage.removeItem("pricehound_bg_preset");
 
       const savedAnim = localStorage.getItem("pricehound_anim_style") as AnimationStyle;
       if (savedAnim && ["playful", "silky", "reduced"].includes(savedAnim)) {
@@ -502,149 +645,124 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       const savedStaging = localStorage.getItem("pricehound_image_staging") as ImageStagingStyle;
-      if (savedStaging && ["spotlight", "pedestal", "minimal", "none"].includes(savedStaging)) {
+      if (savedStaging && ["scraped-white", "spotlight", "pedestal", "minimal", "none"].includes(savedStaging)) {
         setImageStagingStyleState(savedStaging);
-      }
-
-      const savedSound = localStorage.getItem("pricehound_sound_feedback");
-      if (savedSound !== null) {
-        setSoundFeedbackState(savedSound === "true");
-      }
-
-      const savedStyle = localStorage.getItem("pricehound_sound_style") as SoundStyle;
-      if (savedStyle && ["pop", "mechanical", "cyber", "tick", "bubble"].includes(savedStyle)) {
-        setSoundStyleState(savedStyle);
-      }
-
-      const savedVol = localStorage.getItem("pricehound_sound_volume");
-      if (savedVol !== null) {
-        const v = parseFloat(savedVol);
-        if (!isNaN(v) && v >= 0 && v <= 1) setSoundVolumeState(v);
       }
     } catch (e) {
       console.warn("Could not load settings from localStorage", e);
     }
   }, []);
 
-  const setBackgroundColor = (color: string) => {
-    if (!color || color === backgroundColor) return;
-    setBackgroundColorState(color);
-    setBackgroundPresetState("custom");
-    applyBackgroundToDom(color);
-    try {
-      localStorage.setItem("pricehound_bg_color", color);
-      localStorage.setItem("pricehound_bg_preset", "custom");
-    } catch (e) {
-      console.warn("Could not save background color to localStorage", e);
-    }
+  const setBackgroundColor = (_color: string) => {
+    // Theme strictly dictates background canvas
   };
 
-  const setBackgroundPreset = (presetId: string, customColor?: string) => {
-    let targetColor = customColor || "#07090e";
-    const found = BACKGROUND_PRESETS.find((p) => p.id === presetId);
-    if (found) {
-      targetColor = found.color;
-    }
+  const setBackgroundPreset = useCallback((_presetId: string, _customColor?: string) => {
+    // Theme strictly dictates background canvas
+  }, []);
 
-    setBackgroundPresetState(presetId);
-    setBackgroundColorState(targetColor);
-    applyBackgroundToDom(targetColor);
-
-    try {
-      localStorage.setItem("pricehound_bg_color", targetColor);
-      localStorage.setItem("pricehound_bg_preset", presetId);
-    } catch (e) {
-      console.warn("Could not save background preset to localStorage", e);
-    }
-  };
-
-  const setTheme = (newTheme: ThemeId) => {
+  const setTheme = useCallback((newTheme: ThemeId) => {
     if (!THEME_CONFIGS[newTheme]) return;
     setThemeState(newTheme);
     const cfg = THEME_CONFIGS[newTheme];
-    const targetBg = cfg.defaultBackgroundColor || "#07090e";
+    const targetBg = cfg.defaultBackgroundColor || "#000000";
 
     setBackgroundColorState(targetBg);
-    const matchedPreset = BACKGROUND_PRESETS.find((p) => p.color.toLowerCase() === targetBg.toLowerCase());
-    const presetId = matchedPreset ? matchedPreset.id : "custom";
-    setBackgroundPresetState(presetId);
-    applyBackgroundToDom(targetBg);
+    setBackgroundPresetState("default");
+    applyBackgroundToDom(targetBg, newTheme);
 
     try {
       localStorage.setItem("pricehound_theme", newTheme);
-      localStorage.setItem("pricehound_bg_color", targetBg);
-      localStorage.setItem("pricehound_bg_preset", presetId);
+      localStorage.removeItem("pricehound_bg_color");
+      localStorage.removeItem("pricehound_bg_preset");
       document.documentElement.setAttribute("data-theme", newTheme);
     } catch (e) {
       console.warn("Could not save theme to localStorage", e);
     }
-  };
+  }, []);
 
-  const setAnimationStyle = (style: AnimationStyle) => {
-    if (style === animationStyle) return;
-    setAnimationStyleState(style);
-    try {
-      localStorage.setItem("pricehound_anim_style", style);
-    } catch (e) {
-      console.warn("Could not save anim style to localStorage", e);
-    }
-  };
+  const setAnimationStyle = useCallback((style: AnimationStyle) => {
+    setAnimationStyleState((prev) => {
+      if (style === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_anim_style", style);
+      } catch (e) {
+        console.warn("Could not save anim style to localStorage", e);
+      }
+      return style;
+    });
+  }, []);
 
-  const setIsSidebarExpanded = (expanded: boolean) => {
-    if (expanded === isSidebarExpanded) return;
-    setIsSidebarExpandedState(expanded);
-    try {
-      localStorage.setItem("pricehound_sidebar_expanded", String(expanded));
-    } catch (e) {
-      console.warn("Could not save sidebar state", e);
-    }
-  };
+  const setIsSidebarExpanded = useCallback((expanded: boolean) => {
+    setIsSidebarExpandedState((prev) => {
+      if (expanded === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_sidebar_expanded", String(expanded));
+      } catch (e) {
+        console.warn("Could not save sidebar state", e);
+      }
+      return expanded;
+    });
+  }, []);
 
-  const toggleSidebar = () => {
-    setIsSidebarExpanded(!isSidebarExpanded);
-  };
+  const toggleSidebar = useCallback(() => {
+    setIsSidebarExpandedState((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("pricehound_sidebar_expanded", String(next));
+      } catch (e) {
+        console.warn("Could not save sidebar state", e);
+      }
+      return next;
+    });
+  }, []);
 
-  const setCardDensity = (density: CardDensity) => {
-    if (density === cardDensity) return;
-    setCardDensityState(density);
-    try {
-      localStorage.setItem("pricehound_card_density", density);
-    } catch (e) {
-      console.warn("Could not save card density", e);
-    }
-  };
+  const setCardDensity = useCallback((density: CardDensity) => {
+    setCardDensityState((prev) => {
+      if (density === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_card_density", density);
+      } catch (e) {
+        console.warn("Could not save card density", e);
+      }
+      return density;
+    });
+  }, []);
 
-  const setImageStagingStyle = (style: ImageStagingStyle) => {
-    if (style === imageStagingStyle) return;
-    setImageStagingStyleState(style);
-    try {
-      localStorage.setItem("pricehound_image_staging", style);
-    } catch (e) {
-      console.warn("Could not save image staging style", e);
-    }
-  };
+  const setImageStagingStyle = useCallback((style: ImageStagingStyle) => {
+    setImageStagingStyleState((prev) => {
+      if (style === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_image_staging", style);
+      } catch (e) {
+        console.warn("Could not save image staging style", e);
+      }
+      return style;
+    });
+  }, []);
 
-  const setSoundFeedback = (enabled: boolean) => {
+  const setSoundFeedback = useCallback((enabled: boolean) => {
     setSoundFeedbackState(enabled);
     try {
       localStorage.setItem("pricehound_sound_feedback", String(enabled));
     } catch (e) {
       console.warn("Could not save sound feedback", e);
     }
-  };
+  }, []);
 
-  const setSoundStyle = (style: SoundStyle) => {
-    if (style === soundStyle) return;
-    setSoundStyleState(style);
-    try {
-      localStorage.setItem("pricehound_sound_style", style);
-    } catch (e) {
-      console.warn("Could not save sound style", e);
-    }
-    playClickSound(style);
-  };
+  const setSoundStyle = useCallback((style: SoundStyle) => {
+    setSoundStyleState((prev) => {
+      if (style === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_sound_style", style);
+      } catch (e) {
+        console.warn("Could not save sound style", e);
+      }
+      return style;
+    });
+  }, []);
 
-  const setSoundVolume = (volume: number) => {
+  const setSoundVolume = useCallback((volume: number) => {
     const clamped = Math.max(0, Math.min(1, volume));
     setSoundVolumeState(clamped);
     try {
@@ -652,168 +770,34 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (e) {
       console.warn("Could not save sound volume", e);
     }
-  };
-
-  // Synthesized Multi-Flavor Web Audio Engine with Singleton AudioContext
-  const lastSoundPlayRef = useRef<number>(0);
-  const playClickSound = (overrideStyle?: SoundStyle) => {
-    if (!soundFeedbackRef.current || typeof window === "undefined") return;
-    const now = Date.now();
-    if (now - lastSoundPlayRef.current < 45) return; // 45ms anti-stutter guard
-    lastSoundPlayRef.current = now;
-    try {
-      const w = window as any;
-      if (!w.__pricehound_audio_ctx) {
-        const AudioContextClass = window.AudioContext || w.webkitAudioContext;
-        if (!AudioContextClass) return;
-        w.__pricehound_audio_ctx = new AudioContextClass();
-      }
-      const ctx = w.__pricehound_audio_ctx;
-      if (ctx.state === "suspended") {
-        ctx.resume();
-      }
-
-      const style = overrideStyle || soundStyleRef.current;
-      const vol = soundVolumeRef.current;
-      const t = ctx.currentTime;
-
-      const gain = ctx.createGain();
-      gain.connect(ctx.destination);
-
-      if (style === "pop") {
-        // Apple Fluid Pop (Warm pitch drop 920Hz -> 280Hz)
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(920, t);
-        osc.frequency.exponentialRampToValueAtTime(280, t + 0.045);
-        gain.gain.setValueAtTime(0.06 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
-        osc.connect(gain);
-        osc.start(t);
-        osc.stop(t + 0.045);
-      } else if (style === "mechanical") {
-        // Mechanical Switch Click (Crisp tactile burst 2400Hz -> 800Hz)
-        const osc = ctx.createOscillator();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(2400, t);
-        osc.frequency.exponentialRampToValueAtTime(800, t + 0.035);
-        gain.gain.setValueAtTime(0.08 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
-        osc.connect(gain);
-        osc.start(t);
-        osc.stop(t + 0.035);
-      } else if (style === "cyber") {
-        // Futuristic Cyber Synth Chime (Harmonic dual tone 1320Hz + 1760Hz)
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        osc1.type = "sine";
-        osc2.type = "sine";
-        osc1.frequency.setValueAtTime(1320, t);
-        osc2.frequency.setValueAtTime(1760, t);
-        gain.gain.setValueAtTime(0.04 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
-        osc1.connect(gain);
-        osc2.connect(gain);
-        osc1.start(t);
-        osc2.start(t);
-        osc1.stop(t + 0.06);
-        osc2.stop(t + 0.06);
-      } else if (style === "tick") {
-        // Minimal Organic Wooden Tick (Short 1200Hz tick)
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1200, t);
-        osc.frequency.exponentialRampToValueAtTime(600, t + 0.02);
-        gain.gain.setValueAtTime(0.05 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
-        osc.connect(gain);
-        osc.start(t);
-        osc.stop(t + 0.02);
-      } else if (style === "bubble") {
-        // Resonant Water Drop Bubble (Pitch sweep up 380Hz -> 920Hz)
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(380, t);
-        osc.frequency.exponentialRampToValueAtTime(920, t + 0.05);
-        gain.gain.setValueAtTime(0.05 * vol, t);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-        osc.connect(gain);
-        osc.start(t);
-        osc.stop(t + 0.05);
-      }
-    } catch (e) {
-      // Audio context policy fallback
-    }
-  };
-
-  // Universal Click Interceptor with Active-State Sound Suppression
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    let lastClickTime = 0;
-    const handleGlobalClick = (e: MouseEvent) => {
-      if (!soundFeedbackRef.current) return;
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-
-      // 1. Check if clicking on an item that is ALREADY active/selected
-      const isAlreadyActive =
-        target.closest('[data-active="true"]') ||
-        target.closest('[data-selected="true"]') ||
-        target.closest('[aria-selected="true"]') ||
-        target.closest('[aria-current="page"]') ||
-        target.closest('.apple-glass-pill-active') ||
-        target.closest('.active-nav-link');
-
-      if (isAlreadyActive) {
-        return; // Suppress sound when already on this item!
-      }
-
-      // Check if clicking link to current exact URL
-      const link = target.closest("a");
-      if (link) {
-        const href = link.getAttribute("href");
-        if (href && (href === window.location.pathname || href === window.location.pathname + window.location.search)) {
-          return; // Suppress sound for same-page link
-        }
-      }
-
-      const isInteractive =
-        target.closest("button") ||
-        target.closest("a") ||
-        target.closest('[role="button"]') ||
-        target.closest("input[type='checkbox']") ||
-        target.closest("input[type='radio']") ||
-        target.closest(".apple-button") ||
-        target.closest(".apple-glass-pill") ||
-        target.closest(".cursor-pointer");
-
-      if (isInteractive) {
-        const now = Date.now();
-        if (now - lastClickTime > 40) { // 40ms anti-bounce
-          lastClickTime = now;
-          playClickSound();
-        }
-      }
-    };
-
-    window.addEventListener("click", handleGlobalClick, { capture: true, passive: true });
-    return () => {
-      window.removeEventListener("click", handleGlobalClick, { capture: true });
-    };
   }, []);
 
-  const setNavLayout = (layout: NavigationLayout) => {
-    if (layout === navLayout) return;
-    setNavLayoutState(layout);
-    try {
-      localStorage.setItem("pricehound_nav_layout", layout);
-    } catch (e) {
-      console.warn("Could not save nav layout", e);
-    }
-  };
+  // Audio permanently disabled as requested
+  const playClickSound = useCallback((_overrideStyle?: SoundStyle) => {}, []);
 
-  const themeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS["midnight-dark"];
+  const setNavLayout = useCallback((layout: NavigationLayout) => {
+    setNavLayoutState((prev) => {
+      if (layout === prev) return prev;
+      try {
+        localStorage.setItem("pricehound_nav_layout", layout);
+      } catch (e) {
+        console.warn("Could not save nav layout", e);
+      }
+      return layout;
+    });
+  }, []);
+
+  const setLayoutArchetype = useCallback((archetype: LayoutArchetype) => {
+    if (!ARCHETYPE_METADATA[archetype]) return;
+    setLayoutArchetypeState(archetype);
+    try {
+      localStorage.setItem("pricehound_layout_archetype", archetype);
+    } catch (e) {
+      console.warn("Could not save layout archetype", e);
+    }
+  }, []);
+
+  const themeConfig = useMemo(() => THEME_CONFIGS[theme] || THEME_CONFIGS["midnight-dark"], [theme]);
 
   return (
     <SettingsContext.Provider
@@ -839,12 +823,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         imageStagingStyle,
         setImageStagingStyle,
         soundFeedback,
-        setSoundFeedback,
         soundStyle,
-        setSoundStyle,
         soundVolume,
         setSoundVolume,
         playClickSound,
+        layoutArchetype,
+        setLayoutArchetype,
       }}
     >
       {children}

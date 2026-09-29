@@ -16,6 +16,13 @@ class FlipkartParser(StoreParser):
             data.currency = "INR"
             data.store_domain = "flipkart.com"
             data.resolution_layer = "layer2_flipkart_jsonld"
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one("div.yRaY8j.A68qe2, div.yRaY8j, div._3I9_wc._2p6lqe, div._3I9_wc")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
+            if data.price and data.original_price:
+                data.price, data.original_price = UniversalPriceSanitizer.validate_price_mrp_pair(data.price, data.original_price)
             return data
 
         soup = BeautifulSoup(html, "html.parser")

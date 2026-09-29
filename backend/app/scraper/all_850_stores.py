@@ -18,6 +18,7 @@ from curl_cffi.requests import AsyncSession
 
 from app.models.enums import CountryCode, StoreTier
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
+from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.entity_matcher import is_exact_entity_match
@@ -67,7 +68,22 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
     "amazon.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
         "search_url_template": "https://www.amazon.com/s?k={query}",
-        "price_selectors": [".a-price .a-offscreen", "#priceblock_ourprice", "#priceblock_dealprice", "#corePriceDisplay_desktop_feature_div span.a-offscreen", "#corePrice_feature_div span.a-offscreen", "span.a-price-whole"],
+        "price_selectors": [
+            "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
+            "#corePrice_desktop .priceToPay .a-offscreen",
+            "#corePrice_desktop .apexPriceToPay .a-offscreen",
+            "#apex_desktop .priceToPay .a-offscreen",
+            "#apex_desktop .apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#corePrice_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#desktop_buybox .priceToPay .a-offscreen",
+            "#desktop_buybox .a-price:not(.a-text-price) .a-offscreen",
+            "#priceblock_dealprice",
+            "#priceblock_ourprice",
+            "#centerCol .priceToPay .a-offscreen",
+            "#centerCol .a-price:not(.a-text-price) .a-offscreen",
+        ],
         "orig_price_selectors": ["span.a-price.a-text-price span.a-offscreen", "span.a-text-strike", "span.basisPrice span.a-offscreen"],
         "title_selectors": ["#productTitle", "h1.product-title", "#title"],
         "image_selectors": ["#landingImage", "#imgBlkFront", "img.a-dynamic-image", "#main-image"],
@@ -77,8 +93,23 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
     },
     "amazon.in": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
-        "search_url_template": "https://www.amazon.in/s?k={query}",
-        "price_selectors": [".a-price .a-offscreen", "#priceblock_ourprice", "#priceblock_dealprice", "#corePriceDisplay_desktop_feature_div span.a-offscreen", "span.a-price-whole"],
+        "search_url_template": "https://www.amazon.com/s?k={query}",
+        "price_selectors": [
+            "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
+            "#corePrice_desktop .priceToPay .a-offscreen",
+            "#corePrice_desktop .apexPriceToPay .a-offscreen",
+            "#apex_desktop .priceToPay .a-offscreen",
+            "#apex_desktop .apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#corePrice_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#desktop_buybox .priceToPay .a-offscreen",
+            "#desktop_buybox .a-price:not(.a-text-price) .a-offscreen",
+            "#priceblock_dealprice",
+            "#priceblock_ourprice",
+            "#centerCol .priceToPay .a-offscreen",
+            "#centerCol .a-price:not(.a-text-price) .a-offscreen",
+        ],
         "orig_price_selectors": ["span.a-price.a-text-price span.a-offscreen", "span.a-text-strike"],
         "title_selectors": ["#productTitle", "h1.product-title"],
         "image_selectors": ["#landingImage", "#imgBlkFront", "img.a-dynamic-image"],
@@ -89,10 +120,43 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
     "amazon.co.uk": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
         "search_url_template": "https://www.amazon.co.uk/s?k={query}",
-        "price_selectors": [".a-price .a-offscreen", "#priceblock_ourprice", "#corePriceDisplay_desktop_feature_div span.a-offscreen", "span.a-price-whole"],
+        "price_selectors": [
+            "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
+            "#corePrice_desktop .priceToPay .a-offscreen",
+            "#corePrice_desktop .apexPriceToPay .a-offscreen",
+            "#apex_desktop .priceToPay .a-offscreen",
+            "#apex_desktop .apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#corePrice_feature_div .a-price:not(.a-text-price) .a-offscreen",
+            "#desktop_buybox .priceToPay .a-offscreen",
+            "#desktop_buybox .a-price:not(.a-text-price) .a-offscreen",
+            "#priceblock_dealprice",
+            "#priceblock_ourprice",
+            "#centerCol .priceToPay .a-offscreen",
+            "#centerCol .a-price:not(.a-text-price) .a-offscreen",
+        ],
         "orig_price_selectors": ["span.a-price.a-text-price span.a-offscreen", "span.a-text-strike"],
         "title_selectors": ["#productTitle"],
         "image_selectors": ["#landingImage"],
+        "currency": "GBP",
+        "impersonate_profile": "chrome124",
+    },
+    "currys.co.uk": {
+        "platform": StorePlatform.CUSTOM_ENTERPRISE,
+        "search_url_template": "https://www.currys.co.uk/search?q={query}",
+        "price_selectors": [
+            "span.current-price", "span[data-product='price']", "div.product-price span",
+            ".product-price", ".current-price", "span.price"
+        ],
+        "orig_price_selectors": ["span.was-price", "span.previous-price", "span.strike"],
+        "title_selectors": ["h1.product-title", "h1[data-product='name']", "h1"],
+        "image_selectors": ["img.product-image", "img.main-image", "img[data-component='product-image']"],
+        "stock_selectors": [
+            "[data-automation='email-me-when-back']", "button[data-automation*='email']",
+            ".email-me-when-back", ".product-unavailable", "[class*='emailMe']",
+            ".out-of-stock", ".stock-status"
+        ],
         "currency": "GBP",
         "impersonate_profile": "chrome124",
     },
@@ -101,7 +165,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
     "walmart.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
         "search_url_template": "https://www.walmart.com/search?q={query}",
-        "price_selectors": ["span[itemprop='price']", "div[data-automation-id='product-price'] span.w_iUH7", "div[data-automation-id='product-price']", "span.ld_Ec", "section[data-testid='price-wrap'] span"],
+        "price_selectors": ["span[itemprop='price']", "div[data-testid='unified-global-product-price']", "[data-testid='ugpp-main-price']", "div[data-automation-id='product-price'] span.w_iUH7", "div[data-automation-id='product-price']", "section[data-testid='price-wrap'] span"],
         "orig_price_selectors": ["span[data-automation-id='was-price']", "span.strike", "div[data-automation-id='was-price']"],
         "title_selectors": ["h1[data-automation-id='product-title']", "h1#main-title", "h1.prod-ProductTitle"],
         "image_selectors": ["img[data-testid='productTileImage']", "img.prod-hero-image-image", "img[data-testid='hero-image']"],
@@ -226,8 +290,20 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
     "bhphotovideo.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
         "search_url_template": "https://www.bhphotovideo.com/c/search?Ntt={query}",
-        "price_selectors": ["span[data-selenium='uppedDecimalPriceString']", "span[data-selenium='price']", "span.price_1Cpn_"],
-        "title_selectors": ["h1[data-selenium='productTitle']", "span[data-selenium='miniProductPageName']"],
+        "price_selectors": [
+            "span[data-selenium='uppedDecimalPriceFirst']",
+            "span[data-selenium='pricingPrice']",
+            "span[data-selenium='uppedDecimalPriceString']",
+            "span[data-selenium='price']",
+            "span.price_1Cpn_"
+        ],
+        "orig_price_selectors": ["[data-selenium='strikethroughPrice']", "[data-selenium='regularPrice']"],
+        "title_selectors": [
+            "h1[data-selenium='productTitle']",
+            "h1",
+            "h2[data-selenium='discontinuedItemName']",
+            "span[data-selenium='miniProductPageName']"
+        ],
         "image_selectors": ["img[data-selenium='mainImage']", "img[data-selenium='miniProductPageImg']"],
         "currency": "USD",
         "impersonate_profile": "chrome124",
@@ -708,11 +784,144 @@ async def scrape_dedicated_store_pdp(
 ) -> Optional[ScrapedData]:
     """
     Scrapes any PDP using dedicated domain-specific selectors and structured data,
-    with strict entity verification.
+    with strict entity verification and out-of-stock protection.
     """
     domain = urllib.parse.urlparse(url).netloc.replace("www.", "").lower()
     cfg = get_store_config(domain)
+
+    # 0. Check if dedicated store parser exists in PARSER_REGISTRY
+    try:
+        from app.scraper.stores import get_parser_for_url
+        dedicated_parser = get_parser_for_url(url)
+        if dedicated_parser and type(dedicated_parser).__name__ != "GenericStoreParser":
+            parsed_data = dedicated_parser.parse(html, url)
+            if parsed_data:
+                if not parsed_data.in_stock:
+                    return ScrapedData(
+                        title=parsed_data.title or target_title or "Verified Product",
+                        price=None,
+                        original_price=None,
+                        currency=parsed_data.currency or cfg.currency,
+                        image_url=parsed_data.image_url,
+                        in_stock=False,
+                        image_candidates=parsed_data.image_candidates or []
+                    )
+                if parsed_data.price and parsed_data.price > 0:
+                    if not parsed_data.original_price:
+                        soup_sub = BeautifulSoup(html, "lxml")
+                        for o_sel in cfg.orig_price_selectors:
+                            o_el = soup_sub.select_one(o_sel)
+                            if o_el:
+                                op = parse_numeric_price(o_el.get_text(strip=True))
+                                if op and op > parsed_data.price:
+                                    parsed_data.original_price = op
+                                    break
+                    if target_title:
+                        from app.scraper.entity_matcher import is_exact_entity_match
+                        _, is_valid = is_exact_entity_match(target_title, parsed_data.title or "", target_brand)
+                        if not is_valid:
+                            return None
+                    return parsed_data
+    except Exception as e:
+        logger.debug(f"Dedicated parser delegation error for {url}: {e}")
+
     soup = BeautifulSoup(html, "lxml")
+
+    # Pre-emptively eliminate all recommendation carousels, similar items, and ads
+    # to prevent phantom carousel price leakage
+    for carousel_el in soup.select(
+        "#sims-consolidated-1_feature_div, #sims-consolidated-2_feature_div, "
+        "#dp-ads-center-promo_feature_div, #dp-ads-middle-promo_feature_div, "
+        "#desktop-dp-sims_feature_div, [id*='carousel'], [class*='carousel'], "
+        "[data-carousel-container], [id*='similarities'], [id*='sponsored'], "
+        "[id*='recommendations'], #rhf, #session-replenishment-container, "
+        "#bundle-builder_feature_div, div[data-component-type='s-feed-carousel']"
+    ):
+        carousel_el.decompose()
+
+    # 0. Global Multi-lingual Out-of-Stock and Unavailability Detection
+    is_out_of_stock = False
+
+    oos_selectors = [
+        "#outOfStock", "#outOfStock_feature_div", "[id*='outOfStock']",
+        ".out-of-stock", ".oos-msg", ".product-unavailable", ".sold-out",
+        "[class*='outOfStock']", "[class*='soldOut']", "[class*='unavailable']",
+        "#availability span", "#availability", "#availability_feature_div", "div[id*='availability']",
+        "[data-automation='out-of-stock']", "[data-test='out-of-stock']",
+        "[data-automation='email-me-when-back']", "button[data-automation*='email']",
+        ".email-me-when-back", "[class*='emailMe']", "[data-component*='emailMe']",
+        ".stock-notification"
+    ]
+
+    oos_phrases = [
+        # English
+        "currently unavailable", "out of stock", "temporarily out of stock",
+        "we don't know when or if this item will be back in stock", "sold out",
+        "item is unavailable", "no featured offers available", "available from these sellers",
+        "cannot be shipped to your selected delivery location",
+        "email me when in stock", "email me when it's back in stock", "email me when available",
+        "email me when back in stock", "notify me when in stock", "notify me when available",
+        "get notified when back in stock", "back in stock alert", "out of stock online",
+        "currently out of stock",
+        # German (Amazon.de, MediaMarkt, Saturn, Otto, etc.)
+        "derzeit nicht verfügbar", "nicht auf lager", "momentan nicht verfügbar",
+        "nicht lieferbar", "wir wissen nicht, wann oder ob dieser artikel wieder vorrätig sein wird",
+        "zur zeit nicht verfügbar", "ausverkauft", "dieser artikel ist nicht verfügbar",
+        "nicht verfügbar",
+        # French (Amazon.fr, Fnac, etc.)
+        "actuellement indisponible", "en rupture de stock", "épuisé",
+        "nous ne savons pas quand cet article sera de nouveau approvisionné",
+        # Spanish (Amazon.es, El Corte Ingles, etc.)
+        "no disponible por el momento", "no disponible actualmente", "agotado",
+        # Italian (Amazon.it, etc.)
+        "attualmente non disponibile", "esaurito",
+        # Japanese (Amazon.co.jp, etc.)
+        "現在在庫切れです", "この商品は現在お取り扱いできません", "在庫切れ"
+    ]
+
+    for sel in oos_selectors:
+        for el in soup.select(sel):
+            txt = el.get_text(separator=" ", strip=True).lower()
+            if any(phrase in txt for phrase in oos_phrases):
+                is_out_of_stock = True
+                break
+        if is_out_of_stock:
+            break
+
+    full_text_lower = soup.get_text(separator=" ").lower()
+    raw_html_lower = html.lower()
+    if any(k in full_text_lower for k in [
+        "email me when in stock",
+        "email me when it's back in stock",
+        "email me when available",
+        "email me when back in stock",
+        "we don't know when or if this item will be back in stock",
+    ]):
+        is_out_of_stock = True
+
+    if "discontinued" in full_text_lower or '"approvalstatus":"discontinued"' in raw_html_lower:
+        is_out_of_stock = True
+
+    if not is_out_of_stock:
+        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock'], .sold-out, .out-of-stock, [data-automation='email-me-when-back']"):
+            is_out_of_stock = True
+
+    if "currys." in domain:
+        if any(phrase in full_text_lower for phrase in ["email me when", "out of stock", "currently unavailable"]):
+            is_out_of_stock = True
+        if soup.select_one("[data-automation='email-me-when-back'], .email-me-when-back, [class*='emailMe'], .product-unavailable"):
+            is_out_of_stock = True
+
+    if "amazon." in domain:
+        avail_el = soup.select_one("#availability span, #availability, #availability_feature_div, div[id*='availability']")
+        if avail_el:
+            avail_txt = avail_el.get_text(separator=" ", strip=True).lower()
+            if any(phrase in avail_txt for phrase in oos_phrases):
+                is_out_of_stock = True
+        has_amazon_cart = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
+        has_buybox_price = bool(soup.select_one(".priceToPay .a-offscreen, .apexPriceToPay .a-offscreen, #priceblock_ourprice, #priceblock_dealprice, #corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen"))
+        if not has_amazon_cart and not has_buybox_price:
+            is_out_of_stock = True
 
     # 1. JSON-LD Schema.org/Product
     for script in soup.find_all("script", type="application/ld+json"):
@@ -720,17 +929,62 @@ async def scrape_dedicated_store_pdp(
             data = json.loads(script.string or script.text or "{}")
             items = data if isinstance(data, list) else [data]
             for item in items:
-                if item.get("@type") == "Product" or (isinstance(item.get("@type"), list) and "Product" in item.get("@type")):
-                    name = item.get("name", "")
-                    offers = item.get("offers", {})
-                    if isinstance(offers, list):
-                        offers = offers[0] if offers else {}
+                item_type = item.get("@type", "")
+                if isinstance(item_type, list):
+                    is_prod = any(t in ("Product", "ProductGroup", "IndividualProduct") for t in item_type)
+                else:
+                    is_prod = item_type in ("Product", "ProductGroup", "IndividualProduct")
 
-                    price = parse_numeric_price(str(offers.get("price", "")))
-                    curr = offers.get("priceCurrency") or cfg.currency
-                    avail = "InStock" in str(offers.get("availability", ""))
+                if is_prod:
+                    name = item.get("name", "")
+                    offers = item.get("offers")
+                    if not offers and "hasVariant" in item and isinstance(item["hasVariant"], list):
+                        for var in item["hasVariant"]:
+                            if isinstance(var, dict):
+                                var_off = var.get("offers")
+                                if var_off and "InStock" in str(var_off.get("availability", "")):
+                                    offers = var_off
+                                    break
+                        if not offers and item["hasVariant"]:
+                            first_var = item["hasVariant"][0]
+                            if isinstance(first_var, dict):
+                                offers = first_var.get("offers")
+                    offers = offers or {}
+
+                    if isinstance(offers, list):
+                        best_offer = None
+                        for off in offers:
+                            if isinstance(off, dict):
+                                off_name = str(off.get("name", "")).lower()
+                                if any(k in off_name for k in ["emi", "installment", "rent", "lease", "trade-in"]):
+                                    continue
+                                p = parse_numeric_price(str(off.get("price") or off.get("lowPrice") or ""))
+                                if p and p > 0:
+                                    best_offer = off
+                                    break
+                        offers = best_offer if best_offer else (offers[0] if offers else {})
+
+                    raw_price = offers.get("price") or offers.get("lowPrice") if isinstance(offers, dict) else None
+                    price = parse_numeric_price(str(raw_price or ""))
+                    curr = (offers.get("priceCurrency") if isinstance(offers, dict) else None) or cfg.currency
+                    avail_str = str(offers.get("availability", "") if isinstance(offers, dict) else "")
+                    avail = "InStock" in avail_str and "OutOfStock" not in avail_str
+                    if "OutOfStock" in avail_str or "Discontinued" in avail_str:
+                        is_out_of_stock = True
+
                     images = item.get("image", [])
                     img_url = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else None)
+
+                    if is_out_of_stock:
+                        return ScrapedData(
+                            title=name or target_title or "Verified Product",
+                            price=None,
+                            original_price=None,
+                            currency=curr,
+                            image_url=upgrade_cdn_image_url(img_url) if img_url else None,
+                            in_stock=False,
+                            image_candidates=[upgrade_cdn_image_url(img_url)] if img_url else []
+                        )
 
                     if price and price > 0:
                         if target_title:
@@ -742,11 +996,11 @@ async def scrape_dedicated_store_pdp(
                             price=price,
                             currency=curr,
                             image_url=upgrade_cdn_image_url(img_url) if img_url else None,
-                            in_stock=avail,
+                            in_stock=avail and not is_out_of_stock,
                             image_candidates=[upgrade_cdn_image_url(img_url)] if img_url else []
                         )
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"[JSON-LD parse error] {url}: {e}", exc_info=True)
 
     # 2. Dedicated Domain DOM Selectors
     title = None
@@ -755,6 +1009,40 @@ async def scrape_dedicated_store_pdp(
         if el and len(el.get_text(strip=True)) > 5:
             title = el.get_text(strip=True)
             break
+
+    # 3. Fallback DOM & Heading Extraction
+    if not title:
+        meta_title_el = soup.select_one("meta[property='og:title'], meta[name='twitter:title'], h1, title")
+        if meta_title_el:
+            raw_t = meta_title_el.get("content") if meta_title_el.get("content") else meta_title_el.get_text(strip=True)
+            if raw_t:
+                title = re.sub(r"\s*\|\s*.*$", "", raw_t).strip()
+
+    img_url = None
+    for sel in cfg.image_selectors:
+        el = soup.select_one(sel)
+        if el:
+            raw_src = el.get("src") or el.get("data-src") or (el.get("srcset", "").split()[0] if el.get("srcset") else None)
+            if raw_src:
+                img_url = upgrade_cdn_image_url(raw_src)
+                break
+
+    if not img_url:
+        meta_img = soup.select_one("meta[property='og:image'], meta[name='twitter:image']")
+        if meta_img and meta_img.get("content"):
+            img_url = upgrade_cdn_image_url(meta_img.get("content"))
+
+    # If already identified as out of stock, do NOT attempt generic price extraction!
+    if is_out_of_stock:
+        return ScrapedData(
+            title=title or target_title or "Verified Product",
+            price=None,
+            original_price=None,
+            currency=cfg.currency,
+            image_url=img_url,
+            in_stock=False,
+            image_candidates=[img_url] if img_url else []
+        )
 
     price = None
     price_raw = ""
@@ -774,24 +1062,20 @@ async def scrape_dedicated_store_pdp(
             if orig_price and orig_price > (price or 0):
                 break
 
-    # 3. OpenGraph & Meta Tag Price Extraction
+    # 4. OpenGraph & Meta Tag Price Extraction
     if not price:
         meta_price_el = soup.select_one("meta[property='og:price:amount'], meta[property='product:price:amount'], meta[itemprop='price'], meta[name='twitter:data1']")
         if meta_price_el and meta_price_el.get("content"):
             price = parse_numeric_price(meta_price_el.get("content"))
 
-    # 4. Fallback DOM & Heading Extraction
-    if not title:
-        meta_title_el = soup.select_one("meta[property='og:title'], meta[name='twitter:title'], h1, title")
-        if meta_title_el:
-            raw_t = meta_title_el.get("content") if meta_title_el.get("content") else meta_title_el.get_text(strip=True)
-            if raw_t:
-                title = re.sub(r"\s*\|\s*.*$", "", raw_t).strip()
-
+    # 5. Check standard e-commerce price patterns strictly if still not found
     if not price:
-        # Check standard e-commerce price patterns
         for generic_sel in [".price", "[class*='Price']", "[class*='price']", "[id*='price']", "span[data-price]"]:
             for el in soup.select(generic_sel):
+                if UniversalPriceSanitizer.is_disqualified_node(el):
+                    continue
+                if UniversalPriceSanitizer.is_strikethrough_node(el):
+                    continue
                 txt = el.get_text(strip=True)
                 p = parse_numeric_price(txt)
                 if p and p > 0 and p < 50000:
@@ -799,20 +1083,6 @@ async def scrape_dedicated_store_pdp(
                     break
             if price:
                 break
-
-    img_url = None
-    for sel in cfg.image_selectors:
-        el = soup.select_one(sel)
-        if el:
-            raw_src = el.get("src") or el.get("data-src") or (el.get("srcset", "").split()[0] if el.get("srcset") else None)
-            if raw_src:
-                img_url = upgrade_cdn_image_url(raw_src)
-                break
-
-    if not img_url:
-        meta_img = soup.select_one("meta[property='og:image'], meta[name='twitter:image']")
-        if meta_img and meta_img.get("content"):
-            img_url = upgrade_cdn_image_url(meta_img.get("content"))
 
     if price and price > 0:
         if target_title:

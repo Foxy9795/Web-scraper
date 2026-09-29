@@ -7,7 +7,12 @@ from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
 
 
 @pytest.mark.asyncio
-async def test_groups_and_bundles_full_lifecycle(client, test_db):
+@pytest.mark.asyncio
+async def test_groups_and_bundles_full_lifecycle(client, test_db, auth_headers):
+    # 0. Verify unauthenticated requests return 200 with root admin fallback
+    unauth_resp = await client.get("/api/v1/groups/")
+    assert unauth_resp.status_code == 200
+
     # 1. Fetch or create stores
     stmt_a = select(Store).where(Store.domain == "newegg.com")
     store_a = (await test_db.execute(stmt_a)).scalar_one_or_none()
@@ -45,14 +50,14 @@ async def test_groups_and_bundles_full_lifecycle(client, test_db):
     await test_db.commit()
 
     # 3. Test Smart Group Suggestions Endpoint
-    sug_resp = await client.get("/api/v1/groups/suggestions")
+    sug_resp = await client.get("/api/v1/groups/suggestions", headers=auth_headers)
     assert sug_resp.status_code == 200
     sug_data = sug_resp.json()
     assert sug_data["count"] >= 1
     assert any("Computer" in s["name"] or s["is_smart"] for s in sug_data["suggestions"])
 
     # 4. Create a Custom Project Bundle ("Gaming PC Build 2026")
-    create_resp = await client.post("/api/v1/groups/", json={
+    create_resp = await client.post("/api/v1/groups/", headers=auth_headers, json={
         "name": "Gaming PC Build 2026",
         "description": "High performance DDR5 & NVMe setup",
         "icon": "🎮",
@@ -69,7 +74,7 @@ async def test_groups_and_bundles_full_lifecycle(client, test_db):
     assert group_data["budget_analysis"]["status"] == "UNDER_BUDGET"
 
     # 5. Add second product to group
-    add_resp = await client.post(f"/api/v1/groups/{group_id}/items", json={
+    add_resp = await client.post(f"/api/v1/groups/{group_id}/items", headers=auth_headers, json={
         "product_id": prod2.id,
         "quantity": 1,
         "notes": "Primary boot drive"
@@ -91,15 +96,33 @@ async def test_groups_and_bundles_full_lifecycle(client, test_db):
         assert b["total_cost"] == 609.98
         assert b["price_difference_vs_split"] == 20.0
 
-    # 6. List all groups
-    list_resp = await client.get("/api/v1/groups/?currency=USD")
+    # 6. List all groups for authenticated user
+    list_resp = await client.get("/api/v1/groups/?currency=USD", headers=auth_headers)
     assert list_resp.status_code == 200
     list_data = list_resp.json()
     assert list_data["count"] == 1
     assert list_data["groups"][0]["name"] == "Gaming PC Build 2026"
 
-    # 7. Update Group Budget and Metadata
-    patch_resp = await client.patch(f"/api/v1/groups/{group_id}", json={
+    # 7. Cross-user isolation check: register second user and verify they cannot access group
+    user2_resp = await client.post("/api/v1/auth/register", json={
+        "email": "second-user@example.com",
+        "password": "Password456!",
+        "full_name": "Second User"
+    })
+    user2_headers = {"Authorization": f"Bearer {user2_resp.json()['access_token']}"}
+
+    # User 2 list should be empty
+    user2_list = await client.get("/api/v1/groups/", headers=user2_headers)
+    assert user2_list.status_code == 200
+    assert user2_list.json()["count"] == 0
+
+    # User 2 cannot get, update, or delete User 1's group (returns 404)
+    assert (await client.get(f"/api/v1/groups/{group_id}", headers=user2_headers)).status_code == 404
+    assert (await client.patch(f"/api/v1/groups/{group_id}", headers=user2_headers, json={"name": "Hacked"})).status_code == 404
+    assert (await client.delete(f"/api/v1/groups/{group_id}", headers=user2_headers)).status_code == 404
+
+    # 8. Update Group Budget and Metadata as owner
+    patch_resp = await client.patch(f"/api/v1/groups/{group_id}", headers=auth_headers, json={
         "name": "Dream Gaming PC Rig",
         "target_budget": 500.0
     })
@@ -109,18 +132,18 @@ async def test_groups_and_bundles_full_lifecycle(client, test_db):
     # Total is 589.98 > 500.0, so should be OVER_BUDGET
     assert patched_data["budget_analysis"]["status"] == "OVER_BUDGET"
 
-    # 8. Remove product 1 from group
-    del_item_resp = await client.delete(f"/api/v1/groups/{group_id}/items/{prod1.id}")
+    # 9. Remove product 1 from group
+    del_item_resp = await client.delete(f"/api/v1/groups/{group_id}/items/{prod1.id}", headers=auth_headers)
     assert del_item_resp.status_code == 200
     after_del = del_item_resp.json()
     assert after_del["item_count"] == 1
     assert after_del["items"][0]["product_id"] == prod2.id
 
-    # 9. Delete Group
-    del_group_resp = await client.delete(f"/api/v1/groups/{group_id}")
+    # 10. Delete Group as owner
+    del_group_resp = await client.delete(f"/api/v1/groups/{group_id}", headers=auth_headers)
     assert del_group_resp.status_code == 200
     assert del_group_resp.json()["status"] == "success"
 
     # Verify group is gone
-    get_gone = await client.get(f"/api/v1/groups/{group_id}")
+    get_gone = await client.get(f"/api/v1/groups/{group_id}", headers=auth_headers)
     assert get_gone.status_code == 404

@@ -15,29 +15,36 @@ class BHPhotoParser(StoreParser):
             data.currency = "USD"
             data.store_domain = "bhphotovideo.com"
             data.resolution_layer = "layer2_bhphoto_jsonld"
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one("[data-selenium='regularPrice'], [data-selenium='strikeThroughPrice'], .strikeThrough_1XG4t, .strike")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
             return data
 
-        soup = BeautifulSoup(html, "lxml")
+        soup = BeautifulSoup(html, "html.parser")
         title_el = soup.find("h1", attrs={"data-selenium": "productTitle"}) or \
-                   soup.select_one("span[data-selenium='miniProductPageName']") or \
-                   soup.select_one("a[data-selenium='miniProductPageTitleLink']") or \
+                   soup.select_one("[data-selenium='miniProductPageName']") or \
+                   soup.select_one("[data-selenium='miniProductPageTitleLink']") or \
                    soup.find("h1")
         if not title_el:
             return None
         title = title_el.get_text(strip=True)
 
         price_sels = [
-            "span[data-selenium='pricingPrice']",
-            "span[data-selenium='uppedDecimalPriceString']",
-            "span[data-selenium='price']",
+            "[data-selenium='pricingPrice']",
+            "[data-selenium='uppedDecimalPriceString']",
+            "[data-selenium='price']",
             ".price_1DPoS",
             ".price_1Cpn_",
             "[itemprop='price']"
         ]
         strike_sels = [
-            "span[data-selenium='regularPrice']",
-            "span[data-selenium='strikeThroughPrice']",
-            ".strikeThrough_1XG4t"
+            "[data-selenium='regularPrice']",
+            "[data-selenium='strikeThroughPrice']",
+            ".strikeThrough_1XG4t",
+            ".strike",
+            ".strikethrough"
         ]
 
         price, original_price = UniversalPriceSanitizer.extract_buybox_prices(
@@ -58,6 +65,7 @@ class BHPhotoParser(StoreParser):
         return ScrapedData(
             title=title,
             price=price,
+            original_price=original_price,
             currency="USD",
             in_stock=True,
             image_url=image_url,

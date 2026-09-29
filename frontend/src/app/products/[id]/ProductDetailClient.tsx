@@ -8,9 +8,9 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductHero } from "@/components/ProductHero";
 import { PriceHistorySection } from "@/components/PriceHistorySection";
 import { StorePricingMatrix } from "@/components/StorePricingMatrix";
+import { StoreVersusComparator } from "@/components/StoreVersusComparator";
 import { ListingProvenanceModal } from "@/components/ListingProvenanceModal";
 import { DeleteProductModal } from "@/components/DeleteProductModal";
-import { IntelligenceSuite } from "@/components/IntelligenceSuite";
 import {
   ProductDetail,
   StoreListing,
@@ -18,6 +18,7 @@ import {
   discoverStoresForProduct,
   triggerProductRescrape,
   deleteProduct,
+  invalidateCache,
 } from "@/lib/api";
 import { ArrowLeft, ShoppingBag, Trash2 } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -30,7 +31,7 @@ interface ProductDetailClientProps {
 export default function ProductDetailClient({ productId }: ProductDetailClientProps) {
   const router = useRouter();
   const id = productId;
-  const { currency, currencySymbol } = useCurrency();
+  const { currency, currencySymbol, convertPrice } = useCurrency();
   const { themeConfig, animationStyle, backgroundColor, playClickSound } = useSettings();
   const isLightMode = isColorLight(backgroundColor);
 
@@ -69,33 +70,50 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
   const handleRescrape = async () => {
     playClickSound();
     setIsRescraping(true);
-    setRescrapeFeedback("Executing live scrape across retailer cascade...");
+    setRescrapeFeedback("Executing live scrape across all linked retailer stores...");
     try {
-      const best = product?.listings?.[0];
-      await triggerProductRescrape(best?.url, id);
-      setRescrapeFeedback("Scrape complete! New price data point recorded.");
-      const updated = await fetchProductDetail(id, currency);
+      const res = await triggerProductRescrape(undefined, id);
+      if (res && res.refreshed_count > 0) {
+        setRescrapeFeedback(`Scraped live! Updated ${res.refreshed_count} stores with fresh price telemetry.`);
+      } else {
+        setRescrapeFeedback("Scrape complete! Price telemetry verified.");
+      }
+      const updated = await fetchProductDetail(id, currency, true);
       setProduct(updated);
     } catch (e: any) {
       setRescrapeFeedback(e.message || "Scrape finished.");
-      const updated = await fetchProductDetail(id, currency);
+      const updated = await fetchProductDetail(id, currency, true);
       setProduct(updated);
     } finally {
       setIsRescraping(false);
-      setTimeout(() => setRescrapeFeedback(null), 4500);
+      setTimeout(() => setRescrapeFeedback(null), 5000);
     }
   };
+
 
   const handleAutoDiscover = async () => {
     playClickSound();
     setIsDiscovering(true);
-    setDiscoveryStatus("Scanning competitor retailers across 850+ stores...");
+    setDiscoveryStatus("Scanning competitor retailers across 850+ stores via dynamic vertical clustering...");
     try {
       const res = await discoverStoresForProduct(id);
-      if (res.discovered_count > 0) {
-        setDiscoveryStatus(`Discovered & linked ${res.discovered_count} new competitor stores!`);
+      const tel = res.telemetry;
+      const count = res.discovered_count ?? 0;
+      const scanned = tel?.stores_scanned_count || tel?.stores_in_scope || 850;
+      const totalCatalog = tel?.total_catalog_stores || 850;
+      const verticals = tel?.verticals_targeted && tel.verticals_targeted.length > 0
+        ? tel.verticals_targeted.join(", ")
+        : "Retail Catalog";
+      const duration = tel?.scan_duration_seconds ? ` in ${tel.scan_duration_seconds}s` : "";
+
+      if (count > 0) {
+        setDiscoveryStatus(
+          `Scanned across ${scanned} stores (${verticals}) from the ${totalCatalog}-store catalog${duration} • Discovered & linked ${count} new verified store listings!`
+        );
       } else {
-        setDiscoveryStatus("Scan complete — all active retailer listings are already linked.");
+        setDiscoveryStatus(
+          `Scanned across ${scanned} stores (${verticals}) from the ${totalCatalog}-store catalog${duration} • All active competitor listings already verified & linked.`
+        );
       }
       const updated = await fetchProductDetail(id, currency);
       setProduct(updated);
@@ -103,7 +121,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
       setDiscoveryStatus("Competitor scan complete.");
     } finally {
       setIsDiscovering(false);
-      setTimeout(() => setDiscoveryStatus(null), 6000);
+      setTimeout(() => setDiscoveryStatus(null), 9000);
     }
   };
 
@@ -112,11 +130,14 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
     setIsDeleting(true);
     try {
       await deleteProduct(id);
+      invalidateCache();
       setShowDeleteModal(false);
       router.push("/");
-    } catch (err) {
+      router.refresh();
+    } catch (err: any) {
       console.error("Failed to delete product", err);
       setIsDeleting(false);
+      alert(err.message || "Failed to delete product");
     }
   };
 
@@ -162,17 +183,19 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
     );
   }
 
-  // Sort store listings by in-stock status and converted price (lowest in-stock first)
+  // Sort store listings by in-stock status and dynamically converted price (lowest in-stock first)
   const sortedListings = [...product.listings].sort((a, b) => {
     if (a.in_stock !== b.in_stock) {
       return a.in_stock ? -1 : 1;
     }
-    if (!a.converted_price) return 1;
-    if (!b.converted_price) return -1;
-    return a.converted_price - b.converted_price;
+    const aPrice = convertPrice(a.native_price ?? a.converted_price, a.native_currency || "USD", currency);
+    const bPrice = convertPrice(b.native_price ?? b.converted_price, b.native_currency || "USD", currency);
+    if (!aPrice) return 1;
+    if (!bPrice) return -1;
+    return aPrice - bPrice;
   });
 
-  const bestListing = sortedListings.find((l) => l.in_stock && l.converted_price) || sortedListings[0];
+  const bestListing = sortedListings.find((l) => l.in_stock && (l.native_price || l.converted_price)) || sortedListings[0];
 
   return (
     <IOSPageTransition>
@@ -226,6 +249,13 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           onInspectListing={setSelectedListing}
         />
 
+        {/* 1.5. Interactive Head-to-Head Store Showdown */}
+        <StoreVersusComparator
+          listings={sortedListings}
+          currency={currency}
+          currencySymbol={currencySymbol}
+        />
+
         {/* 2. Modular 90-Day Price History Chart & Re-Scrape Action */}
         <PriceHistorySection
           priceHistory={product.price_history}
@@ -251,10 +281,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           onSelectListing={setSelectedListing}
         />
 
-        {/* 4. Unique Intelligence Suite (Ghost Pricing, Price Match, Geo-Arbitrage, Spec, TCO) */}
-        <IntelligenceSuite productId={product.id} />
-
-        {/* 5. Modular Telemetry & Provenance Modal */}
+        {/* 4. Modular Telemetry & Provenance Modal */}
         <ListingProvenanceModal
           selectedListing={selectedListing}
           product={product}

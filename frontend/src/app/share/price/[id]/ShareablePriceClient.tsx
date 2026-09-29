@@ -15,8 +15,10 @@ import {
   Tag
 } from "lucide-react";
 import { PriceChart } from "@/components/PriceChart";
+import { ProductImage } from "@/components/ProductImage";
 import { useCurrency } from "@/context/CurrencyContext";
 import { API_BASE, ProductDetail } from "@/lib/api";
+import { cleanStoreUrl } from "@/lib/urlUtils";
 
 interface ShareablePriceClientProps {
   productId: number;
@@ -122,9 +124,10 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
             <div className="md:col-span-4 flex justify-center">
               <div className="relative w-48 h-48 sm:w-60 sm:h-60 rounded-2xl bg-zinc-950/60 p-4 border border-white/5 flex items-center justify-center overflow-hidden">
                 {product.image_url ? (
-                  <img 
+                  <ProductImage 
                     src={product.image_url} 
                     alt={product.title}
+                    category={product.category}
                     className="max-w-full max-h-full object-contain drop-shadow-md"
                   />
                 ) : (
@@ -179,9 +182,10 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
               <div className="pt-2 flex flex-wrap gap-3">
                 {bestListing?.url && (
                   <a
-                    href={bestListing.url}
+                    href={cleanStoreUrl(bestListing.url)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    referrerPolicy="no-referrer"
                     aria-label={`Visit store page on ${bestListing.store_name || "Retailer"}`}
                     className="inline-flex items-center gap-2 px-5 py-2.5 bg-sky-500 hover:bg-sky-400 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-sky-500/20"
                   >
@@ -244,9 +248,10 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
                       {formatPrice(l.converted_price || l.price || 0)}
                     </span>
                     <a
-                      href={l.url}
+                      href={cleanStoreUrl(l.url)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      referrerPolicy="no-referrer"
                       className="text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-1"
                     >
                       Store <ExternalLink className="w-3 h-3" />

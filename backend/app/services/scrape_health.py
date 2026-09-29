@@ -107,34 +107,56 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
         store_metrics.append({
             "store_id": store.id,
             "store_name": store.name,
+            "domain": store.domain,
             "store_domain": store.domain,
+            "tier": store.tier.value if hasattr(store.tier, "value") else str(store.tier),
             "store_tier": store.tier.value if hasattr(store.tier, "value") else str(store.tier),
+            "health_status": status,
             "status": status,
             "listings_count": len(listings),
             "total_attempts": total_attempts,
+            "successes": successes,
             "success_count": successes,
+            "failures": failures,
             "failure_count": failures,
+            "success_rate": success_rate,
             "success_rate_pct": success_rate,
             "last_attempted_at": last_attempted_at,
+            "last_success_at": last_success_at,
             "last_successful_scrape_at": last_success_at,
+            "last_layer": last_layer,
             "last_layer_used": last_layer,
+            "most_common_failure": most_common_failure,
             "most_common_failure_reason": most_common_failure,
             "last_error_sample": last_error,
-            "winning_selectors": selector_counts
+            "winning_selectors": selector_counts,
+            "failure_reasons": failure_reasons
         })
 
     global_rate = round((global_total_success / global_total_attempts * 100), 1) if global_total_attempts > 0 else 0.0
 
+    summary_dict = {
+        "total_stores": len(stores),
+        "healthy_stores": healthy_count,
+        "degraded_stores": degraded_count,
+        "never_attempted_stores": never_attempted_count,
+        "global_total_attempts": global_total_attempts,
+        "global_total_success": global_total_success,
+        "global_total_failures": global_total_failures,
+        "global_success_rate": global_rate,
+        "global_success_rate_pct": global_rate,
+        "total_registered_stores": len(stores),
+        "total_active_listings": sum(len(s.listings or []) for s in stores),
+        "total_scrape_attempts_analyzed": global_total_attempts,
+        "healthy_stores_count": healthy_count,
+        "degraded_stores_count": degraded_count,
+        "never_attempted_stores_count": never_attempted_count,
+        "generated_at": datetime.now(timezone.utc).isoformat()
+    }
+
     return {
-        "global_summary": {
-            "total_registered_stores": len(stores),
-            "total_active_listings": sum(len(s.listings or []) for s in stores),
-            "total_scrape_attempts_analyzed": global_total_attempts,
-            "global_success_rate_pct": global_rate,
-            "healthy_stores_count": healthy_count,
-            "degraded_stores_count": degraded_count,
-            "never_attempted_stores_count": never_attempted_count,
-            "generated_at": datetime.now(timezone.utc).isoformat()
-        },
-        "stores": store_metrics
+        "summary": summary_dict,
+        "global_summary": summary_dict,
+        "stores": store_metrics,
+        "generated_at": datetime.now(timezone.utc).isoformat()
     }

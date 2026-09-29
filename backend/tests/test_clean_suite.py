@@ -55,5 +55,15 @@ async def run():
     print("                             EVALUATION COMPLETE                                       ", flush=True)
     print("=======================================================================================", flush=True)
 
+import pytest
+
+@pytest.mark.asyncio
+async def test_cascade_initialization_and_dependencies():
+    """Verify that scraper cascade and all layers initialize cleanly without missing dependencies."""
+    assert scraper_cascade is not None
+    assert callable(getattr(scraper_cascade, "scrape", None))
+
+
 if __name__ == "__main__":
     asyncio.run(run())
+

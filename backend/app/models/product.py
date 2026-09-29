@@ -13,6 +13,7 @@ class Product(Base, TimestampMixin):
     brand: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
     category: Mapped[str] = mapped_column(String(100), index=True, default="Electronics", nullable=False)
     image_url: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    images: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     gtin: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
 
@@ -24,11 +25,41 @@ class Product(Base, TimestampMixin):
     def canonical_name(self, value: str):
         self.title = value
 
+    @property
+    def images_list(self) -> List[str]:
+        if self.images:
+            try:
+                import json
+                parsed = json.loads(self.images)
+                if isinstance(parsed, list) and parsed:
+                    return [str(u) for u in parsed if u]
+            except Exception:
+                pass
+        return [self.image_url] if self.image_url else []
+
+    @images_list.setter
+    def images_list(self, urls: List[str]):
+        import json
+        if urls:
+            seen = set()
+            unique = []
+            for u in urls:
+                if u and u not in seen:
+                    seen.add(u)
+                    unique.append(u)
+            self.images = json.dumps(unique)
+            if not self.image_url and unique:
+                self.image_url = unique[0]
+        else:
+            self.images = None
+
+
 
     # Relationships
     listings: Mapped[List["StoreProduct"]] = relationship("StoreProduct", back_populates="product", cascade="all, delete-orphan")
     alerts: Mapped[List["PriceAlert"]] = relationship("PriceAlert", back_populates="product", cascade="all, delete-orphan")
     watchlist_items: Mapped[List["WatchlistItem"]] = relationship("WatchlistItem", back_populates="product", cascade="all, delete-orphan")
+    wishlists: Mapped[List["Wishlist"]] = relationship("Wishlist", back_populates="product", cascade="all, delete-orphan")
 
 
 from sqlalchemy import event

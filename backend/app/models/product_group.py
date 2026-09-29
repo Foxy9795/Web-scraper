@@ -23,6 +23,11 @@ class ProductGroup(Base, TimestampMixin):
     target_budget: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     is_smart: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     smart_filter: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    user_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True
+    )
 
     # Relationships
     items: Mapped[List["ProductGroupItem"]] = relationship(
@@ -31,6 +36,7 @@ class ProductGroup(Base, TimestampMixin):
         cascade="all, delete-orphan",
         order_by="ProductGroupItem.added_at.desc()"
     )
+    user: Mapped[Optional["User"]] = relationship("User")
 
 
 class ProductGroupItem(Base):

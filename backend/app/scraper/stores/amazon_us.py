@@ -12,24 +12,96 @@ class AmazonUSParser(BaseStoreParser):
         super().__init__(domain="amazon.com")
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
+        # 0. Pre-emptively eliminate all recommendation carousels, similar items, and ads
+        # to prevent phantom carousel price leakage
+        for carousel_el in soup.select(
+            "#sims-consolidated-1_feature_div, #sims-consolidated-2_feature_div, "
+            "#dp-ads-center-promo_feature_div, #dp-ads-middle-promo_feature_div, "
+            "#desktop-dp-sims_feature_div, [id*='carousel'], [class*='carousel'], "
+            "[data-carousel-container], [id*='similarities'], [id*='sponsored'], "
+            "[id*='recommendations'], #rhf, #session-replenishment-container, "
+            "#bundle-builder_feature_div, div[data-component-type='s-feed-carousel']"
+        ):
+            carousel_el.decompose()
+
         # 1. Product Title
         if not data.title:
             title_el = soup.select_one("#productTitle, #title, span#title")
             if title_el:
                 data.title = title_el.get_text(strip=True)
 
-        # 2. Authentic Selling Price (Prioritize .priceToPay / .apexPriceToPay / non-.a-text-price)
-        if not data.price:
+        # 1b. Stock Status Pre-Check: Do NOT extract prices if item is already unavailable
+        avail_el = soup.select_one("#availability span, #availability, #availability_feature_div, div[id*='availability']")
+        is_unavailable = False
+        oos_keywords = [
+            "currently unavailable",
+            "out of stock",
+            "temporarily out of stock",
+            "available from these sellers",
+            "we don't know when or if this item will be back in stock",
+            "cannot be shipped to your selected delivery location",
+            "no featured offers available",
+            "derzeit nicht verfügbar",
+            "nicht auf lager",
+            "momentan nicht verfügbar",
+            "nicht lieferbar",
+            "wir wissen nicht, wann oder ob dieser artikel wieder vorrätig sein wird",
+            "zur zeit nicht verfügbar",
+            "ausverkauft",
+            "dieser artikel ist nicht verfügbar",
+            "nicht verfügbar",
+            "actuellement indisponible",
+            "en rupture de stock",
+            "épuisé",
+            "nous ne savons pas quand cet article sera de nouveau approvisionné",
+            "no disponible por el momento",
+            "no disponible actualmente",
+            "agotado",
+            "attualmente non disponibile",
+            "esaurito",
+            "現在在庫切れです",
+            "この商品は現在お取り扱いできません",
+            "在庫切れ"
+        ]
+        if avail_el:
+            avail_text = avail_el.get_text(separator=" ", strip=True).lower()
+            if any(k in avail_text for k in oos_keywords):
+                is_unavailable = True
+
+        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+            is_unavailable = True
+
+        body_sample = soup.get_text(separator=" ").lower()
+        if "we don't know when or if this item will be back in stock" in body_sample or "currently unavailable." in body_sample:
+            has_cart = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
+            if not has_cart:
+                is_unavailable = True
+
+        if is_unavailable:
+            data.in_stock = False
+            data.price = None
+            data.original_price = None
+
+        # 2. Authentic Selling Price (Prioritize .priceToPay / .apexPriceToPay scoped strictly to buybox)
+        if not data.price and data.in_stock:
             price_selectors = [
                 "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
                 "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
                 "#corePrice_desktop .priceToPay .a-offscreen",
                 "#corePrice_desktop .apexPriceToPay .a-offscreen",
-                "span.a-price:not(.a-text-price) span.a-offscreen",
+                "#apex_desktop .priceToPay .a-offscreen",
+                "#apex_desktop .apexPriceToPay .a-offscreen",
                 "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price) .a-offscreen",
                 "#corePrice_feature_div .a-price:not(.a-text-price) .a-offscreen",
+                "#desktop_buybox .priceToPay .a-offscreen",
+                "#desktop_buybox .a-price:not(.a-text-price) .a-offscreen",
                 "#priceblock_dealprice",
                 "#priceblock_ourprice",
+                "#centerCol .priceToPay .a-offscreen",
+                "#centerCol .a-price:not(.a-text-price) .a-offscreen",
+                "span[data-a-color='member'] span.a-offscreen",
+                "#twisterContainer .twister-plus-buying-options-price-data .a-offscreen",
+                "#twister-plus-price-data-price .a-offscreen",
             ]
             for sel in price_selectors:
                 el = soup.select_one(sel)
@@ -41,6 +113,7 @@ class AmazonUSParser(BaseStoreParser):
                         parent_el = el.parent or el
                         data.html_snapshot = str(parent_el)[:1500]
                         break
+
 
         # 3. Original / List Price (MRP)
         if not data.original_price:
@@ -112,15 +185,57 @@ class AmazonUSParser(BaseStoreParser):
                         pass
 
         # 6. In-Stock Status
-        avail_el = soup.select_one("#availability span, #availability")
+        avail_el = soup.select_one("#availability span, #availability, #availability_feature_div, div[id*='availability']")
         if avail_el:
-            avail_text = avail_el.get_text(strip=True).lower()
-            if (
-                "currently unavailable" in avail_text
-                or "out of stock" in avail_text
-                or "temporarily out of stock" in avail_text
-                or "available from these sellers" in avail_text
-            ):
+            avail_text = avail_el.get_text(separator=" ", strip=True).lower()
+            if any(k in avail_text for k in [
+                # English
+                "currently unavailable",
+                "out of stock",
+                "temporarily out of stock",
+                "available from these sellers",
+                "we don't know when or if this item will be back in stock",
+                "cannot be shipped to your selected delivery location",
+                "no featured offers available",
+                # German (Amazon.de)
+                "derzeit nicht verfügbar",
+                "nicht auf lager",
+                "momentan nicht verfügbar",
+                "nicht lieferbar",
+                "wir wissen nicht, wann oder ob dieser artikel wieder vorrätig sein wird",
+                "zur zeit nicht verfügbar",
+                "ausverkauft",
+                "dieser artikel ist nicht verfügbar",
+                "nicht verfügbar",
+                # French (Amazon.fr)
+                "actuellement indisponible",
+                "en rupture de stock",
+                "épuisé",
+                "nous ne savons pas quand cet article sera de nouveau approvisionné",
+                # Spanish (Amazon.es)
+                "no disponible por el momento",
+                "no disponible actualmente",
+                "agotado",
+                # Italian (Amazon.it)
+                "attualmente non disponibile",
+                "esaurito",
+                # Japanese (Amazon.co.jp)
+                "現在在庫切れです",
+                "この商品は現在お取り扱いできません",
+                "在庫切れ"
+            ]):
                 data.in_stock = False
-        elif soup.select_one("#outOfStock"):
+
+        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
             data.in_stock = False
+
+        # If there is no buybox price AND no Add to Cart / Buy Now button, item is unpurchasable
+        has_cart_button = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
+        if not data.price and not has_cart_button:
+            data.in_stock = False
+
+        # Out-of-stock items must never carry phantom or promotional prices
+        if not data.in_stock:
+            data.price = None
+            data.original_price = None
+

@@ -29,13 +29,17 @@ def test_settings_persistence():
 
 
 @pytest.mark.asyncio
-async def test_cloud_integrations_api(client):
-    # Sheets status
-    res_s = await client.get("/api/v1/integrations/sheets/status")
+async def test_cloud_integrations_api(client, auth_headers):
+    # Unauthenticated full access
+    assert (await client.get("/api/v1/integrations/sheets/status")).status_code == 200
+    assert (await client.get("/api/v1/integrations/drive/status")).status_code == 200
+
+    # Sheets status authenticated
+    res_s = await client.get("/api/v1/integrations/sheets/status", headers=auth_headers)
     assert res_s.status_code == 200
     assert "credentials_configured" in res_s.json()
 
-    # Drive status
-    res_d = await client.get("/api/v1/integrations/drive/status")
+    # Drive status authenticated
+    res_d = await client.get("/api/v1/integrations/drive/status", headers=auth_headers)
     assert res_d.status_code == 200
     assert "credentials_configured" in res_d.json()

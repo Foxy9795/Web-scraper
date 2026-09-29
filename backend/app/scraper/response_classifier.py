@@ -52,10 +52,10 @@ class ClassificationResult:
 
 # Exact signature patterns for challenges
 CHALLENGE_PATTERNS = [
-    ("CLOUDFLARE_TURNSTILE", re.compile(r"(?:challenge-platform|cf-browser-verification|just a moment\.\.\.|checking your browser|cloudflare-static)", re.I)),
-    ("DATADOME", re.compile(r"(?:datadome|captcha-delivery\.com|dd_cookie|geo\.captcha-delivery\.com)", re.I)),
-    ("PERIMETERX", re.compile(r"(?:perimeterx|px-captcha|_px3|_pxhd|humansecurity\.com)", re.I)),
-    ("AKAMAI", re.compile(r"(?:akamai-bot|ak_bmsc|ak-bm-telemetry|akamaihd\.net/challenge)", re.I)),
+    ("CLOUDFLARE_TURNSTILE", re.compile(r"(?:challenge-platform/h/|cf-browser-verification|just a moment\.\.\.|checking your browser|cf-mitigated=[\"']challenge[\"']|<title>[^<]*(?:Just a moment|Attention Required! \| Cloudflare)[^<]*</title>)", re.I)),
+    ("DATADOME", re.compile(r"(?:datadome|captcha-delivery\.com|dd_cookie|geo\.captcha-delivery\.com|<title>[^<]*DataDome[^<]*</title>)", re.I)),
+    ("PERIMETERX", re.compile(r"(?:perimeterx|px-captcha|_px3|_pxhd|humansecurity\.com|<title>[^<]*(?:Access to this page has been denied|PerimeterX)[^<]*</title>)", re.I)),
+    ("AKAMAI", re.compile(r"(?:akamai-bot|ak_bmsc|ak-bm-telemetry|akamaihd\.net/challenge|Reference&#32;&#35;18)", re.I)),
     ("KASADA", re.compile(r"(?:kasada|kpsdk|k-inline-script)", re.I)),
     ("AMAZON_CAPTCHA", re.compile(r"(?:enter the characters you see below|robot check|api-services-support@amazon\.com)", re.I)),
     ("WALMART_SHIELD", re.compile(r"(?:verify your identity|shield\.target\.com|sec-cpt-if|robot or human\?)", re.I)),
@@ -185,6 +185,14 @@ class ResponseClassifier:
             # A. Anti-Bot Challenges (CAPTCHA / Turnstile / DataDome / PerimeterX)
             for c_name, pattern in CHALLENGE_PATTERNS:
                 if pattern.search(html):
+                    # Guard against false positives on rich HTTP 200 catalog pages with passive scripts
+                    if status_code in (200, 201, 202, 204) and content_len > 25000:
+                        is_explicit_challenge_title = bool(re.search(r'<title>[^<]*(?:Just a moment|Attention Required|Access to this page has been denied|Robot or human|Robot Check|Security Check|Security Challenge)[^<]*</title>', html, re.I))
+                        is_active_turnstile = bool(re.search(r'cf-mitigated=[\'"]challenge[\'"]|id=[\'"]challenge-stage[\'"]', html, re.I))
+                        if not is_explicit_challenge_title and not is_active_turnstile:
+                            # Rich, 200 OK page with ambient CDN/script token — not a blocking interstitial
+                            continue
+
                     return ClassificationResult(
                         category=ResponseCategory.CAPTCHA_CHALLENGE,
                         confidence=0.95,

@@ -92,3 +92,52 @@ def test_costco_fixture_regression():
     assert "MacBook Air" in res.title
     assert res.price == 899.99
     assert res.currency == "USD"
+
+
+def test_microcenter_fixture_regression():
+    html = read_fixture("microcenter.html")
+    parser = get_parser_for_url("https://www.microcenter.com/product/670842/intel-core-i9-14900k")
+    res = parser.parse(html, "https://www.microcenter.com/product/670842/intel-core-i9-14900k")
+
+    assert res is not None
+    assert "Core i9-14900K" in res.title
+    assert res.price == 549.99
+    assert res.original_price == 599.99
+    assert res.currency == "USD"
+    assert res.in_stock is True
+
+
+def test_target_fixture_regression():
+    html = read_fixture("target.html")
+    parser = get_parser_for_url("https://www.target.com/p/apple-ipad-10-9-inch/-/A-86782435")
+    res = parser.parse(html, "https://www.target.com/p/apple-ipad-10-9-inch/-/A-86782435")
+
+    assert res is not None
+    assert "Apple iPad" in res.title
+    assert res.price == 349.00
+    assert res.currency == "USD"
+    assert res.in_stock is True
+
+
+def test_flipkart_fixture_regression():
+    html = read_fixture("flipkart.html")
+    parser = get_parser_for_url("https://www.flipkart.com/sony-wh-1000xm5/p/itm12345")
+    res = parser.parse(html, "https://www.flipkart.com/sony-wh-1000xm5/p/itm12345")
+
+    assert res is not None
+    assert "WH-1000XM5" in res.title
+    assert res.price == 26990.0
+    assert res.original_price == 34990.0
+    assert res.currency == "INR"
+
+
+def test_sephora_fixture_regression():
+    html = read_fixture("sephora.html")
+    parser = get_parser_for_url("https://www.sephora.com/product/sauvage-eau-de-parfum-P427618")
+    res = parser.parse(html, "https://www.sephora.com/product/sauvage-eau-de-parfum-P427618")
+
+    assert res is not None
+    assert "Sauvage" in res.title
+    assert res.price == 145.00
+    assert res.currency == "USD"
+    assert res.in_stock is True

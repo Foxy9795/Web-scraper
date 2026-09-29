@@ -1,0 +1,370 @@
+"use client";
+
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import {
+  X,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
+import { getOptimizedImageUrl } from "@/lib/api";
+
+interface ImageZoomModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  images: string[];
+  initialIndex?: number;
+  productTitle: string;
+  category?: string;
+}
+
+export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
+  isOpen,
+  onClose,
+  images,
+  initialIndex = 0,
+  productTitle,
+  category,
+}) => {
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [scale, setScale] = useState(1);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  // Sync index when initialIndex or isOpen changes
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentIndex(initialIndex);
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
+    }
+  }, [isOpen, initialIndex]);
+
+  // Reset zoom & pan when image changes
+  useEffect(() => {
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
+  }, [currentIndex]);
+
+  const handleZoomIn = useCallback(() => {
+    setScale((prev) => Math.min(prev + 0.5, 4));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setScale((prev) => {
+      const next = Math.max(prev - 0.5, 1);
+      if (next === 1) {
+        setPosition({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  }, []);
+
+  const handleResetZoom = useCallback(() => {
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
+  }, []);
+
+  const handlePrevImage = useCallback(() => {
+    setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+  }, [images.length]);
+
+  const handleNextImage = useCallback(() => {
+    setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+  }, [images.length]);
+
+  // Double click toggles between 1x and 2.5x
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (scale > 1) {
+      handleResetZoom();
+    } else {
+      setScale(2.5);
+    }
+  };
+
+  // Mouse wheel zoom
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.deltaY < 0) {
+      setScale((prev) => Math.min(prev + 0.25, 4));
+    } else {
+      setScale((prev) => {
+        const next = Math.max(prev - 0.25, 1);
+        if (next === 1) setPosition({ x: 0, y: 0 });
+        return next;
+      });
+    }
+  };
+
+  // Drag to pan
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (scale <= 1) return;
+    setIsDragging(true);
+    setDragStart({
+      x: e.clientX - position.x,
+      y: e.clientY - position.y,
+    });
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (!isDragging || scale <= 1) return;
+    const maxPan = (scale - 1) * 350;
+    const newX = Math.max(Math.min(e.clientX - dragStart.x, maxPan), -maxPan);
+    const newY = Math.max(Math.min(e.clientY - dragStart.y, maxPan), -maxPan);
+    setPosition({ x: newX, y: newY });
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  // Keyboard navigation & zoom shortcuts
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "ArrowLeft") {
+        handlePrevImage();
+      } else if (e.key === "ArrowRight") {
+        handleNextImage();
+      } else if (e.key === "+" || e.key === "=") {
+        handleZoomIn();
+      } else if (e.key === "-" || e.key === "_") {
+        handleZoomOut();
+      } else if (e.key === "0") {
+        handleResetZoom();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose, handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleResetZoom]);
+
+  // Lock body scroll while modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const currentImage = images[currentIndex] || "";
+  const optimizedUrl = getOptimizedImageUrl(currentImage, true);
+  const hasMultiple = images.length > 1;
+
+  return (
+    <div
+      ref={containerRef}
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-black/95 backdrop-blur-2xl text-white select-none animate-in fade-in duration-200"
+      onMouseUp={handleMouseUp}
+    >
+      {/* Top Header Controls Bar */}
+      <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/10 bg-black/40 backdrop-blur-md z-30">
+        <div className="flex items-center gap-3 overflow-hidden pr-4">
+          <div className="flex flex-col">
+            <span className="text-xs text-zinc-400 font-mono uppercase tracking-wider">
+              High-Resolution Zoom &bull; {category || "Product Image"}
+            </span>
+            <h2 className="text-sm sm:text-base font-bold text-white truncate max-w-md sm:max-w-xl">
+              {productTitle}
+            </h2>
+          </div>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {/* Zoom Level Indicator */}
+          <div className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-mono font-bold text-zinc-200">
+            {Math.round(scale * 100)}%
+          </div>
+
+          {/* Zoom In Button */}
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={handleZoomIn}
+            disabled={scale >= 4}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center border border-white/10 transition-all hover:scale-105 active:scale-95"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
+
+          {/* Zoom Out Button */}
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={handleZoomOut}
+            disabled={scale <= 1}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center border border-white/10 transition-all hover:scale-105 active:scale-95"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
+
+          {/* Reset Zoom Button */}
+          <button
+            type="button"
+            aria-label="Reset zoom"
+            onClick={handleResetZoom}
+            disabled={scale === 1 && position.x === 0 && position.y === 0}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white flex items-center justify-center border border-white/10 transition-all hover:scale-105 active:scale-95"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Fullscreen Toggle */}
+          <button
+            type="button"
+            aria-label="Toggle fullscreen"
+            onClick={toggleFullscreen}
+            className="hidden sm:flex w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white items-center justify-center border border-white/10 transition-all hover:scale-105 active:scale-95"
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          {/* Close Modal Button */}
+          <button
+            type="button"
+            aria-label="Close zoom viewer"
+            onClick={onClose}
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 flex items-center justify-center transition-all hover:scale-105 active:scale-95 ml-2"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Center Image Viewport */}
+      <div
+        className="relative flex-1 flex items-center justify-center overflow-hidden p-4 sm:p-8"
+        onWheel={handleWheel}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        style={{
+          cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in",
+        }}
+      >
+        {/* Navigation Chevron - Left */}
+        {hasMultiple && (
+          <button
+            type="button"
+            aria-label="Previous image"
+            onClick={(e) => {
+              e.stopPropagation();
+              handlePrevImage();
+            }}
+            className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95"
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+        )}
+
+        {/* Main Scaled Image */}
+        <div
+          className="relative max-w-full max-h-full flex items-center justify-center transition-transform duration-100 ease-out"
+          style={{
+            transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+          }}
+          onDoubleClick={handleDoubleClick}
+        >
+          <img
+            ref={imageRef}
+            src={optimizedUrl || currentImage}
+            alt={`${productTitle} - view ${currentIndex + 1}`}
+            className="max-h-[75vh] sm:max-h-[82vh] max-w-[90vw] object-contain filter drop-shadow-2xl pointer-events-none"
+            draggable={false}
+          />
+        </div>
+
+        {/* Navigation Chevron - Right */}
+        {hasMultiple && (
+          <button
+            type="button"
+            aria-label="Next image"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleNextImage();
+            }}
+            className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-30 w-12 h-12 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95"
+          >
+            <ChevronRight className="w-6 h-6" />
+          </button>
+        )}
+      </div>
+
+      {/* Footer Strip with Thumbnails & Shortcuts Guide */}
+      <div className="px-4 sm:px-8 py-3 border-t border-white/10 bg-black/60 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-3 z-30">
+        {/* Keyboard / Mouse Navigation Hints */}
+        <div className="text-[11px] text-zinc-400 font-mono hidden sm:flex items-center gap-3">
+          <span>&bull; Scroll to Zoom</span>
+          <span>&bull; Drag to Pan</span>
+          <span>&bull; Double-click to Toggle 2.5x</span>
+          <span>&bull; Left/Right Arrows to Navigate</span>
+          <span>&bull; Esc to Close</span>
+        </div>
+
+        {/* Thumbnail Strip */}
+        {hasMultiple ? (
+          <div className="flex items-center gap-2 overflow-x-auto max-w-full py-1">
+            {images.map((imgUrl, idx) => (
+              <button
+                key={imgUrl}
+                type="button"
+                aria-label={`Switch to image ${idx + 1}`}
+                onClick={() => setCurrentIndex(idx)}
+                className={`relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border p-1 transition-all flex-shrink-0 ${
+                  idx === currentIndex
+                    ? "border-emerald-400 ring-2 ring-emerald-400/40 bg-white/10 scale-105"
+                    : "border-white/15 opacity-60 hover:opacity-100 hover:border-white/40 bg-black/40"
+                }`}
+              >
+                <img
+                  src={getOptimizedImageUrl(imgUrl, true)}
+                  alt={`Thumbnail ${idx + 1}`}
+                  className="w-full h-full object-contain filter drop-shadow-sm"
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="text-xs text-zinc-500 font-mono">1 / 1 High Resolution Photo</div>
+        )}
+
+        {/* Image Counter Badge */}
+        {hasMultiple && (
+          <div className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-mono font-bold text-zinc-300">
+            {currentIndex + 1} / {images.length}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

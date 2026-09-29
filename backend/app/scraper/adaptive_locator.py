@@ -73,18 +73,29 @@ class AdaptiveElementLocator:
             resolution_layer="adaptive_self_healing_dom"
         )
 
+    def _is_clean_title(self, t: str) -> bool:
+        if not t or len(t.strip()) < 3:
+            return False
+        tl = t.lower()
+        if "404 not found" in tl or "page not found" in tl or "access denied" in tl or "robot check" in tl:
+            return False
+        unprintable = sum(1 for c in t if c == '\ufffd' or (ord(c) < 32 and c not in '\t\n\r'))
+        if unprintable > 2 or (len(t) > 0 and unprintable / len(t) > 0.08):
+            return False
+        return True
+
     def _extract_title(self, soup: BeautifulSoup) -> Optional[str]:
         # Priority 1: h1 tags
         for h1 in soup.select("h1"):
             t = h1.get_text(strip=True)
-            if len(t) >= 5 and "cart" not in t.lower() and "checkout" not in t.lower():
+            if len(t) >= 5 and "cart" not in t.lower() and "checkout" not in t.lower() and self._is_clean_title(t):
                 return t
 
         # Priority 2: OpenGraph Title
         og_t = soup.select_one("meta[property='og:title'], meta[name='twitter:title']")
         if og_t and og_t.get("content"):
             cleaned = og_t.get("content").strip()
-            if len(cleaned) >= 5:
+            if len(cleaned) >= 5 and self._is_clean_title(cleaned):
                 return cleaned
 
         # Priority 3: Title tag
@@ -92,7 +103,7 @@ class AdaptiveElementLocator:
             t = soup.title.string.strip()
             # Clean common retailer suffixes
             t = re.sub(r"\s*[-|–]\s*(Amazon|Walmart|Best Buy|Newegg|Flipkart|Target).*$", "", t, flags=re.IGNORECASE)
-            if len(t) >= 5:
+            if len(t) >= 5 and self._is_clean_title(t):
                 return t
 
         return None

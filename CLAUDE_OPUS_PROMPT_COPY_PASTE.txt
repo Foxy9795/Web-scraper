@@ -11,7 +11,7 @@ PriceHound is an enterprise-grade multi-store price intelligence, price tracking
 1. Backend: FastAPI (Python 3.12) + SQLAlchemy 2.0 Async + aiosqlite (WAL mode) + Pydantic v2.
 2. Frontend: Next.js 14 (App Router) + React 18 + Tailwind CSS (True Black OLED theme) + Lucide Icons + Chart.js.
 3. Chrome Extension: Manifest V3 extension for 1-click authentic browser DOM ingestion (bypasses all WAFs/challenges by using the user's active session).
-4. Desktop Shell: Tauri + Rust companion window.
+4. Desktop Shell: PyWebview + Tkinter companion window.
 
 ### Current System Status & Recent Milestones:
 - Test Suite: 129/129 pytest tests passing (100% green).

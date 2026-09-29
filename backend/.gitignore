@@ -1,9 +1,33 @@
 .env
+.env.*
+.env.local
+!*.env.example
+
+# Runtime State & Credentials
+*drive_settings.json
+*sheets_settings.json
+*alert_settings.json
+*vault_cookies.json
+credentials.json
+token.json
+.browser_profiles/
+**/.browser_profiles/
+**/Cookies*
+**/*.sqlite*
+
+# Python & Cache
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 .pytest_cache/
+.coverage
+htmlcov/
+.venv/
+env/
+venv/
+
+# Databases
 *.sqlite3
 *.db
 *.db-shm
 *.db-wal
-.coverage

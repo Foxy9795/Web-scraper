@@ -9,7 +9,9 @@ from app.scraper.stores.target import TargetParser
 from app.scraper.stores.bestbuy import BestBuyParser
 from app.scraper.stores.nike import NikeParser
 from app.scraper.stores.gamestop import GameStopParser
-from app.scraper.stores.newegg import NeweggParser, CostcoParser, BHPhotoParser
+from app.scraper.stores.newegg import NeweggParser
+from app.scraper.stores.costco import CostcoParser
+from app.scraper.stores.bhphoto import BHPhotoParser
 from app.scraper.stores.flipkart import FlipkartParser, AjioParser
 from app.scraper.stores.croma import CromaParser
 from app.scraper.stores.reliancedigital import RelianceDigitalParser
@@ -20,27 +22,34 @@ from app.scraper.stores.ebay import EbayParser
 from app.scraper.stores.currys import CurrysParser
 from app.scraper.stores.argos import ArgosParser
 from app.scraper.stores.sephora import SephoraUSParser
+from app.scraper.stores.samsclub import SamsClubParser
 from app.scraper.stores.shopify_universal import ShopifyUniversalParser
 from app.scraper.stores.woocommerce_universal import WooCommerceUniversalParser
 from app.scraper.stores.magento_universal import MagentoUniversalParser
 from app.scraper.stores.generic import GenericStoreParser
 
 PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
-    # Top Tier Enterprise Stores
+    # Top Tier Enterprise Stores (Rule 3 Compliance)
     "amazon.com": AmazonUSParser,
     "amazon.in": AmazonINParser,
     "amazon.co.uk": AmazonUSParser,
+    "amazon.ca": AmazonUSParser,
+    "amazon.de": AmazonUSParser,
+    "amazon.co.jp": AmazonUSParser,
     "walmart.com": WalmartParser,
     "target.com": TargetParser,
     "bestbuy.com": BestBuyParser,
     "gamestop.com": GameStopParser,
     "nike.com": NikeParser,
+    "nike.in": NikeParser,
     "newegg.com": NeweggParser,
     "costco.com": CostcoParser,
+    "samsclub.com": SamsClubParser,
     "bhphotovideo.com": BHPhotoParser,
     "microcenter.com": MicroCenterParser,
     "ebay.com": EbayParser,
     "ebay.co.uk": EbayParser,
+    "ebay.de": EbayParser,
     "ebay.in": EbayParser,
     "currys.co.uk": CurrysParser,
     "argos.co.uk": ArgosParser,

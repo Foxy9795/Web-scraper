@@ -117,10 +117,13 @@ class AntiBotDetector:
         x_datadome = headers_dict.get("x-datadome", "")
         x_kpsdk = any("kpsdk" in k for k in headers_dict)
 
+        # If the page is large (>25KB) and does not have a challenge title, it is a rendered page
+        has_challenge_title = any(kw in html_str[:2000].lower() for kw in ["just a moment...", "attention required!", "robot check", "access denied", "security check", "let us know you're not a robot"])
+
         # 2. Check Kasada (PoW)
         if x_kpsdk or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in KASADA_SIGNATURES):
             return AntiBotDiagnosis(
-                is_blocked=status_code in (403, 429, 503) or len(html_str) < 5000,
+                is_blocked=status_code in (403, 429, 503) or (len(html_str) < 5000 and has_challenge_title),
                 provider="kasada",
                 technique="pow",
                 confidence=0.98,
@@ -130,7 +133,7 @@ class AntiBotDetector:
 
         # 3. Check DataDome
         if x_datadome or "datadome" in cookies_dict or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in DATADOME_SIGNATURES):
-            is_blocked = status_code in (403, 429) or "captcha-delivery" in html_str
+            is_blocked = status_code in (403, 429) or ("captcha-delivery" in html_str and len(html_str) < 15000)
             return AntiBotDiagnosis(
                 is_blocked=is_blocked,
                 provider="datadome",
@@ -142,7 +145,7 @@ class AntiBotDetector:
 
         # 4. Check PerimeterX / HUMAN
         if "_px3" in cookies_dict or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in PERIMETERX_SIGNATURES):
-            is_blocked = status_code in (403, 429) or "px-captcha" in html_str or "Access to this page has been denied" in html_str
+            is_blocked = status_code in (403, 429) or (len(html_str) < 20000 and ("px-captcha" in html_str or "Access to this page has been denied" in html_str))
             return AntiBotDiagnosis(
                 is_blocked=is_blocked,
                 provider="perimeterx",
@@ -154,29 +157,19 @@ class AntiBotDetector:
 
         # 5. Check Cloudflare Turnstile / Challenges
         if cf_ray or "cloudflare" in server_header or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in CLOUDFLARE_SIGNATURES):
-            for sig, tech, conf in CLOUDFLARE_SIGNATURES:
-                if re.search(sig, html_str, re.IGNORECASE):
-                    return AntiBotDiagnosis(
-                        is_blocked=True,
-                        provider="cloudflare",
-                        technique=tech,
-                        confidence=conf,
-                        recommended_layer="L3D_SIDECAR" if tech == "turnstile" else "L4_CAMOUFOX",
-                        raw_indicators=[f"cloudflare_{tech}"]
-                    )
-            if status_code in (403, 503):
+            if status_code in (403, 503) or (len(html_str) < 25000 and has_challenge_title):
                 return AntiBotDiagnosis(
                     is_blocked=True,
                     provider="cloudflare",
-                    technique="generic_block",
-                    confidence=0.90,
+                    technique="turnstile" if "turnstile" in html_str else "generic_block",
+                    confidence=0.95,
                     recommended_layer="L4_CAMOUFOX",
-                    raw_indicators=["cloudflare_status_block"]
+                    raw_indicators=["cloudflare_challenge_detected"]
                 )
 
         # 6. Check Akamai Bot Manager
         if "_abck" in cookies_dict or "ak_bmsc" in cookies_dict or "akamai" in server_header or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in AKAMAI_SIGNATURES):
-            is_blocked = status_code in (403, 429) or "Access Denied" in html_str or len(html_str) < 3000
+            is_blocked = status_code in (403, 429) or (len(html_str) < 10000 and has_challenge_title)
             return AntiBotDiagnosis(
                 is_blocked=is_blocked,
                 provider="akamai",

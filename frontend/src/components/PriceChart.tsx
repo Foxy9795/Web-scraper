@@ -16,6 +16,7 @@ import { Line } from "react-chartjs-2";
 import { PriceHistoryPoint } from "@/lib/api";
 import { Sparkles, Layers } from "lucide-react";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
+import { useCurrency } from "@/context/CurrencyContext";
 import { parseUTCDate } from "@/lib/dateUtils";
 
 ChartJS.register(
@@ -48,6 +49,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   currencySymbol,
 }) => {
   const { themeConfig, backgroundColor, playClickSound } = useSettings();
+  const { currency, convertPrice } = useCurrency();
   const isLightMode = isColorLight(backgroundColor);
   const [hoveredStore, setHoveredStore] = useState<string | null>(null);
   const [activeFilterStore, setActiveFilterStore] = useState<string | null>(null);
@@ -143,16 +145,17 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     for (const h of filteredHistory) {
       const sName = h.store_name || "Retailer";
       const canonicalTime = timelineData.coalescedMap.get(h.recorded_at) || h.recorded_at;
+      const effectivePrice = convertPrice(h.price, h.currency || "USD", currency);
       if (!groups[sName]) {
         groups[sName] = {
           pointsByTime: new Map(),
           isPrimary: Boolean(h.is_primary),
-          latestPrice: h.converted_price,
-          currency: h.currency || "USD",
+          latestPrice: effectivePrice,
+          currency: currency,
         };
       }
-      groups[sName].pointsByTime.set(canonicalTime, h.converted_price);
-      groups[sName].latestPrice = h.converted_price;
+      groups[sName].pointsByTime.set(canonicalTime, effectivePrice);
+      groups[sName].latestPrice = effectivePrice;
       if (h.is_primary) groups[sName].isPrimary = true;
     }
 
@@ -249,7 +252,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         pointBorderWidth: isPrimary || isSpotlighted ? 2 : 1,
         pointRadius,
         pointHoverRadius,
-        tension: 0.25,
+        cubicInterpolationMode: "monotone" as const,
         fill,
       };
     });
@@ -279,6 +282,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     animation: {
       duration: 300,
       easing: "easeOutQuart" as const,
+    },
+    elements: {
+      line: {
+        cubicInterpolationMode: "monotone" as const,
+      },
     },
     interaction: {
       mode: "nearest" as const,
@@ -421,7 +429,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 </span>
                 <span className="font-mono text-[10px] opacity-80">
                   {currencySymbol}
-                  {group.latestPrice.toFixed(2)}
+                  {typeof group.latestPrice === "number" ? group.latestPrice.toFixed(2) : "0.00"}
                 </span>
               </button>
             );

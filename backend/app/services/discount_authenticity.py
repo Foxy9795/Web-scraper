@@ -83,24 +83,25 @@ def analyze_discount_authenticity(
     # Authentic discount relative to real historical average selling price
     authentic_discount_vs_avg = round(((hist_avg - norm_current) / hist_avg) * 100.0, 1) if hist_avg > norm_current else 0.0
 
-    # Coupon stacking and store policy advice
+    # Coupon stacking and store policy advice (Static consumer tips — verify at checkout)
     stacking_tips = []
     domain_lower = pdp_url.lower()
 
     if "bestbuy.com" in domain_lower:
-        stacking_tips.append("Best Buy Price Match Guarantee: Eligible for 1-click price match against Amazon & Target.")
-        stacking_tips.append("My Best Buy Plus/Total members often have additional 10% coupon codes at checkout.")
+        stacking_tips.append("Best Buy Price Match Guarantee: Eligible for 1-click price match against Amazon & Target. (General saving tip, verify at checkout)")
+        stacking_tips.append("My Best Buy Plus/Total members often have additional 10% coupon codes at checkout. (General saving tip, verify at checkout)")
     elif "target.com" in domain_lower:
-        stacking_tips.append("Target Circle: Check Target App for 5% Circle Card discount or 10-20% category bonus.")
-        stacking_tips.append("Target 14-day price match window is active after purchase.")
+        stacking_tips.append("Target Circle: Check Target App for 5% Circle Card discount or 10-20% category bonus. (General saving tip, verify at checkout)")
+        stacking_tips.append("Target 14-day price match window is active after purchase. (General saving tip, verify at checkout)")
     elif "walmart.com" in domain_lower:
-        stacking_tips.append("Walmart Cash / Capital One Walmart Card provides 5% cashback on store purchases.")
+        stacking_tips.append("Walmart Cash / Capital One Walmart Card provides 5% cashback on store purchases. (General saving tip, verify at checkout)")
     elif "newegg.com" in domain_lower:
-        stacking_tips.append("Newegg Combo Up discounts & Mail-in Rebates (MIR) stack with promo code coupons.")
+        stacking_tips.append("Newegg Combo Up discounts & Mail-in Rebates (MIR) stack with promo code coupons. (General saving tip, verify at checkout)")
     elif "nike.com" in domain_lower:
-        stacking_tips.append("Nike Member promo codes (e.g. 20% off sale styles) frequently stack on sale prices.")
+        stacking_tips.append("Nike Member promo codes (e.g. 20% off sale styles) frequently stack on sale prices. (General saving tip, verify at checkout)")
     else:
-        stacking_tips.append("Check retailer homepage banner or coupon extensions for extra 5-10% promo codes.")
+        stacking_tips.append("Check retailer homepage banner or coupon extensions for extra 5-10% promo codes. (General saving tip, verify at checkout)")
+
 
     # Status verdict
     if is_fake_discount:

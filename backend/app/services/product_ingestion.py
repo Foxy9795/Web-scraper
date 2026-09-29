@@ -85,7 +85,8 @@ class ProductIngestionService:
         cascade = ScraperCascade()
         scraped_data, layer_used = await cascade.scrape(url)
 
-        if not scraped_data or not scraped_data.title or len(scraped_data.title) < 3 or (not (scraped_data.price and scraped_data.price > 0) and scraped_data.in_stock):
+        has_valid_price = (scraped_data.price and scraped_data.price > 0) or (scraped_data.original_price and scraped_data.original_price > 0)
+        if not scraped_data or not scraped_data.title or len(scraped_data.title) < 3 or not has_valid_price:
             raise ValueError(f"Scraper was blocked or unable to extract authentic price/title from {domain}.")
 
         # Resolve authentic image
@@ -104,14 +105,28 @@ class ProductIngestionService:
             image_url=image_url or scraped_data.image_url
         )
 
-        # Check for existing StoreProduct listing
+        # Check for existing StoreProduct listing (by URL or store_id + product_id pair)
         canonical_url = scraped_data.resolved_url or url
         stmt_sp = select(StoreProduct).where(
-            or_(StoreProduct.url == url, StoreProduct.url == canonical_url)
+            or_(
+                StoreProduct.url == url,
+                StoreProduct.url == canonical_url,
+                (StoreProduct.store_id == store.id) & (StoreProduct.product_id == product.id)
+            )
         )
-        listing = (await db.execute(stmt_sp)).scalar_one_or_none()
+        listing = (await db.execute(stmt_sp)).scalars().first()
 
         effective_price = scraped_data.price if (scraped_data.price and scraped_data.price > 0) else (scraped_data.original_price or 0.0)
+
+        # Evaluate price anomaly vs historic listing price
+        is_anomalous = False
+        if listing and listing.current_price and listing.current_price > 0 and effective_price and effective_price > 0:
+            ratio = effective_price / listing.current_price
+            if ratio < 0.15 or ratio > 6.0:
+                is_anomalous = True
+                logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} (ratio: {ratio:.2f}) flagged as FLAGGED_ANOMALY.")
+
+        item_data_source = DataSource.FLAGGED_ANOMALY if is_anomalous else DataSource.SCRAPED_LIVE
 
         if not listing:
             listing = StoreProduct(
@@ -122,7 +137,7 @@ class ProductIngestionService:
                 original_price=scraped_data.original_price,
                 currency=scraped_data.currency or "USD",
                 in_stock=scraped_data.in_stock,
-                data_source=DataSource.SCRAPED_LIVE,
+                data_source=item_data_source,
                 scrape_layer_used=layer_used,
                 last_scraped_at=datetime.now(timezone.utc),
                 rating=scraped_data.rating,
@@ -132,11 +147,12 @@ class ProductIngestionService:
             await db.commit()
             await db.refresh(listing)
         else:
-            listing.current_price = effective_price
+            if effective_price and effective_price > 0:
+                listing.current_price = effective_price
             if scraped_data.original_price:
                 listing.original_price = scraped_data.original_price
             listing.in_stock = scraped_data.in_stock
-            listing.data_source = DataSource.SCRAPED_LIVE
+            listing.data_source = item_data_source
             listing.scrape_layer_used = layer_used
             listing.last_scraped_at = datetime.now(timezone.utc)
             if scraped_data.rating:
@@ -152,7 +168,7 @@ class ProductIngestionService:
                 store_product_id=listing.id,
                 price=effective_price,
                 currency=scraped_data.currency or "USD",
-                data_source=DataSource.SCRAPED_LIVE,
+                data_source=item_data_source,
                 recorded_at=datetime.now(timezone.utc)
             )
             db.add(history)

@@ -3,12 +3,13 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import urlparse
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store import Store
 from app.models.store_product import StoreProduct
@@ -47,9 +48,11 @@ def _slugify(text: str) -> str:
     return re.sub(r"[\s_-]+", "-", s).strip("-")[:80]
 
 
-@router.post("/extension-ingest", response_model=ExtensionIngestResponse)
-@router.post("/extension/ingest", response_model=ExtensionIngestResponse)
+@router.post("/extension-ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_hyphen")
+@router.post("/extension/ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_slash")
+@limiter.limit("30/minute")
 async def ingest_from_extension(
+    request: Request,
     payload: ExtensionIngestRequest,
     db: AsyncSession = Depends(get_db)
 ):
@@ -102,9 +105,9 @@ async def ingest_from_extension(
             domain=domain,
             slug=_slugify(store_name),
             country="US" if domain.endswith(".com") else "IN" if domain.endswith(".in") else "GLOBAL",
-            tier=StoreTier.TIER_A,
-            status=StoreStatus.SUPPORTED,
-            verified_product_count=1
+            tier=StoreTier.TIER_C,
+            status=StoreStatus.EXPERIMENTAL,
+            verified_product_count=0
         )
         db.add(store)
         await db.flush()
@@ -179,9 +182,11 @@ async def ingest_from_extension(
     )
 
 
-@router.get("/extension/quick-price")
-@router.get("/extension-quick-price")
+@router.get("/extension/quick-price", operation_id="get_extension_quick_price_slash")
+@router.get("/extension-quick-price", operation_id="get_extension_quick_price_hyphen")
+@limiter.limit("60/minute")
 async def get_extension_quick_price(
+    request: Request,
     url: str,
     db: AsyncSession = Depends(get_db)
 ):

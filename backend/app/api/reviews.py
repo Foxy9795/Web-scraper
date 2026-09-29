@@ -1,11 +1,12 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.datetime_utils import format_utc_iso
+from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.models.review import Review
@@ -16,7 +17,8 @@ router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
 
 @router.get("/product/{product_id}")
-async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_db)):
+@limiter.limit("60/minute")
+async def get_product_reviews(request: Request, product_id: int, db: AsyncSession = Depends(get_db)):
     stmt = select(Product).options(
         selectinload(Product.listings).selectinload(StoreProduct.reviews),
         selectinload(Product.listings).selectinload(StoreProduct.store)
@@ -54,7 +56,8 @@ async def get_product_reviews(product_id: int, db: AsyncSession = Depends(get_db
 
 
 @router.post("/product/{product_id}/scrape")
-async def trigger_review_scrape(product_id: int, db: AsyncSession = Depends(get_db)):
+@limiter.limit("20/minute")
+async def trigger_review_scrape(request: Request, product_id: int, db: AsyncSession = Depends(get_db)):
     """
     Triggers live review extraction for a product's store listings and saves real Review rows to the database.
     """

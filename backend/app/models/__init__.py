@@ -9,9 +9,12 @@ from app.models.review import Review
 from app.models.alert import PriceAlert, WatchlistItem
 from app.models.vault_session import VaultSession
 from app.models.scrape_attempt import ScrapeAttempt
-
-
+from app.models.wishlist import Wishlist
 from app.models.product_group import ProductGroup, ProductGroupItem
+from app.models.spec_alert import SpecAlert
+from app.models.digest import PendingDigestNotification
+from app.models.deal_note import DealNote, DealNoteVote
+from app.models.purchase import UserPurchase
 
 StoreListing = StoreProduct
 StorePrice = StoreProduct
@@ -35,9 +38,16 @@ __all__ = [
     "WatchlistItem",
     "VaultSession",
     "ScrapeAttempt",
+    "Wishlist",
     "ProductGroup",
     "ProductGroupItem",
+    "SpecAlert",
+    "PendingDigestNotification",
+    "DealNote",
+    "DealNoteVote",
+    "UserPurchase",
 ]
+
 
 
 

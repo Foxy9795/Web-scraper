@@ -52,21 +52,23 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   return (
     <>
       {navLayout === "sidebar" ? (
-        <div className="min-h-screen flex w-full bg-background text-foreground">
+        <div className="min-h-screen flex w-full bg-transparent text-foreground">
           <Sidebar
             onOpenSearch={() => setIsSearchOpen(true)}
             onOpenTrackModal={() => setIsTrackOpen(true)}
           />
-          <div className="flex-1 flex flex-col min-w-0 p-4 sm:p-6 lg:p-8 pb-20 md:pb-8">
-            {children}
+          <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
+            <div className="p-4 sm:p-6 lg:p-8 flex-1">
+              {children}
+            </div>
           </div>
         </div>
       ) : (
-        <div className="min-h-screen flex flex-col w-full bg-background text-foreground pb-20 md:pb-8">
+        <div className="min-h-screen flex flex-col w-full bg-transparent text-foreground pb-20 md:pb-8">
           <Navbar
             onOpenSearch={() => setIsSearchOpen(true)}
           />
-          <div className="flex-1 flex flex-col pt-2 sm:pt-4">
+          <div className="flex-1 flex flex-col">
             {children}
           </div>
         </div>

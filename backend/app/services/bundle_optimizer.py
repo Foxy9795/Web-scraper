@@ -199,6 +199,8 @@ def compute_bundle_pricing(
 
 def format_currency(amount: float, currency: str) -> str:
     sym = {"USD": "$", "EUR": "€", "GBP": "£", "INR": "₹", "CAD": "CA$", "AUD": "AU$", "JPY": "¥"}.get(currency, f"{currency} ")
+    if amount < 0:
+        return f"-{sym}{abs(amount):,.2f}"
     return f"{sym}{amount:,.2f}"
 
 
@@ -270,3 +272,213 @@ def generate_smart_group_suggestions(products: List[Product]) -> List[Dict[str, 
             })
 
     return suggestions
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Multi-Store Cart & Shipping Optimizer
+# ─────────────────────────────────────────────────────────────────────────────
+
+STORE_SHIPPING_RULES = {
+    "amazon.com": {"name": "Amazon", "free_threshold": 35.0, "shipping_fee": 5.99},
+    "amazon.in": {"name": "Amazon India", "free_threshold": 499.0, "shipping_fee": 40.0},
+    "walmart.com": {"name": "Walmart", "free_threshold": 35.0, "shipping_fee": 6.99},
+    "target.com": {"name": "Target", "free_threshold": 35.0, "shipping_fee": 5.99},
+    "bestbuy.com": {"name": "Best Buy", "free_threshold": 35.0, "shipping_fee": 5.49},
+    "newegg.com": {"name": "Newegg", "free_threshold": 40.0, "shipping_fee": 4.99},
+    "bhphotovideo.com": {"name": "B&H Photo Video", "free_threshold": 49.0, "shipping_fee": 5.99},
+    "currys.co.uk": {"name": "Currys UK", "free_threshold": 40.0, "shipping_fee": 4.50},
+    "default": {"name": "Standard Retailer", "free_threshold": 50.0, "shipping_fee": 5.99},
+}
+
+
+def get_store_shipping_rule(domain: str) -> Dict[str, Any]:
+    clean = domain.lower().replace("www.", "").strip()
+    for d, rule in STORE_SHIPPING_RULES.items():
+        if d in clean:
+            return rule
+    return STORE_SHIPPING_RULES["default"]
+
+
+def compute_threshold_aware_cart_split(
+    items: List[Dict[str, Any]],
+    target_currency: str = "USD"
+) -> Dict[str, Any]:
+    """
+    Given a list of items with their store options, computes the optimal
+    purchase distribution factoring in retailer free-shipping minimum thresholds.
+    """
+    if not items:
+        return {
+            "total_landed_cost": 0.0,
+            "total_items_cost": 0.0,
+            "total_shipping_cost": 0.0,
+            "total_savings_vs_naive": 0.0,
+            "stores": [],
+            "explanation": "No items provided for optimization."
+        }
+
+    # Step 1: Naive Assignment (Pick cheapest store per item)
+    naive_assignment = []
+    all_candidate_stores = set()
+
+    for it in items:
+        opts = it.get("store_options", [])
+        if not opts:
+            continue
+        # sort by price
+        sorted_opts = sorted(opts, key=lambda x: x["price"])
+        cheapest = sorted_opts[0]
+        naive_assignment.append({
+            "item_id": it.get("item_id"),
+            "title": it.get("title", "Product"),
+            "quantity": it.get("quantity", 1),
+            "chosen_store": cheapest["store_domain"],
+            "store_name": cheapest.get("store_name", cheapest["store_domain"]),
+            "price": cheapest["price"],
+            "url": cheapest.get("url", ""),
+            "all_options": opts
+        })
+        for opt in opts:
+            all_candidate_stores.add(opt["store_domain"])
+
+    def evaluate_cart_assignment(assignment):
+        store_subtotals = defaultdict(float)
+        store_items = defaultdict(list)
+
+        for entry in assignment:
+            s_domain = entry["chosen_store"]
+            line_total = entry["price"] * entry["quantity"]
+            store_subtotals[s_domain] += line_total
+            store_items[s_domain].append(entry)
+
+        total_items = 0.0
+        total_shipping = 0.0
+        store_reports = []
+
+        for s_domain, subtotal in store_subtotals.items():
+            rule = get_store_shipping_rule(s_domain)
+            qualifies_free = subtotal >= rule["free_threshold"]
+            fee = 0.0 if qualifies_free else rule["shipping_fee"]
+
+            total_items += subtotal
+            total_shipping += fee
+
+            store_reports.append({
+                "store_domain": s_domain,
+                "store_name": store_items[s_domain][0]["store_name"],
+                "subtotal": round(subtotal, 2),
+                "free_threshold": rule["free_threshold"],
+                "is_free_shipping": qualifies_free,
+                "shipping_fee": round(fee, 2),
+                "landed_cost": round(subtotal + fee, 2),
+                "items_count": len(store_items[s_domain]),
+                "items": [
+                    {
+                        "item_id": it["item_id"],
+                        "title": it["title"],
+                        "price": it["price"],
+                        "quantity": it["quantity"],
+                        "url": it["url"]
+                    }
+                    for it in store_items[s_domain]
+                ]
+            })
+
+        landed_total = total_items + total_shipping
+        return landed_total, total_items, total_shipping, store_reports
+
+    naive_landed, naive_items_total, naive_ship, naive_stores = evaluate_cart_assignment(naive_assignment)
+
+    # Step 2: Threshold Optimization
+    # Greedily attempt to reassign items to stores paying shipping to clear free-shipping thresholds
+    best_assignment = list(naive_assignment)
+    best_landed = naive_landed
+    best_items_total = naive_items_total
+    best_ship = naive_ship
+    best_stores = naive_stores
+    strategy_used = "NAIVE_SPLIT"
+    explanation = "Standard lowest-price split across stores."
+
+    # Try shifting items to eliminate shipping fees
+    improved = True
+    iterations = 0
+    while improved and iterations < 10:
+        improved = False
+        iterations += 1
+
+        for idx, entry in enumerate(best_assignment):
+            current_store = entry["chosen_store"]
+            for opt in entry["all_options"]:
+                target_store = opt["store_domain"]
+                if target_store == current_store:
+                    continue
+
+                # Candidate assignment
+                candidate_assign = [dict(a) for a in best_assignment]
+                candidate_assign[idx]["chosen_store"] = target_store
+                candidate_assign[idx]["store_name"] = opt.get("store_name", target_store)
+                candidate_assign[idx]["price"] = opt["price"]
+                candidate_assign[idx]["url"] = opt.get("url", "")
+
+                c_landed, c_items, c_ship, c_stores = evaluate_cart_assignment(candidate_assign)
+
+                if c_landed < best_landed - 0.01:
+                    best_assignment = candidate_assign
+                    best_landed = c_landed
+                    best_items_total = c_items
+                    best_ship = c_ship
+                    best_stores = c_stores
+                    improved = True
+                    strategy_used = "THRESHOLD_OPTIMIZED"
+                    explanation = f"Shifted '{entry['title'][:30]}' to {opt.get('store_name', target_store)} to clear shipping minimum, saving on delivery fees."
+                    break
+            if improved:
+                break
+
+    # Step 3: Check single-store baskets with 100% coverage
+    for store_dom in all_candidate_stores:
+        can_fulfill_all = True
+        single_assign = []
+        for entry in items:
+            opts = entry.get("store_options", [])
+            matching = next((o for o in opts if o["store_domain"] == store_dom), None)
+            if not matching:
+                can_fulfill_all = False
+                break
+            single_assign.append({
+                "item_id": entry.get("item_id"),
+                "title": entry.get("title", "Product"),
+                "quantity": entry.get("quantity", 1),
+                "chosen_store": store_dom,
+                "store_name": matching.get("store_name", store_dom),
+                "price": matching["price"],
+                "url": matching.get("url", ""),
+                "all_options": opts
+            })
+
+        if can_fulfill_all:
+            s_landed, s_items, s_ship, s_stores = evaluate_cart_assignment(single_assign)
+            if s_landed < best_landed - 0.01:
+                best_assignment = single_assign
+                best_landed = s_landed
+                best_items_total = s_items
+                best_ship = s_ship
+                best_stores = s_stores
+                strategy_used = "SINGLE_STORE_OPTIMIZED"
+                explanation = f"Purchasing entire cart from {s_stores[0]['store_name']} is cheapest overall when factoring in consolidated shipping."
+
+    total_savings = max(0.0, round(naive_landed - best_landed, 2))
+
+    return {
+        "strategy": strategy_used,
+        "explanation": explanation,
+        "target_currency": target_currency,
+        "total_landed_cost": round(best_landed, 2),
+        "total_items_cost": round(best_items_total, 2),
+        "total_shipping_cost": round(best_ship, 2),
+        "naive_split_cost": round(naive_landed, 2),
+        "total_savings_vs_naive": total_savings,
+        "stores_count": len(best_stores),
+        "stores": best_stores
+    }
+

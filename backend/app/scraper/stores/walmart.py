@@ -14,10 +14,8 @@ class WalmartParser(BaseStoreParser):
         super().__init__(domain="walmart.com")
 
     def _parse_embedded_js(self, html: str, data: ScrapedData):
-        super()._parse_embedded_js(html, data)
-        
-        # Check Next.js __NEXT_DATA__
-        m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.DOTALL)
+        # 1. Prioritize authentic Next.js __NEXT_DATA__ payload for this PDP
+        m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.DOTALL)
         if m:
             try:
                 state = json.loads(m.group(1))
@@ -26,16 +24,27 @@ class WalmartParser(BaseStoreParser):
                 props = init_data.get("product", {}) or init_data.get("selectedProduct", {})
                 
                 if props:
+                    cand_name = props.get("name")
+                    slug_match = re.search(r"/ip/([^/?#]+)/", data.url or "")
+                    if slug_match and cand_name:
+                        slug_raw = slug_match.group(1).replace("-", " ")
+                        if not slug_raw.isdigit() and len(slug_raw) > 6 and slug_raw.lower() not in ["ip", "product"]:
+                            from app.scraper.dedup import calculate_token_similarity
+                            if calculate_token_similarity(slug_raw, cand_name) < 0.20:
+                                return
                     if not data.title:
-                        data.title = props.get("name")
-                    price_info = props.get("priceInfo", {}).get("currentPrice", {})
-                    p = parse_numeric_price(price_info.get("price"))
-                    if p and not data.price:
+                        data.title = cand_name
+                    price_info = props.get("priceInfo", {})
+                    p = parse_numeric_price(price_info.get("currentPrice", {}).get("price"))
+                    if p:
                         data.price = p
-                    was_price = props.get("priceInfo", {}).get("wasPrice", {})
-                    orig = parse_numeric_price(was_price.get("price"))
-                    if orig and data.price and orig > data.price:
+                    was_price = price_info.get("wasPrice", {}).get("price") or price_info.get("listPrice", {}).get("price")
+                    orig = parse_numeric_price(was_price)
+                    if orig:
                         data.original_price = orig
+                    avail = str(props.get("availabilityStatus", "")).upper()
+                    if avail in ["OUT_OF_STOCK", "OUTOFSTOCK"] or props.get("isOrderable") is False:
+                        data.in_stock = False
                     images = props.get("imageInfo", {}).get("allImages", [])
                     if images and isinstance(images, list):
                         for im in images:
@@ -43,8 +52,12 @@ class WalmartParser(BaseStoreParser):
                                 data.image_candidates.append(im["url"])
                         if data.image_candidates and not data.image_url:
                             data.image_url = data.image_candidates[0]
+                    if data.price:
+                        return
             except Exception:
                 pass
+
+        super()._parse_embedded_js(html, data)
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         # 1. Title Extraction
@@ -53,7 +66,27 @@ class WalmartParser(BaseStoreParser):
             if title_el:
                 data.title = title_el.get_text(strip=True)
 
+        if data.title:
+            t_lower = data.title.lower()
+            if any(bad in t_lower for bad in ["couldn't find this page", "couldn’t find this page", "page not found", "robot or human", "access denied", "blocked"]):
+                data.title = None
+                data.price = None
+                data.original_price = None
+                return
+
+            slug_match = re.search(r"/ip/([^/?#]+)/", data.url or "")
+            if slug_match and data.title:
+                slug_raw = slug_match.group(1).replace("-", " ")
+                if not slug_raw.isdigit() and len(slug_raw) > 6 and slug_raw.lower() not in ["ip", "product"]:
+                    from app.scraper.dedup import calculate_token_similarity
+                    if calculate_token_similarity(slug_raw, data.title) < 0.20:
+                        data.title = None
+                        data.price = None
+                        data.original_price = None
+                        return
+
         # 2. Price Extraction
+
         if not data.price:
             # Check itemprop="price" content attribute first (cleanest)
             itemprop_el = soup.select_one("[itemprop='price'], span[itemprop='price']")
@@ -69,9 +102,9 @@ class WalmartParser(BaseStoreParser):
                     if m:
                         data.price = float(m.group(1).replace(",", ""))
 
-            # Fallback to product-price automation ID or ld_Ec class
+            # Fallback to product-price automation ID or unified global price
             if not data.price:
-                price_el = soup.select_one("span.ld_Ec, div[data-automation-id='product-price'] span.w_iUH7, div[data-automation-id='product-price']")
+                price_el = soup.select_one("div[data-testid='unified-global-product-price'], [data-testid='ugpp-main-price'], [data-testid='price-wrap'], div[data-automation-id='product-price'] span.w_iUH7, div[data-automation-id='product-price']")
                 if price_el:
                     raw_p = price_el.get_text(strip=True)
                     m = re.search(r"\$\s*([\d,]+(?:\.\d{2})?)", raw_p)
@@ -102,6 +135,11 @@ class WalmartParser(BaseStoreParser):
                     data.image_candidates.append(data.image_url)
 
         # 5. Stock status
-        full_text = soup.get_text().lower()
-        if "out of stock" in full_text or "sold out" in full_text or "get in-stock alert" in full_text or "currently unavailable" in full_text:
+        full_text = soup.get_text(separator=" ").lower()
+        if any(k in full_text for k in ["out of stock", "sold out", "get in-stock alert", "currently unavailable", "options from $", "available from other sellers"]):
             data.in_stock = False
+        if soup.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
+            data.in_stock = False
+
+        if not data.original_price and data.price:
+            data.original_price = data.price

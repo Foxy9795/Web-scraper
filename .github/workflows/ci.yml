@@ -24,6 +24,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
+      - name: AGENTS.md Rule 1 — Clean Venv Dependency Completeness Gate
+        run: |
+          python -m venv clean_gate_venv
+          source clean_gate_venv/bin/activate
+          pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          cd backend
+          pytest tests/ -v
+
       - name: Run Pytest Suite with Coverage
         run: |
           cd backend

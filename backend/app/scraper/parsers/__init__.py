@@ -1,3 +1,8 @@
+"""
+DOM Selector Parsers Module.
+NOTE: The primary runtime execution cascade uses `app.scraper.stores.get_parser_for_url`
+which integrates these dedicated parsers alongside platform engines and universal fallbacks.
+"""
 from typing import Optional, List
 from app.scraper.base_parser import StoreParser, extract_domain
 from app.scraper.parsers.amazon_us import AmazonUSParser

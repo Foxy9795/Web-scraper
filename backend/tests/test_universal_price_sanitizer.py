@@ -163,9 +163,9 @@ def test_validate_price_mrp_pair():
     s_inv, o_inv = UniversalPriceSanitizer.validate_price_mrp_pair(449.00, 369.99)
     assert s_inv == 369.99 and o_inv == 449.00
 
-    # Equal case (no discount)
+    # Equal case (no discount: retains MRP equal to selling price)
     s_eq, o_eq = UniversalPriceSanitizer.validate_price_mrp_pair(369.99, 369.99)
-    assert s_eq == 369.99 and o_eq is None
+    assert s_eq == 369.99 and o_eq == 369.99
 
 
 def test_international_number_formatting():

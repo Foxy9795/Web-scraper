@@ -38,6 +38,37 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currencySymbol =
+    currency === "INR" ? "₹" :
+    currency === "EUR" ? "€" :
+    currency === "GBP" ? "£" :
+    currency === "JPY" ? "¥" :
+    currency === "CAD" ? "CA$" :
+    currency === "AUD" ? "AU$" : "$";
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // Body scroll locking when open
+  React.useEffect(() => {
+    if (isOpen) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = orig;
+      };
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,7 +140,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
         <div className="p-3 bg-black/60 rounded-2xl border border-zinc-800/80">
           <p className="font-bold text-zinc-200 text-xs line-clamp-1">{productName}</p>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Current Best Price: <strong className="text-emerald-400">${effectivePrice.toFixed(2)}</strong>
+            Current Best Price: <strong className="text-emerald-400">{currencySymbol}{effectivePrice.toFixed(2)}</strong>
           </p>
         </div>
 
@@ -127,7 +158,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: "TARGET_PRICE", label: "Target Price", icon: Target, desc: "When price drops below $X" },
+                  { id: "TARGET_PRICE", label: "Target Price", icon: Target, desc: `When price drops below ${currencySymbol}X` },
                   { id: "PERCENT_BELOW_TARGET", label: "% Below Target", icon: Percent, desc: "e.g. 15% below target" },
                   { id: "PERCENTILE_RANGE", label: "Bottom 10% Range", icon: Sparkles, desc: "Lowest 10% of 90-day prices" },
                   { id: "ALL_TIME_LOW", label: "All-Time Low", icon: Sparkles, desc: "Historic record low only" }
@@ -163,7 +194,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                   Target Price ({currency})
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">$</span>
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">{currencySymbol}</span>
                   <input
                     type="number"
                     step="0.01"
@@ -181,7 +212,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-                    Target Baseline ($)
+                    Target Baseline ({currencySymbol})
                   </label>
                   <input
                     type="number"

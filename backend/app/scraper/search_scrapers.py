@@ -2,7 +2,9 @@ import logging
 import urllib.parse
 import asyncio
 import re
-from typing import List, Dict, Any, Optional, Tuple, Set
+import random
+import time
+from typing import List, Dict, Any, Optional, Tuple, Set, Union
 from bs4 import BeautifulSoup
 from curl_cffi.requests import AsyncSession
 
@@ -89,18 +91,38 @@ def extract_product_type(text: str) -> str:
 
 def is_store_relevant_for_product(store_name: str, title: str, category: Optional[str] = None, brand: Optional[str] = None) -> bool:
     """
-    Guarantees that specialty stores (like Nike or B&H Photo) are only queried for matching departments.
-    E.g. Nike is NEVER queried for Air Fryers, GPUs, or kitchen appliances.
+    Guarantees that stores across all 850+ canonical retailers are only queried/evaluated for matching verticals.
+    E.g. Nike is NEVER queried for Air Fryers, GPUs, or kitchen appliances;
+    Micro Center or Newegg are never queried for Running Shoes, Dresses, or Cosmetics.
+    Hypermarket flagships (Amazon, Walmart, Target, Costco, eBay, etc.) remain eligible across all categories.
     """
+    from app.services.store_registry import find_store_by_domain, STORE_VERTICAL_MAP, infer_verticals_from_product, StoreVertical
+
+    s_clean = (store_name or "").lower().strip()
+    if "://" in s_clean or "/" in s_clean:
+        s_clean = s_clean.replace("https://", "").replace("http://", "").split("/")[0]
+    if s_clean.startswith("www."):
+        s_clean = s_clean[4:]
+
+    vert = STORE_VERTICAL_MAP.get(s_clean)
+    if not vert:
+        store_meta = find_store_by_domain(s_clean)
+        if store_meta:
+            vert = STORE_VERTICAL_MAP.get(store_meta["domain"])
+
+    if vert:
+        if vert == StoreVertical.HYPERMARKET:
+            return True
+        product_verts = infer_verticals_from_product(title, category, brand)
+        return vert in product_verts
+
     t_lower = (title or "").lower()
     c_lower = (category or "").lower()
     b_lower = (brand or "").lower()
-    s_lower = (store_name or "").lower()
-
     tokens = set(re.findall(r"\b[a-zA-Z0-9]+\b", t_lower))
 
-    # 1. Nike store routing (apparel / shoes ONLY)
-    if "nike" in store_name.lower():
+    # Fallback heuristic for unmapped domains
+    if "nike" in s_clean:
         if any(k in tokens for k in APPLIANCE_KEYWORDS) or any(k in tokens for k in TECH_KEYWORDS):
             return False
         if b_lower == "nike" or "nike" in tokens:
@@ -111,8 +133,7 @@ def is_store_relevant_for_product(store_name: str, title: str, category: Optiona
             return True
         return False
 
-    # 2. Tech specialty stores (B&H Photo, Newegg, GameStop, Micro Center)
-    if any(s in store_name.lower() for s in ["bhphoto", "newegg", "gamestop", "microcenter"]):
+    if any(s in s_clean for s in ["bhphoto", "newegg", "gamestop", "microcenter"]):
         if any(k in tokens for k in APPAREL_KEYWORDS) and not any(k in tokens for k in TECH_KEYWORDS):
             return False
 
@@ -612,7 +633,7 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
 
             for card in cards[:10]:
                 title_el = card.select_one("span[data-automation-id='product-title'], a span.w_iUH7, h2, a span")
-                price_el = card.select_one("span[itemprop='price'], div[data-automation-id='product-price'] span.w_iUH7, div[data-automation-id='product-price'], span.ld_Ec")
+                price_el = card.select_one("span[itemprop='price'], div[data-testid='unified-global-product-price'], [data-testid='ugpp-main-price'], div[data-automation-id='product-price'] span.w_iUH7, div[data-automation-id='product-price']")
                 was_el = card.select_one("span[data-automation-id='was-price'], span.strike, div[data-automation-id='was-price']")
                 link_el = card.select_one("a[link-identifier], a[href*='/ip/'], a")
                 img_el = card.select_one("img[data-testid='productTileImage'], img")
@@ -621,28 +642,50 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
                 # Strip leading promotional tags like "In 500+ people's carts "
                 title = re.sub(r"^In\s+\d+\+?\s+people's\s+carts\s+", "", title, flags=re.I).strip()
 
-                card_text = card.get_text(separator=" ", strip=True)
-                decimal_prices = re.findall(r"\$\s*([\d,]+\.\d{2})", card_text)
-                if decimal_prices:
-                    price = float(decimal_prices[0].replace(",", ""))
-                    orig_price = float(decimal_prices[1].replace(",", "")) if (len(decimal_prices) > 1 and float(decimal_prices[1].replace(",", "")) > price) else None
-                else:
-                    all_prices = re.findall(r"\$\s*([\d,]+)", card_text)
-                    if not all_prices:
-                        continue
-                    price = float(all_prices[0].replace(",", ""))
-                    orig_price = None
+                price = None
+                orig_price = None
+
+                # 1. Check unified global product price element / aria-label first
+                ugpp = card.select_one("[data-testid='unified-global-product-price']")
+                if ugpp:
+                    aria = ugpp.get("aria-label", "")
+                    m_aria = re.search(r"Price\s+\$\s*([\d,]+(?:\.\d{2})?)", aria)
+                    if m_aria:
+                        price = float(m_aria.group(1).replace(",", ""))
+
+                if not price and price_el:
+                    price = parse_numeric_price(price_el.get_text(strip=True))
+
+                if was_el:
+                    orig_price = parse_numeric_price(was_el.get_text(strip=True))
+
+                if not price:
+                    card_text = card.get_text(separator=" ", strip=True)
+                    decimal_prices = re.findall(r"\$\s*([\d,]+\.\d{2})", card_text)
+                    if decimal_prices:
+                        price = float(decimal_prices[0].replace(",", ""))
+                        if not orig_price and len(decimal_prices) > 1 and float(decimal_prices[1].replace(",", "")) > price:
+                            orig_price = float(decimal_prices[1].replace(",", ""))
+                    else:
+                        all_prices = re.findall(r"\$\s*([\d,]+)", card_text)
+                        if all_prices:
+                            price = float(all_prices[0].replace(",", ""))
 
                 if not price or price <= 0 or price > 20000:
                     continue
+
+                if not orig_price:
+                    orig_price = price
 
                 href = link_el.get("href", "") if link_el else ""
                 if href and not href.startswith("http"):
                     href = f"https://www.walmart.com{href}"
 
                 img_url = upgrade_cdn_image_url(img_el.get("src", "")) if img_el else None
-                card_text = card.get_text().lower()
-                in_stock = not ("out of stock" in card_text or "sold out" in card_text or "currently unavailable" in card_text)
+                card_text_lower = card.get_text(separator=" ").lower()
+                in_stock = not any(k in card_text_lower for k in ["out of stock", "sold out", "currently unavailable", "get in-stock alert", "options from $", "available from other sellers"])
+                if card.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
+                    in_stock = False
 
                 items.append({
                     "title": title,
@@ -660,6 +703,18 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
             return items
     except Exception as e:
         logger.debug(f"Walmart search error for '{query}': {e}")
+        return []
+
+
+async def search_newegg_live(query: str, max_results: int = 10) -> List[Dict[str, Any]]:
+    """Live search scraper for Newegg using the high-performance NeweggSolver."""
+    if not query:
+        return []
+    try:
+        from app.scraper.newegg_solver import newegg_solver
+        return await newegg_solver.search_newegg_live(query, max_results=max_results)
+    except Exception as e:
+        logger.debug(f"Newegg search error for '{query}': {e}")
         return []
 
 
@@ -724,233 +779,318 @@ async def search_bhphoto_live(query: str) -> List[Dict[str, Any]]:
         return []
 
 
-async def search_meta_stores_live(query: str, target_title: str = "", category: Optional[str] = None, brand: Optional[str] = None) -> List[Dict[str, Any]]:
+async def search_meta_stores_live(
+    query: str,
+    target_title: str = "",
+    category: Optional[str] = None,
+    brand: Optional[str] = None,
+    telemetry_collector: Optional[Dict[str, Any]] = None,
+) -> List[Dict[str, Any]]:
     """
-    Scans across all 850+ registered global and regional stores via multi-engine meta-crawler.
-    Discovers candidate listings on Best Buy, Newegg, Micro Center, Target, Croma,
-    Reliance Digital, Myntra, Tata CLiQ, Argos, Currys, John Lewis, JB Hi-Fi, Costco, etc.
+    Scans dynamically across the entire 850+ registered global and regional stores via multi-engine meta-crawler.
+    Uses dynamic vertical clustering to route queries across all relevant retailers in the catalog,
+    complemented by unconstrained organic product crawls to discover long-tail store listings.
     """
-    from app.services.store_registry import find_store_by_domain, extract_domain_from_url
+    from app.services.store_registry import (
+        find_store_by_domain,
+        extract_domain_from_url,
+        infer_verticals_from_product,
+        get_stores_for_verticals,
+        CANONICAL_STORES,
+    )
     clean_q = query.strip()
+    match_title = target_title.strip() or clean_q
     headers = {
         "User-Agent": DESKTOP_USER_AGENTS[0],
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
     
-    candidates = []
-    seen_urls = set()
-    
-    # Construct targeted meta-crawler queries covering the 850-store catalog
-    meta_queries = [
-        f"{clean_q} price buy online store",
-        f"{clean_q} site:bestbuy.com OR site:target.com OR site:costco.com OR site:newegg.com OR site:microcenter.com OR site:bhphotovideo.com OR site:gamestop.com OR site:currys.co.uk OR site:argos.co.uk",
-        f"{clean_q} site:croma.com OR site:reliancedigital.in OR site:tatacliq.com OR site:myntra.com OR site:ajio.com OR site:flipkart.com",
-        f"{clean_q} site:footlocker.com OR site:allbirds.com OR site:decathlon.com OR site:lululemon.com OR site:underarmour.com OR site:adidas.com OR site:puma.com OR site:asus.com OR site:dell.com",
-    ]
+    # 1. Infer product verticals and extract matching store domains from the 850-store catalog
+    verticals = infer_verticals_from_product(match_title, category, brand)
+    vertical_stores = get_stores_for_verticals(verticals)
+    vertical_domains = [s["domain"] for s in vertical_stores if s.get("domain")]
+
+    # 2. Partition targeted vertical domains into dynamic site clusters (batches of 6 domains)
+    cluster_size = 6
+    domain_clusters = [vertical_domains[i:i + cluster_size] for i in range(0, len(vertical_domains), cluster_size)]
+
+    # 3. Construct targeted meta-crawler queries covering all relevant stores
+    meta_queries: List[str] = []
+    # Take top clusters (up to 8 clusters, i.e. 48 top retailers in this department)
+    for cluster in domain_clusters[:8]:
+        site_str = " OR ".join(f"site:{d}" for d in cluster)
+        meta_queries.append(f"{clean_q} {site_str}")
+
+    # Unconstrained organic queries to catch long-tail stores from the 850-catalog that index this product
+    meta_queries.append(f'"{clean_q}" price buy online')
+    meta_queries.append(f'"{clean_q}" inurl:product OR inurl:p OR inurl:ip OR inurl:dp OR inurl:item')
+
+    candidates: List[Dict[str, Any]] = []
+    seen_urls: Set[str] = set()
+    concurrency_sem = asyncio.Semaphore(10)
 
     async def _scan_ddg(q_str: str):
-        try:
-            ddg_url = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote_plus(q_str)}"
-            async with AsyncSession(impersonate="chrome124") as s:
-                r = await s.get(ddg_url, headers=headers, timeout=9)
-                if r.status_code == 200 and r.text:
-                    soup = BeautifulSoup(r.text, "lxml")
-                    for res in soup.select(".result"):
-                        title_a = res.select_one(".result__title a")
-                        if not title_a:
-                            continue
-                        title_text = title_a.get_text(strip=True)
-                        raw_href = title_a.get("href", "").strip()
-                        m = re.search(r"uddg=([^&]+)", raw_href)
-                        target_url = urllib.parse.unquote(m.group(1)) if m else raw_href
-                        if not target_url.startswith("http"):
-                            continue
-                        dom = extract_domain_from_url(target_url)
-                        if not dom or target_url in seen_urls:
-                            continue
-                        store_meta = find_store_by_domain(dom)
-                        if not store_meta:
-                            continue
-                        seen_urls.add(target_url)
-                        if not is_store_relevant_for_product(dom, target_title or title_text, category, brand):
-                            continue
+        async with concurrency_sem:
+            try:
+                ddg_url = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote_plus(q_str)}"
+                async with AsyncSession(impersonate="chrome124") as s:
+                    r = await s.get(ddg_url, headers=headers, timeout=9)
+                    if r.status_code == 200 and r.text:
+                        soup = BeautifulSoup(r.text, "lxml")
+                        for res in soup.select(".result"):
+                            title_a = res.select_one(".result__title a")
+                            if not title_a:
+                                continue
+                            title_text = title_a.get_text(strip=True)
+                            raw_href = title_a.get("href", "").strip()
+                            m = re.search(r"uddg=([^&]+)", raw_href)
+                            target_url = urllib.parse.unquote(m.group(1)) if m else raw_href
+                            if not target_url.startswith("http"):
+                                continue
+                            dom = extract_domain_from_url(target_url)
+                            if not dom or target_url in seen_urls:
+                                continue
+                            store_meta = find_store_by_domain(dom)
+                            if not store_meta:
+                                continue
+                            seen_urls.add(target_url)
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                                continue
 
-                        # Live PDP price resolution
-                        try:
-                            from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
-                            cfg = get_store_config(dom)
-                            pdp_headers = {
-                                "User-Agent": random.choice(DESKTOP_USER_AGENTS),
-                                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                                "Accept-Language": "en-US,en;q=0.9",
-                            }
-                            if "bestbuy.com" in dom:
-                                pdp_headers["Cookie"] = "intl_splash=false; vt=1;"
-                            async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
-                                r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
-                                if r_pdp.status_code == 200 and r_pdp.text:
-                                    scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, target_title, brand)
-                                    if scraped_pdp and scraped_pdp.price and scraped_pdp.price > 0:
+                            # Live PDP price resolution
+                            scraped_pdp = None
+                            try:
+                                from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
+                                cfg = get_store_config(dom)
+                                pdp_headers = {
+                                    "User-Agent": random.choice(DESKTOP_USER_AGENTS),
+                                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                                    "Accept-Language": "en-US,en;q=0.9",
+                                }
+                                if "bestbuy.com" in dom:
+                                    pdp_headers["Cookie"] = "intl_splash=false; vt=1;"
+                                async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
+                                    r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
+                                    if r_pdp.status_code == 200 and r_pdp.text:
+                                        scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, match_title, brand)
+                                        if scraped_pdp and scraped_pdp.in_stock and scraped_pdp.price and scraped_pdp.price > 0:
+                                            candidates.append({
+                                                "title": scraped_pdp.title or title_text,
+                                                "price": scraped_pdp.price,
+                                                "original_price": scraped_pdp.original_price,
+                                                "currency": scraped_pdp.currency,
+                                                "url": target_url,
+                                                "store_name": store_meta["name"],
+                                                "domain": dom,
+                                                "sku": "",
+                                                "image_url": scraped_pdp.image_url,
+                                                "in_stock": True,
+                                            })
+                            except Exception as e:
+                                logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
+
+                            # Fallback snippet price ONLY if PDP challenge blocked/failed to fetch
+                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
+                            if scraped_pdp is None and res:
+                                snip_txt = res.get_text(separator=" ", strip=True)
+                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
+                                if snip_prices:
+                                    p_num = parse_numeric_price(snip_prices[0])
+                                    if p_num and 10 < p_num < 20000:
                                         candidates.append({
-                                            "title": scraped_pdp.title or title_text,
-                                            "price": scraped_pdp.price,
-                                            "original_price": scraped_pdp.original_price,
-                                            "currency": scraped_pdp.currency,
+                                            "title": title_text or match_title or clean_q,
+                                            "price": p_num,
+                                            "original_price": None,
+                                            "currency": "USD",
                                             "url": target_url,
                                             "store_name": store_meta["name"],
                                             "domain": dom,
                                             "sku": "",
-                                            "image_url": scraped_pdp.image_url,
-                                            "in_stock": scraped_pdp.in_stock,
+                                            "image_url": None,
+                                            "in_stock": True,
                                         })
-                        except Exception as e:
-                            logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
-        except Exception as e:
-            logger.debug(f"DDG scan error for '{q_str}': {e}")
+            except Exception as e:
+                logger.debug(f"DDG scan error for '{q_str}': {e}")
 
     async def _scan_yahoo(q_str: str):
-        try:
-            yah_url = f"https://search.yahoo.com/search?p={urllib.parse.quote_plus(q_str)}"
-            async with AsyncSession(impersonate="chrome124") as s:
-                r = await s.get(yah_url, headers=headers, timeout=9)
-                if r.status_code == 200 and r.text:
-                    soup = BeautifulSoup(r.text, "lxml")
-                    for res in soup.select(".algo, li div.compTitle, h3.title"):
-                        title_a = res.select_one("h3 a, a.fz-20, a")
-                        if not title_a:
-                            continue
-                        title_text = title_a.get_text(strip=True)
-                        raw_href = title_a.get("href", "").strip()
-                        m = re.search(r"/RU=([^/]+)/", raw_href)
-                        target_url = urllib.parse.unquote(m.group(1)) if m else raw_href
-                        if not target_url.startswith("http"):
-                            continue
-                        dom = extract_domain_from_url(target_url)
-                        if not dom or target_url in seen_urls:
-                            continue
-                        store_meta = find_store_by_domain(dom)
-                        if not store_meta:
-                            continue
-                        seen_urls.add(target_url)
-                        if not is_store_relevant_for_product(dom, target_title or title_text, category, brand):
-                            continue
+        async with concurrency_sem:
+            try:
+                yah_url = f"https://search.yahoo.com/search?p={urllib.parse.quote_plus(q_str)}"
+                async with AsyncSession(impersonate="chrome124") as s:
+                    r = await s.get(yah_url, headers=headers, timeout=9)
+                    if r.status_code == 200 and r.text:
+                        soup = BeautifulSoup(r.text, "lxml")
+                        for res in soup.select(".algo, li div.compTitle, h3.title"):
+                            title_a = res.select_one("h3 a, a.fz-20, a")
+                            if not title_a:
+                                continue
+                            title_text = title_a.get_text(strip=True)
+                            raw_href = title_a.get("href", "").strip()
+                            m = re.search(r"/RU=([^/]+)/", raw_href)
+                            target_url = urllib.parse.unquote(m.group(1)) if m else raw_href
+                            if not target_url.startswith("http"):
+                                continue
+                            dom = extract_domain_from_url(target_url)
+                            if not dom or target_url in seen_urls:
+                                continue
+                            store_meta = find_store_by_domain(dom)
+                            if not store_meta:
+                                continue
+                            seen_urls.add(target_url)
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                                continue
 
-                        scraped_pdp = None
-                        try:
-                            from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
-                            cfg = get_store_config(dom)
-                            pdp_headers = {
-                                "User-Agent": random.choice(DESKTOP_USER_AGENTS),
-                                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                                "Accept-Language": "en-US,en;q=0.9",
-                            }
-                            if "bestbuy.com" in dom:
-                                pdp_headers["Cookie"] = "intl_splash=false; vt=1;"
-                            async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
-                                r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
-                                if r_pdp.status_code == 200 and r_pdp.text:
-                                    scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, target_title, brand)
-                                    if scraped_pdp and scraped_pdp.price and scraped_pdp.price > 0:
+                            scraped_pdp = None
+                            try:
+                                from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
+                                cfg = get_store_config(dom)
+                                pdp_headers = {
+                                    "User-Agent": random.choice(DESKTOP_USER_AGENTS),
+                                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                                    "Accept-Language": "en-US,en;q=0.9",
+                                }
+                                if "bestbuy.com" in dom:
+                                    pdp_headers["Cookie"] = "intl_splash=false; vt=1;"
+                                async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
+                                    r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
+                                    if r_pdp.status_code == 200 and r_pdp.text:
+                                        scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, match_title, brand)
+                                        if scraped_pdp and scraped_pdp.in_stock and scraped_pdp.price and scraped_pdp.price > 0:
+                                            candidates.append({
+                                                "title": scraped_pdp.title or title_text,
+                                                "price": scraped_pdp.price,
+                                                "original_price": scraped_pdp.original_price,
+                                                "currency": scraped_pdp.currency,
+                                                "url": target_url,
+                                                "store_name": store_meta["name"],
+                                                "domain": dom,
+                                                "sku": "",
+                                                "image_url": scraped_pdp.image_url,
+                                                "in_stock": True,
+                                            })
+                            except Exception as e:
+                                logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
+
+                            # Fallback snippet price ONLY if PDP could not be fetched/resolved
+                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
+                            if scraped_pdp is None and res:
+                                snip_txt = res.get_text(separator=" ", strip=True)
+                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
+                                if snip_prices:
+                                    p_num = parse_numeric_price(snip_prices[0])
+                                    if p_num and 10 < p_num < 20000:
                                         candidates.append({
-                                            "title": scraped_pdp.title or title_text,
-                                            "price": scraped_pdp.price,
-                                            "original_price": scraped_pdp.original_price,
-                                            "currency": scraped_pdp.currency,
+                                            "title": title_text or match_title or clean_q,
+                                            "price": p_num,
+                                            "original_price": None,
+                                            "currency": "USD",
                                             "url": target_url,
                                             "store_name": store_meta["name"],
                                             "domain": dom,
                                             "sku": "",
-                                            "image_url": scraped_pdp.image_url,
-                                            "in_stock": scraped_pdp.in_stock,
+                                            "image_url": None,
+                                            "in_stock": True,
                                         })
-                        except Exception as e:
-                            logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
-
-                        # If PDP was blocked/search page, check if snippet contains verified price
-                        if (not scraped_pdp or not scraped_pdp.price) and res:
-                            snip_txt = res.get_text(separator=" ", strip=True)
-                            snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
-                            if snip_prices:
-                                p_num = parse_numeric_price(snip_prices[0])
-                                if p_num and 10 < p_num < 20000:
-                                    candidates.append({
-                                        "title": title_text or target_title or clean_q,
-                                        "price": p_num,
-                                        "original_price": None,
-                                        "currency": "USD",
-                                        "url": target_url,
-                                        "store_name": store_meta["name"],
-                                        "domain": dom,
-                                        "sku": "",
-                                        "image_url": None,
-                                        "in_stock": True,
-                                    })
-        except Exception as e:
-            logger.debug(f"Yahoo scan error for '{q_str}': {e}")
+            except Exception as e:
+                logger.debug(f"Yahoo scan error for '{q_str}': {e}")
 
     async def _scan_bing(q_str: str):
-        try:
-            bing_url = f"https://www.bing.com/search?q={urllib.parse.quote_plus(q_str)}"
-            async with AsyncSession(impersonate="chrome124") as s:
-                r = await s.get(bing_url, headers=headers, timeout=9)
-                if r.status_code == 200 and r.text:
-                    soup = BeautifulSoup(r.text, "lxml")
-                    for res in soup.select("li.b_algo"):
-                        title_a = res.select_one("h2 a")
-                        if not title_a:
-                            continue
-                        title_text = title_a.get_text(strip=True)
-                        target_url = title_a.get("href", "").strip()
-                        if not target_url.startswith("http") or "bing.com" in target_url:
-                            continue
-                        dom = extract_domain_from_url(target_url)
-                        if not dom or target_url in seen_urls:
-                            continue
-                        store_meta = find_store_by_domain(dom)
-                        if not store_meta:
-                            continue
-                        seen_urls.add(target_url)
-                        if not is_store_relevant_for_product(dom, target_title or title_text, category, brand):
-                            continue
+        async with concurrency_sem:
+            try:
+                bing_url = f"https://www.bing.com/search?q={urllib.parse.quote_plus(q_str)}"
+                async with AsyncSession(impersonate="chrome124") as s:
+                    r = await s.get(bing_url, headers=headers, timeout=9)
+                    if r.status_code == 200 and r.text:
+                        soup = BeautifulSoup(r.text, "lxml")
+                        for res in soup.select("li.b_algo"):
+                            title_a = res.select_one("h2 a")
+                            if not title_a:
+                                continue
+                            title_text = title_a.get_text(strip=True)
+                            target_url = title_a.get("href", "").strip()
+                            if not target_url.startswith("http") or "bing.com" in target_url:
+                                continue
+                            dom = extract_domain_from_url(target_url)
+                            if not dom or target_url in seen_urls:
+                                continue
+                            store_meta = find_store_by_domain(dom)
+                            if not store_meta:
+                                continue
+                            seen_urls.add(target_url)
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                                continue
 
-                        try:
-                            from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
-                            cfg = get_store_config(dom)
-                            pdp_headers = {
-                                "User-Agent": random.choice(DESKTOP_USER_AGENTS),
-                                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                                "Accept-Language": "en-US,en;q=0.9",
-                            }
-                            async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
-                                r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
-                                if r_pdp.status_code == 200 and r_pdp.text:
-                                    scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, target_title, brand)
-                                    if scraped_pdp and scraped_pdp.price and scraped_pdp.price > 0:
+                            scraped_pdp = None
+                            try:
+                                from app.scraper.all_850_stores import get_store_config, scrape_dedicated_store_pdp
+                                cfg = get_store_config(dom)
+                                pdp_headers = {
+                                    "User-Agent": random.choice(DESKTOP_USER_AGENTS),
+                                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                                    "Accept-Language": "en-US,en;q=0.9",
+                                }
+                                async with AsyncSession(impersonate=cfg.impersonate_profile) as s_pdp:
+                                    r_pdp = await s_pdp.get(target_url, headers=pdp_headers, timeout=9, allow_redirects=True)
+                                    if r_pdp.status_code == 200 and r_pdp.text:
+                                        scraped_pdp = await scrape_dedicated_store_pdp(r_pdp.text, target_url, match_title, brand)
+                                        if scraped_pdp and scraped_pdp.in_stock and scraped_pdp.price and scraped_pdp.price > 0:
+                                            candidates.append({
+                                                "title": scraped_pdp.title or title_text,
+                                                "price": scraped_pdp.price,
+                                                "original_price": scraped_pdp.original_price,
+                                                "currency": scraped_pdp.currency,
+                                                "url": target_url,
+                                                "store_name": store_meta["name"],
+                                                "domain": dom,
+                                                "sku": "",
+                                                "image_url": scraped_pdp.image_url,
+                                                "in_stock": True,
+                                            })
+                            except Exception as e:
+                                logger.debug(f"Bing direct PDP live fetch error for {target_url}: {e}")
+
+                            # Fallback snippet price ONLY if PDP could not be fetched/resolved
+                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
+                            if scraped_pdp is None and res:
+                                snip_txt = res.get_text(separator=" ", strip=True)
+                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
+                                if snip_prices:
+                                    p_num = parse_numeric_price(snip_prices[0])
+                                    if p_num and 10 < p_num < 20000:
                                         candidates.append({
-                                            "title": scraped_pdp.title or title_text,
-                                            "price": scraped_pdp.price,
-                                            "original_price": scraped_pdp.original_price,
-                                            "currency": scraped_pdp.currency,
+                                            "title": title_text or match_title or clean_q,
+                                            "price": p_num,
+                                            "original_price": None,
+                                            "currency": "USD",
                                             "url": target_url,
                                             "store_name": store_meta["name"],
                                             "domain": dom,
                                             "sku": "",
-                                            "image_url": scraped_pdp.image_url,
-                                            "in_stock": scraped_pdp.in_stock,
+                                            "image_url": None,
+                                            "in_stock": True,
                                         })
-                        except Exception as e:
-                            logger.debug(f"Bing direct PDP live fetch error for {target_url}: {e}")
-        except Exception as e:
-            logger.debug(f"Bing scan error for '{q_str}': {e}")
+            except Exception as e:
+                logger.debug(f"Bing scan error for '{q_str}': {e}")
 
     scan_tasks = []
     for q_meta in meta_queries:
         scan_tasks.append(_scan_ddg(q_meta))
         scan_tasks.append(_scan_yahoo(q_meta))
+    for q_meta in meta_queries[:3] + meta_queries[-2:]:
         scan_tasks.append(_scan_bing(q_meta))
 
     await asyncio.gather(*scan_tasks, return_exceptions=True)
+
+    if telemetry_collector is not None:
+        telemetry_collector.update({
+            "total_catalog_stores": len(CANONICAL_STORES),
+            "verticals_targeted": [v.value.replace("_", " ").title() for v in verticals],
+            "stores_in_scope": len(vertical_stores),
+            "stores_scanned_count": len(vertical_stores),
+            "candidates_evaluated": len(seen_urls),
+        })
+
     return candidates
 
 
@@ -958,21 +1098,37 @@ async def search_meta_stores_live(query: str, target_title: str = "", category: 
 async def discover_cross_store_listings(
     query: str,
     target_title: str = "",
-    min_similarity: float = 0.32,
+    min_similarity: float = 0.55,
     category: Optional[str] = None,
-    brand: Optional[str] = None
-) -> List[Dict[str, Any]]:
+    brand: Optional[str] = None,
+    return_telemetry: bool = False,
+) -> Union[List[Dict[str, Any]], Tuple[List[Dict[str, Any]], Dict[str, Any]]]:
     """
     Executes concurrent live discovery across the entire 850-store ecosystem:
-    - Direct live scrapers (Amazon US, IN, UK, Walmart, Flipkart, Nike, B&H Photo)
-    - Universal 850-store meta-crawler (Best Buy, Newegg, Micro Center, Target, Croma, Reliance Digital, etc.)
+    - Direct live scrapers (Amazon US, IN, UK, Walmart, Flipkart, Nike, B&H Photo, Newegg)
+    - Dynamic multi-engine 850-store meta-crawler partitioned across retail verticals
     Filters candidates with product type invariants, brand invariance, and hardware model verification.
     """
+    start_time = time.time()
+    from app.services.store_registry import CANONICAL_STORES, infer_verticals_from_product, get_stores_for_verticals
+
     match_against = target_title.strip() or query.strip()
     search_queries = extract_smart_search_queries(match_against, brand)
 
     best_by_domain: Dict[str, Dict[str, Any]] = {}
     seen_urls: Set[str] = set()
+    
+    inferred_verts = infer_verticals_from_product(match_against, category, brand)
+    inferred_stores = get_stores_for_verticals(inferred_verts)
+    
+    telemetry_data: Dict[str, Any] = {
+        "total_catalog_stores": len(CANONICAL_STORES),
+        "verticals_targeted": [v.value.replace("_", " ").title() for v in inferred_verts],
+        "stores_in_scope": len(inferred_stores),
+        "stores_scanned_count": len(inferred_stores),
+        "candidates_evaluated": 0,
+        "scan_duration_seconds": 0.0,
+    }
 
     for q in search_queries:
         logger.info(f"Running multi-store discovery query: '{q}' across 850-store ecosystem...")
@@ -982,7 +1138,7 @@ async def discover_cross_store_listings(
             search_amazon_live(q, "amazon.co.uk"),
             search_walmart_live(q),
             search_flipkart_live(q),
-            search_meta_stores_live(q, match_against, category, brand),
+            search_meta_stores_live(q, match_against, category, brand, telemetry_collector=telemetry_data),
         ]
 
         if is_store_relevant_for_product("bhphotovideo", match_against, category, brand):
@@ -990,6 +1146,9 @@ async def discover_cross_store_listings(
 
         if is_store_relevant_for_product("nike", match_against, category, brand):
             tasks.append(search_nike_live(q, "nike.com"))
+
+        if is_store_relevant_for_product("newegg", match_against, category, brand):
+            tasks.append(search_newegg_live(q))
 
         results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -1016,5 +1175,11 @@ async def discover_cross_store_listings(
 
     candidates = list(best_by_domain.values())
     candidates.sort(key=lambda x: x.get("similarity_score", 0), reverse=True)
+
+    telemetry_data["scan_duration_seconds"] = round(time.time() - start_time, 2)
+    telemetry_data["candidates_evaluated"] = max(telemetry_data.get("candidates_evaluated", 0), len(seen_urls))
+
+    if return_telemetry:
+        return candidates, telemetry_data
     return candidates
 

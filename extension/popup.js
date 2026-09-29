@@ -89,8 +89,8 @@ document.addEventListener("DOMContentLoaded", () => {
         trackBtn.innerHTML = "<span>✅ Ingested Successfully!</span>";
         trackBtn.style.background = "#10b981";
         const curr = data.currency || "USD";
-        const price = Number(data.price).toFixed(2);
-        showStatus(`🟢 Live Price: ${curr} ${price} | Saved to PriceHound!`, "success");
+        const priceStr = data.price != null ? Number(data.price).toFixed(2) : "N/A";
+        showStatus(`🟢 Live Price: ${curr} ${priceStr} | Saved to PriceHound!`, "success");
       } else {
         showStatus(data.error || data.detail || "Failed to parse price from page.", "error");
         resetButton();

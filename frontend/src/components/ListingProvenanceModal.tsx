@@ -4,6 +4,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/dateUtils";
+import { cleanStoreUrl } from "@/lib/urlUtils";
 import {
   ShieldCheck,
   ShoppingBag,
@@ -33,6 +34,52 @@ export function ListingProvenanceModal({
   springTransition,
   onClose,
 }: ListingProvenanceModalProps) {
+  // Dynamically calculate provenance confidence score based on scrape recency and data source
+  const calculateConfidence = () => {
+    if (!selectedListing) return { score: 0, label: "Unavailable", color: "text-rose-400" };
+    const src = (selectedListing.data_source || "").toLowerCase();
+    if (src === "unavailable") return { score: 0, label: "Unreachable", color: "text-rose-400" };
+    if (src === "flagged_anomaly") return { score: 40, label: "Flagged Anomaly for Review", color: "text-amber-400" };
+    if (src === "manual_override") return { score: 90, label: "Manual Verified", color: "text-amber-400" };
+    if (src === "stale") return { score: 65, label: "Cached (Stale)", color: "text-zinc-400" };
+
+    let baseScore = 95;
+    if (selectedListing.last_scraped_at) {
+      const hoursAgo = (Date.now() - new Date(selectedListing.last_scraped_at).getTime()) / (1000 * 60 * 60);
+      if (hoursAgo < 1) baseScore = 99;
+      else if (hoursAgo < 6) baseScore = 96;
+      else if (hoursAgo < 24) baseScore = 92;
+      else if (hoursAgo < 72) baseScore = 85;
+      else baseScore = 75;
+    }
+    return { score: baseScore, label: `${baseScore}% Telemetry Confidence`, color: "text-emerald-400" };
+  };
+
+  const confidence = calculateConfidence();
+
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    if (selectedListing) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedListing, onClose]);
+
+  // Body scroll locking when open
+  React.useEffect(() => {
+    if (selectedListing) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = orig;
+      };
+    }
+  }, [selectedListing]);
+
   return (
     <AnimatePresence>
       {selectedListing && (
@@ -153,25 +200,25 @@ export function ListingProvenanceModal({
             <div className="space-y-2.5 text-xs border-t border-white/5 pt-4 mb-6">
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-cyan-400" /> Scraper Gateway:
+                  <Layers className="w-3.5 h-3.5 text-cyan-400" /> Retailer Feed:
                 </span>
                 <span className="font-mono text-[11px] text-white">
-                  {selectedListing.scrape_layer_used || "Layer 1: TLS Chrome JA3"}
+                  {selectedListing.scrape_layer_used ? "Direct Retailer Feed" : "Live Store Feed"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Provenance:
+                  <ShieldCheck className={`w-3.5 h-3.5 ${confidence.color}`} /> Price Confidence:
                 </span>
-                <span className="font-semibold text-emerald-400">
-                  100% Live Certified (Zero Synthetic)
+                <span className={`font-bold font-mono text-xs ${confidence.color}`}>
+                  {confidence.label}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-400" /> Last Scraped:
+                  <Clock className="w-3.5 h-3.5 text-amber-400" /> Last Verified:
                 </span>
                 <span className="font-mono text-[11px] text-zinc-300">
                   {selectedListing.last_scraped_at
@@ -200,9 +247,10 @@ export function ListingProvenanceModal({
                 Close
               </button>
               <a
-                href={selectedListing.url}
+                href={cleanStoreUrl(selectedListing.url)}
                 target="_blank"
                 rel="noopener noreferrer"
+                referrerPolicy="no-referrer"
                 className={`apple-button flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary} shadow-lg shadow-emerald-500/20`}
               >
                 <span>Visit {selectedListing.store_name} Store</span>

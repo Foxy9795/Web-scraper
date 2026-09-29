@@ -63,14 +63,16 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
         product_nodes = _collect_all_product_nodes(data)
         for node in product_nodes:
             parsed = _parse_product_node(node, url, domain)
-            if parsed and parsed.price and parsed.price > 0:
+            if parsed and ((parsed.price and parsed.price > 0) or (not parsed.in_stock)):
                 candidates.append(parsed)
 
     if not candidates:
         return None
 
-    # Pick the highest quality candidate (has title, valid price, and image)
+    # Pick the highest quality candidate (has valid price, in stock, image, and title)
     candidates.sort(key=lambda c: (
+        1 if (c.in_stock and c.price and c.price > 0) else 0,
+        1 if (c.price and c.price > 0) else 0,
         1 if c.image_url else 0,
         1 if c.original_price and c.original_price > (c.price or 0) else 0,
         len(c.title or "")
@@ -158,23 +160,24 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
     elif isinstance(offers, list):
         offer_list.extend([o for o in offers if isinstance(o, dict)])
 
-    # Extract price & currency from offer candidates
-    valid_prices: List[float] = []
-    valid_orig_prices: List[float] = []
+    from app.services.currency import convert_currency
+
+    # Extract price & currency from offer candidates as self-contained tuples
+    parsed_offers: List[Dict[str, Any]] = []
 
     for off in offer_list:
-        if off.get("priceCurrency"):
-            currency = str(off.get("priceCurrency")).upper()
+        off_curr = str(off.get("priceCurrency") or currency).upper()
+        avail = str(off.get("availability", "")).lower()
+        off_in_stock = not any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"])
 
         raw_p = off.get("price") or off.get("lowPrice")
-        p_parsed = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="jsonld")
-        if p_parsed and p_parsed > 0:
-            valid_prices.append(p_parsed)
+        p_parsed = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=off_curr, domain=domain, source_type="jsonld")
 
+        op_parsed = None
         if off.get("highPrice"):
-            hp = UniversalPriceSanitizer.parse_numeric_price(off.get("highPrice"), currency=currency, domain=domain, source_type="jsonld")
-            if hp and hp > 0:
-                valid_orig_prices.append(hp)
+            hp = UniversalPriceSanitizer.parse_numeric_price(off.get("highPrice"), currency=off_curr, domain=domain, source_type="jsonld")
+            if hp and hp > (p_parsed or 0):
+                op_parsed = hp
 
         # Inspect priceSpecification
         pspec = off.get("priceSpecification")
@@ -183,33 +186,49 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
                 if isinstance(ps, dict):
                     pt = str(ps.get("priceType", "")).lower()
                     if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
-                        op = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
-                        if op and op > 0:
-                            valid_orig_prices.append(op)
+                        op = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=off_curr, domain=domain, source_type="jsonld")
+                        if op and op > (p_parsed or 0):
+                            op_parsed = op
         elif isinstance(pspec, dict):
             pt = str(pspec.get("priceType", "")).lower()
             if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
-                op = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=currency, domain=domain, source_type="jsonld")
-                if op and op > 0:
-                    valid_orig_prices.append(op)
+                op = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=off_curr, domain=domain, source_type="jsonld")
+                if op and op > (p_parsed or 0):
+                    op_parsed = op
 
-        avail = str(off.get("availability", "")).lower()
-        if any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"]):
-            in_stock = False
+        if p_parsed and p_parsed > 0:
+            norm_usd = convert_currency(p_parsed, off_curr, "USD")
+            parsed_offers.append({
+                "price": p_parsed,
+                "original_price": op_parsed,
+                "currency": off_curr,
+                "in_stock": off_in_stock,
+                "norm_usd": norm_usd
+            })
 
-    if valid_prices:
-        price = min(valid_prices)
-
-    if valid_orig_prices:
-        max_orig = max(valid_orig_prices)
-        if price and max_orig > price:
-            original_price = max_orig
-
-    if not price or price <= 0:
+    if not parsed_offers:
         return None
 
-    # Validate price / MSRP invariant
-    price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
+    # Filter in-stock offers first
+    in_stock_offers = [o for o in parsed_offers if o["in_stock"]]
+    if in_stock_offers:
+        winning_offer = min(in_stock_offers, key=lambda o: o["norm_usd"])
+    else:
+        winning_offer = min(parsed_offers, key=lambda o: o["norm_usd"])
+
+    price = winning_offer["price"]
+    original_price = winning_offer["original_price"]
+    currency = winning_offer["currency"]
+    in_stock = winning_offer["in_stock"]
+
+    if not in_stock:
+        price = None
+        original_price = None
+    elif not price or price <= 0:
+        return None
+    else:
+        # Validate price / MSRP invariant
+        price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
 
     # Image extraction
     img_data = node.get("image")

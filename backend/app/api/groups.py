@@ -1,12 +1,15 @@
 import logging
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
+from app.api.auth import get_current_user, get_optional_current_user
+from app.models.user import User
 from app.models.product_group import ProductGroup, ProductGroupItem
 from app.models.product import Product
 from app.models.store_product import StoreProduct
@@ -46,16 +49,19 @@ class GroupItemAddSchema(BaseModel):
 # ── ROUTES ───────────────────────────────────────────────────────────────────
 
 @router.get("/")
+@limiter.limit("60/minute")
 async def list_groups(
+    request: Request,
     currency: str = Query("USD", description="Target display currency"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Lists all product groups and project bundles with live basket pricing totals.
+    Lists all product groups and project bundles belonging to the authenticated user.
     """
     stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).order_by(ProductGroup.created_at.desc())
+    ).where(ProductGroup.user_id == current_user.id).order_by(ProductGroup.created_at.desc())
 
     groups = (await db.execute(stmt)).scalars().all()
 
@@ -98,7 +104,10 @@ async def list_groups(
 
 
 @router.get("/suggestions")
+@limiter.limit("60/minute")
 async def get_smart_group_suggestions(
+    request: Request,
+    _current_user: Optional[User] = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -117,13 +126,16 @@ async def get_smart_group_suggestions(
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
+@limiter.limit("30/minute")
 async def create_group(
+    request: Request,
     payload: GroupCreateSchema,
     currency: str = Query("USD"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Creates a new product group or project bundle.
+    Creates a new product group or project bundle owned by the authenticated user.
     """
     if not payload.name or not payload.name.strip():
         raise HTTPException(status_code=400, detail="Group name is required.")
@@ -135,7 +147,8 @@ async def create_group(
         color=payload.color or "#10b981",
         target_budget=payload.target_budget,
         is_smart=payload.is_smart or False,
-        smart_filter=payload.smart_filter
+        smart_filter=payload.smart_filter,
+        user_id=current_user.id
     )
     db.add(group)
     await db.commit()
@@ -159,16 +172,19 @@ async def create_group(
     # Re-fetch with relationships
     stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).where(ProductGroup.id == group.id)
+    ).where(ProductGroup.id == group.id, ProductGroup.user_id == current_user.id)
     refreshed = (await db.execute(stmt)).scalar_one()
 
     return compute_bundle_pricing(refreshed, currency)
 
 
 @router.get("/{group_id}")
+@limiter.limit("60/minute")
 async def get_group_detail(
+    request: Request,
     group_id: int,
     currency: str = Query("USD", description="Target display currency"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -176,7 +192,7 @@ async def get_group_detail(
     """
     stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).where(ProductGroup.id == group_id)
+    ).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
 
     group = (await db.execute(stmt)).scalar_one_or_none()
     if not group:
@@ -186,18 +202,21 @@ async def get_group_detail(
 
 
 @router.patch("/{group_id}")
+@limiter.limit("30/minute")
 async def update_group(
+    request: Request,
     group_id: int,
     payload: GroupUpdateSchema,
     currency: str = Query("USD"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Updates group name, description, budget, icon, or accent color.
+    Updates group name, description, budget, icon, or accent color for an owned group.
     """
     stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).where(ProductGroup.id == group_id)
+    ).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
 
     group = (await db.execute(stmt)).scalar_one_or_none()
     if not group:
@@ -221,14 +240,17 @@ async def update_group(
 
 
 @router.delete("/{group_id}")
+@limiter.limit("30/minute")
 async def delete_group(
+    request: Request,
     group_id: int,
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Permanently removes a product group (does not delete underlying products).
+    Permanently removes a product group belonging to the authenticated user.
     """
-    stmt = select(ProductGroup).where(ProductGroup.id == group_id)
+    stmt = select(ProductGroup).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
     group = (await db.execute(stmt)).scalar_one_or_none()
     if not group:
         raise HTTPException(status_code=404, detail="Product group not found.")
@@ -244,17 +266,20 @@ async def delete_group(
 
 
 @router.post("/{group_id}/items")
+@limiter.limit("30/minute")
 async def add_item_to_group(
+    request: Request,
     group_id: int,
     payload: GroupItemAddSchema,
     currency: str = Query("USD"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Adds a product into a group with specified quantity and notes.
+    Adds a product into a user's owned group with specified quantity and notes.
     """
-    # Verify group exists
-    g_stmt = select(ProductGroup).where(ProductGroup.id == group_id)
+    # Verify group exists and belongs to current user
+    g_stmt = select(ProductGroup).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
     group = (await db.execute(g_stmt)).scalar_one_or_none()
     if not group:
         raise HTTPException(status_code=404, detail="Product group not found.")
@@ -290,22 +315,31 @@ async def add_item_to_group(
     # Re-fetch full group
     stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).where(ProductGroup.id == group_id)
+    ).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
     refreshed = (await db.execute(stmt)).scalar_one()
 
     return compute_bundle_pricing(refreshed, currency)
 
 
 @router.delete("/{group_id}/items/{product_id}")
+@limiter.limit("30/minute")
 async def remove_item_from_group(
+    request: Request,
     group_id: int,
     product_id: int,
     currency: str = Query("USD"),
+    current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Removes a product from a product group.
+    Removes a product from an owned product group.
     """
+    # Verify group ownership first
+    g_stmt = select(ProductGroup).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
+    group = (await db.execute(g_stmt)).scalar_one_or_none()
+    if not group:
+        raise HTTPException(status_code=404, detail="Product group not found.")
+
     stmt = select(ProductGroupItem).where(
         ProductGroupItem.group_id == group_id,
         ProductGroupItem.product_id == product_id
@@ -318,12 +352,13 @@ async def remove_item_from_group(
     await db.commit()
 
     # Re-fetch full group
-    g_stmt = select(ProductGroup).options(
+    stmt = select(ProductGroup).options(
         selectinload(ProductGroup.items).selectinload(ProductGroupItem.product).selectinload(Product.listings).selectinload(StoreProduct.store)
-    ).where(ProductGroup.id == group_id)
-    refreshed = (await db.execute(g_stmt)).scalar_one_or_none()
+    ).where(ProductGroup.id == group_id, ProductGroup.user_id == current_user.id)
+    refreshed = (await db.execute(stmt)).scalar_one_or_none()
 
     if not refreshed:
         raise HTTPException(status_code=404, detail="Product group not found.")
 
     return compute_bundle_pricing(refreshed, currency)
+

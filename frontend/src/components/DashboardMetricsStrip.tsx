@@ -2,9 +2,9 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { TrendingDown, ShieldCheck, Sparkles, ShoppingBag, ArrowDownRight, Zap } from "lucide-react";
+import { TrendingDown, ShieldCheck, ShoppingBag, Zap } from "lucide-react";
 import { ProductItem } from "@/lib/api";
-import { useSettings } from "@/context/SettingsContext";
+import { useSettings, isColorLight } from "@/context/SettingsContext";
 
 interface DashboardMetricsStripProps {
   products: ProductItem[];
@@ -15,7 +15,8 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
   products,
   currencySymbol,
 }) => {
-  const { themeConfig } = useSettings();
+  const { themeConfig, backgroundColor } = useSettings();
+  const isLightMode = isColorLight(backgroundColor);
 
   // Aggregate statistics
   const totalTracked = products.length;
@@ -39,7 +40,6 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
     }
   });
 
-
   const cards = [
     {
       title: "Tracked Products",
@@ -47,8 +47,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
       subtext: "Live multi-store sync",
       icon: ShoppingBag,
       color: "from-zinc-800/40 to-zinc-900/60",
-      borderColor: "border-zinc-700/60",
-      iconColor: "text-zinc-300",
+      iconColor: isLightMode ? "text-zinc-700" : "text-zinc-300",
       badge: "Real-time",
     },
     {
@@ -57,34 +56,31 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
       subtext: `Across ${discountedCount} active deals`,
       icon: TrendingDown,
       color: "from-emerald-500/20 to-teal-500/20",
-      borderColor: "border-emerald-500/30",
-      iconColor: "text-emerald-400",
+      iconColor: isLightMode ? "text-emerald-600" : "text-emerald-400",
       badge: maxDiscountPercent > 0 ? `Up to ${maxDiscountPercent}% OFF` : "Best Price",
     },
     {
       title: "Price Drops Active",
       value: discountedCount.toString(),
-      subtext: "Below original MSRP",
+      subtext: "Below retail MSRP",
       icon: Zap,
       color: "from-amber-500/20 to-orange-500/20",
-      borderColor: "border-amber-500/30",
-      iconColor: "text-amber-400",
-      badge: "Active Sale",
+      iconColor: isLightMode ? "text-amber-600" : "text-amber-400",
+      badge: "Live Sale",
     },
     {
-      title: "Network Coverage",
+      title: "Stores Monitored",
       value: "850+",
-      subtext: "Stores monitored",
+      subtext: "US, UK, EU, IN, JP",
       icon: ShieldCheck,
       color: "from-purple-500/20 to-pink-500/20",
-      borderColor: "border-purple-500/30",
-      iconColor: "text-purple-400",
-      badge: "Anti-Bot Protected",
+      iconColor: isLightMode ? "text-purple-600" : "text-purple-400",
+      badge: "In-Stock Verified",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       {cards.map((c, idx) => {
         const Icon = c.icon;
         return (
@@ -93,31 +89,34 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: idx * 0.08 }}
-            className={`apple-glass-card rounded-2xl p-4 sm:p-5 border ${c.borderColor} relative overflow-hidden group hover:scale-[1.02] transition-all duration-300 shadow-lg`}
+            className={`rounded-2xl p-4 sm:p-5 border relative overflow-hidden group hover:-translate-y-0.5 transition-all duration-300 shadow-xl ${
+              isLightMode
+                ? "bg-white border-black/10 shadow-sm"
+                : "bg-gradient-to-b from-[#16161b] to-[#101014] border-white/[0.08] hover:border-white/20 shadow-lg"
+            }`}
           >
-            {/* Ambient background glow */}
-            <div className={`absolute -right-8 -top-8 w-24 h-24 bg-gradient-to-br ${c.color} rounded-full blur-2xl group-hover:scale-150 transition-all duration-500 opacity-60`} />
-
-            <div className="flex items-center justify-between mb-3 relative z-10">
-              <span className="text-xs font-semibold text-zinc-400 dark:text-zinc-400 uppercase tracking-wider">
+            <div className="flex items-center justify-between mb-2 relative z-10">
+              <span className={`text-xs font-medium uppercase tracking-wider text-zinc-400`}>
                 {c.title}
               </span>
-              <div className={`p-2 rounded-xl bg-zinc-900/40 dark:bg-zinc-900/60 border border-zinc-700/50 ${c.iconColor}`}>
+              <div className={`p-2 rounded-xl border ${
+                isLightMode ? "bg-black/[0.04] border-black/10" : "bg-white/[0.05] border-white/10"
+              } ${c.iconColor}`}>
                 <Icon className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="flex items-baseline gap-2 relative z-10">
-              <span className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <div className="flex items-baseline gap-2 relative z-10 mb-1">
+              <span className={`text-2xl sm:text-3xl font-black tracking-tight text-white`}>
                 {c.value}
               </span>
             </div>
 
-            <div className="mt-2 flex items-center justify-between relative z-10">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="mt-2.5 flex items-center justify-between relative z-10 pt-2 border-t border-white/[0.06]">
+              <span className={`text-xs text-zinc-500`}>
                 {c.subtext}
               </span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-zinc-900/60 text-zinc-300 border border-zinc-700/40">
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20`}>
                 {c.badge}
               </span>
             </div>

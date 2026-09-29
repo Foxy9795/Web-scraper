@@ -5,6 +5,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from rapidfuzz import fuzz
 from app.models.product import Product
+from app.scraper.entity_matcher import is_exact_entity_match
 
 logger = logging.getLogger("pricehound.matching")
 
@@ -129,14 +130,26 @@ async def resolve_or_create_product(
     best_score: float = 0.0
 
     for cand in candidates:
-        score = compute_title_similarity(clean_title, cand.canonical_name)
-        if score > best_score:
+        cand_title = cand.title or cand.canonical_name
+        # 1. Exact Invariant Validation (Storage, RAM, Model Code, Size, Condition, Chip Tier, Accessory Exclusion)
+        match_score, is_match = is_exact_entity_match(
+            target_title=cand_title,
+            candidate_title=clean_title,
+            target_brand=cand.brand,
+            candidate_brand=brand
+        )
+        if not is_match:
+            continue
+
+        # 2. Token-Set Similarity Evaluation
+        score = compute_title_similarity(clean_title, cand_title)
+        if score >= threshold and score > best_score:
             best_score = score
             best_candidate = cand
 
-    if best_candidate and best_score >= threshold:
+    if best_candidate:
         logger.info(
-            f"[Entity Match] Fuzzy match: '{clean_title}' -> '{best_candidate.canonical_name}' (Score: {best_score})"
+            f"[Entity Match] Invariant-verified match: '{clean_title}' -> '{best_candidate.canonical_name}' (Score: {best_score})"
         )
         return best_candidate, best_score
 

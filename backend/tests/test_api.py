@@ -18,6 +18,22 @@ async def test_health_check_endpoint(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_auth_and_alerts_flow(client: AsyncClient, test_db):
+    # 0. Test weak password rejection (< 8 characters)
+    weak_resp = await client.post("/api/v1/auth/register", json={
+        "email": "weak@example.com",
+        "password": "short",
+        "full_name": "Weak User"
+    })
+    assert weak_resp.status_code == 422
+
+    # Test invalid email rejection
+    bad_email_resp = await client.post("/api/v1/auth/register", json={
+        "email": "not-an-email",
+        "password": "SecurePassword123!",
+        "full_name": "Bad Email"
+    })
+    assert bad_email_resp.status_code == 422
+
     # 1. Register User
     reg_resp = await client.post("/api/v1/auth/register", json={
         "email": "tester@example.com",

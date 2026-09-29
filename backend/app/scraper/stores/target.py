@@ -32,7 +32,7 @@ class TargetStoreParser(BaseStoreParser):
 
         # 3. Price
         if not data.price:
-            price_el = soup.select_one("span[data-test='product-price'], div[data-test='product-price'] span, span[data-test='current-price'] span")
+            price_el = soup.select_one("span[data-test='product-price'], div[data-test='product-price'] span, span[data-test='current-price'] span, span[data-test='current-price'], [data-test='product-price'], div[data-test='@web/Price/PriceFull'] span")
             if price_el:
                 p = parse_numeric_price(price_el.get_text(strip=True))
                 if p:
@@ -40,7 +40,7 @@ class TargetStoreParser(BaseStoreParser):
 
         # 4. Original / Was Price
         if not data.original_price:
-            strike_el = soup.select_one("span[data-test='regular-price'], span[data-test='comparison-price']")
+            strike_el = soup.select_one("span[data-test='regular-price'], span[data-test='comparison-price'], [data-test='regular-price'], [data-test='was-price'], div[data-test='@web/Price/PriceFull'] span[data-test='comparison-price']")
             if strike_el:
                 orig = parse_numeric_price(strike_el.get_text(strip=True))
                 if orig and (not data.price or orig > data.price):
@@ -59,31 +59,3 @@ class TargetStoreParser(BaseStoreParser):
 # Alias for backward compatibility
 TargetParser = TargetStoreParser
 
-
-class BestBuyParser(BaseStoreParser):
-    """
-    Dedicated selector parser for Best Buy (bestbuy.com).
-    """
-
-    def __init__(self):
-        super().__init__(domain="bestbuy.com")
-
-    def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
-        if not data.title:
-            title_el = soup.select_one(".sku-title h1, h1.heading-5, h1")
-            if title_el:
-                data.title = title_el.get_text(strip=True)
-
-        if not data.price:
-            price_el = soup.select_one(".priceView-hero-price.priceView-customer-price span[aria-hidden='true'], .priceView-customer-price span")
-            if price_el:
-                p = parse_numeric_price(price_el.get_text(strip=True))
-                if p:
-                    data.price = p
-
-        if not data.image_url:
-            img_el = soup.select_one("img.primary-image, img[data-track='Product-Image']")
-            if img_el:
-                data.image_url = img_el.get("src")
-                if data.image_url:
-                    data.image_candidates.append(data.image_url)

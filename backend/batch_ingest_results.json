@@ -1,0 +1,3812 @@
+[
+  {
+    "store": "JCPenney",
+    "domain": "jcpenney.com",
+    "status": "OK",
+    "title": "Shop and Save at JCPenney",
+    "price": 1.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Overstock",
+    "domain": "overstock.com",
+    "status": "OK",
+    "title": "Shop Overstock for Furniture, Rugs & Stylish Outdoor Living.",
+    "price": 49.99,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Belk",
+    "domain": "belk.com",
+    "status": "OK",
+    "title": "Belk.com",
+    "price": 2.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Bed Bath & Beyond",
+    "domain": "bedbathandbeyond.com",
+    "status": "OK",
+    "title": "20% Off A Single Item",
+    "price": 100.29,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Micro Center",
+    "domain": "microcenter.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Dillard's",
+    "domain": "dillards.com",
+    "status": "OK",
+    "title": "Dillard's",
+    "price": 150.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Saks Fifth Avenue",
+    "domain": "saksfifthavenue.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Neiman Marcus",
+    "domain": "neimanmarcus.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bergdorf Goodman",
+    "domain": "bergdorfgoodman.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lenovo US",
+    "domain": "lenovo.com",
+    "status": "OK",
+    "title": "A New Visionfor AI",
+    "price": 848.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Crutchfield",
+    "domain": "crutchfield.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Saks OFF 5TH",
+    "domain": "saksoff5th.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "KEH Camera",
+    "domain": "keh.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Woot",
+    "domain": "woot.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Samsung US",
+    "domain": "samsung.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "QVC",
+    "domain": "qvc.com",
+    "status": "OK",
+    "title": "QVC",
+    "price": 25000.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Acer US Store",
+    "domain": "store.acer.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Kohl's",
+    "domain": "kohls.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Electronic Express",
+    "domain": "electronicexpress.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Big Lots",
+    "domain": "biglots.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Adorama",
+    "domain": "adorama.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "SteelSeries US",
+    "domain": "steelseries.com",
+    "status": "OK",
+    "title": "Arctis Nova Pro for Xbox",
+    "price": 249.99,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Elgato",
+    "domain": "elgato.com",
+    "status": "OK",
+    "title": "Wave Neo",
+    "price": 49.99,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "MSI US Store",
+    "domain": "us-store.msi.com",
+    "status": "OK",
+    "title": "MSI STORE",
+    "price": 2799.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Sonos US",
+    "domain": "sonos.com",
+    "status": "OK",
+    "title": "Home Sound Systems",
+    "price": 699.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Insight US",
+    "domain": "insight.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nordstrom Rack",
+    "domain": "nordstromrack.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Corsair US Store",
+    "domain": "corsair.com",
+    "status": "OK",
+    "title": "480T RGB Airflow Tempered Glass Mid-Tower Case",
+    "price": 79.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "GameStop",
+    "domain": "gamestop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "PlayStation Direct US",
+    "domain": "direct.playstation.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Asus US Store",
+    "domain": "shop.asus.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "TigerDirect",
+    "domain": "tigerdirect.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Drop (Massdrop)",
+    "domain": "drop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "HP Store US",
+    "domain": "hp.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bloomingdale's",
+    "domain": "bloomingdales.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sony US",
+    "domain": "sony.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nordstrom",
+    "domain": "nordstrom.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Macy's",
+    "domain": "macys.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "GOG.com",
+    "domain": "gog.com",
+    "status": "OK",
+    "title": "Welcome to GOG.com",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Ubisoft Store",
+    "domain": "store.ubisoft.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Steam Store",
+    "domain": "store.steampowered.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Puma US",
+    "domain": "puma.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "BJ's Wholesale Club",
+    "domain": "bjs.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "JBL US",
+    "domain": "jbl.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Adidas US",
+    "domain": "adidas.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Razer US Store",
+    "domain": "razer.com",
+    "status": "OK",
+    "title": "Razer Pro Click V2 Vertical Edition Productivity Mouse | Razer United States",
+    "price": 119.99,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Humble Bundle",
+    "domain": "humblebundle.com",
+    "status": "OK",
+    "title": "Humble Bundle",
+    "price": 1.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Green Man Gaming",
+    "domain": "greenmangaming.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Riot Games Merch",
+    "domain": "merch.riotgames.com",
+    "status": "OK",
+    "title": "Support",
+    "price": 1.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Audio-Technica US",
+    "domain": "audio-technica.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Famous Footwear",
+    "domain": "famousfootwear.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Alo Yoga",
+    "domain": "aloyoga.com",
+    "status": "OK",
+    "title": "Accolade Crew Neck Pullover - Crystal Clear Blue",
+    "price": 138.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Lululemon US",
+    "domain": "lululemon.com",
+    "status": "OK",
+    "title": "DanceStudioletsloose.",
+    "price": 347.0,
+    "layer": "CURATED_CHROME124",
+    "has_image": true
+  },
+  {
+    "store": "Fabletics",
+    "domain": "fabletics.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Flight Club",
+    "domain": "flightclub.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Vans US",
+    "domain": "vans.com",
+    "status": "OK",
+    "title": "Harris Tweed\u00aeCollection",
+    "price": 4146.0,
+    "layer": "CURATED_CHROME124",
+    "has_image": true
+  },
+  {
+    "store": "StockX",
+    "domain": "stockx.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Backcountry",
+    "domain": "backcountry.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Hoka US",
+    "domain": "hoka.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "DSW",
+    "domain": "dsw.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Athleta",
+    "domain": "athleta.gap.com",
+    "status": "OK",
+    "title": "Shop Athleta for Women's Yoga Clothing, Technical Athletic Clothing, and Athleisure",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "The North Face US",
+    "domain": "thenorthface.com",
+    "status": "OK",
+    "title": "The North Face\u00ae Outdoor Clothing & Gear",
+    "price": 6336.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Patagonia US",
+    "domain": "patagonia.com",
+    "status": "OK",
+    "title": "Men's Clothing",
+    "price": 85.0,
+    "layer": "CURATED_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "GOAT",
+    "domain": "goat.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Merrell US",
+    "domain": "merrell.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Finish Line",
+    "domain": "finishline.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Dr. Martens US",
+    "domain": "drmartens.com",
+    "status": "OK",
+    "title": "Home",
+    "price": 90.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "New Balance US",
+    "domain": "newbalance.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Skechers US",
+    "domain": "skechers.com",
+    "status": "OK",
+    "title": "20% OFF Boots & Outdoor Styles",
+    "price": 1.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Brooks Running US",
+    "domain": "brooksrunning.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sierra (Sierra Trading Post)",
+    "domain": "sierra.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Dick's Sporting Goods",
+    "domain": "dickssportinggoods.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "REI Co-op",
+    "domain": "rei.com",
+    "status": "OK",
+    "title": "S-Biner KeyRack Keychain",
+    "price": 12.0,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Bass Pro Shops",
+    "domain": "basspro.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Arc'teryx US",
+    "domain": "arcteryx.com",
+    "status": "OK",
+    "title": "Product Care",
+    "price": 18.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "H&M US",
+    "domain": "hm.com",
+    "status": "OK",
+    "title": "Women's Pants & Leggings",
+    "price": 22.99,
+    "layer": "CURATED_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Columbia Sportswear US",
+    "domain": "columbia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Cabela's",
+    "domain": "cabelas.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "NBA Store",
+    "domain": "store.nba.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zara US",
+    "domain": "zara.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Salomon US",
+    "domain": "salomon.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Abercrombie & Fitch",
+    "domain": "abercrombie.com",
+    "status": "OK",
+    "title": "Abercrombie & Fitch",
+    "price": 2.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Hollister Co.",
+    "domain": "hollisterco.com",
+    "status": "OK",
+    "title": "Clothing for Women & Men",
+    "price": 2.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "NHL Shop",
+    "domain": "shop.nhl.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Old Navy",
+    "domain": "oldnavy.gap.com",
+    "status": "OK",
+    "title": "Old Navy",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Banana Republic",
+    "domain": "bananarepublic.gap.com",
+    "status": "OK",
+    "title": "Banana Republic",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Gap US",
+    "domain": "gap.com",
+    "status": "OK",
+    "title": "Gap Individual style for Women's, Men's, Baby & Kids' Clothing",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "ASOS US",
+    "domain": "asos.com",
+    "status": "OK",
+    "title": "ASOS",
+    "price": 50.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Uniqlo US",
+    "domain": "uniqlo.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "MLB Shop",
+    "domain": "mlbshop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fanatics",
+    "domain": "fanatics.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "NFL Shop",
+    "domain": "nflshop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Anthropologie",
+    "domain": "anthropologie.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Urban Outfitters",
+    "domain": "urbanoutfitters.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Clarks US",
+    "domain": "clarksusa.com",
+    "status": "OK",
+    "title": "Clarks Shoes",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Free People",
+    "domain": "freepeople.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Asics US",
+    "domain": "asics.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "JD Sports US",
+    "domain": "jdsports.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Moosejaw",
+    "domain": "moosejaw.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Birkenstock US",
+    "domain": "birkenstock.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "& Other Stories",
+    "domain": "stories.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "COS US",
+    "domain": "cos.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "MatchesFashion",
+    "domain": "matchesfashion.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Levi's US",
+    "domain": "levi.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Massimo Dutti US",
+    "domain": "massimodutti.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "SSENSE US",
+    "domain": "ssense.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Net-a-Porter US",
+    "domain": "net-a-porter.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mr Porter US",
+    "domain": "mrporter.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Arket US",
+    "domain": "arket.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mytheresa US",
+    "domain": "mytheresa.com",
+    "status": "OK",
+    "title": "Mytheresa \u2013 Women's luxury and designer fashion",
+    "price": 500.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "FWRD",
+    "domain": "fwrd.com",
+    "status": "OK",
+    "title": "Tommy Top",
+    "price": 66119.66,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tillys",
+    "domain": "tillys.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zumiez",
+    "domain": "zumiez.com",
+    "status": "OK",
+    "title": "Zumiez",
+    "price": 8.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Tommy Hilfiger US",
+    "domain": "usa.tommy.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "PacSun",
+    "domain": "pacsun.com",
+    "status": "OK",
+    "title": "Pacsun",
+    "price": 59.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Farfetch US",
+    "domain": "farfetch.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mango US",
+    "domain": "mango.com",
+    "status": "OK",
+    "title": "MANGO",
+    "price": 1.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Lee Jeans US",
+    "domain": "lee.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "J.Crew Factory",
+    "domain": "factory.jcrew.com",
+    "status": "OK",
+    "title": "J.Crew Factory",
+    "price": 2500.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Wrangler US",
+    "domain": "wrangler.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Express",
+    "domain": "express.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ralph Lauren US",
+    "domain": "ralphlauren.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lane Bryant",
+    "domain": "lanebryant.com",
+    "status": "OK",
+    "title": "Panties10for$37Cotton, Comfort Bliss\u00ae\n                        & No-Show",
+    "price": 37.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Calvin Klein US",
+    "domain": "calvinklein.us",
+    "status": "FAIL"
+  },
+  {
+    "store": "The Home Depot",
+    "domain": "homedepot.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Torrid",
+    "domain": "torrid.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shopbop",
+    "domain": "shopbop.com",
+    "status": "OK",
+    "title": "Shopbop",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "East Dane",
+    "domain": "eastdane.com",
+    "status": "OK",
+    "title": "Men",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Buckle",
+    "domain": "buckle.com",
+    "status": "OK",
+    "title": "Men's Gift Guide",
+    "price": 50.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "White House Black Market",
+    "domain": "whitehouseblackmarket.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Talbots",
+    "domain": "talbots.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Pottery Barn",
+    "domain": "potterybarn.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "IKEA US",
+    "domain": "ikea.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Pottery Barn Kids",
+    "domain": "potterybarnkids.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Restoration Hardware (RH)",
+    "domain": "rh.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "West Elm",
+    "domain": "westelm.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "PBteen",
+    "domain": "pbteen.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Williams Sonoma",
+    "domain": "williams-sonoma.com",
+    "status": "OK",
+    "title": "Housewares + Kitchenware Store",
+    "price": 179.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Ethan Allen",
+    "domain": "ethanallen.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Wayfair",
+    "domain": "wayfair.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Crate & Barrel",
+    "domain": "crateandbarrel.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "CB2",
+    "domain": "cb2.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Joss & Main",
+    "domain": "jossandmain.com",
+    "status": "OK",
+    "title": "Joss & Main",
+    "price": 35.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Raymour & Flanigan",
+    "domain": "raymourflanigan.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "AllModern",
+    "domain": "allmodern.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Birch Lane",
+    "domain": "birchlane.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ashley Furniture",
+    "domain": "ashleyfurniture.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Perigold",
+    "domain": "perigold.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lowe's",
+    "domain": "lowes.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "J.Crew",
+    "domain": "jcrew.com",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "Walgreens",
+    "domain": "walgreens.com",
+    "status": "OK",
+    "title": "Walgreens: Pharmacy, Health & Wellness, Photo & More for You",
+    "price": 40.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Rite Aid",
+    "domain": "riteaid.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Kiehl's US",
+    "domain": "kiehls.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lanc\u00f4me US",
+    "domain": "lancome-usa.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Purple Mattress",
+    "domain": "purple.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "CVS Pharmacy",
+    "domain": "cvs.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "iHerb US",
+    "domain": "iherb.com",
+    "status": "OK",
+    "title": "iHerb",
+    "price": 9.0,
+    "layer": "CURATED_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Bath & Body Works",
+    "domain": "bathandbodyworks.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Chewy",
+    "domain": "chewy.com",
+    "status": "OK",
+    "title": "Welcome to Chewy",
+    "price": 49.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Petco",
+    "domain": "petco.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "PetFlow",
+    "domain": "petflow.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Saatva",
+    "domain": "saatva.com",
+    "status": "OK",
+    "title": "Luxury Mattresses Made Affordable",
+    "price": 3208.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "L'Occitane US",
+    "domain": "loccitane.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "NAPA Auto Parts",
+    "domain": "napaonline.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Grainger",
+    "domain": "grainger.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "AutoZone",
+    "domain": "autozone.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "O'Reilly Auto Parts",
+    "domain": "oreillyauto.com",
+    "status": "OK",
+    "title": "O'Reilly Auto Parts Home Page",
+    "price": 125.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Menards",
+    "domain": "menards.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Books-A-Million",
+    "domain": "booksamillion.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "The Vitamin Shoppe",
+    "domain": "vitaminshoppe.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "ThriftBooks",
+    "domain": "thriftbooks.com",
+    "status": "OK",
+    "title": "ThriftBooks Homepage",
+    "price": 8.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "World Market",
+    "domain": "worldmarket.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fastenal",
+    "domain": "fastenal.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "GNC",
+    "domain": "gnc.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tire Rack",
+    "domain": "tirerack.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Harbor Freight Tools",
+    "domain": "harborfreight.com",
+    "status": "OK",
+    "title": "Harbor Freight",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Est\u00e9e Lauder US",
+    "domain": "esteelauder.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Build.com (Ferguson)",
+    "domain": "build.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "RockAuto",
+    "domain": "rockauto.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tractor Supply Co.",
+    "domain": "tractorsupply.com",
+    "status": "OK",
+    "title": "For Life Out Here",
+    "price": 1.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Myntra",
+    "domain": "myntra.com",
+    "status": "OK",
+    "title": "ONLINE SHOPPING MADE EASY AT MYNTRA",
+    "price": 9.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tata CLiQ",
+    "domain": "tatacliq.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tata CLiQ Luxury",
+    "domain": "luxury.tatacliq.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "CarParts.com",
+    "domain": "carparts.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ajio",
+    "domain": "ajio.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Staples US",
+    "domain": "staples.com",
+    "status": "OK",
+    "title": "Staples drives your business with an extensive product assortment wherever you need it.",
+    "price": 35.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "ShopClues",
+    "domain": "shopclues.com",
+    "status": "OK",
+    "title": "Online Shopping in India @www.ShopClues.com",
+    "price": 25000.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Ajio Luxe",
+    "domain": "luxe.ajio.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Etsy US",
+    "domain": "etsy.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Discount Tire",
+    "domain": "discounttire.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Michaels",
+    "domain": "michaels.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "JOANN Fabrics",
+    "domain": "joann.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Meesho",
+    "domain": "meesho.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ace Hardware",
+    "domain": "acehardware.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "AbeBooks",
+    "domain": "abebooks.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Snapdeal",
+    "domain": "snapdeal.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Paytm Mall",
+    "domain": "paytmmall.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "JioMart",
+    "domain": "jiomart.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "PetSmart",
+    "domain": "petsmart.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Book Depository",
+    "domain": "bookdepository.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Indiamart",
+    "domain": "indiamart.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Pai International",
+    "domain": "paiinternational.in",
+    "status": "OK",
+    "title": "Haier 5 Litres Air fryer 3D Hot Air Circulation, Digital Control (Black)",
+    "price": 6187.5,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Kohinoor Televideo",
+    "domain": "kohinoorindia.co.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Udaan",
+    "domain": "udaan.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Industry Buying",
+    "domain": "industrybuying.com",
+    "status": "OK",
+    "title": "DEAL OF THE DAY",
+    "price": 1909.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Moglix",
+    "domain": "moglix.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sangeetha Mobiles",
+    "domain": "sangeethamobiles.com",
+    "status": "OK",
+    "title": "Buy Mobile Phones & Accessories Online",
+    "price": 1.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Acer India Store",
+    "domain": "store.acer.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "OnePlus India",
+    "domain": "oneplus.in",
+    "status": "OK",
+    "title": "Buy OnePlus Keyboard 81 Pro",
+    "price": 1.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Lenovo India",
+    "domain": "lenovo.com",
+    "status": "OK",
+    "title": "A New Visionfor AI",
+    "price": 848.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Realme India",
+    "domain": "realme.com",
+    "status": "OK",
+    "title": "realme India \u2013 Smartphones, Audio & AIoT",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "The IT Depot",
+    "domain": "theitdepot.com",
+    "status": "OK",
+    "title": "Gigabyte X870E AORUS ELITE X3D ICE AMD Motherboard",
+    "price": 38840.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Samsung India",
+    "domain": "samsung.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Vivo India",
+    "domain": "vivo.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Adidas India",
+    "domain": "adidas.co.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Under Armour India",
+    "domain": "underarmour.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Skechers India",
+    "domain": "skechers.in",
+    "status": "OK",
+    "title": "Buy Shoes & Apparels Online for Men, Women & Kids",
+    "price": 4999.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Puma India",
+    "domain": "in.puma.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Liberty Shoes",
+    "domain": "libertyshoesonline.com",
+    "status": "OK",
+    "title": "Lucy & Luke ACTO240E White Sports Non Lacing Walking Shoes for Kids by Liberty",
+    "price": 2999.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Woodland India",
+    "domain": "woodlandworldwide.com",
+    "status": "OK",
+    "title": "Black cross body bag for men",
+    "price": 14995.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Mochi Shoes",
+    "domain": "mochishoes.com",
+    "status": "OK",
+    "title": "Men Black Casual Loafers",
+    "price": 8490.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Metro Shoes",
+    "domain": "metroshoes.com",
+    "status": "OK",
+    "title": "Men Black Formal Lace Up",
+    "price": 4999.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Titan India",
+    "domain": "titan.co.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Xiaomi India (Mi)",
+    "domain": "mi.com",
+    "status": "OK",
+    "title": "Xiaomi India",
+    "price": 44999.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Bata India",
+    "domain": "bata.com",
+    "status": "OK",
+    "title": "Bata",
+    "price": 699.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Wildcraft India",
+    "domain": "wildcraft.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Poorvika Mobiles",
+    "domain": "poorvika.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fastrack",
+    "domain": "fastrack.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sonata Watches",
+    "domain": "sonatawatches.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Helios Watch Store",
+    "domain": "helioswatchstore.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "SNDB Deals",
+    "domain": "sndb.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zivame",
+    "domain": "zivame.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bewakoof",
+    "domain": "bewakoof.com",
+    "status": "OK",
+    "title": "Online Fashion Shopping for Men, Women, Accessories",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Casio India Shop",
+    "domain": "casioindiashop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Asus India",
+    "domain": "asus.com",
+    "status": "OK",
+    "title": "ASUS USA",
+    "price": 3007.0,
+    "layer": "CURATED_CHROME124",
+    "has_image": true
+  },
+  {
+    "store": "Lenskart",
+    "domain": "lenskart.com",
+    "status": "OK",
+    "title": "John Jacobs JJ E11686",
+    "price": 3000.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Beyoung",
+    "domain": "beyoung.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lifestyle Stores",
+    "domain": "lifestylestores.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "The Souled Store",
+    "domain": "thesouledstore.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Pantaloons (Aditya Birla)",
+    "domain": "pantaloons.com",
+    "status": "OK",
+    "title": "Off White Solid Casual Half Sleeves Henley Neck Men Straight Fit T-Shirts",
+    "price": 1699.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "HP India Store",
+    "domain": "hp.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Urbanic India",
+    "domain": "urbanic.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Wings Lifestyle",
+    "domain": "wingslifestyle.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Great Eastern Retail",
+    "domain": "greateasternretail.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "eBay India",
+    "domain": "ebay.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Vedant Computers",
+    "domain": "vedantcomputers.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Clovia",
+    "domain": "clovia.com",
+    "status": "OK",
+    "title": "Products of the Year",
+    "price": 499.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Asics India",
+    "domain": "asics.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nike India",
+    "domain": "nike.in",
+    "status": "OK",
+    "title": "Nike Official Online Store India",
+    "price": 10995.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Shoppers Stop",
+    "domain": "shoppersstop.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "W for Woman",
+    "domain": "wforwoman.com",
+    "status": "OK",
+    "title": "Yellow Yarn Dyed Zari Embroidered Chanderi A-line Kurta",
+    "price": 2599.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Aurelia",
+    "domain": "shopforaurelia.com",
+    "status": "OK",
+    "title": "Teal Yarn Dyed Jacquard Zari Embroidered Straight Kurta with Palazzo and Dupatta Set",
+    "price": 4599.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Ketch Online",
+    "domain": "getketch.com",
+    "status": "OK",
+    "title": "Highlander Men Pink Self Design Polo Collar  T-Shirt",
+    "price": 599.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Aqualogica",
+    "domain": "aqualogica.in",
+    "status": "OK",
+    "title": "Refresh+ Perfume Body Mist - Salted Caramel Crush 150ml",
+    "price": 499.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Max Fashion India",
+    "domain": "maxfashion.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Van Heusen India",
+    "domain": "vanheusenindia.abfrl.in",
+    "status": "OK",
+    "title": "Women Green Solid Hooded Neck Sweatshirt",
+    "price": 1189.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Peter England",
+    "domain": "peterengland.abfrl.in",
+    "status": "OK",
+    "title": "Men Maroon Print Nehru Jacket",
+    "price": 2224.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Kama Ayurveda",
+    "domain": "kamaayurveda.in",
+    "status": "OK",
+    "title": "Vanilla Lip Care",
+    "price": 895.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Nykaa Man",
+    "domain": "nykaaman.com",
+    "status": "OK",
+    "title": "Men's online shopping store",
+    "price": 418.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Purplle",
+    "domain": "purplle.com",
+    "status": "OK",
+    "title": "Richfeel",
+    "price": 99.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Wakefit",
+    "domain": "wakefit.co",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ustraa",
+    "domain": "ustraa.com",
+    "status": "OK",
+    "title": "Moisturising Cream for Oily Skin",
+    "price": 299.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Louis Philippe",
+    "domain": "louisphilippe.abfrl.in",
+    "status": "OK",
+    "title": "Men Black Solid Full Sleeves Casual Shirt",
+    "price": 2224.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Forest Essentials",
+    "domain": "forestessentialsindia.com",
+    "status": "OK",
+    "title": "Luxury Ayurveda Beauty Store",
+    "price": 12999.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Allen Solly",
+    "domain": "allensolly.abfrl.in",
+    "status": "OK",
+    "title": "Girls Black Solid Regular Fit Sweatshirt",
+    "price": 749.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Mufti Jeans",
+    "domain": "muftijeans.in",
+    "status": "OK",
+    "title": "Mufti Men\u2019s Clothing: Redefining Your Style",
+    "price": 8.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Home Centre India",
+    "domain": "homecentre.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "HomeTown",
+    "domain": "hometown.in",
+    "status": "OK",
+    "title": "Coloured Glass Bottle in Red Colour",
+    "price": 120.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "MuscleBlaze",
+    "domain": "muscleblaze.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Manyavar",
+    "domain": "manyavar.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Urban Ladder",
+    "domain": "urbanladder.com",
+    "status": "OK",
+    "title": "Apollo Sofa Set (Colour : cream; Sofa Material : leatherette; Sofa Size : regular; Cushion Type : hard; Sofa Type : sect",
+    "price": 45999.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "FirstCry",
+    "domain": "firstcry.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Hopscotch India",
+    "domain": "hopscotch.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "D'Decor",
+    "domain": "ddecor.com",
+    "status": "OK",
+    "title": "Heavy Tweed-dby 31032-140cms",
+    "price": 737.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tata 1mg",
+    "domain": "1mg.com",
+    "status": "OK",
+    "title": "Tata 1mg: India's Leading Online Pharmacy & Healthcare Platform",
+    "price": 159.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Fabindia",
+    "domain": "fabindia.com",
+    "status": "OK",
+    "title": "Beige Cotton Printed Slim Fit Long Kurta",
+    "price": 2199.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Medplus Mart",
+    "domain": "medplusmart.com",
+    "status": "OK",
+    "title": "A CN 75GM SOAP",
+    "price": 170.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Mothercare India",
+    "domain": "mothercare.in",
+    "status": "OK",
+    "title": "Mothercare Girls 100% Cotton Responsibly Sourced Cotton Dress - Navy - Mothercare",
+    "price": 449.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Hamleys India",
+    "domain": "hamleys.in",
+    "status": "OK",
+    "title": "Hot Wheels Basic Car Assortment, 3Y+, Multicolour - Hot Wheels",
+    "price": 167.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Netmeds",
+    "domain": "netmeds.com",
+    "status": "OK",
+    "title": "Alex Surgical 3-Ply Mask with Elastic",
+    "price": 10.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Apollo Pharmacy",
+    "domain": "apollopharmacy.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "AND India",
+    "domain": "andindia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Portico New York",
+    "domain": "porticoindia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Argos UK",
+    "domain": "argos.co.uk",
+    "status": "OK",
+    "title": "Argoshomepage",
+    "price": 8.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Nature's Basket",
+    "domain": "naturesbasket.co.in",
+    "status": "OK",
+    "title": "Nature's Basket \u2013 Gourmet Grocery, Fresh Produce & Imported Foods",
+    "price": 1.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Sleepwell",
+    "domain": "sleepwell.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Akko Gear",
+    "domain": "akkogear.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zepto",
+    "domain": "zeptonow.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "John Lewis UK",
+    "domain": "johnlewis.com",
+    "status": "OK",
+    "title": "John Lewis & Partners",
+    "price": 15.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Blinkit (Zomato)",
+    "domain": "blinkit.com",
+    "status": "OK",
+    "title": "True Story 100% Pure Organic Ragi Flour +  Organic Jowar Flour Combo Price",
+    "price": 76.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Swiggy Instamart",
+    "domain": "swiggy.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "ASOS UK",
+    "domain": "asos.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "IKEA India",
+    "domain": "ikea.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "DMart Ready",
+    "domain": "dmart.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "HealthKart",
+    "domain": "healthkart.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Global Desi",
+    "domain": "globaldesi.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "BigBasket",
+    "domain": "bigbasket.com",
+    "status": "OK",
+    "title": "Del Monte Four Seasons Mixed Fruit Drink, 240 ml",
+    "price": 35.0,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Next UK",
+    "domain": "next.co.uk",
+    "status": "FAIL"
+  },
+  {
+    "store": "Biba India",
+    "domain": "biba.in",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon UK",
+    "domain": "amazon.co.uk",
+    "status": "FAIL"
+  },
+  {
+    "store": "Overclockers UK",
+    "domain": "overclockers.co.uk",
+    "status": "FAIL"
+  },
+  {
+    "store": "AO.com UK",
+    "domain": "ao.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "JD Sports UK",
+    "domain": "jdsports.co.uk",
+    "status": "FAIL"
+  },
+  {
+    "store": "Harrods UK",
+    "domain": "harrods.com",
+    "status": "OK",
+    "title": "Double Points with Harrods Rewards",
+    "price": 100.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Box.co.uk",
+    "domain": "box.co.uk",
+    "status": "OK",
+    "title": "Box Technology Store: Your One-Stop Shop for Gaming Computers, Laptops & More!",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Ebuyer UK",
+    "domain": "ebuyer.com",
+    "status": "OK",
+    "title": "Digitek High Speed Ultra HD 4K HDMI Cable with Ethernet",
+    "price": 5.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Screwfix UK",
+    "domain": "screwfix.com",
+    "status": "OK",
+    "title": "Screwfix",
+    "price": 100.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Boots UK",
+    "domain": "boots.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Harvey Nichols UK",
+    "domain": "harveynichols.com",
+    "status": "OK",
+    "title": "adidas Originals Women's Waffle Long-Sleeve T-Shirt",
+    "price": 22.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Fortnum & Mason",
+    "domain": "fortnumandmason.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "B&Q UK",
+    "domain": "diy.com",
+    "status": "OK",
+    "title": "DIY.com homepage",
+    "price": 75.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Hamleys UK",
+    "domain": "hamleys.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Waterstones UK",
+    "domain": "waterstones.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Liberty London",
+    "domain": "libertylondon.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Toolstation UK",
+    "domain": "toolstation.com",
+    "status": "OK",
+    "title": "Toolstation",
+    "price": 40.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Schuh UK",
+    "domain": "schuh.co.uk",
+    "status": "FAIL"
+  },
+  {
+    "store": "Smyths Toys UK",
+    "domain": "smythstoys.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Made.com",
+    "domain": "made.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Halfords UK",
+    "domain": "halfords.com",
+    "status": "OK",
+    "title": "Alfa Romeo Car Servicing",
+    "price": 9.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Habitat UK",
+    "domain": "habitat.co.uk",
+    "status": "OK",
+    "title": "Habitat UK 10 GBP Gift Card",
+    "price": 10.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Sports Direct UK",
+    "domain": "sportsdirect.com",
+    "status": "OK",
+    "title": "Samsung Samsung 65 inch Mini LED M70H 4K Vision AI Smart TV",
+    "price": 619.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Evans Cycles UK",
+    "domain": "evanscycles.com",
+    "status": "OK",
+    "title": "Topeak PrepStation Case Cover",
+    "price": 63.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Zalando Germany",
+    "domain": "zalando.de",
+    "status": "OK",
+    "title": "Shop Shoes, Fashion & Accessories Online",
+    "price": 34.9,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Superdrug UK",
+    "domain": "superdrug.com",
+    "status": "OK",
+    "title": "Superdrug Mobile SIM card",
+    "price": 10.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Foyles UK",
+    "domain": "foyles.co.uk",
+    "status": "OK",
+    "title": "Demonology and Devil-Lore 2 Volume Set",
+    "price": 70.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Cyberport Germany",
+    "domain": "cyberport.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Cotswold Outdoor UK",
+    "domain": "cotswoldoutdoor.com",
+    "status": "OK",
+    "title": "Outdoor Clothing & Equipment",
+    "price": 146.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "MediaMarkt Germany",
+    "domain": "mediamarkt.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Flannels UK",
+    "domain": "flannels.com",
+    "status": "OK",
+    "title": "Charlotte TilburyUnreal Skin Hydrating Foundation Stick",
+    "price": 37.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Boohoo UK",
+    "domain": "boohoo.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Conrad Electronic DE",
+    "domain": "conrad.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Computeruniverse DE",
+    "domain": "computeruniverse.net",
+    "status": "FAIL"
+  },
+  {
+    "store": "Saturn Germany",
+    "domain": "saturn.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "END. Clothing UK",
+    "domain": "endclothing.com",
+    "status": "OK",
+    "title": "Style. Sneakers. Culture. Community.",
+    "price": 25.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Footasylum UK",
+    "domain": "footasylum.com",
+    "status": "OK",
+    "title": "Stay ahead of the game with the latest trainers and clothing from Footasylum. Get FREE UK delivery on all orders over \u00a37",
+    "price": 70.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Chain Reaction Cycles",
+    "domain": "chainreactioncycles.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Kaufland Germany",
+    "domain": "kaufland.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Caseking Germany",
+    "domain": "caseking.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Notebooksbilliger (NBB)",
+    "domain": "notebooksbilliger.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tessuti UK",
+    "domain": "tessuti.co.uk",
+    "status": "OK",
+    "title": "Flannels",
+    "price": 2.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Galaxus Germany",
+    "domain": "galaxus.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Reichelt Elektronik DE",
+    "domain": "reichelt.de",
+    "status": "OK",
+    "title": "Raspberry Pi",
+    "price": 45.4,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Richer Sounds UK",
+    "domain": "richersounds.com",
+    "status": "OK",
+    "title": "Homepage",
+    "price": 50.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Galaxus Switzerland",
+    "domain": "galaxus.ch",
+    "status": "FAIL"
+  },
+  {
+    "store": "Digitec Galaxus CH",
+    "domain": "digitec.ch",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mindfactory Germany",
+    "domain": "mindfactory.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Germany",
+    "domain": "amazon.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "The White Company UK",
+    "domain": "thewhitecompany.com",
+    "status": "OK",
+    "title": "Savoy Bed Linen Collection",
+    "price": 5.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tchibo Germany",
+    "domain": "tchibo.de",
+    "status": "OK",
+    "title": "19grams - Dolce Vita Espresso - 250 g Ganze Bohne",
+    "price": 9.9,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Made In Cookware",
+    "domain": "madeincookware.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Deichmann Germany",
+    "domain": "deichmann.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "DocMorris Germany",
+    "domain": "docmorris.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Notino Germany",
+    "domain": "notino.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Flaconi Germany",
+    "domain": "flaconi.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Solebox Germany",
+    "domain": "solebox.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "XXXLutz Germany",
+    "domain": "xxxlutz.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "BSTN Germany",
+    "domain": "bstn.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Hornbach Germany",
+    "domain": "hornbach.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Rossmann Germany",
+    "domain": "rossmann.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "be quiet!",
+    "domain": "bequiet.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Thalia Germany",
+    "domain": "thalia.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bonprix Germany",
+    "domain": "bonprix.de",
+    "status": "OK",
+    "title": "Abendkleid aus zartem T\u00fcll mit Spitze",
+    "price": 104.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Mytheresa Germany",
+    "domain": "mytheresa.com",
+    "status": "OK",
+    "title": "Mytheresa \u2013 Luxus- und Designermode f\u00fcr Damen, Herren und Kinder",
+    "price": 300.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "H\u00f6ffner Germany",
+    "domain": "hoeffner.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "M\u00f6bel Kraft DE",
+    "domain": "moebel-kraft.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Cdiscount France",
+    "domain": "cdiscount.com",
+    "status": "OK",
+    "title": "Cdiscount.com",
+    "price": 1.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Breuninger Germany",
+    "domain": "breuninger.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shop Apotheke DE",
+    "domain": "shop-apotheke.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Home24 Germany",
+    "domain": "home24.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fnac France",
+    "domain": "fnac.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Darty France",
+    "domain": "darty.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Veepee France",
+    "domain": "veepee.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "La Redoute France",
+    "domain": "laredoute.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Hugendubel Germany",
+    "domain": "hugendubel.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zooplus Germany",
+    "domain": "zooplus.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "BAUR Germany",
+    "domain": "baur.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon France",
+    "domain": "amazon.fr",
+    "status": "OK",
+    "title": "Amazon.fr: books, DVDs, video games, music, high-tech, computers, toys, clothing, shoes, sports, DIY, home, beauty, chil",
+    "price": 25.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Conforama France",
+    "domain": "conforama.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "ManoMano France",
+    "domain": "manomano.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Materiel.net France",
+    "domain": "materiel.net",
+    "status": "FAIL"
+  },
+  {
+    "store": "dm-drogerie markt DE",
+    "domain": "dm.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Showroomprive France",
+    "domain": "showroomprive.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Westwing Germany",
+    "domain": "westwing.de",
+    "status": "OK",
+    "title": "Kissenh\u00fclle Cressida mit zweifarbiger Kederumrandung",
+    "price": 21.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Wehkamp Netherlands",
+    "domain": "wehkamp.nl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Noctua",
+    "domain": "noctua.at",
+    "status": "FAIL"
+  },
+  {
+    "store": "De Bijenkorf NL",
+    "domain": "debijenkorf.nl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fressnapf Germany",
+    "domain": "fressnapf.de",
+    "status": "OK",
+    "title": "Savic Vogelk\u00e4fig Primo 60",
+    "price": 119.99,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Boulanger France",
+    "domain": "boulanger.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Douglas Germany",
+    "domain": "douglas.de",
+    "status": "FAIL"
+  },
+  {
+    "store": "Decathlon France",
+    "domain": "decathlon.fr",
+    "status": "OK",
+    "title": "Decathlon",
+    "price": 34.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Coolblue Netherlands",
+    "domain": "coolblue.nl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sephora France",
+    "domain": "sephora.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Coolblue Belgium",
+    "domain": "coolblue.be",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Netherlands",
+    "domain": "amazon.nl",
+    "status": "FAIL"
+  },
+  {
+    "store": "LDLC France",
+    "domain": "ldlc.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Castorama France",
+    "domain": "castorama.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Maisons du Monde FR",
+    "domain": "maisonsdumonde.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bol.com Netherlands",
+    "domain": "bol.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nocib\u00e9 France",
+    "domain": "nocibe.fr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Spain",
+    "domain": "amazon.es",
+    "status": "FAIL"
+  },
+  {
+    "store": "Morele.net Poland",
+    "domain": "morele.net",
+    "status": "FAIL"
+  },
+  {
+    "store": "PC Componentes ES",
+    "domain": "pccomponentes.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Worten Spain",
+    "domain": "worten.es",
+    "status": "FAIL"
+  },
+  {
+    "store": "Media Expert Poland",
+    "domain": "mediaexpert.pl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Alza Czech Republic",
+    "domain": "alza.cz",
+    "status": "FAIL"
+  },
+  {
+    "store": "MediaMarkt Spain",
+    "domain": "mediamarkt.es",
+    "status": "FAIL"
+  },
+  {
+    "store": "Allegro Poland",
+    "domain": "allegro.pl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Yoox Italy",
+    "domain": "yoox.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Thermal Grizzly",
+    "domain": "thermal-grizzly.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "ePRICE Italy",
+    "domain": "eprice.it",
+    "status": "OK",
+    "title": "CHI SIAMO",
+    "price": 1.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Simons Canada",
+    "domain": "simons.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "Zalando Italy",
+    "domain": "zalando.it",
+    "status": "FAIL"
+  },
+  {
+    "store": "Memory Express CA",
+    "domain": "memoryexpress.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Best Buy Canada",
+    "domain": "bestbuy.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "eMAG Romania",
+    "domain": "emag.ro",
+    "status": "FAIL"
+  },
+  {
+    "store": "Unieuro Italy",
+    "domain": "unieuro.it",
+    "status": "FAIL"
+  },
+  {
+    "store": "Well.ca Canada",
+    "domain": "well.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "El Corte Ingl\u00e9s ES",
+    "domain": "elcorteingles.es",
+    "status": "FAIL"
+  },
+  {
+    "store": "Staples Canada",
+    "domain": "staples.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "Schiit Audio",
+    "domain": "schiit.com",
+    "status": "OK",
+    "title": "Schiit Audio: Audio Products Made in USA",
+    "price": 10.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Hudson's Bay (The Bay)",
+    "domain": "thebay.com",
+    "status": "OK",
+    "title": "Hudson\u2019s Bay Stripes\u2122 Holiday Capsule",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Rona Canada",
+    "domain": "rona.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "Rinascente Italy",
+    "domain": "rinascente.it",
+    "status": "OK",
+    "title": "Jo Malone London",
+    "price": 146.0,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Aritzia Canada",
+    "domain": "aritzia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Italy",
+    "domain": "amazon.it",
+    "status": "FAIL"
+  },
+  {
+    "store": "Costco Canada",
+    "domain": "costco.ca",
+    "status": "OK",
+    "title": "Uber 2 x $50 E-Gift Cards",
+    "price": 79.99,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Amazon Canada",
+    "domain": "amazon.ca",
+    "status": "FAIL"
+  },
+  {
+    "store": "Canadian Tire",
+    "domain": "canadiantire.ca",
+    "status": "OK",
+    "title": "General PDP Template",
+    "price": 9.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Golf Town Canada",
+    "domain": "golftown.com",
+    "status": "OK",
+    "title": "Golf Town Limited: Canada's Top Golf Store",
+    "price": 99.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Officeworks AU",
+    "domain": "officeworks.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "Kogan Australia",
+    "domain": "kogan.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shoppers Drug Mart CA",
+    "domain": "shoppersdrugmart.ca",
+    "status": "OK",
+    "title": "Authentic Beauty Concept Hydrate Conditioner",
+    "price": 35.0,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Harvey Norman AU",
+    "domain": "harveynorman.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "Walmart Canada",
+    "domain": "walmart.ca",
+    "status": "OK",
+    "title": "\ufffdi\ufffd~\ufffd\ufffd\ufffds\ufffdYRG(x\ufffdH\r\ufffdv\ufffd\ufffd\ufffd\ufffd@VW\ufffd\ufffd&;\ufffdgW?\ufffdq\ufffd\ufffdeG\ufffd\ufffd\u07c4e\ufffd/\ufffdy\ufffd\ufffd\ufffd\ufffd1r\ufffd\ufffdbC\ufffd\ufffd\ufffd?\ufffd]\u0601?\ufffdO\ufffd@\ufffdx(\ufffd\ufffd{n704S\ufffd\ufffd\u0735D\ufffdR\ufffd\ufffd\ufffd9!5AG\ufffdaa\u0184ONE2-S\ufffd5\ufffd\ufffd\ufffd\ufffd \ufffdI\ufffd:\ufffd.\ufffd\ufffd",
+    "price": 8.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "The Iconic Australia",
+    "domain": "theiconic.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "David Jones Australia",
+    "domain": "davidjones.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Australia",
+    "domain": "amazon.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "The Good Guys AU",
+    "domain": "thegoodguys.com.au",
+    "status": "OK",
+    "title": "Shark Stratos Pet Pro Cordless Vacuum with Clean Sense IQ",
+    "price": 397.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Creative Labs",
+    "domain": "creative.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sport Chek Canada",
+    "domain": "sportchek.ca",
+    "status": "OK",
+    "title": "General PDP Template",
+    "price": 9.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Edifier",
+    "domain": "edifier.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "AnkerWork",
+    "domain": "ankerwork.com",
+    "status": "OK",
+    "title": "AnkerWork",
+    "price": 9.99,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Crucial",
+    "domain": "crucial.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Cotton On Australia",
+    "domain": "cottonon.com",
+    "status": "OK",
+    "title": "Cotton On Australia",
+    "price": 50.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Roots Canada",
+    "domain": "roots.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Kmart Australia",
+    "domain": "kmart.com.au",
+    "status": "OK",
+    "title": "Thinkfun Zingo Word Building Game",
+    "price": 32.95,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Fluance",
+    "domain": "fluance.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lian Li",
+    "domain": "lian-li.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mall.cz Czech",
+    "domain": "mall.cz",
+    "status": "FAIL"
+  },
+  {
+    "store": "Phanteks",
+    "domain": "phanteks.com",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "Mwave Australia",
+    "domain": "mwave.com.au",
+    "status": "OK",
+    "title": "Seagate ST2000VX015 2TB SkyHawk 3.5\" SATA Surveillance Hard Drive",
+    "price": 130.95,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Priceline Pharmacy AU",
+    "domain": "priceline.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "FiiO",
+    "domain": "fiio.com",
+    "status": "OK",
+    "title": "FiiO--Born for Music",
+    "price": 770.0,
+    "layer": "CURATED_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Yahoo Shopping Japan",
+    "domain": "shopping.yahoo.co.jp",
+    "status": "OK",
+    "title": "Yahoo!\u30b7\u30e7\u30c3\u30d4\u30f3\u30b0",
+    "price": 15000.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Dan Murphy's AU",
+    "domain": "danmurphys.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "Dospara Japan",
+    "domain": "dospara.co.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sephora Australia",
+    "domain": "sephora.com.au",
+    "status": "OK",
+    "title": "Sephora Australia",
+    "price": 25.0,
+    "layer": "SITEMAP_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "BWS Australia",
+    "domain": "bws.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "Centre Com Australia",
+    "domain": "centrecom.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "Computer Alliance AU",
+    "domain": "computeralliance.com.au",
+    "status": "OK",
+    "title": "3000 Watt ASUS ROG Thor Titanium III Edition 20Gen5 Modular Power Supply with ROG Equalizer",
+    "price": 1999.0,
+    "layer": "WOOCOMMERCE_API",
+    "has_image": true
+  },
+  {
+    "store": "Mercari Japan",
+    "domain": "jp.mercari.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sofmap Japan",
+    "domain": "sofmap.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nitori Japan",
+    "domain": "nitori-net.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "e-trend Japan",
+    "domain": "e-trend.co.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "GU Japan",
+    "domain": "gu-global.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Rakuten Ichiba JP",
+    "domain": "rakuten.co.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "Coupang South Korea",
+    "domain": "coupang.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Uniqlo Japan",
+    "domain": "uniqlo.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "ZOZOTOWN Japan",
+    "domain": "zozo.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "Gmarket South Korea",
+    "domain": "gmarket.co.kr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shaver Shop Australia",
+    "domain": "shavershop.com.au",
+    "status": "FAIL"
+  },
+  {
+    "store": "11st South Korea",
+    "domain": "11st.co.kr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shopee Singapore",
+    "domain": "shopee.sg",
+    "status": "FAIL"
+  },
+  {
+    "store": "Olive Young South Korea",
+    "domain": "oliveyoung.co.kr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Auction South Korea",
+    "domain": "auction.co.kr",
+    "status": "FAIL"
+  },
+  {
+    "store": "Loft Japan",
+    "domain": "loft.co.jp",
+    "status": "FAIL"
+  },
+  {
+    "store": "HIFIMAN",
+    "domain": "hifiman.com",
+    "status": "OK",
+    "title": "Headphones & portable audio",
+    "price": 50000.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Shopee Malaysia",
+    "domain": "shopee.com.my",
+    "status": "FAIL"
+  },
+  {
+    "store": "Chemist Warehouse AU",
+    "domain": "chemistwarehouse.com.au",
+    "status": "OK",
+    "title": "Chemist Warehouse",
+    "price": 30.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Focusrite",
+    "domain": "focusrite.com",
+    "status": "OK",
+    "title": "ISA C8X",
+    "price": 2299.99,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Lotte ON South Korea",
+    "domain": "lotteon.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shopee Indonesia",
+    "domain": "shopee.co.id",
+    "status": "FAIL"
+  },
+  {
+    "store": "Lazada Singapore",
+    "domain": "lazada.sg",
+    "status": "OK",
+    "title": "Best Shopping Experience Guaranteed at Lazada Singapore Lazada: Redefining \u201cEffortless Shopping\u201d",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Shopee Philippines",
+    "domain": "shopee.ph",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mecca Australia",
+    "domain": "mecca.com",
+    "status": "OK",
+    "title": "Bold Eyes Are Everywhere!",
+    "price": 25.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Lazada Malaysia",
+    "domain": "lazada.com.my",
+    "status": "OK",
+    "title": "The Leading Online Shopping Mall in Malaysia",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tokopedia Indonesia",
+    "domain": "tokopedia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Blibli Indonesia",
+    "domain": "blibli.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "SSG.COM South Korea",
+    "domain": "ssg.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shopee Thailand",
+    "domain": "shopee.co.th",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tiki Vietnam",
+    "domain": "tiki.vn",
+    "status": "FAIL"
+  },
+  {
+    "store": "Musinsa South Korea",
+    "domain": "musinsa.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Bic Camera Japan",
+    "domain": "biccamera.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Japan",
+    "domain": "amazon.co.jp",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "DMM.com Japan",
+    "domain": "dmm.com",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "Lazada Philippines",
+    "domain": "lazada.com.ph",
+    "status": "OK",
+    "title": "The Top Online Shopping Experience with Lazada Philippines",
+    "price": 9.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Muji Japan",
+    "domain": "muji.com",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "Central Online Thailand",
+    "domain": "central.co.th",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Singapore",
+    "domain": "amazon.sg",
+    "status": "FAIL"
+  },
+  {
+    "store": "Taobao Global",
+    "domain": "world.taobao.com",
+    "status": "OK",
+    "title": "Taobao",
+    "price": 14.9,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "tentree",
+    "domain": "tentree.com",
+    "status": "OK",
+    "title": "Floral Heritage Crew",
+    "price": 78.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Pichau Brazil",
+    "domain": "pichau.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "Elektra Mexico",
+    "domain": "elektra.mx",
+    "status": "FAIL"
+  },
+  {
+    "store": "Mercado Libre Brazil",
+    "domain": "mercadolivre.com.br",
+    "status": "OK",
+    "title": "Mercado Livre",
+    "price": 949.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Coppel Mexico",
+    "domain": "coppel.com",
+    "status": "OK",
+    "title": "Coppel: Tienda de compras en l\u00ednea",
+    "price": 1089.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Mercado Libre Mexico",
+    "domain": "mercadolibre.com.mx",
+    "status": "FAIL"
+  },
+  {
+    "store": "Terabyteshop Brazil",
+    "domain": "terabyteshop.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "JD.com Global",
+    "domain": "jd.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tmall Global",
+    "domain": "tmall.com",
+    "status": "OK",
+    "title": "\u5929\u732bTmall.com",
+    "price": 14.9,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": false
+  },
+  {
+    "store": "Ripley Chile",
+    "domain": "simple.ripley.cl",
+    "status": "FAIL"
+  },
+  {
+    "store": "Cyberpuerta Mexico",
+    "domain": "cyberpuerta.mx",
+    "status": "OK",
+    "title": "Cyberpuerta.mx",
+    "price": 22.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Falabella Chile",
+    "domain": "falabella.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon UAE",
+    "domain": "amazon.ae",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sodimac Latin America",
+    "domain": "sodimac.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "KaBuM! Brazil",
+    "domain": "kabum.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Brazil",
+    "domain": "amazon.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "Takealot South Africa",
+    "domain": "takealot.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Ounass Luxury UAE",
+    "domain": "ounass.ae",
+    "status": "OK",
+    "title": "Eagle Patch Zip Hoodie",
+    "price": 1300.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Jumia Africa",
+    "domain": "jumia.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Superbalist South Africa",
+    "domain": "superbalist.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Netshoes Brazil",
+    "domain": "netshoes.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "Namshi Middle East",
+    "domain": "namshi.com",
+    "status": "OK",
+    "title": "Namshi Online Shopping",
+    "price": 1.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Amazon Mexico",
+    "domain": "amazon.com.mx",
+    "status": "FAIL"
+  },
+  {
+    "store": "Nikon Global",
+    "domain": "nikon.com",
+    "status": "OK",
+    "title": "Nikon Cameras, Lenses, Binoculars & Rangefinders",
+    "price": 399.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Noon UAE",
+    "domain": "noon.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Jarir Bookstore KSA",
+    "domain": "jarir.com",
+    "status": "OK",
+    "title": "\u0645\u0643\u062a\u0628\u0629 \u062c\u0631\u064a\u0631\u060c \u0644\u064a\u0633\u062a \u0645\u062c\u0631\u062f \u0645\u0643\u062a\u0628\u0629",
+    "price": 4476.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Magazine Luiza (Magalu)",
+    "domain": "magazineluiza.com.br",
+    "status": "FAIL"
+  },
+  {
+    "store": "Americanas Brazil",
+    "domain": "americanas.com.br",
+    "status": "OK",
+    "title": "Forno El\u00e9trico Mueller 44 Litros Sonetto Stile G3 Preto \u2013 127 Volts em Promo\u00e7\u00e3o",
+    "price": 40000.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Tesla Shop",
+    "domain": "shop.tesla.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "DJI Store",
+    "domain": "dji.com",
+    "status": "OK",
+    "title": "Home page",
+    "price": 319.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Paris Chile",
+    "domain": "paris.cl",
+    "status": "OK",
+    "title": "Gourmet",
+    "price": 4060.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Microsoft",
+    "domain": "microsoft.com",
+    "status": "OK",
+    "title": "Xbox Gift Card \u2013 Digital Code",
+    "price": 999.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Insta360",
+    "domain": "insta360.com",
+    "status": "OK",
+    "title": "Insta360 Official Website",
+    "price": 11000.0,
+    "layer": "CURATED_SAFARI18_0",
+    "has_image": true
+  },
+  {
+    "store": "Meta Store",
+    "domain": "meta.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fujifilm Store",
+    "domain": "fujifilm.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Amazon Saudi Arabia",
+    "domain": "amazon.sa",
+    "status": "FAIL"
+  },
+  {
+    "store": "Hasselblad",
+    "domain": "hasselblad.com",
+    "status": "OK",
+    "title": "X2D II 100C",
+    "price": 7500.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Wahoo Fitness",
+    "domain": "wahoofitness.com",
+    "status": "OK",
+    "title": "Built inside.Proven outside.",
+    "price": 8.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Liverpool Mexico",
+    "domain": "liverpool.com.mx",
+    "status": "FAIL"
+  },
+  {
+    "store": "Panasonic Global",
+    "domain": "panasonic.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Olympus OM System",
+    "domain": "omsystem.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Polar Electro",
+    "domain": "polar.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "GoPro Official",
+    "domain": "gopro.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Game South Africa",
+    "domain": "game.co.za",
+    "status": "FAIL"
+  },
+  {
+    "store": "Garmin US",
+    "domain": "garmin.com",
+    "status": "OK",
+    "title": "Garmin Dash Cam\u2122 Live",
+    "price": 299.99,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Oura Ring",
+    "domain": "ouraring.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Fitbit",
+    "domain": "fitbit.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Dafiti Brazil",
+    "domain": "dafiti.com.br",
+    "status": "TIMEOUT"
+  },
+  {
+    "store": "Incredible Connection ZA",
+    "domain": "incredible.co.za",
+    "status": "OK",
+    "title": "Coffee Machines",
+    "price": 26.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Canon Global",
+    "domain": "canon.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Peloton",
+    "domain": "onepeloton.com",
+    "status": "OK",
+    "title": "Introducing the Peloton Tread Flex",
+    "price": 99900.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Rogue Fitness",
+    "domain": "roguefitness.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Brentwood Home",
+    "domain": "brentwoodhome.com",
+    "status": "OK",
+    "title": "Eco Kids Play Mat",
+    "price": 219.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "PlushBeds",
+    "domain": "plushbeds.com",
+    "status": "OK",
+    "title": "PB Premier Adjustable Bed",
+    "price": 1599.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Amerisleep",
+    "domain": "amerisleep.com",
+    "status": "OK",
+    "title": "Sleep Deeper. Wake Up With Less Pain.",
+    "price": 1499.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Brooklinen",
+    "domain": "brooklinen.com",
+    "status": "OK",
+    "title": "Up to 40% Off *br* Bundles Starts *br* NowUp to 40% Off Bundles *br* Starts Now",
+    "price": 25.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Boll & Branch",
+    "domain": "bollandbranch.com",
+    "status": "OK",
+    "title": "Luxury Organic Bedding, Sheets & Towels",
+    "price": 100.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Sleep Number",
+    "domain": "sleepnumber.com",
+    "status": "OK",
+    "title": "Shop Top-Rated Sleep Number Mattresses, Bases, Bedding and Pillows",
+    "price": 8.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Gravity Blankets",
+    "domain": "gravityblankets.com",
+    "status": "OK",
+    "title": "Grounding sheet",
+    "price": 179.9,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Sonos Official",
+    "domain": "sonos.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Tempur-Pedic",
+    "domain": "tempurpedic.com",
+    "status": "OK",
+    "title": "Tempur-Pedic home",
+    "price": 2299.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Layla Sleep",
+    "domain": "laylasleep.com",
+    "status": "OK",
+    "title": "Extend Product Protection",
+    "price": 100.0,
+    "layer": "WOOCOMMERCE_API",
+    "has_image": true
+  },
+  {
+    "store": "Withings",
+    "domain": "withings.com",
+    "status": "OK",
+    "title": "Lingo Biosensor",
+    "price": 89.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Master & Dynamic",
+    "domain": "masterdynamic.com",
+    "status": "OK",
+    "title": "MW50+",
+    "price": 299.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Devialet",
+    "domain": "devialet.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "KEF Audio",
+    "domain": "kef.com",
+    "status": "OK",
+    "title": "KEF Americas",
+    "price": 69999.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Cozy Earth",
+    "domain": "cozyearth.com",
+    "status": "OK",
+    "title": "ExploreCozyLiving",
+    "price": 100.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Denon",
+    "domain": "denon.com",
+    "status": "OK",
+    "title": "Bring the Big Game Home",
+    "price": 400.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Polk Audio",
+    "domain": "polkaudio.com",
+    "status": "OK",
+    "title": "Bring the Cinema Home",
+    "price": 160.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Stearns & Foster",
+    "domain": "stearnsandfoster.com",
+    "status": "OK",
+    "title": "Stearns & Foster\u00ae Official Website",
+    "price": 2099.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Pioneer Audio",
+    "domain": "pioneerelectronics.com",
+    "status": "OK",
+    "title": "Pioneer Electronics",
+    "price": 130.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Bang & Olufsen",
+    "domain": "bang-olufsen.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Helix Sleep",
+    "domain": "helixsleep.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Sealy",
+    "domain": "sealy.com",
+    "status": "OK",
+    "title": "America's#1 Mattress Brand*",
+    "price": 799.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Definitive Technology",
+    "domain": "definitivetechnology.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Shure",
+    "domain": "shure.com",
+    "status": "OK",
+    "title": "Test the IntelliMix Bar Pro in Your Environment",
+    "price": 645.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Cambridge Audio",
+    "domain": "cambridgeaudio.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "NAD Electronics",
+    "domain": "nadelectronics.com",
+    "status": "OK",
+    "title": "C 589",
+    "price": 1999.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Bowers & Wilkins",
+    "domain": "bowerswilkins.com",
+    "status": "OK",
+    "title": "Zeppelin Pro Edition",
+    "price": 899.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Grado Labs",
+    "domain": "gradolabs.com",
+    "status": "OK",
+    "title": "Grado Labs",
+    "price": 1.0,
+    "layer": "CURATED_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Focal Audio",
+    "domain": "focal.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Audeze",
+    "domain": "audeze.com",
+    "status": "OK",
+    "title": "Maxwell 2 ANC USB Dongle",
+    "price": 35.0,
+    "layer": "SHOPIFY_API",
+    "has_image": true
+  },
+  {
+    "store": "Zoma Sleep",
+    "domain": "zomasleep.com",
+    "status": "OK",
+    "title": "Elite RecoveryStarts Here",
+    "price": 449.25,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Vaya Sleep",
+    "domain": "vayasleep.com",
+    "status": "OK",
+    "title": "Sleep in pure comfort withthe Vaya\n                        Mattress.",
+    "price": 499.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Yamaha Audio US",
+    "domain": "usa.yamaha.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Concept2",
+    "domain": "concept2.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Beyerdynamic",
+    "domain": "beyerdynamic.com",
+    "status": "OK",
+    "title": "DT 797 PV",
+    "price": 449.0,
+    "layer": "SITEMAP_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Cariloha",
+    "domain": "cariloha.com",
+    "status": "OK",
+    "title": "Bamboo Bedding, Bath, Clothing and More",
+    "price": 100.0,
+    "layer": "HOMEPAGE_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Marantz",
+    "domain": "marantz.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "NordicTrack",
+    "domain": "nordictrack.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Marshall Headphones",
+    "domain": "marshallheadphones.com",
+    "status": "OK",
+    "title": "Stanmore IV with multi-speaker connectivity",
+    "price": 41999.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Rode Microphones",
+    "domain": "rode.com",
+    "status": "OK",
+    "title": "Wireless Micro",
+    "price": 170.0,
+    "layer": "CRAWL_EDGE101",
+    "has_image": true
+  },
+  {
+    "store": "Onkyo",
+    "domain": "onkyo.com",
+    "status": "FAIL"
+  },
+  {
+    "store": "Audio-Technica Global",
+    "domain": "audio-technica.com",
+    "status": "FAIL"
+  }
+]

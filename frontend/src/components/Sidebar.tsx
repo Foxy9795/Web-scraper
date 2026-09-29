@@ -18,10 +18,14 @@ import {
   Sparkles,
   ExternalLink,
   ChevronRight,
-  Activity
+  Activity,
+  Heart,
+  User as UserIcon,
+  LogOut,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useAuth } from "@/context/AuthContext";
 import { fetchAuditReport } from "@/lib/api";
 
 interface SidebarProps {
@@ -41,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
     playClickSound,
   } = useSettings();
   const { currency } = useCurrency();
+  const { isAuthenticated, user, openAuthModal, logout } = useAuth();
   const [isHealthy, setIsHealthy] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -51,10 +56,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
 
   const navLinks = [
     { href: "/", label: "Catalog", icon: Search, badge: "Live" },
-    { href: "/groups", label: "Bundles", icon: Layers, badge: "New" },
-    { href: "/deals", label: "Deals", icon: Flame, badge: "Drops" },
+    { href: "/deals", label: "Live Feed", icon: Flame, badge: "850+" },
     { href: "/stores", label: "Stores", icon: StoreIcon, badge: "850+" },
-    { href: "/audit", label: "Self-Audit", icon: ShieldCheck, healthDot: true },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -200,13 +203,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                           {link.badge}
                         </span>
                       )}
-                      {link.healthDot && isHealthy !== null && (
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            isHealthy ? "bg-emerald-400 animate-pulse" : "bg-rose-500"
-                          }`}
-                        />
-                      )}
                     </div>
                   </div>
                 )}
@@ -216,8 +212,40 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
         </nav>
       </div>
 
-      {/* Bottom Island: Theme & System Telemetry */}
-      <div className="pt-4 border-t border-white/5 space-y-3">
+      {/* Bottom Island: Auth, Theme & System Telemetry */}
+      <div className="pt-4 border-t border-white/5 space-y-2">
+        {isAuthenticated && user && (
+          <div className="apple-glass rounded-2xl p-2.5 border border-white/5 flex items-center justify-between">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold text-emerald-300 flex-shrink-0">
+                {(user?.full_name || user?.email || "A")[0].toUpperCase()}
+              </div>
+              {isSidebarExpanded && (
+                <div className="min-w-0">
+                  <div className="text-[11px] font-bold text-white truncate">
+                    {user?.full_name || user?.email?.split("@")[0]}
+                  </div>
+                  <div className="text-[9px] font-mono text-zinc-400 truncate">
+                    {user?.email}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound();
+                logout();
+              }}
+              className="p-1 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/10 transition"
+              title="Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {isSidebarExpanded ? (
           <div className="apple-glass rounded-2xl p-3 border border-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2.5 min-w-0">

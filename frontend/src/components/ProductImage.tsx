@@ -25,14 +25,14 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   transparent = true,
 }) => {
   const [hasError, setHasError] = useState(false);
-  const [useRawDirect, setUseRawDirect] = useState(false);
+  const [triedFallback, setTriedFallback] = useState(false);
 
   if (!src || src.trim().length === 0 || hasError) {
     return (
       <div className={containerClassName}>
         <div className="flex flex-col items-center justify-center gap-2 text-zinc-500">
-          <Package className="w-12 h-12 stroke-[1.5] opacity-70" />
-          <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-600">
+          <Package className="w-10 h-10 stroke-[1.5] opacity-60" />
+          <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
             {category || "Product"}
           </span>
         </div>
@@ -40,7 +40,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
     );
   }
 
-  const imageUrl = !useRawDirect ? getOptimizedImageUrl(src, transparent) : src;
+  const imageUrl = triedFallback ? src : getOptimizedImageUrl(src, transparent);
 
   return (
     <div className={containerClassName}>
@@ -48,13 +48,13 @@ export const ProductImage: React.FC<ProductImageProps> = ({
         src={imageUrl}
         alt={alt || title || "Product image"}
         onError={() => {
-          if (!useRawDirect) {
-            setUseRawDirect(true);
+          if (!triedFallback && src) {
+            setTriedFallback(true);
           } else {
             setHasError(true);
           }
         }}
-        className={`${className} transition-all duration-300 filter drop-shadow-md`}
+        className={`${className} transition-all duration-300 filter drop-shadow-xl`}
         loading="lazy"
         decoding="async"
       />

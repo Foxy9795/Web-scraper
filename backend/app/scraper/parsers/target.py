@@ -19,6 +19,13 @@ class TargetParser(StoreParser):
             data.resolution_layer = "layer2_target_jsonld"
             if data.image_url:
                 data.image_url = upgrade_cdn_image_url(data.image_url)
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one("span[data-test='regular-price'], span[data-test='comparison-price'], [data-test='regular-price'], [data-test='was-price']")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
+            if data.price and data.original_price:
+                data.price, data.original_price = UniversalPriceSanitizer.validate_price_mrp_pair(data.price, data.original_price)
             return data
 
         soup = BeautifulSoup(html, "html.parser")

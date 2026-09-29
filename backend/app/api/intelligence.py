@@ -19,6 +19,8 @@ from app.services.depreciation import calculate_tco_and_depreciation
 from app.services.discount_authenticity import analyze_discount_authenticity
 from app.services.sentiment_drift import analyze_review_sentiment_drift
 from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
+from app.services.price_forecast import calculate_price_forecast
+from app.services.variant_matrix import compute_variant_matrix
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 
@@ -181,8 +183,16 @@ async def get_full_intelligence_suite(
         review_count=180
     )
 
-    # 8. Cross-Store Real-Time Price Arbitrage
-    arbitrage_data = detect_cross_store_arbitrage(
+    # 9. Statistical Price Trend Forecasting & Buy/Wait Recommendation
+    forecast_data = calculate_price_forecast(
+        current_price=best_price_user_curr,
+        currency=user_curr,
+        price_histories=all_price_histories,
+        target_currency=user_curr
+    )
+
+    # 10. Multi-Variant Matrix (Capacity, RAM, Color, Size comparison)
+    variant_matrix_data = compute_variant_matrix(
         product_title=product.title,
         listings=listings_data,
         user_currency=user_curr
@@ -199,7 +209,9 @@ async def get_full_intelligence_suite(
         "depreciation": depreciation_data,
         "discount_authenticity": discount_auth_data,
         "sentiment_drift": sentiment_drift_data,
-        "cross_store_arbitrage": arbitrage_data
+        "cross_store_arbitrage": arbitrage_data,
+        "price_forecast": forecast_data,
+        "variant_matrix": variant_matrix_data
     }
 
     # Bounded cache write with LRU eviction
@@ -210,3 +222,68 @@ async def get_full_intelligence_suite(
     _INTELLIGENCE_CACHE[cache_key] = (now, response_payload)
 
     return response_payload
+
+
+@router.get("/{product_id}/forecast")
+@limiter.limit("60/minute")
+async def get_price_forecast_endpoint(
+    request: Request,
+    product_id: int,
+    currency: Optional[str] = Query(None, description="Preferred display currency"),
+    db: AsyncSession = Depends(get_db)
+) -> Dict[str, Any]:
+    """Returns standalone price trend projection and buy/wait recommendations."""
+    user_curr = (currency or "USD").upper().strip()
+    product = await _get_product_with_listings(product_id, db)
+    
+    best_price = 0.0
+    all_histories = []
+    for sp in (product.listings or []):
+        if sp.current_price and sp.current_price > 0:
+            converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            if best_price == 0.0 or converted < best_price:
+                best_price = converted
+            if sp.price_histories:
+                all_histories.extend(sp.price_histories)
+
+    return calculate_price_forecast(
+        current_price=best_price or 99.99,
+        currency=user_curr,
+        price_histories=all_histories,
+        target_currency=user_curr
+    )
+
+
+@router.get("/{product_id}/variants")
+@limiter.limit("60/minute")
+async def get_product_variant_matrix_endpoint(
+    request: Request,
+    product_id: int,
+    currency: Optional[str] = Query(None, description="Preferred display currency"),
+    db: AsyncSession = Depends(get_db)
+) -> Dict[str, Any]:
+    """Returns multi-variant pricing grid (Storage, RAM, Color, Size)."""
+    user_curr = (currency or "USD").upper().strip()
+    product = await _get_product_with_listings(product_id, db)
+
+    listings_data = []
+    for sp in (product.listings or []):
+        if sp.current_price and sp.current_price > 0:
+            converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            store_name = sp.store.name if sp.store else "Retailer"
+            listings_data.append({
+                "store_name": store_name,
+                "converted_price": converted,
+                "currency": user_curr,
+                "url": sp.url,
+                "in_stock": sp.in_stock,
+                "title": product.title
+            })
+
+    return compute_variant_matrix(
+        product_title=product.title,
+        listings=listings_data,
+        user_currency=user_curr
+    )
+
+

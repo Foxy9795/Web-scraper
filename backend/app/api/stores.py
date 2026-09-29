@@ -1,14 +1,17 @@
 import time
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select, func, case
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+
 from app.core.database import get_db
 from app.core.datetime_utils import format_utc_iso
+from app.core.rate_limit import limiter
 from app.models.store import Store
 from app.models.store_product import StoreProduct
+from app.models.scrape_attempt import ScrapeAttempt
 from app.models.enums import StoreStatus, StoreTier, CountryCode
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
@@ -24,12 +27,15 @@ def invalidate_stores_cache():
 
 
 @router.get("/")
+@limiter.limit("60/minute")
 async def list_stores(
+    request: Request,
     country: Optional[str] = Query(None, description="Filter by Country Code (US, IN)"),
     status: Optional[str] = Query(None, description="Filter by Status (supported, experimental, unverified)"),
+    test_status: Optional[str] = Query(None, description="Filter by test status (all, passed, failed)"),
     db: AsyncSession = Depends(get_db)
 ):
-    cache_key = f"stores_{country}_{status}"
+    cache_key = f"stores_{country}_{status}_{test_status}"
     now = time.time()
 
     if cache_key in _STORE_CACHE:
@@ -69,10 +75,51 @@ async def list_stores(
     res = await db.execute(stmt)
     rows = res.all()
 
+    # Query latest scrape attempts for each store
+    latest_attempts_stmt = (
+        select(
+            ScrapeAttempt.store_id,
+            ScrapeAttempt.success,
+            ScrapeAttempt.error_category,
+            ScrapeAttempt.error_message,
+            ScrapeAttempt.layer_used,
+            ScrapeAttempt.duration_ms,
+            ScrapeAttempt.attempted_at,
+        )
+        .where(
+            ScrapeAttempt.id.in_(
+                select(func.max(ScrapeAttempt.id)).group_by(ScrapeAttempt.store_id)
+            )
+        )
+    )
+    attempts_res = await db.execute(latest_attempts_stmt)
+    attempts_map = {
+        row[0]: {
+            "last_test_success": row[1],
+            "last_test_error_category": row[2],
+            "last_test_failure_reason": row[3],
+            "last_test_layer": row[4],
+            "last_duration_ms": row[5],
+            "last_tested_at": format_utc_iso(row[6]) if row[6] else None,
+        }
+        for row in attempts_res.all()
+    }
+
     output = []
     for r in rows:
+        store_id = r[0]
+        attempt = attempts_map.get(store_id, {})
+        has_test = "last_test_success" in attempt
+
+        # Apply test_status filter if requested
+        if test_status and test_status.lower() != "all":
+            if test_status.lower() == "passed" and attempt.get("last_test_success") is not True:
+                continue
+            if test_status.lower() == "failed" and attempt.get("last_test_success") is not False:
+                continue
+
         output.append({
-            "id": r[0],
+            "id": store_id,
             "name": r[1],
             "domain": r[2],
             "slug": r[3],
@@ -81,16 +128,37 @@ async def list_stores(
             "status": r[6].value if hasattr(r[6], "value") else str(r[6]),
             "verified_product_count": r[7],
             "total_listings": r[8] or 0,
-            "active_listings": int(r[9] or 0)
+            "active_listings": int(r[9] or 0),
+            "last_test_success": attempt.get("last_test_success"),
+            "last_test_error_category": attempt.get("last_test_error_category"),
+            "last_test_failure_reason": attempt.get("last_test_failure_reason"),
+            "last_test_layer": attempt.get("last_test_layer"),
+            "last_duration_ms": attempt.get("last_duration_ms"),
+            "last_tested_at": attempt.get("last_tested_at"),
         })
 
-    response_data = {"stores": output, "total_count": len(output)}
+    passed_count = sum(1 for s in output if s.get("last_test_success") is True)
+    failed_count = sum(1 for s in output if s.get("last_test_success") is False)
+    untested_count = sum(1 for s in output if s.get("last_test_success") is None)
+
+    response_data = {
+        "stores": output,
+        "total_count": len(output),
+        "summary": {
+            "total": len(output),
+            "passed": passed_count,
+            "failed": failed_count,
+            "untested": untested_count,
+            "pass_rate_pct": round((passed_count / max(1, passed_count + failed_count)) * 100, 1) if (passed_count + failed_count) > 0 else 0.0
+        }
+    }
     _STORE_CACHE[cache_key] = {"data": response_data, "timestamp": now}
     return response_data
 
 
 @router.get("/{store_id}")
-async def get_store_detail(store_id: int, db: AsyncSession = Depends(get_db)):
+@limiter.limit("60/minute")
+async def get_store_detail(request: Request, store_id: int, db: AsyncSession = Depends(get_db)):
     stmt = select(Store).options(
         selectinload(Store.listings).selectinload(StoreProduct.product)
     ).where(Store.id == store_id)

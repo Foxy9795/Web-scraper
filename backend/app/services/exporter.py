@@ -15,11 +15,11 @@ from typing import List, Dict, Any, Optional
 
 
 def generate_products_csv(products: List[Dict[str, Any]]) -> str:
-    """Generate CSV string containing all tracked products with full pricing telemetry."""
+    """Generate CSV string containing all tracked products with full pricing telemetry & provenance."""
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
 
-    # Standardized headers
+    # Standardized headers with full telemetry provenance
     headers = [
         "Product ID",
         "Title",
@@ -31,7 +31,10 @@ def generate_products_csv(products: List[Dict[str, Any]]) -> str:
         "Status",
         "Direct Product URL",
         "Image CDN URL",
-        "Provenance",
+        "Data Source Provenance",
+        "Scrape Layer Used",
+        "Winning Selector",
+        "Last Scraped At",
         "Last Updated"
     ]
     writer.writerow(headers)
@@ -53,7 +56,10 @@ def generate_products_csv(products: List[Dict[str, Any]]) -> str:
             p.get("status", "ACTIVE"),
             p.get("url", ""),
             p.get("image_url", ""),
-            p.get("provenance", "LIVE_SCRAPED"),
+            p.get("data_source", p.get("provenance", "scraped_live")),
+            p.get("scrape_layer_used", ""),
+            p.get("winning_selector", ""),
+            p.get("last_scraped_at", ""),
             p.get("updated_at", datetime.now(timezone.utc).isoformat())
         ])
 
@@ -61,18 +67,20 @@ def generate_products_csv(products: List[Dict[str, Any]]) -> str:
 
 
 def generate_history_csv(product_title: str, history_entries: List[Dict[str, Any]], currency: str = "USD") -> str:
-    """Generate granular 90-day price history CSV for a single product."""
+    """Generate granular 90-day price history CSV for a single product with full provenance."""
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
 
-    writer.writerow(["Timestamp (UTC)", "Tracked Price", "Currency", "Product Title"])
+    writer.writerow(["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title"])
 
     for h in history_entries:
         ts = h.get("timestamp", "")
         if isinstance(ts, datetime):
             ts = ts.isoformat()
         price = h.get("price", 0.0)
-        writer.writerow([ts, price, currency, product_title])
+        ds = h.get("data_source", "scraped_live")
+        layer = h.get("scrape_layer", "")
+        writer.writerow([ts, price, currency, ds, layer, product_title])
 
     return output.getvalue()
 

@@ -35,6 +35,8 @@ class CurrysParser(BaseStoreParser):
                         avail = str(offers.get("availability", "")).lower()
                         if "outofstock" in avail or "soldout" in avail:
                             data.in_stock = False
+                            data.price = None
+                            data.original_price = None
                     if not data.image_url and "image" in payload:
                         im = payload["image"]
                         data.image_url = im if isinstance(im, str) else (im[0] if isinstance(im, list) else None)
@@ -68,8 +70,28 @@ class CurrysParser(BaseStoreParser):
             if img_el:
                 data.image_url = img_el.get("src") or img_el.get("data-src")
 
-        text_lower = soup.get_text().lower()
-        if "out of stock" in text_lower or "currently unavailable" in text_lower:
+        # Currys-specific Out-of-Stock and Back-in-Stock Alert Detection
+        text_lower = soup.get_text(separator=" ").lower()
+        has_oos_phrase = any(phrase in text_lower for phrase in [
+            "out of stock",
+            "currently unavailable",
+            "email me when it's back in stock",
+            "email me when in stock",
+            "email me when available",
+            "email me when back in stock",
+            "notify me when available",
+            "notify me when in stock",
+        ])
+        has_oos_element = bool(soup.select_one(
+            "[data-automation='email-me-when-back'], button[data-automation*='email'], "
+            ".email-me-when-back, [class*='emailMe'], .product-unavailable, "
+            "[data-component*='emailMe'], .stock-notification, .out-of-stock"
+        ))
+
+        if has_oos_phrase or has_oos_element:
             data.in_stock = False
+            data.price = None
+            data.original_price = None
 
         data.currency = "GBP"
+

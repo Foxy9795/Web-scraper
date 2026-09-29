@@ -1,10 +1,11 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.services.currency import convert_currency
@@ -14,7 +15,9 @@ router = APIRouter(prefix="/compare", tags=["Comparison"])
 
 
 @router.get("/discover")
+@limiter.limit("30/minute")
 async def live_cross_store_search(
+    request: Request,
     q: str = Query(..., min_length=2, description="Product search term (e.g. Nike Vomero 18, Sony WH-1000XM5)"),
     currency: str = Query("USD", description="Target normalized currency")
 ):
@@ -52,7 +55,9 @@ async def live_cross_store_search(
 
 
 @router.get("/")
+@limiter.limit("60/minute")
 async def compare_products(
+    request: Request,
     ids: str = Query(..., description="Comma-separated product IDs to compare (e.g. 1,2,3)"),
     currency: str = Query("USD", description="Target comparison currency"),
     db: AsyncSession = Depends(get_db)

@@ -32,6 +32,8 @@ import {
   ProductItem
 } from "@/lib/api";
 import { BundleOptimizationCard } from "@/components/BundleOptimizationCard";
+import { ProductImage } from "@/components/ProductImage";
+import { cleanStoreUrl } from "@/lib/urlUtils";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -314,7 +316,7 @@ export default function GroupDetailPage() {
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-14 h-14 rounded-xl bg-black border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
                       {item.image_url ? (
-                        <img src={item.image_url} alt={item.title} className="w-full h-full object-contain p-1" />
+                        <ProductImage src={item.image_url} alt={item.title} category={item.category} className="w-full h-full object-contain p-1" />
                       ) : (
                         <span className="text-lg">📦</span>
                       )}
@@ -354,9 +356,10 @@ export default function GroupDetailPage() {
                     <div className="flex items-center gap-2">
                       {item.best_url && (
                         <a
-                          href={item.best_url}
+                          href={cleanStoreUrl(item.best_url)}
                           target="_blank"
                           rel="noopener noreferrer"
+                          referrerPolicy="no-referrer"
                           className="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                           title="Visit product on store"
                         >

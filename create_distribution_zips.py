@@ -19,7 +19,11 @@ EXCLUDE_DIRS = {
     "build",
     "dist",
     "scratch",
+    ".system_generated",
+    ".tempmediaStorage",
+    ".user_uploaded",
     "PriceHound_Zip_Packages",
+    "Conversation_History_And_Transcripts",
     "ALL_SUBAGENT_TRANSCRIPTS"
 }
 
@@ -38,7 +42,14 @@ EXCLUDE_FILES = {
     "Web Data",
     "Web Data-journal",
     "vault_cookies.json",
+    "alert_settings.json",
+    "drive_settings.json",
+    "sheets_settings.json",
+    "user_settings.json",
+    "credentials.json",
+    "token.json",
     "tsconfig.tsbuildinfo",
+    "seed_samples.py",
     "PriceHound_For_Claude.zip",
     "PriceHound_Gen6_Complete.zip"
 }
@@ -137,21 +148,29 @@ if __name__ == "__main__":
     zip2 = create_zip("PriceHound_Gen6_Complete.zip")
     audit_zip(zip2)
 
-    # Sync to USB drive D:\ if mounted
-    usb_destinations = [
+    # Sync to USB drive D:\ and root distribution folders
+    sync_destinations = [
         r"D:\PriceHound_For_Claude.zip",
+        r"D:\PriceHound_Gen6_Complete.zip",
+        r"D:\00_PRICEHOUND_FOR_CLAUDE\PriceHound_For_Claude.zip",
+        r"D:\00_PRICEHOUND_FOR_CLAUDE\PriceHound_Gen6_Complete.zip",
         r"D:\PriceHound_Zip_Packages\PriceHound_For_Claude.zip",
         r"D:\PriceHound_Zip_Packages\PriceHound_Gen6_Complete.zip",
-        r"D:\New folder\PriceHound_Zip_Packages\PriceHound_For_Claude.zip",
-        r"D:\New folder\PriceHound_Zip_Packages\PriceHound_Gen6_Complete.zip",
+        os.path.join(os.path.dirname(ROOT_DIR), "PriceHound_For_Claude.zip"),
+        os.path.join(os.path.dirname(ROOT_DIR), "PriceHound_Gen6_Complete.zip"),
+        os.path.join(os.path.dirname(ROOT_DIR), "00_PRICEHOUND_FOR_CLAUDE", "PriceHound_For_Claude.zip"),
+        os.path.join(os.path.dirname(ROOT_DIR), "00_PRICEHOUND_FOR_CLAUDE", "PriceHound_Gen6_Complete.zip"),
+        os.path.join(os.path.expanduser("~"), "Desktop", "PriceHound_For_Claude.zip"),
+        os.path.join(os.path.expanduser("~"), "Desktop", "PriceHound_Gen6_Complete.zip"),
     ]
 
-    for dst in usb_destinations:
+    for dst in sync_destinations:
         try:
-            if os.path.exists(os.path.dirname(dst)):
-                shutil.copy2(zip1 if "Claude" in dst else zip2, dst)
-                print(f"[✓] Copied to USB: {dst} ({os.path.getsize(dst):,} bytes)")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            chosen_zip = zip1 if "Claude" in os.path.basename(dst) else zip2
+            shutil.copy2(chosen_zip, dst)
+            print(f"[✓] Synced package: {dst} ({os.path.getsize(dst):,} bytes)")
         except Exception as e:
-            pass
+            print(f"[✗] Failed to sync {dst}: {e}")
 
     print("\nAll deliverables packaged, audited, and synced to USB successfully!")

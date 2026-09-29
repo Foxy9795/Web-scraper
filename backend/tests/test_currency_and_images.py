@@ -76,3 +76,61 @@ def test_image_resolver_cdn_stripping():
     # Unsplash stock photo rejection
     assert is_valid_product_image_url("https://images.unsplash.com/photo-12345") is False
     assert is_valid_product_image_url("https://m.media-amazon.com/images/I/71kX1b-4rPL.jpg") is True
+
+    # SSRF & private IP / cloud metadata rejection
+    assert is_valid_product_image_url("http://127.0.0.1:8000/secret.jpg") is False
+    assert is_valid_product_image_url("http://localhost/image.png") is False
+    assert is_valid_product_image_url("http://169.254.169.254/latest/meta-data/") is False
+    assert is_valid_product_image_url("http://10.0.0.1/internal.jpg") is False
+    assert is_valid_product_image_url("http://192.168.1.1/admin.jpg") is False
+    assert is_valid_product_image_url("http://172.16.0.5/test.jpg") is False
+    assert is_valid_product_image_url("file:///etc/passwd") is False
+
+
+@pytest.mark.asyncio
+async def test_image_proxy_endpoint_ssrf_rejection(client):
+    # Public request (no Authorization header) targeting internal loopback must be rejected with 400
+    resp = await client.get("/api/v1/images/proxy", params={"url": "http://127.0.0.1:8000/internal_secret.jpg"})
+    assert resp.status_code == 400
+
+    # Public request targeting cloud metadata service must be rejected with 400
+    meta_resp = await client.get("/api/v1/images/proxy", params={"url": "http://169.254.169.254/latest/meta-data/"})
+    assert meta_resp.status_code == 400
+
+    # Non-HTTP protocol
+    file_resp = await client.get("/api/v1/images/proxy", params={"url": "file:///etc/passwd"})
+    assert file_resp.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_image_proxy_redirect_ssrf_protection(client, monkeypatch):
+    """Verifies that an image URL that 302-redirects to internal metadata/loopback is blocked."""
+    import httpx
+
+    class Mock302Response:
+        status_code = 302
+        headers = {"location": "http://169.254.169.254/latest/meta-data/credentials"}
+
+    original_get = httpx.AsyncClient.get
+
+    async def mock_get(self, url, *args, **kwargs):
+        if "evil-redirect.com" in str(url):
+            return Mock302Response()
+        return await original_get(self, url, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", mock_get)
+
+    resp = await client.get("/api/v1/images/proxy", params={"url": "https://evil-redirect.com/image.jpg"})
+    assert resp.status_code == 400
+    assert "prohibited or non-routable" in resp.json().get("detail", "")
+
+
+@pytest.mark.asyncio
+async def test_validate_image_head_ssrf_and_redirect_block():
+    """Verify validate_image_head blocks direct and redirected private/metadata targets."""
+    from app.services.image_resolver import validate_image_head
+    assert await validate_image_head("http://127.0.0.1:8000/private.jpg") is False
+    assert await validate_image_head("http://169.254.169.254/latest/meta-data/") is False
+    assert await validate_image_head("http://localhost:3000/test.png") is False
+
+

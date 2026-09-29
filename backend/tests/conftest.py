@@ -1,19 +1,39 @@
 import asyncio
 import os
+import sys
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport
+
+# On Windows, use WindowsSelectorEventLoopPolicy to provide add_reader for curl_cffi
+if sys.platform == "win32":
+    try:
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    except Exception:
+        pass
+
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import limiter
 from app.models.base import Base
 from app.models.store import Store
 from app.models.enums import StoreStatus, StoreTier, CountryCode
 from app.services.store_registry import CANONICAL_STORES
 from app.main import app
 
+# Disable slowapi rate limiting in unit test suite
+limiter.enabled = False
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter_state():
+    limiter.enabled = False
+    yield
+    limiter.enabled = False
+
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
+
 
 test_engine = create_async_engine(TEST_DB_URL, echo=False)
 TestingSessionLocal = async_sessionmaker(

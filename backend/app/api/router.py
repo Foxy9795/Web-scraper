@@ -14,6 +14,16 @@ from app.api.extension import router as extension_router
 from app.api.vault import router as vault_router
 from app.api.intelligence import router as intelligence_router
 from app.api.groups import router as groups_router
+from app.api.wishlist import router as wishlist_router
+from app.api.settings import router as settings_router
+from app.api.custom_extractor import router as custom_extractor_router
+from app.api.scraper_gateway import router as scraper_gateway_router
+from app.api.search import router as search_router
+from app.api.spec_alerts import router as spec_alerts_router
+from app.api.digest import router as digest_router
+from app.api.personal_api import router as personal_api_router
+from app.api.deal_notes import router as deal_notes_router
+from app.api.purchases import router as purchases_router
 
 api_router = APIRouter()
 
@@ -32,6 +42,17 @@ api_router.include_router(extension_router)
 api_router.include_router(vault_router)
 api_router.include_router(intelligence_router)
 api_router.include_router(groups_router)
+api_router.include_router(wishlist_router)
+api_router.include_router(settings_router)
+api_router.include_router(custom_extractor_router)
+api_router.include_router(scraper_gateway_router)
+api_router.include_router(search_router)
+api_router.include_router(spec_alerts_router)
+api_router.include_router(digest_router)
+api_router.include_router(personal_api_router)
+api_router.include_router(deal_notes_router)
+api_router.include_router(purchases_router)
+
 
 
 

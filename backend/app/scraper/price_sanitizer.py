@@ -85,14 +85,17 @@ class UniversalPriceSanitizer:
         el_id = str(element.get("id", "")).lower()
         data_testid = str(element.get("data-testid", "")).lower()
 
-        # Check for financing / installment / unit-price keywords
-        for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit"]:
+        # Check for financing / installment / unit-price / trade-in keywords
+        for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit", "trade-in", "trade_in", "tradein", "footnote", "subheading", "disclaimer"]:
             if k in classes or k in el_id or k in data_testid:
                 return True
 
-        # 2. Check text content for installment / unit pricing indicators
+        # 2. Check text content for installment / unit pricing / trade-in indicators
         text = element.get_text(strip=True).lower()
         if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", text, re.I):
+            return True
+
+        if re.search(r"\b(?:trade-in|trade\s+in|with\s+trade|after\s+trade|footnote|est\.?\s*payment)\b", text, re.I):
             return True
 
         if re.search(r"\b(?:save\s+[\$₹€£]|coupon|up\s+to\s+[\$₹€£]|cashback)\b", text, re.I) and not re.search(r"\b(?:now|price|pay)\b", text, re.I):
@@ -101,7 +104,7 @@ class UniversalPriceSanitizer:
         # 3. Check ancestor hierarchy for disqualified containers
         parent = element.parent
         depth = 0
-        while parent and parent.name != "[document]" and depth < 8:
+        while parent and parent.name != "[document]" and depth < 18:
             if isinstance(parent, Tag):
                 p_classes = " ".join(parent.get("class", [])).lower() if isinstance(parent.get("class"), list) else str(parent.get("class", "")).lower()
                 p_id = str(parent.get("id", "")).lower()
@@ -112,10 +115,11 @@ class UniversalPriceSanitizer:
                     return True
 
                 for kw in [
-                    "carousel", "fbt", "frequently-bought", "recommended", "upsell",
-                    "related", "sponsored", "accessory", "accessories", "bundle-component",
-                    "warranty", "protection-plan", "similar-items", "financing", "installment",
-                    "unit-price", "reviews"
+                    "carousel", "fbt", "frequently-bought", "recommended", "recommendation",
+                    "recommendations", "upsell", "related", "sponsored", "accessory",
+                    "accessories", "bundle-component", "warranty", "protection-plan",
+                    "similar-items", "similarities", "sims", "dp-ads", "feed-carousel",
+                    "financing", "installment", "unit-price", "reviews", "rhf"
                 ]:
                     if kw in p_classes or kw in p_id or kw in p_testid:
                         return True
@@ -176,11 +180,11 @@ class UniversalPriceSanitizer:
 
         # Disqualify strings containing installment / unit price terms
         if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", s_lower, re.I):
-            # Extract all numeric candidate tokens
-            price_matches = list(re.finditer(r"(?:[\$₹€£]|USD|EUR|GBP|CAD|AUD|INR)?\s*([\d,]+(?:\.\d{2})?)", s))
+            # Extract all numeric candidate tokens (preserve currency symbol if attached)
+            price_matches = list(re.finditer(r"((?:[\$₹€£]|USD|EUR|GBP|CAD|AUD|INR)?\s*[\d,]+(?:\.\d{2})?)", s, re.I))
             valid_candidates = []
             for m in price_matches:
-                cand_str = m.group(1)
+                cand_str = m.group(1).strip()
                 end_pos = m.end()
                 trailing_text = s[end_pos:end_pos+20].lower()
                 if not re.match(r"^\s*(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", trailing_text):
@@ -188,16 +192,49 @@ class UniversalPriceSanitizer:
 
             if valid_candidates:
                 s = valid_candidates[0]
+                s_lower = s.lower()
             else:
                 return None
 
         if re.search(r"\b(?:from|as\s+low\s+as)\s+[\$₹€£]?\d+\.?\d*\s*/", s_lower, re.I):
             return None
 
-        # If price range (e.g. "$49.99 - $89.99" or "₹1,499 to ₹2,999"), extract first (low) number
-        m_range = re.search(r'([\d,]+(?:\.\d{2})?)\s*(?:-|–|—|\bto\b)\s*([\d,]+(?:\.\d{2})?)', s, re.I)
-        if m_range:
-            s = m_range.group(1)
+        # 1. If price range (e.g. "$49.99 - $89.99" or "₹1,499 to ₹2,999"), extract first (low) number
+        m_range = re.search(r'([\$₹€£]?\s*[\d,]+(?:\.\d{2})?)\s*(?:-|–|—|\bto\b)\s*[\$₹€£]?\s*([\d,]+(?:\.\d{2})?)', s, re.I)
+        if m_range and not re.search(r'\b(?:model|part|sku|a\d|b\d)\b', s, re.I):
+            s = m_range.group(1).strip()
+            s_lower = s.lower()
+
+        # 2. Strict guard against non-price strings with words, footnotes, or fused alphanumeric tokens
+        has_currency_sym = bool(re.search(r'[\$₹€£¥]|(?:USD|EUR|GBP|CAD|AUD|INR|Rs\.?)\b', s, re.I))
+        has_price_keyword = bool(re.search(r'\b(?:price|sale|now|pay|deal|our\s+price|your\s+price|mrp)\b', s_lower))
+
+        # Check for numbers fused to words (e.g. 9iPhone, 16GB, 4K, 1080p, 512GB, 3D, iPhone16)
+        if not has_currency_sym and re.search(r'(?:[a-zA-Z]+\d+|\d+[a-zA-Z]+)', s):
+            tokens = re.split(r'\s+', s)
+            standalone = [t for t in tokens if re.match(r'^[\$₹€£¥]?\d+(?:[.,]\d+)?$', t)]
+            if not standalone:
+                return None
+
+        # Reject strings with descriptive words unless an explicit currency symbol or price keyword is present
+        if not has_currency_sym and not has_price_keyword:
+            alpha_words = [w for w in re.findall(r'[a-zA-Z]{2,}', s_lower) if w not in {"mrp", "vat"}]
+            if len(alpha_words) >= 1:
+                return None
+
+        # If pure discount/coupon/cashback with no actual selling price, reject
+        if re.search(r'^\s*(?:save|coupon|up\s+to|discount|cashback|off)\b', s_lower):
+            if not re.search(r'\b(?:now|price|pay|sale)\b', s_lower):
+                return None
+
+        # 3. Prefer explicit selling price token ('now $45', 'sale $45', 'pay $45') over discount tokens ('save $15')
+        now_token = re.search(r'(?:now|sale|current|deal|pay|our\s+price)\s*(?:is|:)?\s*[\$₹€£]\s*([\d,]+(?:\.\d{2})?)', s, re.I)
+        if now_token:
+            s = now_token.group(1)
+        else:
+            curr_token = re.search(r'(?:[\$₹€£]|(?:USD|EUR|GBP|CAD|AUD|INR))\s*([\d,]+(?:\.\d{2})?)', s, re.I)
+            if curr_token and not re.search(r'^\s*[\$₹€£]?[\d,]+(?:\.\d{2})?\s*$', s):
+                s = curr_token.group(1)
 
         # Clean non-numeric characters except period, comma, space
         s_clean = re.sub(r"[^\d., ]", " ", s)
@@ -205,9 +242,15 @@ class UniversalPriceSanitizer:
         if not parts:
             return None
 
-        # Handle space thousands separator (e.g. 1 299,99 or 1 299.99)
-        if len(parts) > 1 and all(p.replace(",", "").replace(".", "").isdigit() for p in parts):
-            s_clean = "".join(parts)
+        # Space thousands separator ONLY if parts strictly form a valid space-separated number (e.g. "1 299.99")
+        if len(parts) > 1:
+            raw_joined = "".join(parts)
+            if re.match(r'^\d{1,3}(?:\s\d{3})+(?:[\.,]\d{2})?$', s_clean.strip()):
+                s_clean = raw_joined
+            else:
+                # Disambiguate multiple numeric tokens: pick first token with decimal or first valid number
+                dec_parts = [p for p in parts if "." in p or "," in p]
+                s_clean = dec_parts[0] if dec_parts else parts[0]
         else:
             s_clean = parts[0]
 
@@ -280,12 +323,12 @@ class UniversalPriceSanitizer:
 
         # Explicit Shopify API or Analytics source with integer cents
         if source_type in ["shopify_variant", "shopify_analytics", "shopify_window"]:
-            if val >= 100 and (isinstance(val, int) or "." not in str(raw_str) or str(raw_str).endswith(".0")):
+            if val > 0 and (isinstance(val, int) or "." not in str(raw_str) or str(raw_str).endswith(".0")):
                 return round(val / 100.0, 2)
 
-        # Domain is a known Shopify DTC store
+        # Domain is a known Shopify DTC store (for internal JS states that use cents)
         if any(dom_kw in (domain or "").lower() for dom_kw in KNOWN_SHOPIFY_CENTS_INDICATORS):
-            if source_type in ["embedded_state", "jsonld"] and val >= 1000 and ("." not in str(raw_str) or str(raw_str).endswith(".0")):
+            if source_type in ["embedded_state", "embedded_js"] and val >= 1000 and ("." not in str(raw_str) or str(raw_str).endswith(".0")):
                 return round(val / 100.0, 2)
 
         # In all other cases (Amazon, Best Buy, Walmart, Newegg, B&H, Apple, Target, eBay, Croma, Flipkart, Schema.org),
@@ -316,6 +359,17 @@ class UniversalPriceSanitizer:
                 break
 
         search_root = container if container else soup
+
+        # Decompose carousel, upsell, and recommendation containers from search root
+        for bad_el in search_root.select(
+            "#sims-consolidated-1_feature_div, #sims-consolidated-2_feature_div, "
+            "#dp-ads-center-promo_feature_div, #dp-ads-middle-promo_feature_div, "
+            "#desktop-dp-sims_feature_div, [id*='carousel'], [class*='carousel'], "
+            "[data-carousel-container], [id*='similarities'], [id*='sponsored'], "
+            "[id*='recommendations'], #rhf, #session-replenishment-container, "
+            "#bundle-builder_feature_div, div[data-component-type='s-feed-carousel']"
+        ):
+            bad_el.decompose()
 
         # 2. Extract Selling Price
         selling_price = None
@@ -357,6 +411,9 @@ class UniversalPriceSanitizer:
         # 3. Extract Strikethrough / List Price (MSRP)
         original_price = None
         strike_selectors = (custom_strike_selectors or []) + [
+            "[data-selenium='regularPrice']",
+            "[data-selenium='strikeThroughPrice']",
+            "[data-test='product-price-strikethrough']",
             ".a-price.a-text-price .a-offscreen",
             ".basisPrice .a-offscreen",
             ".basisprice .a-offscreen",
@@ -367,6 +424,8 @@ class UniversalPriceSanitizer:
             ".original-price",
             ".list-price",
             ".was-price",
+            ".strike",
+            ".strikethrough",
             "strike",
             "del",
             "s",
@@ -428,26 +487,26 @@ class UniversalPriceSanitizer:
             scored_prices.append(p)
 
         if scored_prices:
-            return min(scored_prices) if len(scored_prices) <= 2 else scored_prices[0]
+            return min(scored_prices)
 
         return None
 
     @staticmethod
     def validate_price_mrp_pair(price: Optional[float], original_price: Optional[float]) -> Tuple[Optional[float], Optional[float]]:
         """
-        Enforces invariant: original_price (MSRP) MUST be strictly greater than selling price.
-        If reversed, swaps them; if equal, nullifies original_price.
+        Enforces invariant: original_price (MSRP) MUST be >= selling price.
+        If reversed, swaps them; if equal or missing, sets original_price = price so MRP is always present.
         """
         if not price or price <= 0:
             return None, None
 
         if original_price is not None:
             if original_price <= 0:
-                original_price = None
+                original_price = price
             elif original_price < price:
                 # Inversion: retailer had list price lower or swapped
                 price, original_price = original_price, price
-            elif original_price == price:
-                original_price = None
+        else:
+            original_price = price
 
         return price, original_price

@@ -31,6 +31,18 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
     );
   }
 
+  if (source === "flagged_anomaly") {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20 backdrop-blur-md shadow-sm ${className}`}
+        title="Price spike/drop flagged as anomaly pending verification"
+      >
+        <AlertTriangle className="w-3.5 h-3.5 text-amber-400 stroke-[2.5]" />
+        <span>FLAGGED ANOMALY</span>
+      </span>
+    );
+  }
+
   if (source === "manual_override") {
     return (
       <span

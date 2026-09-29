@@ -75,6 +75,25 @@ async def check_single_product(product_id: int):
                 if not listing.in_stock and listing.data_source == DataSource.UNAVAILABLE:
                     continue
 
+                # Intelligent Re-scrape Cadence by Store Tier:
+                # Tier A (Flagships e.g. Amazon, Walmart): 1-2 hours (3,600s)
+                # Tier B (Specialty e.g. Best Buy, B&H): 6 hours (21,600s)
+                # Tier C (Long-tail / Catalog): 24 hours (86,400s)
+                if listing.last_scraped_at:
+                    elapsed_seconds = (datetime.now(timezone.utc) - listing.last_scraped_at).total_seconds()
+                    store_tier = listing.store.tier if listing.store else None
+                    tier_val = store_tier.value if hasattr(store_tier, "value") else str(store_tier or "").lower()
+                    
+                    required_interval = 21600  # Default 6h
+                    if "tier_a" in tier_val or tier_val == "a":
+                        required_interval = 3600  # 1h for major flagships
+                    elif "tier_c" in tier_val or tier_val == "c":
+                        required_interval = 86400  # 24h for long-tail catalog
+                    
+                    if elapsed_seconds < required_interval:
+                        logger.debug(f"[Scheduler] Skipping {listing.url} - recently scraped ({int(elapsed_seconds)}s ago, tier interval {required_interval}s)")
+                        continue
+
                 from urllib.parse import urlparse
                 domain = (urlparse(listing.url).netloc or "").lower().removeprefix("www.").strip()
                 from app.scraper.polite_scraper import rate_limiter
@@ -109,7 +128,8 @@ async def check_single_product(product_id: int):
                 listing.last_scraped_at = datetime.now(timezone.utc)
                 listing.scrape_attempt_count = (listing.scrape_attempt_count or 0) + 1
 
-                if not scrape_data or not scrape_data.price or scrape_data.price <= 0:
+                # If scrape failed entirely (no data, or in-stock but price extraction failed)
+                if not scrape_data or (scrape_data.in_stock and (not scrape_data.price or scrape_data.price <= 0)):
                     err_msg = f"Failed to extract valid price via {layer_used}"
                     listing.scrape_error = err_msg
                     listing.scrape_layer_used = layer_used
@@ -132,13 +152,13 @@ async def check_single_product(product_id: int):
 
                 old_price = listing.current_price
                 old_in_stock = bool(listing.in_stock)
-                new_price = float(scrape_data.price)
                 new_in_stock = bool(scrape_data.in_stock)
+                new_price = float(scrape_data.price) if scrape_data.price and scrape_data.price > 0 else old_price
                 mrp = float(scrape_data.original_price) if scrape_data.original_price else None
-                discount_pct = round(((mrp - new_price) / mrp * 100), 1) if mrp and mrp > new_price else None
+                discount_pct = round(((mrp - new_price) / mrp * 100), 1) if mrp and new_price and mrp > new_price else None
 
                 # Check restock transition
-                if not old_in_stock and new_in_stock:
+                if not old_in_stock and new_in_stock and new_price:
                     store_name = listing.store.name if listing.store else "Store"
                     trigger_restock_alert(
                         product_title=product.title,
@@ -148,13 +168,25 @@ async def check_single_product(product_id: int):
                         product_url=listing.url,
                         image_url=product.image_url or ""
                     )
+                # Evaluate price anomaly vs historic price
+                is_anomalous = False
+                if old_price and old_price > 0 and new_price and new_price > 0:
+                    ratio = new_price / old_price
+                    if ratio < 0.15 or ratio > 6.0:
+                        is_anomalous = True
+                        logger.warning(f"[Scheduler PriceSanity] Listing {listing.id} price change from {old_price} to {new_price} (ratio: {ratio:.2f}) flagged as FLAGGED_ANOMALY.")
+
+                item_data_source = DataSource.FLAGGED_ANOMALY if is_anomalous else DataSource.SCRAPED_LIVE
 
                 # Update listing on success
-                listing.current_price = new_price
-                listing.original_price = mrp
-                listing.discount_percent = discount_pct
+                if new_price and new_price > 0:
+                    listing.current_price = new_price
+                if mrp:
+                    listing.original_price = mrp
+                if discount_pct is not None:
+                    listing.discount_percent = discount_pct
                 listing.in_stock = new_in_stock
-                listing.data_source = DataSource.SCRAPED_LIVE
+                listing.data_source = item_data_source
                 listing.scrape_layer_used = layer_used
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
@@ -178,33 +210,35 @@ async def check_single_product(product_id: int):
                 )
                 session.add(attempt)
 
-                # Record PriceHistory
-                stmt_ph = (
-                    select(PriceHistory)
-                    .where(PriceHistory.store_product_id == listing.id)
-                    .order_by(PriceHistory.recorded_at.desc())
-                    .limit(1)
-                )
-                last_ph = (await session.execute(stmt_ph)).scalar_one_or_none()
-
-                should_record = False
-                if not last_ph:
-                    should_record = True
-                elif abs((new_price or 0) - (last_ph.price or 0)) > 0.001:
-                    should_record = True
-                elif (datetime.now(timezone.utc) - last_ph.recorded_at).total_seconds() >= 86400:
-                    should_record = True
-
-                if should_record:
-                    history_entry = PriceHistory(
-                        store_product_id=listing.id,
-                        price=new_price,
-                        currency=listing.currency or "USD",
-                        data_source=DataSource.SCRAPED_LIVE,
-                        scrape_layer=layer_used,
-                        recorded_at=datetime.now(timezone.utc)
+                # Record PriceHistory ONLY when valid numeric price was extracted
+                if new_price and new_price > 0 and scrape_data.price and scrape_data.price > 0:
+                    stmt_ph = (
+                        select(PriceHistory)
+                        .where(PriceHistory.store_product_id == listing.id)
+                        .order_by(PriceHistory.recorded_at.desc())
+                        .limit(1)
                     )
-                    session.add(history_entry)
+                    last_ph = (await session.execute(stmt_ph)).scalar_one_or_none()
+
+                    should_record = False
+                    if not last_ph:
+                        should_record = True
+                    elif abs((new_price or 0) - (last_ph.price or 0)) > 0.001:
+                        should_record = True
+                    elif (datetime.now(timezone.utc) - last_ph.recorded_at).total_seconds() >= 86400:
+                        should_record = True
+
+                    if should_record:
+                        history_entry = PriceHistory(
+                            store_product_id=listing.id,
+                            price=new_price,
+                            currency=listing.currency or "USD",
+                            data_source=item_data_source,
+                            scrape_layer=layer_used,
+                            recorded_at=datetime.now(timezone.utc)
+                        )
+                        session.add(history_entry)
+
 
                 logger.info(f"[Scheduler] Listing #{listing.id} updated -> Price: {new_price}, MRP: {mrp}, Discount: {discount_pct}%")
 
@@ -248,26 +282,63 @@ async def check_single_product(product_id: int):
 
                     hit_target = bool(alert.target_price and norm_new_price <= alert.target_price)
                     hit_drop_pct = bool(norm_old_price and norm_old_price > norm_new_price and (((norm_old_price - norm_new_price) / norm_old_price * 100.0) >= min_drop_pct))
+                    is_restock_alert = bool(not old_in_stock and new_in_stock and new_price and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
 
-                    if hit_target or hit_drop_pct:
+                    if hit_target or hit_drop_pct or is_restock_alert:
                         alert.last_triggered_at = now_utc
-                        # Send transactional email to the user
-                        if alert.user and alert.user.email:
-                            user_display = alert.user.name or (alert.user.email.split("@")[0] if alert.user.email else "Shopper")
-                            email_service.send_price_alert_email(
-                                to_email=alert.user.email,
-                                user_name=user_display,
-                                product_title=product.title,
-                                old_price=old_price or new_price,
-                                new_price=new_price,
-                                target_price=alert.target_price,
-                                product_url=listing.url,
-                                currency=listing.currency or "USD"
-                            )
+                        store_name = listing.store.name if listing.store else "Store"
+                        if alert.user:
+                            digest_freq = getattr(alert.user, "digest_frequency", "instant") or "instant"
+                            if digest_freq != "instant":
+                                from app.services.digest import queue_digest_notification
+                                await queue_digest_notification(
+                                    session=session,
+                                    user_id=alert.user.id,
+                                    product_id=product.id,
+                                    product_title=product.title,
+                                    new_price=new_price,
+                                    old_price=old_price,
+                                    target_price=alert.target_price,
+                                    currency=listing.currency or "USD",
+                                    store_name=store_name,
+                                    url=listing.url,
+                                    event_type="restock" if is_restock_alert else "price_drop"
+                                )
+                            elif alert.user.email:
+                                user_display = getattr(alert.user, "full_name", None) or (alert.user.email.split("@")[0] if alert.user.email else "Shopper")
+                                if is_restock_alert:
+                                    await asyncio.to_thread(
+                                        email_service.send_restock_alert_email,
+                                        to_email=alert.user.email,
+                                        user_name=user_display,
+                                        product_title=product.title,
+                                        store_name=store_name,
+                                        price=new_price,
+                                        product_url=listing.url,
+                                        currency=listing.currency or "USD"
+                                    )
+                                else:
+                                    await asyncio.to_thread(
+                                        email_service.send_price_alert_email,
+                                        to_email=alert.user.email,
+                                        user_name=user_display,
+                                        product_title=product.title,
+                                        old_price=old_price or new_price,
+                                        new_price=new_price,
+                                        target_price=alert.target_price,
+                                        product_url=listing.url,
+                                        currency=listing.currency or "USD"
+                                    )
+
 
                 # Fire global Desktop Toast and Webhooks
                 store_name = listing.store.name if listing.store else "Store"
-                lowest_target = min([a.target_price for a in user_alerts], default=None)
+                norm_targets = [
+                    convert_currency(a.target_price, getattr(a, "currency", "USD") or "USD", listing.currency or "USD")
+                    for a in user_alerts
+                    if a.target_price is not None
+                ]
+                lowest_target = min(norm_targets, default=None)
                 trigger_price_alert(
                     product_title=product.title,
                     current_price=new_price,

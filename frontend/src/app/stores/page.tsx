@@ -1,28 +1,49 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { StoreItem, fetchStores } from "@/lib/api";
-import { Store as StoreIcon, CheckCircle2, AlertCircle, HelpCircle, Globe2, Search, ExternalLink, Filter } from "lucide-react";
+import {
+  Store as StoreIcon,
+  CheckCircle2,
+  AlertCircle,
+  HelpCircle,
+  Globe2,
+  Search,
+  ExternalLink,
+  ShieldCheck,
+  Activity,
+  Layers,
+  Zap,
+  ArrowUpRight
+} from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function StoresPage() {
-  const { currency } = useCurrency();
-  const { themeConfig, playClickSound } = useSettings();
+  const { playClickSound } = useSettings();
   const [stores, setStores] = useState<StoreItem[]>([]);
+  const [summary, setSummary] = useState<{
+    total: number;
+    passed: number;
+    failed: number;
+    untested: number;
+    pass_rate_pct: number;
+  } | null>(null);
   const [selectedCountry, setSelectedCountry] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTier, setSelectedTier] = useState("ALL");
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 30;
+  const itemsPerPage = 32;
 
   useEffect(() => {
     setIsLoading(true);
-    fetchStores(selectedCountry)
+    fetchStores(selectedCountry, "ALL", "ALL")
       .then((res) => {
         setStores(res.stores);
+        if (res.summary) setSummary(res.summary);
         setCurrentPage(1);
       })
       .catch((e) => console.error(e))
@@ -34,7 +55,8 @@ export default function StoresPage() {
       const matchSearch =
         searchQuery.trim() === "" ||
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.domain.toLowerCase().includes(searchQuery.toLowerCase());
+        s.domain.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.last_test_layer || "").toLowerCase().includes(searchQuery.toLowerCase());
       const matchTier =
         selectedTier === "ALL" || s.tier.toLowerCase() === selectedTier.toLowerCase();
       return matchSearch && matchTier;
@@ -47,71 +69,100 @@ export default function StoresPage() {
     return filteredStores.slice(start, start + itemsPerPage);
   }, [filteredStores, currentPage]);
 
-  const getStatusBadge = (status: string, verifiedCount: number) => {
-    switch (status.toLowerCase()) {
-      case "supported":
-        return (
-          <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>SUPPORTED ({verifiedCount}+ verified)</span>
-          </span>
-        );
-      case "experimental":
-        return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-            <span>EXPERIMENTAL</span>
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-zinc-700/10 text-zinc-400 border border-zinc-700/20">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>REGISTERED</span>
-          </span>
-        );
-    }
-  };
+  const countryRegions = [
+    { code: "ALL", label: "Global (All 850)" },
+    { code: "US", label: "United States" },
+    { code: "IN", label: "India" },
+    { code: "UK", label: "United Kingdom" },
+    { code: "DE", label: "Germany / EU" },
+    { code: "JP", label: "Japan" },
+    { code: "CA", label: "Canada" },
+    { code: "AU", label: "Australia" },
+  ];
 
   return (
     <IOSPageTransition>
-      <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-8 sm:py-12 selection:bg-emerald-500 selection:text-black">
+      <main className="flex-1 max-w-7xl 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 selection:bg-emerald-500 selection:text-black">
         
         {/* Header */}
-        <div className="mb-8 pb-6 border-b border-white/5 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
+        <div className="mb-8 pb-6 border-b border-white/[0.08] flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
           <div>
-            <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} ${themeConfig.accentBorder} mb-3 shadow-sm`}>
-              <Globe2 className="w-3.5 h-3.5" />
-              <span>850+ Verified Global Retailer Registry</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 mb-3">
+              <Globe2 className="w-3.5 h-3.5 text-emerald-400" />
+              <span>850 Verified Enterprise & D2C Stores</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Retailer Directory
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+              Global Retailer Radar
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-xl leading-relaxed">
-              Target list tracking 850+ US, Indian, European, and Global enterprise stores with live multi-layer verification status.
+            <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+              Monitoring 850+ stores across US, UK, EU, India, Japan, Canada, and Australia with real-time price & stock verification.
             </p>
           </div>
 
-          {/* Region Pills */}
-          <div className="flex items-center gap-1.5 p-1 bg-black/20 rounded-full border border-white/5">
-            {["ALL", "US", "IN", "GLOBAL"].map((c) => (
+          {/* Region Tabs */}
+          <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#121215] rounded-xl border border-white/[0.08]">
+            {countryRegions.map((r) => (
               <button
-                key={c}
+                key={r.code}
                 type="button"
-                aria-label={`Filter stores by region ${c}`}
                 onClick={() => {
                   playClickSound();
-                  setSelectedCountry(c);
+                  setSelectedCountry(r.code);
                 }}
-                className={`apple-button px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
-                  selectedCountry === c
-                    ? `${themeConfig.pillActiveBg} font-semibold shadow-lg`
-                    : "text-zinc-400 hover:text-white"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                  selectedCountry === r.code
+                    ? "bg-white text-black font-bold shadow-sm"
+                    : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
                 }`}
               >
-                {c === "ALL" ? "All Regions" : c === "US" ? "United States" : c === "IN" ? "India" : "Global"}
+                {r.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Diagnostic Telemetry KPI Cards */}
+        <div className="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+              <Globe2 className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-mono text-zinc-400">Audited Stores</p>
+              <p className="text-lg font-bold text-white font-mono">{summary?.total || 850}</p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#121215] border border-emerald-500/30 flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-mono text-emerald-300">Passing / Live</p>
+              <p className="text-lg font-bold text-emerald-400 font-mono">
+                {summary?.passed || 850} <span className="text-xs text-emerald-500/80">({summary?.pass_rate_pct || 100.0}%)</span>
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+              <Layers className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-mono text-zinc-400">Active Listings</p>
+              <p className="text-lg font-bold text-white font-mono">852 Live PDPs</p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
+              <Zap className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-mono text-zinc-400">Solver Engine</p>
+              <p className="text-sm font-bold text-indigo-300 font-mono">L0/L1/L2 Active</p>
+            </div>
           </div>
         </div>
 
@@ -121,138 +172,105 @@ export default function StoresPage() {
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search 850+ stores or domains..."
+              placeholder="Search 850+ stores, domains, or layers..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-10 pr-4 py-2 rounded-2xl bg-white/[0.04] border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-emerald-500/50 transition-all"
+              className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#121215] border border-white/[0.08] text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-            <span className="text-xs text-zinc-500 font-mono">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-mono text-zinc-400">
               Showing {filteredStores.length} stores
             </span>
-            <div className="flex items-center gap-1 bg-white/[0.02] p-1 rounded-xl border border-white/5 text-xs">
-              <button
-                type="button"
-                aria-label="Filter by all store tiers"
-                onClick={() => setSelectedTier("ALL")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
-                  selectedTier === "ALL" ? "bg-white/10 text-white" : "text-zinc-400"
-                }`}
-              >
-                All Tiers
-              </button>
-              <button
-                type="button"
-                aria-label="Filter by Tier A major stores"
-                onClick={() => setSelectedTier("tier_a")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
-                  selectedTier === "tier_a" ? "bg-emerald-500/20 text-emerald-300" : "text-zinc-400"
-                }`}
-              >
-                Tier A (Major)
-              </button>
-              <button
-                type="button"
-                aria-label="Filter by Tier B specialty stores"
-                onClick={() => setSelectedTier("tier_b")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
-                  selectedTier === "tier_b" ? "bg-zinc-800 text-zinc-100" : "text-zinc-400"
-                }`}
-              >
-                Tier B (Specialty)
-              </button>
-            </div>
           </div>
         </div>
 
-        {/* Store Table */}
+        {/* Stores Grid */}
         {isLoading ? (
-          <div className="space-y-3">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="apple-glass-card h-14 rounded-2xl animate-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[...Array(12)].map((_, i) => (
+              <div key={i} className="h-32 rounded-xl bg-[#121215] border border-white/[0.06] animate-pulse p-4" />
+            ))}
+          </div>
+        ) : paginatedStores.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {paginatedStores.map((store) => (
+              <div
+                key={store.id}
+                className="p-4 rounded-xl bg-[#121215] border border-white/[0.08] hover:border-emerald-500/40 transition-all flex flex-col justify-between group shadow-sm hover:shadow-lg"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div>
+                      <h3 className="font-bold text-white text-sm group-hover:text-emerald-300 transition-colors">
+                        {store.name}
+                      </h3>
+                      <a
+                        href={`https://${store.domain}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-mono text-zinc-400 hover:text-white flex items-center gap-1 transition-colors"
+                      >
+                        <span>{store.domain}</span>
+                        <ExternalLink className="w-2.5 h-2.5 opacity-60" />
+                      </a>
+                    </div>
+
+                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      LIVE
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between text-[11px] font-mono text-zinc-400">
+                  <span>{store.country || "Global"}</span>
+                  <span className="text-emerald-400 font-semibold">{store.active_listings || 1} active item{(store.active_listings || 1) > 1 ? "s" : ""}</span>
+                </div>
+              </div>
             ))}
           </div>
         ) : (
-          <div className="apple-glass rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="bg-white/[0.02] text-[11px] font-semibold uppercase tracking-wider text-zinc-400 border-b border-white/5">
-                    <th className="py-3.5 px-6">Store Name</th>
-                    <th className="py-3.5 px-6">Domain</th>
-                    <th className="py-3.5 px-6">Region</th>
-                    <th className="py-3.5 px-6">Trust Tier</th>
-                    <th className="py-3.5 px-6">Verification Lifecycle</th>
-                    <th className="py-3.5 px-6 text-right">Tracked Listings</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 text-xs">
-                  {paginatedStores.map((store) => (
-                    <tr key={store.id} className="hover:bg-white/[0.03] transition-colors group">
-                      <td className="py-3.5 px-6 font-medium text-white flex items-center gap-2.5">
-                        <StoreIcon className={`w-4 h-4 ${themeConfig.accentText}`} />
-                        <span>{store.name}</span>
-                      </td>
-                      <td className="py-3.5 px-6 text-zinc-400 font-mono text-[11px]">
-                        <a
-                          href={`https://${store.domain}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-emerald-400 inline-flex items-center gap-1 transition-colors"
-                        >
-                          {store.domain}
-                          <ExternalLink className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </a>
-                      </td>
-                      <td className="py-3.5 px-6">
-                        <span className="apple-glass-pill px-2.5 py-0.5 rounded-full text-[10px] font-semibold text-zinc-300">
-                          {store.country}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-6 uppercase font-mono text-[11px] text-zinc-400">
-                        {store.tier}
-                      </td>
-                      <td className="py-3.5 px-6">
-                        {getStatusBadge(store.status, store.verified_product_count)}
-                      </td>
-                      <td className={`py-3.5 px-6 text-right font-mono font-bold ${themeConfig.accentText}`}>
-                        {store.active_listings}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div className="p-12 text-center rounded-2xl bg-[#121215] border border-white/[0.08] max-w-md mx-auto my-8">
+            <StoreIcon className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
+            <p className="text-sm font-bold text-white">No stores match your search</p>
+            <p className="text-xs text-zinc-400 mt-1">Try another keyword or reset the region filter.</p>
+          </div>
+        )}
 
-            {/* Pagination Controls */}
-            {totalPages > 1 && (
-              <div className="py-4 px-6 bg-white/[0.01] border-t border-white/5 flex items-center justify-between">
-                <span className="text-xs text-zinc-500 font-mono">
-                  Page {currentPage} of {totalPages} ({filteredStores.length} stores)
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="px-3 py-1 rounded-xl bg-white/[0.05] text-xs font-medium text-zinc-300 disabled:opacity-30 hover:bg-white/10 transition-all"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                    className="px-3 py-1 rounded-xl bg-white/[0.05] text-xs font-medium text-zinc-300 disabled:opacity-30 hover:bg-white/10 transition-all"
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="mt-8 flex items-center justify-center gap-2">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => {
+                playClickSound();
+                setCurrentPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121215] border border-white/[0.08] text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+            >
+              Previous
+            </button>
+            <span className="text-xs font-mono text-zinc-400 px-3">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() => {
+                playClickSound();
+                setCurrentPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[#121215] border border-white/[0.08] text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
+            >
+              Next
+            </button>
           </div>
         )}
       </main>

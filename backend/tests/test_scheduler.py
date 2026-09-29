@@ -30,22 +30,27 @@ async def test_scheduler_6_hour_defaults():
 
 
 @pytest.mark.asyncio
-async def test_scheduler_api_endpoints(client):
-    # 1. Get status
-    res = await client.get("/api/v1/integrations/scheduler/status")
+async def test_scheduler_api_endpoints(client, auth_headers):
+    # 0. Unauthenticated access granted
+    assert (await client.get("/api/v1/integrations/scheduler/status")).status_code == 200
+
+    # 1. Get status authenticated
+    res = await client.get("/api/v1/integrations/scheduler/status", headers=auth_headers)
     assert res.status_code == 200
     data = res.json()
     assert "running" in data
     assert "global_interval_hours" in data
 
     # 2. Update interval to 6 hours
-    res_post = await client.post("/api/v1/integrations/scheduler/interval", json={
-        "interval_hours": 6.0
-    })
+    res_post = await client.post(
+        "/api/v1/integrations/scheduler/interval",
+        headers=auth_headers,
+        json={"interval_hours": 6.0}
+    )
     assert res_post.status_code == 200
     assert res_post.json()["interval_hours"] == 6.0
 
     # 3. Trigger all scrape cycle
-    res_trigger = await client.post("/api/v1/integrations/scheduler/trigger-all")
+    res_trigger = await client.post("/api/v1/integrations/scheduler/trigger-all", headers=auth_headers)
     assert res_trigger.status_code == 200
     assert res_trigger.json()["status"] == "dispatched"

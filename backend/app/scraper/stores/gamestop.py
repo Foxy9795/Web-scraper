@@ -82,7 +82,7 @@ class GameStopParser(BaseStoreParser):
 
         # 3. Original List Price (MRP / Was Price)
         if not data.original_price:
-            was_el = soup.select_one(".strike-through, .original-price, span.old-price, .was-price")
+            was_el = soup.select_one(".strike-price, span.strike-price, .strike-through, .original-price, span.old-price, .was-price, span.list-price")
             if was_el:
                 raw_was = was_el.get_text(strip=True)
                 m_w = re.search(r"\$\s*([\d,]+(?:\.\d{2})?)", raw_was)

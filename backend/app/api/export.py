@@ -7,16 +7,19 @@ Provides endpoints to download:
   - Full Database JSON Backup Dump
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
+from app.api.auth import get_current_user
+from app.models.user import User
 from app.models.product import Product
 from app.models.store import Store
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
+from app.core.rate_limit import limiter
 from app.services.exporter import (
     generate_products_csv,
     generate_history_csv,
@@ -28,8 +31,12 @@ router = APIRouter(prefix="/export", tags=["Data Export & Reporting"])
 
 @router.get("/products/csv")
 @router.get("/catalog.csv")
-async def export_all_products_csv(db: AsyncSession = Depends(get_db)):
-
+@limiter.limit("15/minute")
+async def export_all_products_csv(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """Download entire product catalog as a CSV spreadsheet."""
     stmt = select(Product).options(selectinload(Product.listings).selectinload(StoreProduct.store))
     products = (await db.execute(stmt)).scalars().all()
@@ -43,7 +50,7 @@ async def export_all_products_csv(db: AsyncSession = Depends(get_db)):
         discount_pct = round(((mrp - price) / mrp) * 100, 1) if (mrp and price and mrp > price) else 0.0
         currency = listing.currency if listing else "USD"
         url = listing.url if listing else ""
-        provenance = listing.data_source.value if listing and hasattr(listing.data_source, "value") else "scraped_live"
+        ds_val = listing.data_source.value if (listing and hasattr(listing.data_source, "value")) else ("scraped_live" if listing else "unavailable")
 
         catalog_data.append({
             "id": p.id,
@@ -56,7 +63,10 @@ async def export_all_products_csv(db: AsyncSession = Depends(get_db)):
             "status": "ACTIVE",
             "url": url,
             "image_url": p.image_url,
-            "provenance": provenance,
+            "data_source": ds_val,
+            "scrape_layer_used": listing.scrape_layer_used if listing else "",
+            "winning_selector": listing.winning_selector if listing else "",
+            "last_scraped_at": listing.last_scraped_at.isoformat() if (listing and listing.last_scraped_at) else "",
             "updated_at": p.updated_at.isoformat() if p.updated_at else ""
         })
 
@@ -70,7 +80,13 @@ async def export_all_products_csv(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/products/{product_id}/history/csv")
-async def export_product_history_csv(product_id: int, db: AsyncSession = Depends(get_db)):
+@limiter.limit("15/minute")
+async def export_product_history_csv(
+    product_id: int,
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """Download 90-day price history for a specific product as a CSV spreadsheet."""
     product = await db.get(Product, product_id)
     if not product:
@@ -80,7 +96,13 @@ async def export_product_history_csv(product_id: int, db: AsyncSession = Depends
     history_entries = (await db.execute(stmt)).scalars().all()
 
     history_data = [
-        {"timestamp": h.recorded_at, "price": h.price}
+        {
+            "timestamp": h.recorded_at,
+            "price": h.price,
+            "currency": h.currency,
+            "data_source": h.data_source.value if hasattr(h.data_source, "value") else str(h.data_source),
+            "scrape_layer": h.scrape_layer or ""
+        }
         for h in history_entries
     ]
 
@@ -99,7 +121,12 @@ async def export_product_history_csv(product_id: int, db: AsyncSession = Depends
 
 
 @router.get("/backup/json")
-async def export_full_backup_json(db: AsyncSession = Depends(get_db)):
+@limiter.limit("10/minute")
+async def export_full_backup_json(
+    request: Request,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """Download full JSON database dump."""
     prod_stmt = select(Product).options(selectinload(Product.listings))
     products = (await db.execute(prod_stmt)).scalars().all()

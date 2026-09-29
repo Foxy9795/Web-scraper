@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, FolderPlus, Check, Sparkles, AlertCircle, ShoppingBag } from "lucide-react";
 import { ProductItem, ProductGroupSummary, fetchGroups, addProductToGroup, createGroup } from "@/lib/api";
+import { ProductImage } from "@/components/ProductImage";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -113,18 +114,49 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
     }
   };
 
-  if (!isOpen || !product) return null;
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    if (isOpen) {
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // Body scroll locking when open
+  useEffect(() => {
+    if (isOpen) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = orig;
+      };
+    }
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      {isOpen && product && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-lg rounded-3xl bg-zinc-950 border border-zinc-800 shadow-2xl p-6 overflow-hidden"
+          key="add-to-group-modal-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
         >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative w-full max-w-lg rounded-3xl bg-zinc-950 border border-zinc-800 shadow-2xl p-6 overflow-hidden"
+          >
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-zinc-800/80 mb-5">
             <div className="flex items-center gap-2.5">
@@ -149,7 +181,7 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
           <div className="flex items-center gap-3 p-3 rounded-2xl bg-zinc-900/60 border border-zinc-800 mb-5">
             <div className="w-12 h-12 rounded-xl bg-black border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
               {product.image_url ? (
-                <img src={product.image_url} alt={product.title} className="w-full h-full object-contain p-1" />
+                <ProductImage src={product.image_url} alt={product.title} className="w-full h-full object-contain p-1" />
               ) : (
                 <ShoppingBag className="w-5 h-5 text-zinc-600" />
               )}
@@ -335,7 +367,8 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
             </button>
           </div>
         </motion.div>
-      </div>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 };

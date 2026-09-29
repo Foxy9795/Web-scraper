@@ -10,9 +10,14 @@ class NikeParser(StoreParser):
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         data = extract_schema_jsonld(html, url)
-        if data and data.price > 0:
+        if data and data.price and data.price > 0:
             data.store_domain = extract_domain(url)
             data.resolution_layer = "layer2_nike_jsonld"
+            if not data.original_price:
+                soup_pre = BeautifulSoup(html, "html.parser")
+                strike_el = soup_pre.select_one("span[data-test='product-price-strikethrough'], span.strikethrough, span.is--original-price, div[data-test='product-price']")
+                if strike_el:
+                    data.original_price = parse_numeric_price(strike_el.get_text(strip=True))
             return data
 
         soup = BeautifulSoup(html, "html.parser")
@@ -22,9 +27,9 @@ class NikeParser(StoreParser):
         title = title_el.get_text(strip=True)
 
         # In Nike DOM: product-price-reduced is the current discounted price
-        reduced_el = soup.select_one("div[data-test='product-price-reduced'], span.is--current-price")
-        standard_el = soup.select_one("div[data-test='product-price'], .product-price, .css-b9fpep")
-        strike_el = soup.select_one("span[data-test='product-price-strikethrough'], span.strikethrough, span.is--original-price")
+        reduced_el = soup.select_one("[data-test='product-price-reduced'], span.is--current-price")
+        standard_el = soup.select_one("[data-test='product-price'], .product-price, .css-b9fpep")
+        strike_el = soup.select_one("[data-test='product-price-strikethrough'], span.strikethrough, span.is--original-price")
 
         if reduced_el:
             price = parse_numeric_price(reduced_el.get_text())

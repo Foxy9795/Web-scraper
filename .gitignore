@@ -53,13 +53,18 @@ pricehound.db
 
 # Environment & Secrets (NEVER COMMIT REAL SECRETS)
 .env
+.env.*
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
 frontend/.env.local
 !*.env.example
+!**/*.env.example
 
 # OS & Editor
 .DS_Store

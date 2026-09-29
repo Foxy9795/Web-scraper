@@ -2,13 +2,14 @@ import logging
 import re
 import time
 import httpx
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, Any
 
 logger = logging.getLogger("pricehound.currency")
 
 # In-memory FX cache with TTL (1 hour = 3600s)
 _FX_CACHE_TIMESTAMP: float = 0.0
 _FX_CACHE_TTL_SECONDS: float = 3600.0
+_FX_IS_LIVE: bool = False
 
 # Authoritative 60+ ISO Currency Baselines (USD as base: 1 USD = X Currency)
 EXCHANGE_RATES: Dict[str, float] = {
@@ -118,7 +119,7 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
     Fetches genuine real-time FX exchange rates from public authoritative endpoints
     (open.er-api.com and Frankfurter) with automatic fallback and in-memory TTL caching.
     """
-    global _FX_CACHE_TIMESTAMP
+    global _FX_CACHE_TIMESTAMP, _FX_IS_LIVE
 
     # Return cached rates if within TTL
     if not force and time.time() - _FX_CACHE_TIMESTAMP < _FX_CACHE_TTL_SECONDS and _FX_CACHE_TIMESTAMP > 0:
@@ -144,6 +145,7 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
                                 EXCHANGE_RATES[curr.upper()] = float(rate)
 
                         _FX_CACHE_TIMESTAMP = time.time()
+                        _FX_IS_LIVE = True
                         logger.info(f"Successfully updated live FX rates for {len(EXCHANGE_RATES)} currencies from {url}")
                         return EXCHANGE_RATES
 
@@ -152,12 +154,24 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
 
     logger.warning("Live FX endpoints unreachable; using authoritative baseline table.")
     _FX_CACHE_TIMESTAMP = time.time()  # Prevent hammering on transient network fails
+    _FX_IS_LIVE = False
     return EXCHANGE_RATES
 
 
 def get_current_exchange_rates() -> Dict[str, float]:
     """Returns the current exchange rate dictionary."""
     return EXCHANGE_RATES
+
+
+def get_exchange_rate_metadata() -> Dict[str, Any]:
+    """Returns metadata about the FX rates, including live status and cache timestamp."""
+    return {
+        "is_live": _FX_IS_LIVE,
+        "last_updated": _FX_CACHE_TIMESTAMP if _FX_CACHE_TIMESTAMP > 0 else None,
+        "ttl_seconds": _FX_CACHE_TTL_SECONDS,
+        "source": "live_fx_api" if _FX_IS_LIVE else "authoritative_baseline_table",
+        "currency_count": len(EXCHANGE_RATES)
+    }
 
 
 def convert_currency(amount: float, from_currency: str, to_currency: str) -> float:
@@ -173,12 +187,14 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> flo
     if from_curr == to_curr:
         return round(amount, 2)
 
-    from_rate = EXCHANGE_RATES.get(from_curr, 1.0)
-    to_rate = EXCHANGE_RATES.get(to_curr, 1.0)
+    from_rate = EXCHANGE_RATES.get(from_curr)
+    to_rate = EXCHANGE_RATES.get(to_curr)
 
     if from_rate is None or from_rate <= 0:
+        logger.warning(f"[CurrencyWarning] Unrecognized source currency code: '{from_curr}'. Defaulting rate to 1.0.")
         from_rate = 1.0
     if to_rate is None or to_rate <= 0:
+        logger.warning(f"[CurrencyWarning] Unrecognized target currency code: '{to_curr}'. Defaulting rate to 1.0.")
         to_rate = 1.0
 
     # Convert to USD first, then to target currency
@@ -188,19 +204,26 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> flo
     return round(target_amount, 2)
 
 
-def format_currency_amount(amount: float, currency: str = "USD") -> str:
+def format_currency_amount(amount: Optional[float], currency: str = "USD") -> str:
     """
     Formats a numeric price into a localized currency string with proper symbol.
+    Handles None and negative numbers gracefully.
     """
     curr = (currency or "USD").upper().strip()
     symbol = CURRENCY_SYMBOLS.get(curr, f"{curr} ")
 
+    if amount is None:
+        return f"{symbol}0.00" if curr not in ["JPY", "KRW", "VND", "IDR"] else f"{symbol}0"
+
+    is_negative = amount < 0
+    abs_amount = abs(amount)
+
     if curr in ["JPY", "KRW", "VND", "IDR"]:
-        return f"{symbol}{int(round(amount)):,}"
-    elif curr == "INR":
-        return f"{symbol}{amount:,.2f}"
+        formatted = f"{symbol}{int(round(abs_amount)):,}"
     else:
-        return f"{symbol}{amount:,.2f}"
+        formatted = f"{symbol}{abs_amount:,.2f}"
+
+    return f"-{formatted}" if is_negative else formatted
 
 
 format_price_with_symbol = format_currency_amount

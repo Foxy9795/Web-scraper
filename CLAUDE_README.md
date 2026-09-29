@@ -25,11 +25,11 @@ pricehound/
 │   │   │   ├── polite_scraper.py # Domain rate limiter with Scrapy-style AutoThrottle
 │   │   │   └── proxy_rotator.py  # Geo-aware proxy pool manager with quarantine scoring
 │   │   └── services/             # Currency FX converter, image resolution, notification alerts
-│   └── tests/                    # 88 comprehensive pytest unit and integration tests
+│   └── tests/                    # 202 comprehensive pytest unit and integration tests (100% green)
 ├── frontend/
 │   ├── src/                      # Next.js 14 / React dashboard (Tailwind CSS, Lucide icons)
-│   │   ├── components/           # UI components (ProductCard, Navbar, PriceChart, Settings)
-│   │   └── pages/ or app/        # Main dashboard and tracking views
+│   │   ├── components/           # UI components (ProductCard, Navbar, PriceChart, Settings, AuthModal)
+│   │   └── app/                  # Main dashboard, bundles, deals, and tracking views
 ├── extension/                    # Chrome Manifest V3 Browser Extension
 ├── desktop/                      # Desktop application packaging
 └── launch_all.bat                # Unified launcher for backend and frontend
@@ -52,6 +52,6 @@ pricehound/
 
 ## 🧪 Testing & Execution
 
-- **Backend**: Run `python -m pytest` from `backend/` (88 tests, 100% green).
+- **Backend**: Run `python -m pytest` from `backend/` (202 tests, 100% green).
 - **Backend API**: Run `uvicorn app.main:app --port 8000` (FastAPI).
 - **Frontend Dashboard**: Run `npm run dev` or `npm start` from `frontend/` (Port 3000).

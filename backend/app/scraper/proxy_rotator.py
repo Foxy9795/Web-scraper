@@ -2,7 +2,7 @@ import os
 import logging
 import random
 import time
-from typing import Optional, List, Set, Dict
+from typing import Optional, List, Set, Dict, Any
 from dataclasses import dataclass
 from app.core.config import settings
 
@@ -61,13 +61,80 @@ class ProxyEntry:
     source: str = "custom"
     failure_count: int = 0
     quarantine_until: float = 0.0
+    provider: str = "generic"
+
+
+def parse_commercial_provider_proxy(raw: str, target_country: str = "US") -> str:
+    """
+    Parses custom commercial proxy provider shorthand URIs into standard HTTP/SOCKS5 URIs
+    with appropriate country targeting parameters.
+    Supported formats:
+    - brightdata://user:pass@brd.superproxy.io:22225
+    - oxylabs://user:pass@pr.oxylabs.io:7777
+    - smartproxy://user:pass@gate.smartproxy.com:7000
+    - webshare://user:pass@p.webshare.io:80
+    - iproyal://user:pass@geo.iproyal.com:12321
+    - http://... or socks5://...
+    """
+    raw = raw.strip()
+    if not raw:
+        return ""
+    
+    country_lower = (target_country or "US").lower()
+    country_upper = (target_country or "US").upper()
+
+    if raw.startswith("brightdata://"):
+        body = raw.removeprefix("brightdata://")
+        if "@" in body:
+            creds, hostport = body.split("@", 1)
+            user, pwd = creds.split(":", 1) if ":" in creds else (creds, "")
+            user_targeted = f"{user}-country-{country_lower}"
+            return f"http://{user_targeted}:{pwd}@{hostport}"
+        return f"http://{body}"
+
+    if raw.startswith("oxylabs://"):
+        body = raw.removeprefix("oxylabs://")
+        if "@" in body:
+            creds, hostport = body.split("@", 1)
+            user, pwd = creds.split(":", 1) if ":" in creds else (creds, "")
+            user_targeted = f"customer-{user}-cc-{country_upper}"
+            return f"http://{user_targeted}:{pwd}@{hostport}"
+        return f"http://{body}"
+
+    if raw.startswith("smartproxy://"):
+        body = raw.removeprefix("smartproxy://")
+        if "@" in body:
+            creds, hostport = body.split("@", 1)
+            user, pwd = creds.split(":", 1) if ":" in creds else (creds, "")
+            user_targeted = f"{user}_country-{country_lower}"
+            return f"http://{user_targeted}:{pwd}@{hostport}"
+        return f"http://{body}"
+
+    if raw.startswith("webshare://"):
+        body = raw.removeprefix("webshare://")
+        return f"http://{body}"
+
+    if raw.startswith("iproyal://"):
+        body = raw.removeprefix("iproyal://")
+        if "@" in body:
+            creds, hostport = body.split("@", 1)
+            user, pwd = creds.split(":", 1) if ":" in creds else (creds, "")
+            user_targeted = f"{user}_country-{country_lower}"
+            return f"http://{user_targeted}:{pwd}@{hostport}"
+        return f"http://{body}"
+
+    if not (raw.startswith("http://") or raw.startswith("https://") or raw.startswith("socks5://")):
+        return f"http://{raw}"
+
+    return raw
 
 
 class VettedProxyManager:
     """
-    Vetted Proxy Manager for PriceHound Gen 6.
+    Enterprise Vetted Proxy Gateway for PriceHound Gen 6.
     By default, operates in Direct Connection mode (safest and fastest with TLS impersonation & Camoufox).
-    If custom residential proxies or system proxy env vars are provided, manages rotation and quarantine.
+    Supports commercial upstream gateways (Bright Data, Oxylabs, Smartproxy, Webshare, IPRoyal)
+    and custom rotating lists with automatic country routing, health scoring, and auto-quarantine.
     """
 
     def __init__(self):
@@ -78,15 +145,28 @@ class VettedProxyManager:
         self._load_configured_proxies()
         self._load_system_proxies()
 
+    def _detect_provider(self, raw_url: str) -> str:
+        low = raw_url.lower()
+        if "brightdata" in low or "superproxy.io" in low:
+            return "brightdata"
+        if "oxylabs" in low:
+            return "oxylabs"
+        if "smartproxy" in low:
+            return "smartproxy"
+        if "webshare" in low:
+            return "webshare"
+        if "iproyal" in low:
+            return "iproyal"
+        return "custom"
+
     def _load_configured_proxies(self):
         raw = getattr(settings, "CUSTOM_PROXIES", "") or os.getenv("PRICEHOUND_CUSTOM_PROXIES", "")
         if raw.strip():
             for p in raw.split(","):
                 p_clean = p.strip()
                 if p_clean:
-                    if not p_clean.startswith("http"):
-                        p_clean = f"http://{p_clean}"
-                    self._pool.append(ProxyEntry(url=p_clean, source="custom"))
+                    provider = self._detect_provider(p_clean)
+                    self._pool.append(ProxyEntry(url=p_clean, source="custom", provider=provider))
             logger.info(f"[ProxyManager] Loaded {len(self._pool)} custom configured proxies.")
 
     def _load_system_proxies(self):
@@ -95,8 +175,25 @@ class VettedProxyManager:
             if val and val.strip():
                 p_clean = val.strip()
                 if not any(p.url == p_clean for p in self._pool):
-                    self._pool.append(ProxyEntry(url=p_clean, source="system_env"))
+                    provider = self._detect_provider(p_clean)
+                    self._pool.append(ProxyEntry(url=p_clean, source="system_env", provider=provider))
                     logger.info(f"[ProxyManager] Loaded proxy from {env_var}: {p_clean}")
+
+    def add_proxy(self, raw_url: str, country: str = "US") -> bool:
+        """Dynamically registers a proxy into the active pool."""
+        clean = raw_url.strip()
+        if not clean:
+            return False
+        if any(p.url == clean for p in self._pool):
+            return False
+        provider = self._detect_provider(clean)
+        self._pool.append(ProxyEntry(url=clean, country=country, source="dynamic_api", provider=provider))
+        return True
+
+    def clear_pool(self):
+        """Clears all dynamically configured proxies."""
+        self._pool = []
+        self._load_system_proxies()
 
     def requires_us_proxy(self, domain: str) -> bool:
         """Checks if a domain strictly requires a US IP and a proxy is configured."""
@@ -108,25 +205,31 @@ class VettedProxyManager:
 
     def get_proxy(self, domain: str = "") -> Optional[str]:
         """
-        Returns a vetted, non-quarantined proxy URL, or None if in direct mode.
+        Returns a vetted, non-quarantined proxy URL with country-specific parameter injection,
+        or None if in direct mode.
         """
         now = time.time()
         active = [p for p in self._pool if p.is_alive and p.quarantine_until < now]
         if not active:
             return None
 
-        chosen = random.choice(active)
-        return chosen.url
+        target_country = infer_target_country(domain) if domain else "US"
+        
+        # Try country-matched proxy first
+        matched = [p for p in active if p.country.upper() == target_country.upper() or p.provider in ["brightdata", "oxylabs", "smartproxy", "iproyal"]]
+        chosen = random.choice(matched) if matched else random.choice(active)
+
+        return parse_commercial_provider_proxy(chosen.url, target_country=target_country)
 
     def report_failure(self, proxy_url: str, domain: str = ""):
         """Quarantines failing proxies for 5 minutes."""
         for p in self._pool:
-            if p.url == proxy_url:
+            if p.url in proxy_url or proxy_url in p.url:
                 p.failure_count += 1
                 if p.failure_count >= 2:
                     p.quarantine_until = time.time() + 300.0
                     p.is_alive = False
-                    logger.warning(f"[ProxyManager] Quarantined failing proxy {proxy_url} for 300s.")
+                    logger.warning(f"[ProxyManager] Quarantined failing proxy {p.url} for 300s.")
                 break
 
     def record_proxy_failure(self, proxy_url: str):
@@ -135,7 +238,7 @@ class VettedProxyManager:
     def report_success(self, proxy_url: str):
         """Resets failure count on success."""
         for p in self._pool:
-            if p.url == proxy_url:
+            if p.url in proxy_url or proxy_url in p.url:
                 p.failure_count = 0
                 p.quarantine_until = 0.0
                 p.is_alive = True
@@ -147,9 +250,30 @@ class VettedProxyManager:
     def is_proxy_quarantined(self, proxy_url: str) -> bool:
         now = time.time()
         for p in self._pool:
-            if p.url == proxy_url:
+            if p.url in proxy_url or proxy_url in p.url:
                 return p.quarantine_until > now or not p.is_alive
         return False
+
+    def get_pool_status(self) -> Dict[str, Any]:
+        """Returns comprehensive diagnostic telemetry for the proxy gateway."""
+        now = time.time()
+        return {
+            "total_proxies": len(self._pool),
+            "active_proxies": len([p for p in self._pool if p.is_alive and p.quarantine_until < now]),
+            "quarantined_proxies": len([p for p in self._pool if not p.is_alive or p.quarantine_until >= now]),
+            "operating_mode": "DIRECT_CONNECTION_TLS" if len(self._pool) == 0 else "ROTATING_GATEWAY",
+            "proxies": [
+                {
+                    "url": p.url.split("@")[-1] if "@" in p.url else p.url,
+                    "provider": p.provider,
+                    "country": p.country,
+                    "is_alive": p.is_alive and p.quarantine_until < now,
+                    "failure_count": p.failure_count,
+                    "source": p.source,
+                }
+                for p in self._pool
+            ]
+        }
 
     @property
     def pool_size(self) -> int:
@@ -158,3 +282,4 @@ class VettedProxyManager:
 
 # Global singleton instance
 proxy_manager = VettedProxyManager()
+

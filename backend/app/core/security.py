@@ -1,3 +1,4 @@
+import time
 import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
@@ -5,6 +6,42 @@ import bcrypt
 from jose import jwt, JWTError
 
 from app.core.config import settings
+
+# In-memory revocation registry for invalidated JWTs (token_sha256 -> expiry_timestamp)
+_REVOKED_TOKENS: Dict[str, float] = {}
+
+
+def _clean_expired_revocations():
+    """Purges expired tokens from the revocation registry to avoid memory leaks."""
+    now = time.time()
+    expired = [k for k, exp in _REVOKED_TOKENS.items() if exp < now]
+    for k in expired:
+        _REVOKED_TOKENS.pop(k, None)
+
+
+def revoke_token(token: str, expires_at: Optional[float] = None) -> None:
+    """Adds a JWT to the server-side revocation blocklist."""
+    if not token:
+        return
+    _clean_expired_revocations()
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    # If no expiry provided, revoke for maximum default lifetime (7 days)
+    exp = expires_at or (time.time() + settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
+    _REVOKED_TOKENS[token_hash] = exp
+
+
+def is_token_revoked(token: str) -> bool:
+    """Checks whether a JWT has been explicitly revoked."""
+    if not token:
+        return False
+    _clean_expired_revocations()
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    if token_hash in _REVOKED_TOKENS:
+        if _REVOKED_TOKENS[token_hash] >= time.time():
+            return True
+        else:
+            _REVOKED_TOKENS.pop(token_hash, None)
+    return False
 
 
 def _prehash_password(password: str) -> bytes:
@@ -40,8 +77,11 @@ def create_access_token(data: Dict[str, Any], expires_delta: Optional[timedelta]
 
 
 def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
+    if is_token_revoked(token):
+        return None
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         return payload
     except JWTError:
         return None
+

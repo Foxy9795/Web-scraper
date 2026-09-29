@@ -152,27 +152,31 @@ class EmbeddedStateExtractor:
         combined_text = "".join(rsc_chunks).replace('\\"', '"').replace('\\\\', '\\')
         currency = infer_currency_from_domain_or_text(domain)
 
-        # Search for title, price, and imageUrl in RSC combined text
-        title_m = re.search(r'"(?:productTitle|title|name)":\s*"([^"]+)"', combined_text)
-        price_m = re.search(r'"(?:currentPrice|salePrice|price|offerPrice)":\s*"?([\d.,]+?)"?(?:,|\s|\})', combined_text)
-        image_m = re.search(r'"(?:imageUrl|primaryImage|image)":\s*"([^"]+)"', combined_text)
+        # Search for individual JSON object blocks in the RSC stream to ensure title & price originate from the same object
+        obj_matches = re.finditer(r'\{[^{}]*?"(?:productTitle|title|name)":\s*"([^"]+)"[^{}]*?\}', combined_text)
+        for m_obj in obj_matches:
+            obj_str = m_obj.group(0)
+            title = m_obj.group(1).strip()
+            if len(title) < 4:
+                continue
 
-        if title_m and price_m:
-            title = title_m.group(1).strip()
-            raw_p = price_m.group(1).rstrip(',').strip()
-            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="embedded_state")
-            if price and price > 0:
-                img_url = upgrade_cdn_image_url(image_m.group(1)) if image_m else None
-                return ScrapedData(
-                    title=title,
-                    price=price,
-                    currency=currency,
-                    image_url=img_url,
-                    in_stock=True,
-                    url=url,
-                    store_domain=domain,
-                    resolution_layer="L3_EMBEDDED_RSC"
-                )
+            price_m = re.search(r'"(?:currentPrice|salePrice|price|offerPrice)":\s*"?([\d.,]+?)"?(?:,|\s|\})', obj_str)
+            if price_m:
+                raw_p = price_m.group(1).rstrip(',').strip()
+                price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="embedded_state")
+                if price and price > 0:
+                    image_m = re.search(r'"(?:imageUrl|primaryImage|image)":\s*"([^"]+)"', obj_str)
+                    img_url = upgrade_cdn_image_url(image_m.group(1)) if image_m else None
+                    return ScrapedData(
+                        title=title,
+                        price=price,
+                        currency=currency,
+                        image_url=img_url,
+                        in_stock=True,
+                        url=url,
+                        store_domain=domain,
+                        resolution_layer="L3_EMBEDDED_RSC"
+                    )
         return None
 
     @staticmethod

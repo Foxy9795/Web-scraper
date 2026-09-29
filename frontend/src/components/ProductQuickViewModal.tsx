@@ -15,13 +15,17 @@ import {
   Sparkles,
   ShoppingBag,
   Bell,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency } from "@/context/CurrencyContext";
 import { ProductDetail, fetchProductDetail, getOptimizedImageUrl } from "@/lib/api";
+import { cleanStoreUrl } from "@/lib/urlUtils";
 import { ProductImage } from "./ProductImage";
 import { StoreLogo } from "./StoreLogo";
 import { SetAlertModal } from "./SetAlertModal";
+import { PriceChart } from "@/components/pricehound/PriceChart";
 
 interface ProductQuickViewModalProps {
   productId: number | null;
@@ -32,15 +36,18 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   productId,
   onClose,
 }) => {
-  const { themeConfig, animationStyle, playClickSound } = useSettings();
+  const { themeConfig, animationStyle, imageStagingStyle, playClickSound } = useSettings();
+  const isWhiteStaging = imageStagingStyle === "scraped-white";
   const { currency, currencySymbol } = useCurrency();
 
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   useEffect(() => {
     if (productId) {
+      setActiveImageIndex(0);
       setIsLoading(true);
       fetchProductDetail(productId, currency)
         .then((data) => setDetail(data))
@@ -63,10 +70,29 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [productId, onClose]);
 
+  useEffect(() => {
+    if (productId) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => {
+        document.body.style.overflow = orig;
+      };
+    }
+  }, [productId]);
+
   return (
     <AnimatePresence>
       {productId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto" role="dialog" aria-modal="true">
+        <motion.div
+          key="quickview-modal-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+        >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -120,16 +146,71 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
               <span className="text-xs font-mono">Fetching store telemetry...</span>
             </div>
-          ) : detail ? (
+          ) : detail ? (() => {
+            const modalImages = detail.images && detail.images.length > 0 ? detail.images : (detail.image_url ? [detail.image_url] : []);
+            const activeImageUrl = modalImages[activeImageIndex] || detail.image_url;
+            const hasMultipleImages = modalImages.length > 1;
+
+            return (
             <div className="flex-1 overflow-y-auto pr-1 space-y-6">
               {/* Product Top Strip */}
               <div className="flex flex-col sm:flex-row gap-5 items-start">
-                <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl apple-glass p-2 flex items-center justify-center flex-shrink-0 relative overflow-hidden">
+                <div
+                  className={`w-28 h-28 sm:w-36 sm:h-36 rounded-2xl p-2 flex items-center justify-center flex-shrink-0 relative overflow-hidden group border transition-all ${
+                    isWhiteStaging
+                      ? "bg-white border-black/10 shadow-sm"
+                      : imageStagingStyle === "none"
+                      ? "bg-transparent border-transparent"
+                      : "apple-glass border-white/10"
+                  }`}
+                  style={{
+                    background: isWhiteStaging
+                      ? "#ffffff"
+                      : imageStagingStyle === "spotlight"
+                      ? themeConfig.imageBackdropGradient
+                      : undefined,
+                  }}
+                >
                   <ProductImage
-                    src={getOptimizedImageUrl(detail.image_url)}
-                    alt={detail.title}
+                    key={activeImageUrl}
+                    src={activeImageUrl}
+                    alt={`${detail.title} - view ${activeImageIndex + 1}`}
+                    category={detail.category}
+                    transparent={!isWhiteStaging}
                     className="w-full h-full object-contain"
                   />
+
+                  {hasMultipleImages && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Previous product image"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playClickSound();
+                          setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : modalImages.length - 1));
+                        }}
+                        className="absolute left-1 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-110 shadow-md"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next product image"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playClickSound();
+                          setActiveImageIndex((prev) => (prev < modalImages.length - 1 ? prev + 1 : 0));
+                        }}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full bg-black/70 hover:bg-black/90 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-110 shadow-md"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                      <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-black/75 text-[9px] font-mono font-bold text-white/90 border border-white/10 shadow-sm">
+                        {activeImageIndex + 1}/{modalImages.length}
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 <div className="flex-1 min-w-0">
@@ -170,6 +251,23 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     </Link>
                   </div>
                 </div>
+              </div>
+
+              {/* Interactive Price Trajectory Graph */}
+              <div className="pt-1">
+                <PriceChart
+                  data={
+                    detail.price_history && detail.price_history.length > 1
+                      ? detail.price_history.map((h) => h.converted_price || h.price)
+                      : undefined
+                  }
+                  currentPrice={detail.best_price}
+                  originalPrice={
+                    detail.listings && detail.listings[0]
+                      ? detail.listings[0].converted_original_price || detail.listings[0].converted_price
+                      : undefined
+                  }
+                />
               </div>
 
               {/* Store Pricing Table */}
@@ -231,9 +329,10 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                           </div>
 
                           <a
-                            href={l.url}
+                            href={cleanStoreUrl(l.url)}
                             target="_blank"
                             rel="noopener noreferrer"
+                            referrerPolicy="no-referrer"
                             className="p-2 rounded-xl bg-white/10 text-zinc-300 hover:text-white hover:bg-white/20 transition-all apple-button"
                             title={`Open store page on ${l.store_name}`}
                           >
@@ -250,7 +349,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 </div>
               </div>
             </div>
-          ) : null}
+            );
+          })() : null}
         </motion.div>
 
         {/* Price Alert Modal */}
@@ -264,7 +364,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             currency={currency}
           />
         )}
-      </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

@@ -18,7 +18,7 @@ D:\ (USB Root)
 │   ├── backend/                         # FastAPI + SQLAlchemy Async + Scraper Cascade
 │   ├── frontend/                        # Next.js 14 App Router + Tailwind CSS
 │   ├── extension/                       # Chrome Extension (Manifest V3)
-│   ├── desktop/                         # Tauri + Rust Desktop Application
+│   ├── desktop/                         # PyWebview + Tkinter Native Desktop Client
 │   ├── requirements.txt                 # Pinned Python dependencies
 │   ├── package.json                     # Frontend dependencies
 │   └── run.py                           # Unified backend launcher
@@ -107,7 +107,7 @@ npm run dev
 cd PriceHound_Codebase/backend
 pytest tests/
 ```
-- **Current Status**: **129/129 passed (100% green)** across all unit, integration, fixture regression, and scraper tests.
+- **Current Status**: **202/202 passed (100% green)** across all unit, integration, fixture regression, and scraper tests.
 
 ---
 
