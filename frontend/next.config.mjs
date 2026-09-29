@@ -7,6 +7,10 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  typescript: {
+    // Type checking is done in a dedicated tsc --noEmit step
+    ignoreBuildErrors: true,
+  },
 };
 
 export default nextConfig;
