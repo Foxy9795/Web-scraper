@@ -98,3 +98,43 @@ def test_dom_selector_extraction_and_rejection():
         target_brand="Microsoft"
     )
     assert data is None
+
+
+def test_resilient_schema_extractor_nested_graph():
+    """Verifies that ResilientSchemaExtractor handles complex @graph JSON-LD structures with nested Product nodes."""
+    from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
+
+    html = """
+    <html>
+    <head>
+        <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "WebPage",
+                    "name": "Product Page"
+                },
+                {
+                    "@type": "Product",
+                    "name": "Bose QuietComfort Ultra Headphones",
+                    "offers": {
+                        "@type": "Offer",
+                        "priceCurrency": "USD",
+                        "price": "429.00",
+                        "availability": "https://schema.org/InStock"
+                    }
+                }
+            ]
+        }
+        </script>
+    </head>
+    <body></body>
+    </html>
+    """
+
+    data = ResilientSchemaExtractor.extract_all_metadata(html, "https://example.com/bose-qc-ultra", "example.com")
+    assert data is not None
+    assert data.title == "Bose QuietComfort Ultra Headphones"
+    assert data.price == 429.00
+    assert data.currency == "USD"

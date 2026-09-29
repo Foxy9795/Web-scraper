@@ -99,3 +99,25 @@ def test_expanded_store_search_endpoints_and_camoufox():
     assert hasattr(cascade, "_layer_4_playwright")
     assert not hasattr(cascade, "_resolve_via_google_cache")
 
+
+@pytest.mark.asyncio
+async def test_cascade_title_slug_fallback():
+    """Verify ScraperCascade._finalize_scraped_data recovers title from URL slug if title is stub or generic."""
+    from app.scraper.base_parser import ScrapedData
+    cascade = ScraperCascade()
+
+    stub_data = ScrapedData(
+        title="Tracked Product",
+        price=199.99,
+        currency="USD",
+        url="https://example.com/p/sony-wh-1000xm5-wireless-noise-canceling-headphones"
+    )
+
+    finalized = await cascade._finalize_scraped_data(
+        stub_data,
+        "https://example.com/p/sony-wh-1000xm5-wireless-noise-canceling-headphones",
+        "example.com"
+    )
+
+    assert finalized is not None
+    assert finalized.title == "Sony Wh 1000Xm5 Wireless Noise Canceling Headphones"

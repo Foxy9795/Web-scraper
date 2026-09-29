@@ -657,6 +657,16 @@ class ScraperCascade:
     async def _finalize_scraped_data(self, data: Optional[ScrapedData], url: str, domain: str) -> Optional[ScrapedData]:
         if not data:
             return None
+
+        # Fallback title recovery if missing or too short or generic stub
+        if not data.title or len(data.title.strip()) < 3 or data.title.strip() == "Tracked Product":
+            raw_path = url.split("?")[0].rstrip("/")
+            path_segments = [s for s in raw_path.split("/") if s and s not in ("dp", "p", "product", "items", "buy")]
+            if path_segments:
+                slug_candidate = path_segments[-1].replace("-", " ").replace("_", " ").title().strip()
+                if len(slug_candidate) >= 3 and not slug_candidate.replace(" ", "").isdigit():
+                    data.title = slug_candidate
+
         # Enrich image if missing
         if not data.image_url or not data.image_candidates:
             await self._enrich_image_if_missing(data, url)

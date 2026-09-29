@@ -61,64 +61,12 @@ class ResilientSchemaExtractor:
 
     @staticmethod
     def extract_jsonld(soup: BeautifulSoup, url: str, domain: str = "") -> Optional[ScrapedData]:
-        scripts = soup.find_all("script", type="application/ld+json")
-        for script in scripts:
-            try:
-                content = script.string or script.get_text()
-                if not content:
-                    continue
-                data = json.loads(content)
-                nodes = []
-                if isinstance(data, list):
-                    nodes.extend(data)
-                elif isinstance(data, dict):
-                    if "@graph" in data and isinstance(data["@graph"], list):
-                        nodes.extend(data["@graph"])
-                    else:
-                        nodes.append(data)
-
-                for item in nodes:
-                    if not isinstance(item, dict):
-                        continue
-                    t = item.get("@type", "")
-                    is_prod = t == "Product" or (isinstance(t, list) and "Product" in t)
-                    if not is_prod:
-                        continue
-
-                    title = item.get("name", "")
-                    offers = item.get("offers", {})
-                    if isinstance(offers, list):
-                        offers = offers[0] if offers else {}
-
-                    curr = offers.get("priceCurrency") or infer_currency_from_domain_or_text(domain)
-                    raw_price = offers.get("price") or offers.get("lowPrice")
-                    price = UniversalPriceSanitizer.parse_numeric_price(raw_price, currency=curr, domain=domain, source_type="jsonld")
-
-                    orig_price = None
-                    if offers.get("highPrice"):
-                        orig_price = UniversalPriceSanitizer.parse_numeric_price(offers.get("highPrice"), currency=curr, domain=domain, source_type="jsonld")
-
-                    price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
-                    if not price or price <= 0:
-                        continue
-
-                    avail = "InStock" in str(offers.get("availability", "")) or "https://schema.org/InStock" in str(offers.get("availability", ""))
-                    images = item.get("image", [])
-                    img_url = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else None)
-
-                    return ScrapedData(
-                        title=title,
-                        price=price,
-                        original_price=orig_price,
-                        currency=curr,
-                        image_url=upgrade_cdn_image_url(img_url) if img_url else None,
-                        in_stock=avail,
-                        url=url,
-                        store_domain=domain or "",
-                        resolution_layer="resilient_schema_jsonld"
-                    )
-            except Exception:
-                continue
+        from app.scraper.jsonld_extractor import extract_schema_jsonld
+        html_str = str(soup)
+        parsed = extract_schema_jsonld(html_str, url)
+        if parsed and parsed.price and parsed.price > 0:
+            parsed.resolution_layer = "resilient_schema_jsonld"
+            return parsed
         return None
 
     @staticmethod
@@ -168,9 +116,12 @@ class ResilientSchemaExtractor:
             price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=curr, domain=domain, source_type="microdata")
             if price and price > 0:
                 title = title_tag.get_text(strip=True) if title_tag else ""
+                if not title or len(title.strip()) < 3:
+                    h1 = soup.find("h1")
+                    title = h1.get_text(strip=True) if h1 else (soup.title.string.strip() if soup.title and soup.title.string else "Tracked Product")
                 img = img_tag.get("src") or img_tag.get("content") if img_tag else None
                 return ScrapedData(
-                    title=title or "Tracked Product",
+                    title=title,
                     price=price,
                     currency=curr,
                     image_url=upgrade_cdn_image_url(img) if img else None,
@@ -196,14 +147,18 @@ class ResilientSchemaExtractor:
         if not price or price <= 0:
             return None
 
-        title_tag = soup.find("meta", property="og:title") or soup.find("meta", attrs={"name": "twitter:title"})
+        title_tag = soup.find("meta", property="og:title") or soup.find("meta", attrs={"name": "twitter:title"}) or soup.find("meta", attrs={"name": "title"})
         img_tag = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
 
-        title = title_tag.get("content", "") if title_tag else ""
+        title = title_tag.get("content", "").strip() if title_tag else ""
+        if not title or len(title) < 3:
+            h1 = soup.find("h1")
+            title = h1.get_text(strip=True) if h1 else (soup.title.string.strip() if soup.title and soup.title.string else "Tracked Product")
+
         img = img_tag.get("content", "") if img_tag else None
 
         return ScrapedData(
-            title=title or "Tracked Product",
+            title=title,
             price=price,
             currency=curr,
             image_url=upgrade_cdn_image_url(img) if img else None,
