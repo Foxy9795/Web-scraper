@@ -1,0 +1,52 @@
+# PriceHound Gen 6 — CI Test Requirements
+# Minimal subset required to run the test suite on GitHub Actions.
+# Full production requirements are in requirements.txt.
+
+# Core API Framework
+fastapi>=0.115.0
+starlette>=0.38.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+email-validator>=2.2.0
+
+# Database
+sqlalchemy>=2.0.32
+aiosqlite>=0.20.0
+
+# Auth & Security
+python-jose[cryptography]>=3.3.0
+cryptography>=43.0.0
+bcrypt>=4.0.0
+python-multipart>=0.0.9
+slowapi>=0.1.9
+
+# Scheduler
+apscheduler>=3.10.4
+
+# HTTP clients (used directly in tests)
+httpx[http2]>=0.27.0
+requests>=2.32.0
+curl-cffi>=0.7.0,<0.8.0
+
+# Parsing (used directly in tests)
+beautifulsoup4>=4.12.3
+lxml>=5.3.0
+
+# Fuzzy matching
+rapidfuzz>=3.9.0
+
+# Other app deps that tests import transitively
+fake-useragent>=1.5.1
+python-dateutil>=2.9.0
+
+# Google APIs (for sheets/drive tests)
+google-auth>=2.34.0
+google-api-python-client>=2.140.0
+google-auth-httplib2>=0.2.0
+google-auth-oauthlib>=1.2.0
+
+# Testing
+pytest>=8.3.0
+pytest-asyncio>=0.24.0
+pytest-cov>=5.0.0
