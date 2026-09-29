@@ -58,8 +58,8 @@ def test_currency_alias_normalization_and_warnings(caplog):
     cny_converted = convert_currency(100.0, "USD", "RMB")
     assert cny_converted > 0
 
-    # Test unknown currency code logs warning
+    # Test unknown currency code logs warning and refuses 1:1 fallback (returns None)
     with caplog.at_level(logging.WARNING):
         converted = convert_currency(100.0, "UNKNOWN_CODE_123", "USD")
-        assert converted == 100.0
+        assert converted is None
         assert "Unrecognized FX currency code" in caplog.text

@@ -503,6 +503,52 @@ def _extract_keywords_from_url(url: str) -> str:
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
 _DOMAIN_FAST_PATH_LAYER: Dict[str, str] = {}
 
+ACRONYMS_AND_MODELS = {
+    "rtx": "RTX",
+    "gtx": "GTX",
+    "gpu": "GPU",
+    "cpu": "CPU",
+    "oled": "OLED",
+    "qled": "QLED",
+    "led": "LED",
+    "usb": "USB",
+    "usb-c": "USB-C",
+    "hdmi": "HDMI",
+    "ssd": "SSD",
+    "nvme": "NVMe",
+    "ram": "RAM",
+    "ddr4": "DDR4",
+    "ddr5": "DDR5",
+    "4k": "4K",
+    "8k": "8K",
+    "hdr": "HDR",
+    "ti": "Ti",
+    "pro": "Pro",
+    "max": "Max",
+    "ultra": "Ultra",
+    "se": "SE",
+    "fe": "FE",
+}
+
+
+def format_clean_title_from_slug(slug: str) -> str:
+    if not slug:
+        return ""
+    tokens = slug.replace("-", " ").replace("_", " ").split()
+    formatted_tokens = []
+    for t in tokens:
+        t_low = t.lower()
+        if t_low in ACRONYMS_AND_MODELS:
+            formatted_tokens.append(ACRONYMS_AND_MODELS[t_low])
+        elif re.match(r"^[a-z]{1,4}-\d+[a-z0-9]*$", t_low):
+            parts = t.split("-")
+            formatted_tokens.append(parts[0].upper() + "-" + parts[1].upper())
+        elif re.match(r"^[a-z0-9]*\d+[a-z0-9]*$", t_low) and any(c.isdigit() for c in t_low):
+            formatted_tokens.append(t.upper())
+        else:
+            formatted_tokens.append(t.capitalize())
+    return " ".join(formatted_tokens)
+
 
 class ScraperCascade:
     """
@@ -654,6 +700,81 @@ class ScraperCascade:
                 pass
 
 
+        """Ensures authentic product imagery is attached even if an earlier layer (e.g. meta search) lacked images."""
+        if not data:
+            return
+        if data.image_url and data.image_candidates and len(data.image_candidates) > 0:
+            return
+
+        try:
+            from app.services.image_resolver import upgrade_cdn_image_url, is_valid_product_image_url
+            from bs4 import BeautifulSoup
+
+            # 1. Fast OpenGraph GET
+            async with httpx.AsyncClient(timeout=4.0, follow_redirects=True) as client:
+                resp = await client.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"})
+                if resp.status_code == 200 and resp.text:
+                    soup = BeautifulSoup(resp.text, "lxml")
+                    og = soup.select_one("meta[property='og:image'], meta[name='twitter:image'], link[rel='image_src']")
+                    if og and og.get("content"):
+                        upgraded = upgrade_cdn_image_url(og["content"])
+                        if is_valid_product_image_url(upgraded):
+                            data.image_url = upgraded
+                            if upgraded not in data.image_candidates:
+                                data.image_candidates.append(upgraded)
+                            return
+        except Exception:
+            pass
+
+        # 2. Edge reader fallback for authentic product imagery
+        if not data.image_url:
+            try:
+                jina_url = f"https://r.jina.ai/{url}"
+                async with httpx.AsyncClient(timeout=8.0) as client:
+                    resp = await client.get(jina_url, headers={"Accept": "text/html,application/xhtml+xml,text/plain"})
+                    if resp.status_code == 200 and resp.text:
+                        img_tuples = re.findall(r'!\[(.*?)\]\((https?://[^\s)]+\.(?:jpg|png|webp|jpeg|svg)[^\s)]*)\)', resp.text, re.IGNORECASE)
+                        title_lower = (data.title or "").lower()
+
+                        conflicting_hardware_terms = []
+                        if any(k in title_lower for k in ["memory", "ram", "ddr4", "ddr5"]):
+                            conflicting_hardware_terms = ["graphics card", "radeon", "geforce", "rtx", "rx 90", "rx 70", "power supply", "psu", "motherboard", "case"]
+                        elif any(k in title_lower for k in ["ssd", "nvme", "m.2", "hard drive", "storage"]):
+                            conflicting_hardware_terms = ["graphics card", "geforce", "radeon", "motherboard", "power supply"]
+
+                        from rapidfuzz import fuzz
+                        ranked_images = []
+                        for alt, img_url in img_tuples:
+                            img_lower = img_url.lower()
+                            alt_lower = alt.lower()
+                            if any(k in img_lower for k in ["logo", "icon", "banner", "spark", "promotions", "badge", "btn", "qr", "app", "anniversary", "autor", "d2c"]):
+                                continue
+                            if any(k in alt_lower for k in ["newegg", "logo", "icon", "banner", "subscribe", "app", "anniversary", "chest", "avatar", "empty"]):
+                                continue
+                            score = 0
+                            if alt:
+                                score += fuzz.token_set_ratio(alt_lower, title_lower)
+                                if "main image" in alt_lower or "primary" in alt_lower:
+                                    score += 50
+                            if any(t in alt_lower for t in conflicting_hardware_terms):
+                                score -= 200
+                            if "productimage" in img_lower or "product" in img_lower:
+                                score += 20
+                            if "nb640" in img_lower or "nb1280" in img_lower:
+                                score += 20
+                            upgraded = upgrade_cdn_image_url(img_url)
+                            if is_valid_product_image_url(upgraded):
+                                ranked_images.append((score, upgraded))
+
+                        ranked_images.sort(key=lambda x: x[0], reverse=True)
+                        for _, upgraded in ranked_images[:5]:
+                            if not data.image_url:
+                                data.image_url = upgraded
+                            if upgraded not in data.image_candidates:
+                                data.image_candidates.append(upgraded)
+            except Exception:
+                pass
+
     async def _finalize_scraped_data(self, data: Optional[ScrapedData], url: str, domain: str) -> Optional[ScrapedData]:
         if not data:
             return None
@@ -663,7 +784,8 @@ class ScraperCascade:
             raw_path = url.split("?")[0].rstrip("/")
             path_segments = [s for s in raw_path.split("/") if s and s not in ("dp", "p", "product", "items", "buy")]
             if path_segments:
-                slug_candidate = path_segments[-1].replace("-", " ").replace("_", " ").title().strip()
+                raw_slug = path_segments[-1]
+                slug_candidate = format_clean_title_from_slug(raw_slug)
                 if len(slug_candidate) >= 3 and not slug_candidate.replace(" ", "").isdigit():
                     data.title = slug_candidate
 

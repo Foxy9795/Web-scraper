@@ -120,4 +120,4 @@ async def test_cascade_title_slug_fallback():
     )
 
     assert finalized is not None
-    assert finalized.title == "Sony Wh 1000Xm5 Wireless Noise Canceling Headphones"
+    assert finalized.title == "Sony Wh 1000XM5 Wireless Noise Canceling Headphones"

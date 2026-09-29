@@ -29,41 +29,68 @@ logger = logging.getLogger("pricehound.api.products")
 router = APIRouter(prefix="/products", tags=["Products"])
 
 import asyncio
+import threading
 
-# Thread-safe Bounded In-Memory Cache with TTL Eviction
+# Thread-safe & Async-safe Bounded In-Memory Cache with TTL Eviction
 _PRODUCTS_CACHE: Dict[str, Any] = {}
 _PRODUCTS_CACHE_MAX_ENTRIES = 500
 _PRODUCTS_CACHE_TTL = 30.0  # 30 seconds
-_CACHE_LOCK = asyncio.Lock()
+_CACHE_LOCK: Optional[asyncio.Lock] = None
+_SYNC_CACHE_LOCK = threading.Lock()
+
+
+def _get_cache_lock() -> asyncio.Lock:
+    global _CACHE_LOCK
+    if _CACHE_LOCK is None:
+        _CACHE_LOCK = asyncio.Lock()
+    return _CACHE_LOCK
 
 
 def invalidate_products_cache():
     global _PRODUCTS_CACHE
-    _PRODUCTS_CACHE.clear()
+    with _SYNC_CACHE_LOCK:
+        _PRODUCTS_CACHE.clear()
 
 
 async def async_invalidate_products_cache():
-    async with _CACHE_LOCK:
-        _PRODUCTS_CACHE.clear()
+    async with _get_cache_lock():
+        with _SYNC_CACHE_LOCK:
+            _PRODUCTS_CACHE.clear()
 
 
 async def async_get_cached_product_response(key: str) -> Optional[Any]:
     import time
     now = time.time()
-    async with _CACHE_LOCK:
-        if key in _PRODUCTS_CACHE:
-            entry = _PRODUCTS_CACHE[key]
-            if now - entry["timestamp"] < _PRODUCTS_CACHE_TTL:
-                return entry["data"]
-            else:
-                _PRODUCTS_CACHE.pop(key, None)
+    async with _get_cache_lock():
+        with _SYNC_CACHE_LOCK:
+            if key in _PRODUCTS_CACHE:
+                entry = _PRODUCTS_CACHE[key]
+                if now - entry["timestamp"] < _PRODUCTS_CACHE_TTL:
+                    return entry["data"]
+                else:
+                    _PRODUCTS_CACHE.pop(key, None)
     return None
 
 
 async def async_set_cached_product_response(key: str, data: Any):
     import time
     now = time.time()
-    async with _CACHE_LOCK:
+    async with _get_cache_lock():
+        with _SYNC_CACHE_LOCK:
+            if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
+                expired = [k for k, v in list(_PRODUCTS_CACHE.items()) if now - v["timestamp"] > _PRODUCTS_CACHE_TTL]
+                for k in expired:
+                    _PRODUCTS_CACHE.pop(k, None)
+                if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
+                    _PRODUCTS_CACHE.clear()
+            _PRODUCTS_CACHE[key] = {"data": data, "timestamp": now}
+
+
+def set_cached_product_response(key: str, data: Any):
+    global _PRODUCTS_CACHE
+    import time
+    now = time.time()
+    with _SYNC_CACHE_LOCK:
         if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
             expired = [k for k, v in list(_PRODUCTS_CACHE.items()) if now - v["timestamp"] > _PRODUCTS_CACHE_TTL]
             for k in expired:
@@ -71,19 +98,6 @@ async def async_set_cached_product_response(key: str, data: Any):
             if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
                 _PRODUCTS_CACHE.clear()
         _PRODUCTS_CACHE[key] = {"data": data, "timestamp": now}
-
-
-def set_cached_product_response(key: str, data: Any):
-    global _PRODUCTS_CACHE
-    import time
-    now = time.time()
-    if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
-        expired = [k for k, v in list(_PRODUCTS_CACHE.items()) if now - v["timestamp"] > _PRODUCTS_CACHE_TTL]
-        for k in expired:
-            _PRODUCTS_CACHE.pop(k, None)
-        if len(_PRODUCTS_CACHE) >= _PRODUCTS_CACHE_MAX_ENTRIES:
-            _PRODUCTS_CACHE.clear()
-    _PRODUCTS_CACHE[key] = {"data": data, "timestamp": now}
 
 
 from app.core.datetime_utils import format_utc_iso

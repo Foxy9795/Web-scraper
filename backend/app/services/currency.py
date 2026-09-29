@@ -188,13 +188,14 @@ def normalize_currency_code(currency: str) -> str:
     return CURRENCY_ALIASES.get(clean, clean)
 
 
-def convert_currency(amount: float, from_currency: str, to_currency: str) -> float:
+def convert_currency(amount: Optional[float], from_currency: str, to_currency: str, strict: bool = False) -> Optional[float]:
     """
     Converts a price amount from one currency to another using authoritative real-time rates.
-    Handles currency normalization, aliases, and explicit warnings for unknown currency codes.
+    Handles currency normalization, aliases, and refuses misleading 1:1 fallback when FX rates
+    are unresolvable between distinct currencies.
     """
-    if not amount or amount <= 0:
-        return 0.0
+    if amount is None or amount <= 0:
+        return 0.0 if not strict else None
 
     from_curr = normalize_currency_code(from_currency)
     to_curr = normalize_currency_code(to_currency)
@@ -209,16 +210,15 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> flo
         logger.warning(
             f"Unrecognized FX currency code or missing exchange rate: "
             f"from='{from_currency}' (normalized='{from_curr}', known={from_known}), "
-            f"to='{to_currency}' (normalized='{to_curr}', known={to_known}). Falling back to rate 1.0."
+            f"to='{to_currency}' (normalized='{to_curr}', known={to_known}). Refusing 1:1 fallback."
         )
+        return None
 
-    from_rate = EXCHANGE_RATES.get(from_curr, 1.0)
-    to_rate = EXCHANGE_RATES.get(to_curr, 1.0)
+    from_rate = EXCHANGE_RATES[from_curr]
+    to_rate = EXCHANGE_RATES[to_curr]
 
-    if from_rate is None or from_rate <= 0:
-        from_rate = 1.0
-    if to_rate is None or to_rate <= 0:
-        to_rate = 1.0
+    if not from_rate or from_rate <= 0 or not to_rate or to_rate <= 0:
+        return None
 
     # Convert to USD first, then to target currency
     usd_amount = amount / from_rate

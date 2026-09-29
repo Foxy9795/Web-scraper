@@ -1,9 +1,9 @@
 {
   "newegg.com": {
     "preferred_layer": "L2_CURL_CFFI",
-    "success_count": 73,
+    "success_count": 77,
     "failure_count": 0,
     "avg_response_ms": 450,
-    "last_success": 1790674747.9069667
+    "last_success": 1790677273.9069126
   }
 }

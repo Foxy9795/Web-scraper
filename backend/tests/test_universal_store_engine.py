@@ -138,3 +138,79 @@ def test_resilient_schema_extractor_nested_graph():
     assert data.title == "Bose QuietComfort Ultra Headphones"
     assert data.price == 429.00
     assert data.currency == "USD"
+
+
+def test_extract_schema_jsonld_comprehensive_cases():
+    """Regression tests for extract_schema_jsonld covering arrays, highPrice, out-of-stock, and malformed JSON-LD."""
+    from app.scraper.jsonld_extractor import extract_schema_jsonld
+
+    # Case 1: Array of offers, highPrice (original price), and image list of dicts
+    html_array = """
+    <html><head>
+    <script type="application/ld+json">
+    {
+        "@type": "Product",
+        "name": "Apple MacBook Pro 16-inch M3 Max",
+        "image": [{"url": "https://img.example.com/macbook1.jpg"}, {"url": "https://img.example.com/macbook2.jpg"}],
+        "offers": [
+            {
+                "@type": "Offer",
+                "price": "3499.00",
+                "highPrice": "3999.00",
+                "priceCurrency": "USD",
+                "availability": "https://schema.org/InStock"
+            }
+        ]
+    }
+    </script>
+    </head></html>
+    """
+    res1 = extract_schema_jsonld(html_array, "https://example.com/macbook")
+    assert res1 is not None
+    assert res1.title == "Apple MacBook Pro 16-inch M3 Max"
+    assert res1.price == 3499.00
+    assert res1.original_price == 3999.00
+    assert res1.in_stock is True
+    assert "macbook1.jpg" in res1.image_url
+
+    # Case 2: Out of stock availability and missing currency (infer from .in domain)
+    html_out_of_stock = """
+    <html><head>
+    <script type="application/ld+json">
+    {
+        "@type": "Product",
+        "name": "Sony PlayStation 5 Disc Edition",
+        "offers": {
+            "@type": "Offer",
+            "price": "54990.00",
+            "availability": "https://schema.org/OutOfStock"
+        }
+    }
+    </script>
+    </head></html>
+    """
+    res2 = extract_schema_jsonld(html_out_of_stock, "https://amazon.in/dp/B080000000")
+    assert res2 is not None
+    assert res2.price == 54990.00
+    assert res2.currency == "INR"
+    assert res2.in_stock is False
+
+    # Case 3: Malformed JSON-LD with comments
+    html_malformed = """
+    <html><head>
+    <script type="application/ld+json">
+    // Inline comment
+    {
+        "@type": "Product",
+        "name": "Dell XPS 15 Laptop",
+        "offers": {
+            "price": "1899.99"
+        }
+    }
+    </script>
+    </head></html>
+    """
+    res3 = extract_schema_jsonld(html_malformed, "https://dell.com/xps15")
+    assert res3 is not None
+    assert res3.title == "Dell XPS 15 Laptop"
+    assert res3.price == 1899.99
