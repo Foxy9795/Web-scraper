@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { api, DealItem } from "../../lib/api";
-import { cleanStoreUrl } from "../../lib/urlUtils";
-import { ProductImage } from "../../components/ProductImage";
-import { StoreLogo } from "../../components/StoreLogo";
+import { api, DealItem } from "@/lib/api";
+import { cleanStoreUrl } from "@/lib/urlUtils";
+import { ProductImage } from "@/components/ProductImage";
+import { StoreLogo } from "@/components/StoreLogo";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import {
