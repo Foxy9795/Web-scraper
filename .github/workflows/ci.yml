@@ -15,6 +15,7 @@ jobs:
         working-directory: backend
 
     env:
+      PYTHONPATH: .
       DATABASE_URL: sqlite+aiosqlite:///./pricehound_test.db
       SECRET_KEY: ci-test-secret-key-not-for-production-use-only
       PRICEHOUND_ENV: testing
@@ -49,7 +50,7 @@ jobs:
           python -c "import fastapi, sqlalchemy, httpx, curl_cffi, bs4, rapidfuzz, numpy, PIL; print('All core & optional modules imported cleanly')"
 
       - name: Run Pytest Suite
-        run: pytest tests/ -v --tb=short -q
+        run: python -m pytest tests/ -v --tb=short -q
 
   frontend-build:
     name: Frontend Build & Typecheck
