@@ -24,6 +24,7 @@ from app.api.digest import router as digest_router
 from app.api.personal_api import router as personal_api_router
 from app.api.deal_notes import router as deal_notes_router
 from app.api.purchases import router as purchases_router
+from app.api.ai import router as ai_router
 
 api_router = APIRouter()
 
@@ -52,6 +53,7 @@ api_router.include_router(digest_router)
 api_router.include_router(personal_api_router)
 api_router.include_router(deal_notes_router)
 api_router.include_router(purchases_router)
+api_router.include_router(ai_router)
 
 
 
