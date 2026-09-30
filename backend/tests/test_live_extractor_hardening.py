@@ -210,6 +210,32 @@ def test_diagnostic_collector_and_failure_reasons():
     assert "JSONLD_ABSENT" in summary["failure_reason_breakdown"]
 
 
+@pytest.mark.asyncio
+async def test_cascade_keeps_captcha_failure_diagnostics(monkeypatch):
+    import app.scraper.cascade as cascade_module
+    from app.scraper.cascade import ScraperCascade
+
+    cascade = ScraperCascade()
+
+    async def blocked_result(url, domain):
+        return None, "FAILED:CAPTCHA_TRIGGERED:403:PERIMETERX"
+
+    monkeypatch.setattr(cascade, "_execute_cascade", blocked_result)
+    monkeypatch.setattr(cascade_module.circuit_breaker, "can_request", lambda _domain: True)
+    monkeypatch.setattr(cascade_module.circuit_breaker, "record_failure", lambda *_args, **_kwargs: None)
+
+    before = len(diagnostic_collector._history)
+    data, layer = await cascade.scrape("https://shop.example/products/item")
+
+    diagnostic = diagnostic_collector._history[-1]
+    assert data is None
+    assert layer == "FAILED"
+    assert len(diagnostic_collector._history) == before + 1
+    assert diagnostic.failure_reason == FailureReason.CAPTCHA_TRIGGERED
+    assert diagnostic.status_code == 403
+    assert diagnostic.waf_detected == "PERIMETERX"
+
+
 def test_price_range_parsing():
     """Verify price range strings return low and high bounds."""
     low, high = UniversalPriceSanitizer.parse_price_range("$49.99 - $89.99")

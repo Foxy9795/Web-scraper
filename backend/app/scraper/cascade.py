@@ -586,6 +586,21 @@ class ScraperCascade:
                 ))
                 return data, layer
             else:
+                failure_reason = FailureReason.MISSING_DOM_SELECTOR
+                failure_status = None
+                waf_detected = None
+                if layer.startswith("FAILED:"):
+                    _, reason_value, status_value, waf_value = (layer.split(":", 3) + [""] * 4)[:4]
+                    try:
+                        failure_reason = FailureReason(reason_value)
+                    except ValueError:
+                        pass
+                    try:
+                        failure_status = int(status_value) if status_value else None
+                    except ValueError:
+                        pass
+                    waf_detected = waf_value or None
+
                 circuit_breaker.record_failure(domain, reason="all cascade layers exhausted")
                 diagnostic_collector.record(ScrapeDiagnostic(
                     url=url,
@@ -593,9 +608,15 @@ class ScraperCascade:
                     success=False,
                     winning_layer="FAILED",
                     duration_ms=duration_ms,
-                    failure_reason=FailureReason.MISSING_DOM_SELECTOR,
+                    failure_reason=failure_reason,
                     failure_stage="CASCADE_EXHAUSTED",
-                    suggested_action="Verify live store URL structure or inspect JSON-LD blocks"
+                    status_code=failure_status,
+                    waf_detected=waf_detected,
+                    suggested_action=(
+                        "Retry later or use a retailer-supported data source"
+                        if failure_reason in (FailureReason.CAPTCHA_TRIGGERED, FailureReason.WAF_CHALLENGE_BLOCKED)
+                        else "Verify live store URL structure or inspect JSON-LD blocks"
+                    )
                 ))
                 return None, "FAILED"
 
@@ -702,6 +723,18 @@ class ScraperCascade:
 
         active_parser = self.parser or get_parser_for_url(url)
         proxy = None
+        observed_failure = None
+
+        def remember_block(html: Optional[str], status: int):
+            nonlocal observed_failure
+            result = ResponseClassifier.classify(status, html or "", url=url)
+            if result.category == ResponseCategory.CAPTCHA_CHALLENGE:
+                observed_failure = (FailureReason.CAPTCHA_TRIGGERED, status, result.challenge_type)
+            elif result.category == ResponseCategory.SOFT_BLOCK:
+                observed_failure = (FailureReason.WAF_CHALLENGE_BLOCKED, status, result.challenge_type or "SOFT_BLOCK")
+            elif result.category == ResponseCategory.RATE_LIMITED:
+                observed_failure = (FailureReason.HTTP_NON_200, status, "RATE_LIMITED")
+
         # Only use custom/system proxies if explicitly configured or geo-required
         if proxy_manager.requires_us_proxy(domain):
             proxy = await proxy_manager.get_working_proxy(for_domain=domain)
@@ -915,6 +948,16 @@ class ScraperCascade:
             except Exception as e:
                 logger.debug(f"[Cascade L6 Managed API Error] {domain}: {e}")
 
+
+        if observed_failure:
+            reason, status, detector = observed_failure
+            logger.warning(
+                "[Cascade BLOCKED] %s returned %s (%s). Returning honest gap.",
+                url,
+                reason.value,
+                detector,
+            )
+            return None, f"FAILED:{reason.value}:{status or ''}:{detector or ''}"
 
         logger.warning(f"[Cascade FAILED ALL LAYERS] {url} could not be scraped. Returning honest gap.")
         return None, "FAILED"
