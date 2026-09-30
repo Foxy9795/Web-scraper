@@ -203,8 +203,8 @@ class AmazonUSParser(StoreParser):
         if not in_stock:
             return ScrapedData(
                 title=title,
-                price=None,
-                original_price=None,
+                price=price if price and price > 0 else None,
+                original_price=original_price,
                 currency="USD",
                 in_stock=False,
                 rating=rating,

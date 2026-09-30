@@ -222,8 +222,8 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
     in_stock = winning_offer["in_stock"]
 
     if not in_stock:
-        price = None
-        original_price = None
+        if price and price > 0:
+            price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
     elif not price or price <= 0:
         return None
     else:

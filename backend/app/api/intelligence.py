@@ -21,6 +21,7 @@ from app.services.sentiment_drift import analyze_review_sentiment_drift
 from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
 from app.services.price_forecast import calculate_price_forecast
 from app.services.variant_matrix import compute_variant_matrix
+from app.services.ai_studio import google_ai_studio
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 
@@ -198,6 +199,23 @@ async def get_full_intelligence_suite(
         user_currency=user_curr
     )
 
+    # 11. Google AI Studio (Gemini) Deep Buying Dossier
+    hist_prices = [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in all_price_histories if h.price]
+    lowest_hist_price = min(hist_prices) if hist_prices else best_price_user_curr
+    highest_hist_price = max(hist_prices) if hist_prices else (best_original_price_user_curr or best_price_user_curr)
+
+    ai_dossier = await google_ai_studio.analyze_deal(
+        title=product.title,
+        current_price=best_price_user_curr,
+        original_price=best_original_price_user_curr,
+        lowest_price=lowest_hist_price,
+        highest_price=highest_hist_price,
+        store_count=len(listings_data) or 1,
+        currency=user_curr,
+        rating=getattr(product, "rating", None),
+        review_count=getattr(product, "review_count", None)
+    )
+
     response_payload = {
         "product_id": product.id,
         "product_title": product.title,
@@ -211,7 +229,8 @@ async def get_full_intelligence_suite(
         "sentiment_drift": sentiment_drift_data,
         "cross_store_arbitrage": arbitrage_data,
         "price_forecast": forecast_data,
-        "variant_matrix": variant_matrix_data
+        "variant_matrix": variant_matrix_data,
+        "ai_dossier": ai_dossier
     }
 
     # Bounded cache write with LRU eviction

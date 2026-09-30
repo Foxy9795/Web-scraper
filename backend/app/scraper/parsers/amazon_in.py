@@ -145,8 +145,8 @@ class AmazonINParser(StoreParser):
         if not in_stock:
             return ScrapedData(
                 title=title,
-                price=None,
-                original_price=None,
+                price=price if price and price > 0 else None,
+                original_price=original_price,
                 currency="INR",
                 in_stock=False,
                 image_url=image_url,

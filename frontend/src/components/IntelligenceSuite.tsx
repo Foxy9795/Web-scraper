@@ -23,18 +23,19 @@ import { SpecIntelligenceRadar } from "./SpecIntelligenceRadar";
 import { DepreciationTCOChart } from "./DepreciationTCOChart";
 import DiscountAuthenticityRadar from "./DiscountAuthenticityRadar";
 import QualityDriftRadar from "./QualityDriftRadar";
+import { AIStudioDossierCard } from "./AIStudioDossierCard";
 
 interface IntelligenceSuiteProps {
   productId: number;
 }
 
-type TabType = "ghost" | "price_match" | "geo" | "spec" | "depreciation" | "discount_auth" | "quality_drift";
+type TabType = "ai_dossier" | "ghost" | "discount_auth" | "price_match" | "quality_drift" | "geo" | "spec" | "depreciation";
 
 export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId }) => {
   const { themeConfig, playClickSound } = useSettings();
   const { currency, currencySymbol } = useCurrency();
 
-  const [activeTab, setActiveTab] = useState<TabType>("ghost");
+  const [activeTab, setActiveTab] = useState<TabType>("ai_dossier");
   const [data, setData] = useState<IntelligenceSuiteData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +65,16 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
   }, [productId, currency]);
 
   const tabs = [
+    {
+      id: "ai_dossier" as TabType,
+      label: "AI Studio Dossier",
+      icon: Sparkles,
+      badge: data?.ai_dossier?.recommendation || "Gemini 2.5",
+      badgeColor:
+        data?.ai_dossier?.recommendation === "BUY NOW"
+          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+          : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
+    },
     {
       id: "ghost" as TabType,
       label: "Ghost Pricing",
@@ -196,6 +207,9 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
             >
+              {activeTab === "ai_dossier" && (
+                <AIStudioDossierCard data={data.ai_dossier} currencySymbol={currencySymbol} />
+              )}
               {activeTab === "ghost" && (
                 <GhostPriceRadar data={data.ghost_pricing} currencySymbol={currencySymbol} />
               )}

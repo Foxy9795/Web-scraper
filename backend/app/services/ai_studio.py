@@ -20,10 +20,51 @@ GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model
 class GoogleAIStudioService:
     def __init__(self):
         self.api_key = os.getenv("GEMINI_API_KEY", "")
-        self.model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+        self.model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+        self.fallback_models = ["gemini-3.1-flash-lite", "gemini-3-flash-preview"]
 
     def is_configured(self) -> bool:
         return bool(self.api_key and len(self.api_key.strip()) > 5)
+
+    async def _generate_content(self, prompt: str, temperature: float = 0.2, timeout: float = 12.0) -> tuple[Optional[str], str]:
+        """
+        Executes generation against Gemini with multi-model failover across available models.
+        Returns (raw_json_text, winning_model).
+        """
+        if not self.is_configured():
+            return None, "unconfigured"
+
+        candidate_models = [self.model] + [m for m in self.fallback_models if m != self.model]
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": temperature,
+                "responseMimeType": "application/json"
+            }
+        }
+
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            for model_name in candidate_models:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={self.api_key}"
+                try:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        candidates = data.get("candidates", [])
+                        if candidates:
+                            raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+                            if raw_text:
+                                return raw_text, model_name
+                    elif resp.status_code in (404, 429, 503):
+                        logger.warning(f"Google AI Studio model {model_name} returned {resp.status_code}, trying next model...")
+                        continue
+                    else:
+                        logger.warning(f"Google AI Studio error on {model_name}: {resp.status_code} - {resp.text[:200]}")
+                except Exception as e:
+                    logger.warning(f"Google AI Studio request error on {model_name}: {e}")
+                    continue
+
+        return None, "fallback"
 
     async def analyze_deal(
         self,
@@ -42,7 +83,6 @@ class GoogleAIStudioService:
         Evaluates discount authenticity, timing recommendations, and pricing anomalies.
         """
         if not self.is_configured():
-            # Heuristic fallback if AI Studio API key is not yet set by the user
             discount_pct = 0.0
             if original_price and original_price > current_price:
                 discount_pct = round(((original_price - current_price) / original_price) * 100, 1)
@@ -86,35 +126,15 @@ Return ONLY valid JSON matching this schema:
   "key_takeaways": ["point 1", "point 2", "point 3"]
 }}"""
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
-        payload = {
-            "contents": [
-                {
-                    "parts": [{"text": prompt}]
-                }
-            ],
-            "generationConfig": {
-                "temperature": 0.2,
-                "responseMimeType": "application/json"
-            }
-        }
-
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        parsed = json.loads(raw_text)
-                        parsed["configured"] = True
-                        parsed["model_used"] = self.model
-                        return parsed
-                else:
-                    logger.warning(f"Google AI Studio error: {resp.status_code} - {resp.text[:200]}")
-        except Exception as e:
-            logger.error(f"Failed to query Google AI Studio: {e}")
+        raw_text, winning_model = await self._generate_content(prompt, temperature=0.2, timeout=12.0)
+        if raw_text:
+            try:
+                parsed = json.loads(raw_text)
+                parsed["configured"] = True
+                parsed["model_used"] = winning_model
+                return parsed
+            except Exception as e:
+                logger.error(f"Failed to parse Gemini JSON: {e}")
 
         # Fallback on network or API failure
         return {
@@ -151,28 +171,14 @@ Return ONLY valid JSON matching this schema:
   "extracted_specs": {{"spec_name": "spec_value"}}
 }}"""
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent?key={self.api_key}"
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.1,
-                "responseMimeType": "application/json"
-            }
-        }
-
-        try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        parsed = json.loads(raw_text)
-                        parsed["parsed_by_ai"] = True
-                        return parsed
-        except Exception as e:
-            logger.debug(f"Smart search parse error: {e}")
+        raw_text, _ = await self._generate_content(prompt, temperature=0.1, timeout=8.0)
+        if raw_text:
+            try:
+                parsed = json.loads(raw_text)
+                parsed["parsed_by_ai"] = True
+                return parsed
+            except Exception as e:
+                logger.debug(f"Smart search parse error: {e}")
 
         return {
             "keywords": natural_query,

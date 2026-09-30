@@ -11,6 +11,7 @@ import { StorePricingMatrix } from "@/components/StorePricingMatrix";
 import { StoreVersusComparator } from "@/components/StoreVersusComparator";
 import { ListingProvenanceModal } from "@/components/ListingProvenanceModal";
 import { DeleteProductModal } from "@/components/DeleteProductModal";
+import { IntelligenceSuite } from "@/components/IntelligenceSuite";
 import {
   ProductDetail,
   StoreListing,
@@ -280,6 +281,11 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           onAutoDiscover={handleAutoDiscover}
           onSelectListing={setSelectedListing}
         />
+
+        {/* 3.5. Stitch AI Intelligence Suite & Multi-Market Radars */}
+        <section className="mt-12">
+          <IntelligenceSuite productId={id} />
+        </section>
 
         {/* 4. Modular Telemetry & Provenance Modal */}
         <ListingProvenanceModal

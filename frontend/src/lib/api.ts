@@ -807,6 +807,18 @@ export interface VariantMatrixData {
   variants: VariantItem[];
 }
 
+export interface AIDossierData {
+  configured: boolean;
+  recommendation: "BUY NOW" | "WAIT" | "NEUTRAL" | "DON'T BUY";
+  verdict: string;
+  confidence_score: number;
+  is_fake_discount: boolean;
+  fake_discount_explanation?: string;
+  optimal_target_price?: number | null;
+  key_takeaways: string[];
+  model_used: string;
+}
+
 export interface IntelligenceSuiteData {
   product_id: number;
   product_title: string;
@@ -821,6 +833,7 @@ export interface IntelligenceSuiteData {
   cross_store_arbitrage?: CrossStoreArbitrageData;
   price_forecast?: PriceForecastData;
   variant_matrix?: VariantMatrixData;
+  ai_dossier?: AIDossierData;
 }
 
 export async function fetchProductIntelligence(
@@ -833,6 +846,29 @@ export async function fetchProductIntelligence(
   if (!res.ok) {
     throw new Error(`Failed to fetch product intelligence: ${res.statusText}`);
   }
+  return res.json();
+}
+
+export async function fetchAIStudioStatus(): Promise<{ status: string; model: string; features: string[] }> {
+  const res = await fetch(`${API_BASE}/ai/status`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch AI Studio status");
+  return res.json();
+}
+
+export async function parseAISmartSearch(query: string): Promise<{
+  keywords: string;
+  category?: string | null;
+  min_price?: number | null;
+  max_price?: number | null;
+  extracted_specs?: Record<string, string>;
+  parsed_by_ai: boolean;
+}> {
+  const res = await fetch(`${API_BASE}/ai/smart-search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query }),
+  });
+  if (!res.ok) throw new Error("Failed to parse query with AI");
   return res.json();
 }
 

@@ -8,6 +8,12 @@ from urllib.parse import urlparse
 # Ensure backend root is on sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+if sys.platform == "win32":
+    try:
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    except Exception:
+        pass
+
 from app.scraper.cascade import ScraperCascade
 from app.scraper.search_scrapers import (
     search_amazon_live,
