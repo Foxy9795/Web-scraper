@@ -32,16 +32,21 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-          cache-dependency-path: backend/requirements-ci.txt
+          cache-dependency-path: backend/requirements.txt
 
-      - name: Install Python dependencies (CI subset)
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libpq-dev libcurl4-openssl-dev build-essential
+
+      - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip wheel setuptools
-          pip install -r requirements-ci.txt
+          pip install -r requirements.txt --prefer-binary --timeout 180
 
-      - name: AGENTS.md Rule 1 — Verify imports
+      - name: AGENTS.md Rule 1 — Verify clean imports
         run: |
-          python -c "import fastapi, sqlalchemy, httpx, curl_cffi, bs4, rapidfuzz; print('Core imports OK')"
+          python -c "import fastapi, sqlalchemy, httpx, curl_cffi, bs4, rapidfuzz, numpy, PIL; print('All core & optional modules imported cleanly')"
 
       - name: Run Pytest Suite
         run: pytest tests/ -v --tb=short -q

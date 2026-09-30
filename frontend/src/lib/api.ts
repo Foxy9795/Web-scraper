@@ -1,0 +1,1536 @@
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  (typeof window !== "undefined" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"
+    ? `${window.location.protocol}//${window.location.host}/api/v1`
+    : "http://127.0.0.1:8000/api/v1");
+
+export function getAuthHeaders(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const token = localStorage.getItem("pricehound_token");
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function getOptimizedImageUrl(rawUrl?: string | null, transparent: boolean = true): string {
+  if (!rawUrl || !rawUrl.trim()) return "";
+  const trimmed = rawUrl.trim();
+  if (trimmed.includes("/images/proxy?")) return trimmed;
+  return `${API_BASE}/images/proxy?transparent=${transparent}&v=gen6_v6&url=${encodeURIComponent(trimmed)}`;
+}
+
+
+export interface ProductItem {
+  id: number;
+  title: string;
+  canonical_slug: string;
+  brand?: string;
+  category: string;
+  image_url?: string;
+  images?: string[];
+  store_count: number;
+  store_name?: string;
+  store_domain?: string;
+  store_slug?: string;
+  store_tier?: string;
+  stock_count?: number;
+  best_price?: number;
+  original_price?: number;
+  original_price_converted?: number;
+  native_price?: number;
+  native_original_price?: number;
+  native_currency?: string;
+  display_currency: string;
+  deal_rating: string;
+  discount_percent: number;
+  is_lowest_in_90_days: boolean;
+  is_all_time_low?: boolean;
+  in_stock?: boolean;
+  price_history_preview?: number[];
+}
+
+export interface StoreListing {
+  id: number;
+  store_name: string;
+  store_domain: string;
+  store_tier: string;
+  url: string;
+  title?: string;
+  price?: number;
+  currency?: string;
+  formatted_price?: string;
+  native_price?: number;
+  native_original_price?: number;
+  native_currency: string;
+  converted_price?: number;
+  converted_original_price?: number;
+  converted_formatted?: string;
+  discount_percent?: number;
+  display_currency: string;
+  deal_rating?: string;
+  is_all_time_low?: boolean;
+  in_stock: boolean;
+  is_primary?: boolean;
+  data_source: string;
+  scrape_layer_used?: string;
+  resolution_layer?: string;
+  confidence_score?: number;
+  last_scraped_at?: string;
+  rating?: number;
+  review_count?: number;
+  deal_metrics?: any;
+}
+
+
+
+export interface PriceHistoryPoint {
+  id: number;
+  listing_id: number;
+  store_name: string;
+  price: number;
+  converted_price: number;
+  currency: string;
+  is_primary?: boolean;
+  data_source: string;
+  sale_event?: string;
+  recorded_at: string;
+}
+
+export interface ProductDetail {
+  id: number;
+  title: string;
+  canonical_name?: string;
+  canonical_slug: string;
+  brand?: string;
+  category: string;
+  image_url?: string;
+  images?: string[];
+  description?: string;
+  listings: StoreListing[];
+  price_history: PriceHistoryPoint[];
+  display_currency: string;
+  in_stock?: boolean;
+  best_price?: number;
+  formatted_best_price?: string;
+  stores_count?: number;
+}
+
+
+export interface DealItem {
+  product_id: number;
+  product_title: string;
+  image_url?: string;
+  category: string;
+  store_name: string;
+  store_domain: string;
+  url: string;
+  native_price: number;
+  native_original_price?: number;
+  native_currency: string;
+  converted_price: number;
+  original_price?: number;
+  converted_original_price?: number;
+  display_currency: string;
+  discount_percent: number;
+  is_lowest_in_90_days: boolean;
+  is_all_time_low: boolean;
+  deal_rating: string;
+  data_source: string;
+}
+
+export interface DealMetrics {
+  deal_rating: string;
+  discount_percent: number;
+  is_lowest_in_90_days: boolean;
+  is_all_time_low: boolean;
+  lowest_price_90d?: number;
+  all_time_low_price?: number;
+}
+
+export interface UnmergedProductIssue {
+  product1_id: number;
+  product1_title: string;
+  product2_id: number;
+  product2_title: string;
+  similarity: number;
+}
+
+export interface CurrencyMismatchIssue {
+  listing_id: number;
+  store_domain: string;
+  store_product_currency: string;
+  price_history_currency: string;
+}
+
+export interface DuplicateDomainIssue {
+  domain: string;
+  count: number;
+}
+
+export interface ZeroPriceIssue {
+  listing_id: number;
+  store_domain: string;
+  url: string;
+}
+
+export interface PriceOutlierIssue {
+  product_id: number;
+  product_title: string;
+  outlier_price: number;
+  median_price: number;
+  ratio: number;
+}
+
+export interface GuardrailIssue {
+  table: string;
+  record_id: number;
+  field: string;
+  forbidden_value: string;
+}
+
+export interface ProvenanceListingIssue {
+  listing_id: number;
+  store_domain: string;
+  url?: string;
+  data_source?: string;
+  hours_stale?: number;
+}
+
+export interface AuditReport {
+  status: "pass" | "warn" | "fail" | string;
+  is_healthy: boolean;
+  unmerged_products: UnmergedProductIssue[];
+  currency_mismatches: CurrencyMismatchIssue[];
+  rating_coverage: {
+    total_listings: number;
+    with_ratings: number;
+    missing_rating_pct: number;
+  };
+  duplicate_domains: DuplicateDomainIssue[];
+  zero_price_issues: ZeroPriceIssue[];
+  provenance_issues: {
+    total_listings: number;
+    live_scraped_count: number;
+    manual_overrides: ProvenanceListingIssue[];
+    stale_listings: ProvenanceListingIssue[];
+    unavailable_listings: ProvenanceListingIssue[];
+  };
+  guardrail_issues: GuardrailIssue[];
+  price_outliers: PriceOutlierIssue[];
+}
+
+export interface StoreItem {
+  id: number;
+  name: string;
+  domain: string;
+  slug: string;
+  country: string;
+  tier: string;
+  status: string;
+  total_listings: number;
+  active_listings: number;
+  verified_product_count: number;
+  last_test_success?: boolean | null;
+  last_test_error_category?: string | null;
+  last_test_failure_reason?: string | null;
+  last_test_layer?: string | null;
+  last_duration_ms?: number | null;
+  last_tested_at?: string | null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Ultra-Fast In-Memory SWR (Stale-While-Revalidate) Cache Layer
+// Delivers 0ms instantaneous route transitions and sub-millisecond local responses
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface CacheEntry<T> {
+  data: T;
+  timestamp: number;
+}
+
+const memoryCache = new Map<string, CacheEntry<any>>();
+const CACHE_TTL_MS = 60 * 1000; // 60 seconds fresh TTL
+
+async function cachedFetch<T>(key: string, fetcher: () => Promise<T>, forceRefresh = false): Promise<T> {
+  const cached = memoryCache.get(key);
+  const now = Date.now();
+
+  // If cache is fresh and not forcing refresh, return immediately
+  if (!forceRefresh && cached && now - cached.timestamp < CACHE_TTL_MS) {
+    // Fire background revalidation if older than 10 seconds
+    if (now - cached.timestamp > 10 * 1000) {
+      fetcher()
+        .then((fresh) => memoryCache.set(key, { data: fresh, timestamp: Date.now() }))
+        .catch(() => {});
+    }
+    return cached.data;
+  }
+
+  // Fetch fresh data
+  const fresh = await fetcher();
+  memoryCache.set(key, { data: fresh, timestamp: Date.now() });
+  return fresh;
+}
+
+export function invalidateCache(keyPrefix?: string) {
+  if (!keyPrefix) {
+    memoryCache.clear();
+  } else {
+    Array.from(memoryCache.keys()).forEach((k) => {
+      if (k.startsWith(keyPrefix)) memoryCache.delete(k);
+    });
+  }
+}
+
+
+export function peekCachedProducts(
+  currency = "USD",
+  query = "",
+  category = ""
+): { products: ProductItem[]; count: number } | undefined {
+  const cacheKey = `products_${currency}_${query}_${category}`;
+  const entry = memoryCache.get(cacheKey);
+  return entry ? entry.data : undefined;
+}
+
+export const fetchProducts = async (
+  currency = "USD",
+  query = "",
+  category = "",
+  forceRefresh = false
+): Promise<{ products: ProductItem[]; count: number }> => {
+  const cacheKey = `products_${currency}_${query}_${category}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const params = new URLSearchParams({ currency, limit: "1000" });
+      if (query) params.set("q", query);
+      if (category) params.set("category", category);
+
+      const res = await fetch(`${API_BASE}/products/?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to fetch products");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+export const fetchProductDetail = async (
+  id: number,
+  currency = "USD",
+  forceRefresh = false
+): Promise<ProductDetail> => {
+  const cacheKey = `product_${id}_${currency}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${API_BASE}/products/${id}?currency=${currency}`);
+      if (!res.ok) throw new Error("Failed to fetch product details");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+export const fetchDeals = async (
+  currency = "USD",
+  category = "",
+  forceRefresh = false
+): Promise<{ deals: DealItem[] }> => {
+  const cacheKey = `deals_${currency}_${category}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const params = new URLSearchParams({ currency });
+      if (category) params.set("category", category);
+
+      const res = await fetch(`${API_BASE}/deals/?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to fetch deals");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+export const fetchStores = async (
+  country = "ALL",
+  status = "ALL",
+  testStatus = "ALL",
+  forceRefresh = false
+): Promise<{
+  stores: StoreItem[];
+  total_count: number;
+  summary?: {
+    total: number;
+    passed: number;
+    failed: number;
+    untested: number;
+    pass_rate_pct: number;
+  };
+}> => {
+  const cacheKey = `stores_${country}_${status}_${testStatus}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const params = new URLSearchParams();
+      if (country !== "ALL") params.set("country", country);
+      if (status !== "ALL") params.set("status", status);
+      if (testStatus !== "ALL") params.set("test_status", testStatus);
+
+      const res = await fetch(`${API_BASE}/stores/?${params.toString()}`);
+      if (!res.ok) throw new Error("Failed to fetch stores");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+export const fetchAuditReport = async (forceRefresh = false): Promise<AuditReport> => {
+  const cacheKey = "audit_report";
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${API_BASE}/audit/health`);
+      if (!res.ok) throw new Error("Failed to fetch audit report");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+export const scrapeProductUrl = async (url: string, category?: string) => {
+  const res = await fetch(`${API_BASE}/products/scrape`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ url, category }),
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to scrape product URL");
+  }
+  invalidateCache("product_");
+  invalidateCache("products_");
+  return res.json();
+};
+
+
+export const discoverStoresForProduct = async (productId: number) => {
+  const res = await fetch(`${API_BASE}/products/${productId}/discover`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to run cross-store auto discovery");
+  }
+  invalidateCache(`product_${productId}`);
+  return res.json();
+};
+
+export const liveCrossStoreSearch = async (query: string, currency = "USD") => {
+  const params = new URLSearchParams({ q: query, currency });
+  const res = await fetch(`${API_BASE}/compare/discover?${params.toString()}`);
+  if (!res.ok) throw new Error("Failed to execute live cross-store search");
+  return res.json();
+};
+
+export const triggerProductRescrape = async (url?: string, productId?: number) => {
+  if (productId) {
+    const res = await fetch(`${API_BASE}/products/${productId}/rescrape`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Failed to rescrape product stores");
+    }
+    invalidateCache(`product_${productId}`);
+    invalidateCache("products_");
+    return res.json();
+  } else if (url) {
+    const res = await fetch(`${API_BASE}/products/scrape`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify({ url }),
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Failed to rescrape product URL");
+    }
+    invalidateCache("products_");
+    return res.json();
+  }
+};
+
+
+export const deleteProduct = async (productId: number) => {
+  const res = await fetch(`${API_BASE}/products/${productId}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+  });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.detail || "Failed to delete product");
+  }
+  invalidateCache();
+  return res.json();
+};
+
+export type ProductSummary = ProductItem;
+export type ProductListItem = ProductItem;
+
+export const api = {
+  getProducts: fetchProducts,
+  listProducts: fetchProducts,
+  getProduct: fetchProductDetail,
+  getProductDetail: fetchProductDetail,
+  getDeals: fetchDeals,
+  getStores: fetchStores,
+  getAuditReport: fetchAuditReport,
+  getAuditHealth: fetchAuditReport,
+  scrapeProduct: scrapeProductUrl,
+  scrapeProductUrl: scrapeProductUrl,
+  discoverCompetitors: discoverStoresForProduct,
+  deleteProduct: deleteProduct,
+  liveSearch: liveCrossStoreSearch,
+  rescrape: triggerProductRescrape,
+  addToWishlist: async (productId: number, targetPrice?: number) => {
+    const res = await fetch(`${API_BASE}/wishlist`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify({ product_id: productId, target_price: targetPrice }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Failed to add product to wishlist");
+    }
+    return res.json();
+  },
+  removeFromWishlist: async (productId: number) => {
+    const res = await fetch(`${API_BASE}/wishlist/${productId}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Failed to remove product from wishlist");
+    }
+    return res.json();
+  },
+  search: async (q: string, category?: string, live?: boolean) => {
+    const data = await fetchProducts("USD", q, category, live);
+    return data.products;
+  },
+
+  createAlert: async (
+    productId: number,
+    targetPrice: number,
+    channel: string = "browser",
+    currency: string = "USD",
+    alertType: string = "TARGET_PRICE",
+    thresholdValue?: number,
+    notifyOnRestock?: boolean
+  ) => {
+    const res = await fetch(`${API_BASE}/alerts/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify({
+        product_id: productId,
+        target_price: targetPrice,
+        currency,
+        channel,
+        alert_type: alertType,
+        threshold_value: thresholdValue,
+        notify_on_restock: notifyOnRestock,
+      }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || "Failed to create price alert");
+    }
+    return res.json();
+  },
+  getAlerts: async () => {
+    const res = await fetch(`${API_BASE}/alerts/`, { headers: getAuthHeaders() });
+    if (!res.ok) return [];
+    return res.json();
+  },
+  deleteAlert: async (alertId: number) => {
+    const res = await fetch(`${API_BASE}/alerts/${alertId}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    return res.json();
+  },
+};
+
+export interface GhostPricePersona {
+  id: string;
+  name: string;
+  device: string;
+  os: string;
+  browser: string;
+  price: number;
+  currency: string;
+  price_diff: number;
+  status: string;
+  is_lowest: boolean;
+  recommendation: string;
+  badge_color: string;
+}
+
+export interface GhostPricingData {
+  has_discrimination: boolean;
+  discrimination_level: string;
+  base_price: number;
+  lowest_price: number;
+  max_savings_amount: number;
+  max_savings_pct: number;
+  optimal_persona: string;
+  actionable_tip: string;
+  personas: GhostPricePersona[];
+  analyzed_at: string;
+}
+
+export interface PriceMatchClaim {
+  target_store: string;
+  target_domain: string;
+  target_price: number;
+  target_url: string;
+  competitor_store: string;
+  competitor_domain: string;
+  competitor_price: number;
+  competitor_url: string;
+  savings_amount: number;
+  savings_pct: number;
+  currency: string;
+  is_policy_matched: boolean;
+  policy_name: string;
+  policy_url: string;
+  chat_support_url: string;
+  phone_number: string;
+  max_post_purchase_days: number;
+  claim_script: string;
+}
+
+export interface PriceMatchData {
+  is_eligible: boolean;
+  total_claims_found: number;
+  best_savings_amount: number;
+  best_savings_pct: number;
+  primary_claim: PriceMatchClaim | null;
+  all_claims: PriceMatchClaim[];
+  generated_at: string;
+}
+
+export interface GeoMarket {
+  country_code: string;
+  country_name: string;
+  flag: string;
+  currency: string;
+  currency_symbol: string;
+  retailer: string;
+  native_price: number;
+  base_in_user_currency: number;
+  shipping_cost: number;
+  customs_duty: number;
+  vat_refund: number;
+  total_landed_cost: number;
+  net_savings_amount: number;
+  net_savings_pct: number;
+  is_cheaper_than_local: boolean;
+  is_best_global_deal: boolean;
+  duty_note: string;
+  vat_note: string;
+}
+
+export interface GeoArbitrageData {
+  has_arbitrage: boolean;
+  user_currency: string;
+  local_baseline_cost: number;
+  best_global_market: string;
+  best_global_flag: string;
+  best_landed_cost: number;
+  max_global_savings: number;
+  max_global_savings_pct: number;
+  actionable_insight: string;
+  markets: GeoMarket[];
+  calculated_at: string;
+}
+
+export interface UnitMetric {
+  metric_name: string;
+  unit: string;
+  value: string;
+  raw_value: number;
+  benchmark_rating: string;
+  spec_extracted: string;
+}
+
+export interface SpecIntelligenceData {
+  spec_integrity_score: number;
+  shrinkflation_risk_level: string;
+  downgrade_flags: string[];
+  is_spec_verified: boolean;
+  unit_metrics: UnitMetric[];
+  verdict: string;
+  analyzed_at: string;
+}
+
+export interface DepreciationPoint {
+  month: number;
+  label: string;
+  resale_value: number;
+  retained_pct: number;
+  depreciated_amount: number;
+  cost_per_month: number;
+  currency: string;
+}
+
+export interface DepreciationData {
+  category_model: string;
+  purchase_price: number;
+  currency: string;
+  optimal_exit_month: number;
+  exit_recommendation: string;
+  one_year_resale_value: number;
+  one_year_cost_per_month: number;
+  two_year_resale_value: number;
+  two_year_cost_per_month: number;
+  timeline: DepreciationPoint[];
+  calculated_at: string;
+}
+
+export interface DiscountAuthenticityData {
+  current_price?: number;
+  advertised_original_price?: number | null;
+  advertised_discount_pct?: number;
+  is_fake_discount?: boolean;
+  inflation_gap?: number;
+  historical_avg_price?: number;
+  historical_min_price?: number;
+  historical_max_price?: number;
+  authentic_discount_vs_avg?: number;
+  verdict?: string;
+  verdict_label?: string;
+  badge_color?: string;
+  explanation?: string;
+  stacking_tips?: string[];
+  data_points_analyzed?: number;
+}
+
+export interface SentimentDriftData {
+  product_title?: string;
+  overall_rating?: number;
+  review_count?: number;
+  recent_30d_rating?: number;
+  rating_delta?: number;
+  drift_status?: string;
+  drift_label?: string;
+  badge_color?: string;
+  warning_flag?: boolean;
+  recent_reviews_count?: number;
+  summary?: string;
+}
+
+export interface CrossStoreArbitrageOpportunity {
+  cheaper_store: string;
+  cheaper_price: number;
+  cheaper_url: string;
+  higher_store: string;
+  higher_price: number;
+  higher_url: string;
+  savings_amount: number;
+  savings_percent: number;
+  currency: string;
+}
+
+export interface CrossStoreArbitrageData {
+  has_arbitrage: boolean;
+  product_title: string;
+  user_currency: string;
+  lowest_price: number;
+  lowest_store: string;
+  lowest_store_url: string;
+  highest_price: number;
+  highest_store: string;
+  max_savings_amount: number;
+  max_savings_percent: number;
+  headline: string;
+  all_opportunities: CrossStoreArbitrageOpportunity[];
+  detected_at: string;
+}
+
+export interface ForecastPoint {
+  day: number;
+  label: string;
+  price: number;
+}
+
+export interface PriceForecastData {
+  current_price: number;
+  currency: string;
+  verdict: string;
+  verdict_label: string;
+  confidence_score: number;
+  badge_color: string;
+  trend_direction: string;
+  expected_drop_pct: number;
+  projected_price_7d: number;
+  projected_price_14d: number;
+  projected_price_30d: number;
+  volatility_score: number;
+  price_floor: number;
+  price_ceiling: number;
+  cycle_days?: number | null;
+  actionable_insight: string;
+  data_points_analyzed: number;
+  forecast_points: ForecastPoint[];
+}
+
+export interface VariantItem {
+  variant_key: string;
+  attributes: Record<string, string>;
+  lowest_price: number;
+  highest_price: number;
+  best_store: string;
+  best_url: string;
+  store_count: number;
+  in_stock: boolean;
+  price_delta?: number;
+}
+
+export interface VariantMatrixData {
+  has_variants: boolean;
+  user_currency: string;
+  total_variants_found: number;
+  baseline_price?: number;
+  variants: VariantItem[];
+}
+
+export interface IntelligenceSuiteData {
+  product_id: number;
+  product_title: string;
+  currency: string;
+  ghost_pricing: GhostPricingData;
+  price_match: PriceMatchData;
+  geo_arbitrage: GeoArbitrageData;
+  spec_intelligence: SpecIntelligenceData;
+  depreciation: DepreciationData;
+  discount_authenticity?: DiscountAuthenticityData;
+  sentiment_drift?: SentimentDriftData;
+  cross_store_arbitrage?: CrossStoreArbitrageData;
+  price_forecast?: PriceForecastData;
+  variant_matrix?: VariantMatrixData;
+}
+
+export async function fetchProductIntelligence(
+  productId: number,
+  currency: string = "USD"
+): Promise<IntelligenceSuiteData> {
+  const res = await fetch(`${API_BASE}/intelligence/${productId}/suite?currency=${encodeURIComponent(currency)}`, {
+    cache: "no-store"
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch product intelligence: ${res.statusText}`);
+  }
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRODUCT GROUPS & PROJECT BUNDLES
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface GroupPreviewItem {
+  product_id: number;
+  title: string;
+  image_url?: string;
+  unit_price: number;
+}
+
+export interface BudgetAnalysis {
+  target_budget: number;
+  current_total: number;
+  remaining_budget: number;
+  utilization_percent: number;
+  status: "UNDER_BUDGET" | "ON_TARGET" | "OVER_BUDGET" | string;
+  status_label: string;
+  badge_color: "emerald" | "rose" | "amber" | string;
+}
+
+export interface ProductGroupSummary {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  icon: string;
+  color: string;
+  target_budget?: number;
+  is_smart: boolean;
+  item_count: number;
+  best_split_total: number;
+  total_msrp: number;
+  total_savings: number;
+  total_savings_percent: number;
+  budget_analysis?: BudgetAnalysis;
+  currency: string;
+  preview_items: GroupPreviewItem[];
+  created_at?: string;
+}
+
+export interface GroupItemDetail {
+  item_id: number;
+  product_id: number;
+  title: string;
+  brand?: string;
+  category?: string;
+  image_url?: string;
+  quantity: number;
+  notes?: string;
+  unit_price: number;
+  total_price: number;
+  unit_original_price?: number;
+  best_store_name: string;
+  best_store_domain: string;
+  best_url: string;
+  in_stock: boolean;
+  available_listings_count: number;
+}
+
+export interface SingleStoreBasket {
+  store_name: string;
+  store_domain: string;
+  store_tier: string;
+  items_available: number;
+  total_items: number;
+  coverage_percent: number;
+  has_full_coverage: boolean;
+  total_cost: number;
+  price_difference_vs_split: number;
+  price_difference_pct: number;
+}
+
+export interface ProductGroupDetail {
+  group_id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  icon: string;
+  color: string;
+  currency: string;
+  item_count: number;
+  items: GroupItemDetail[];
+  best_split_total: number;
+  total_msrp: number;
+  total_savings: number;
+  total_savings_percent: number;
+  single_store_baskets: SingleStoreBasket[];
+  budget_analysis?: BudgetAnalysis;
+}
+
+export interface SmartGroupSuggestion {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  description: string;
+  product_ids: number[];
+  product_count: number;
+  sample_products: Array<{ id: number; title: string; image_url?: string }>;
+  is_smart: boolean;
+  smart_filter: string;
+}
+
+export async function fetchGroups(
+  currency: string = "USD",
+  forceRefresh: boolean = false
+): Promise<{ groups: ProductGroupSummary[]; count: number; currency: string }> {
+  const cacheKey = `groups_${currency}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${API_BASE}/groups/?currency=${encodeURIComponent(currency)}`, {
+        headers: getAuthHeaders()
+      });
+      if (res.status === 401) {
+        // Graceful unauthenticated fallback for public guests
+        return { groups: [], count: 0, currency };
+      }
+      if (!res.ok) throw new Error("Failed to fetch product groups");
+      return res.json();
+    },
+    forceRefresh
+  );
+}
+
+export async function fetchGroupDetail(
+  groupId: number,
+  currency: string = "USD",
+  forceRefresh: boolean = false
+): Promise<ProductGroupDetail> {
+  const cacheKey = `group_${groupId}_${currency}`;
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${API_BASE}/groups/${groupId}?currency=${encodeURIComponent(currency)}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error("Failed to fetch group details");
+      return res.json();
+    },
+    forceRefresh
+  );
+}
+
+export async function fetchGroupSuggestions(): Promise<{ suggestions: SmartGroupSuggestion[]; count: number }> {
+  const res = await fetch(`${API_BASE}/groups/suggestions`, {
+    headers: getAuthHeaders()
+  });
+  if (res.status === 401) {
+    return { suggestions: [], count: 0 };
+  }
+  if (!res.ok) throw new Error("Failed to fetch smart group suggestions");
+  return res.json();
+}
+
+export async function createGroup(payload: {
+  name: string;
+  description?: string;
+  icon?: string;
+  color?: string;
+  target_budget?: number;
+  is_smart?: boolean;
+  smart_filter?: string;
+  product_ids?: number[];
+}, currency: string = "USD"): Promise<ProductGroupDetail> {
+  const res = await fetch(`${API_BASE}/groups/?currency=${encodeURIComponent(currency)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to create group");
+  }
+  invalidateCache("groups_");
+  return res.json();
+}
+
+export async function updateGroup(
+  groupId: number,
+  payload: {
+    name?: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+    target_budget?: number;
+  },
+  currency: string = "USD"
+): Promise<ProductGroupDetail> {
+  const res = await fetch(`${API_BASE}/groups/${groupId}?currency=${encodeURIComponent(currency)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to update group");
+  }
+  invalidateCache("groups_");
+  invalidateCache(`group_${groupId}`);
+  return res.json();
+}
+
+export async function deleteGroup(groupId: number): Promise<void> {
+  const res = await fetch(`${API_BASE}/groups/${groupId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to delete group");
+  }
+  invalidateCache("groups_");
+  invalidateCache(`group_${groupId}`);
+}
+
+export async function addProductToGroup(
+  groupId: number,
+  productId: number,
+  quantity: number = 1,
+  notes?: string,
+  currency: string = "USD"
+): Promise<ProductGroupDetail> {
+  const res = await fetch(`${API_BASE}/groups/${groupId}/items?currency=${encodeURIComponent(currency)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ product_id: productId, quantity, notes })
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to add product to group");
+  }
+  invalidateCache("groups_");
+  invalidateCache(`group_${groupId}`);
+  return res.json();
+}
+
+export async function removeProductFromGroup(
+  groupId: number,
+  productId: number,
+  currency: string = "USD"
+): Promise<ProductGroupDetail> {
+  const res = await fetch(`${API_BASE}/groups/${groupId}/items/${productId}?currency=${encodeURIComponent(currency)}`, {
+    method: "DELETE",
+    headers: getAuthHeaders()
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to remove product from group");
+  }
+  invalidateCache("groups_");
+  invalidateCache(`group_${groupId}`);
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCRAPER HEALTH & FORENSIC TELEMETRY
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface StoreHealthMetric {
+  store_id: number;
+  store_name: string;
+  domain: string;
+  tier: string;
+  total_attempts: number;
+  successes: number;
+  failures: number;
+  success_rate: number;
+  health_status: "HEALTHY" | "DEGRADED" | "CRITICAL_FAIL" | "NEVER_ATTEMPTED" | string;
+  last_attempted_at?: string;
+  last_success_at?: string;
+  last_layer?: string;
+  most_common_failure?: string;
+  winning_selectors: Record<string, number>;
+  failure_reasons: Record<string, number>;
+}
+
+export interface ScrapeHealthReport {
+  summary: {
+    total_stores: number;
+    healthy_stores: number;
+    degraded_stores: number;
+    never_attempted_stores: number;
+    global_total_attempts: number;
+    global_total_success: number;
+    global_total_failures: number;
+    global_success_rate: number;
+  };
+  stores: StoreHealthMetric[];
+  generated_at: string;
+}
+
+export const fetchScrapeHealthReport = async (forceRefresh = false): Promise<ScrapeHealthReport> => {
+  const cacheKey = "scrape_health_report";
+  return cachedFetch(
+    cacheKey,
+    async () => {
+      const res = await fetch(`${API_BASE}/audit/scrape-health`);
+      if (!res.ok) throw new Error("Failed to fetch scrape health telemetry");
+      return res.json();
+    },
+    forceRefresh
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1. PERSONAL API KEY & DATA EXPORTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PersonalApiKeyStatus {
+  has_key: boolean;
+  masked_key?: string | null;
+  created_at?: string | null;
+}
+
+export interface GenerateApiKeyResponse {
+  success: boolean;
+  api_key: string;
+  created_at: string;
+  warning: string;
+}
+
+export async function getPersonalApiKeyStatus(): Promise<PersonalApiKeyStatus> {
+  const res = await fetch(`${API_BASE}/user/api-key`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    if (res.status === 401) return { has_key: false };
+    throw new Error("Failed to get API key status");
+  }
+  return res.json();
+}
+
+export async function generatePersonalApiKey(): Promise<GenerateApiKeyResponse> {
+  const res = await fetch(`${API_BASE}/user/api-key`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to generate API key");
+  return res.json();
+}
+
+export async function revokePersonalApiKey(): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/user/api-key`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to revoke API key");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2. ALERT DIGEST & BATCHING CADENCE
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface DigestItem {
+  id: number;
+  product_id: number;
+  product_title: string;
+  old_price?: number;
+  new_price?: number;
+  target_price?: number;
+  currency: string;
+  store_name: string;
+  url: string;
+  event_type: string;
+  queued_at: string;
+}
+
+export interface DigestPendingResponse {
+  digest_frequency: "instant" | "daily" | "weekly" | string;
+  pending_count: number;
+  summary: string;
+  items: DigestItem[];
+}
+
+export async function getPendingDigest(): Promise<DigestPendingResponse> {
+  const res = await fetch(`${API_BASE}/digest/pending`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    if (res.status === 401) {
+      return { digest_frequency: "instant", pending_count: 0, summary: "", items: [] };
+    }
+    throw new Error("Failed to fetch pending digest queue");
+  }
+  return res.json();
+}
+
+export async function updateDigestPreferences(frequency: "instant" | "daily" | "weekly"): Promise<{
+  success: boolean;
+  digest_frequency: string;
+  message: string;
+}> {
+  const res = await fetch(`${API_BASE}/digest/preferences`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ frequency }),
+  });
+  if (!res.ok) throw new Error("Failed to update digest cadence");
+  return res.json();
+}
+
+export async function triggerSendDigestNow(): Promise<{
+  success: boolean;
+  dispatched: boolean;
+  message: string;
+  dispatched_count?: number;
+}> {
+  const res = await fetch(`${API_BASE}/digest/send-now`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to trigger immediate digest dispatch");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3. POST-PURCHASE RETROSPECTIVE & PRICE PROTECTION
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface PurchaseRetrospectiveItem {
+  id: number;
+  product_id: number;
+  product_title: string;
+  product_image_url?: string;
+  store_name: string;
+  purchase_price: number;
+  current_lowest_price: number;
+  currency: string;
+  purchased_at: string;
+  price_change_amount: number;
+  price_change_pct: number;
+  has_dropped: boolean;
+  price_protection_eligible: boolean;
+  price_protection_refund_potential: number;
+  notes?: string;
+  badge?: string;
+}
+
+export async function listUserPurchases(): Promise<PurchaseRetrospectiveItem[]> {
+  const res = await fetch(`${API_BASE}/purchases`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    if (res.status === 401) return [];
+    throw new Error("Failed to load user purchases");
+  }
+  return res.json();
+}
+
+export async function recordUserPurchase(payload: {
+  product_id: number;
+  purchase_price: number;
+  currency?: string;
+  store_name?: string;
+  notes?: string;
+}): Promise<{ success: boolean; id: number }> {
+  const res = await fetch(`${API_BASE}/purchases`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to record purchase");
+  return res.json();
+}
+
+export async function deleteUserPurchase(purchaseId: number): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/purchases/${purchaseId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to delete purchase record");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 4. HARDWARE SPEC RADAR ALERTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface SpecAlertItem {
+  id: number;
+  title: string;
+  category?: string;
+  target_price: number;
+  currency: string;
+  formatted_target_price: string;
+  spec_criteria: Record<string, any>;
+  is_active: boolean;
+  last_triggered_at?: string;
+  created_at: string;
+}
+
+export interface SpecAlertMatchesResponse {
+  alert_id: number;
+  title: string;
+  target_price: number;
+  currency: string;
+  matches_count: number;
+  matches: Array<{
+    product_id: number;
+    title: string;
+    best_price: number;
+    currency: string;
+    matching_specs: Record<string, any>;
+  }>;
+}
+
+export async function listSpecAlerts(): Promise<SpecAlertItem[]> {
+  const res = await fetch(`${API_BASE}/spec-alerts`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    if (res.status === 401) return [];
+    throw new Error("Failed to load spec radar alerts");
+  }
+  return res.json();
+}
+
+export async function createSpecAlert(payload: {
+  title: string;
+  target_price: number;
+  currency?: string;
+  category?: string;
+  spec_criteria: Record<string, any>;
+}): Promise<{ success: boolean; id: number; title: string }> {
+  const res = await fetch(`${API_BASE}/spec-alerts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to create spec radar alert");
+  return res.json();
+}
+
+export async function getSpecAlertMatches(alertId: number): Promise<SpecAlertMatchesResponse> {
+  const res = await fetch(`${API_BASE}/spec-alerts/${alertId}/matches`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to fetch matching products for spec alert");
+  return res.json();
+}
+
+export async function deleteSpecAlert(alertId: number): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/spec-alerts/${alertId}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to delete spec alert");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 5. WHOLESALE SESSION & COOKIE VAULT
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface VaultSessionItem {
+  domain: string;
+  updated_at: string;
+  expires_at?: string;
+  note?: string;
+}
+
+export async function listVaultSessions(): Promise<VaultSessionItem[]> {
+  const res = await fetch(`${API_BASE}/vault/sessions`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) {
+    if (res.status === 401) return [];
+    throw new Error("Failed to list vault sessions");
+  }
+  return res.json();
+}
+
+export async function saveVaultSession(payload: {
+  domain: string;
+  cookies: Record<string, string>;
+  headers?: Record<string, string>;
+  note?: string;
+}): Promise<{ success: boolean; domain: string; message: string }> {
+  const res = await fetch(`${API_BASE}/vault/sessions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to save vault session credentials");
+  return res.json();
+}
+
+export async function deleteVaultSession(domain: string): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/vault/sessions/${encodeURIComponent(domain)}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to delete vault session");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 6. CROWD-SOURCED DEAL NOTES & SHOPPING TIPS
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface DealNoteItem {
+  id: number;
+  store_product_id: number;
+  author_name: string;
+  note_type: string;
+  content: string;
+  upvotes: number;
+  downvotes: number;
+  verified_count: number;
+  helpfulness_score: number;
+  created_at: string;
+}
+
+export async function getListingDealNotes(storeProductId: number): Promise<DealNoteItem[]> {
+  const res = await fetch(`${API_BASE}/deal-notes/listing/${storeProductId}`);
+  if (!res.ok) return [];
+  return res.json();
+}
+
+export async function createDealNote(payload: {
+  store_product_id: number;
+  note_type?: string;
+  content: string;
+}): Promise<{ success: boolean; id: number }> {
+  const res = await fetch(`${API_BASE}/deal-notes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error("Failed to post deal tip");
+  return res.json();
+}
+
+export async function voteDealNote(
+  noteId: number,
+  voteType: "upvote" | "downvote" | "worked_for_me"
+): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/deal-notes/${noteId}/vote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ vote_type: voteType }),
+  });
+  if (!res.ok) throw new Error("Failed to record vote");
+  return res.json();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. PRODUCT REVIEWS & HIGH-PRECISION CATALOG SEARCH
+// ─────────────────────────────────────────────────────────────────────────────
+
+export async function fetchProductReviews(productId: number): Promise<{
+  product_id: number;
+  product_title: string;
+  reviews: any[];
+  total_reviews: number;
+}> {
+  const res = await fetch(`${API_BASE}/reviews/product/${productId}`);
+  if (!res.ok) throw new Error("Failed to fetch product reviews");
+  return res.json();
+}
+
+export async function triggerReviewScrape(productId: number): Promise<any> {
+  const res = await fetch(`${API_BASE}/reviews/product/${productId}/scrape`, {
+    method: "POST",
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to trigger review scrape");
+  return res.json();
+}
+
+export async function searchCatalog(params: {
+  q?: string;
+  category?: string;
+  min_price?: number;
+  max_price?: number;
+  in_stock_only?: boolean;
+  sort?: string;
+}): Promise<any[]> {
+  const qp = new URLSearchParams();
+  if (params.q) qp.set("q", params.q);
+  if (params.category) qp.set("category", params.category);
+  if (params.min_price != null) qp.set("min_price", String(params.min_price));
+  if (params.max_price != null) qp.set("max_price", String(params.max_price));
+  if (params.in_stock_only) qp.set("in_stock_only", "true");
+  if (params.sort) qp.set("sort", params.sort);
+  const res = await fetch(`${API_BASE}/search?${qp.toString()}`, {
+    headers: getAuthHeaders(),
+  });
+  if (!res.ok) throw new Error("Failed to search catalog");
+  return res.json();
+}
+
+
+
+
