@@ -199,6 +199,13 @@ async def get_full_intelligence_suite(
         user_currency=user_curr
     )
 
+    # 10b. Cross-Store Arbitrage Engine
+    arbitrage_data = detect_cross_store_arbitrage(
+        product_title=product.title,
+        listings=listings_data,
+        user_currency=user_curr
+    )
+
     # 11. Google AI Studio (Gemini) Deep Buying Dossier
     hist_prices = [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in all_price_histories if h.price]
     lowest_hist_price = min(hist_prices) if hist_prices else best_price_user_curr

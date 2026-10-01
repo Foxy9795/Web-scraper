@@ -12,8 +12,6 @@ import {
   ShieldCheck,
   Command,
   Sliders,
-  Layers,
-  Heart,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -32,6 +30,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
   const links = [
     { href: "/", label: "Catalog", icon: Search },
     { href: "/deals", label: "Live Feed", icon: Flame },
+    { href: "/stores", label: "Stores", icon: StoreIcon },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 

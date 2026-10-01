@@ -25,6 +25,7 @@ htmlcov/
 .venv/
 env/
 venv/
+.cache/
 
 # Databases
 *.sqlite3

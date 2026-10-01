@@ -8,7 +8,6 @@ import {
   Search,
   Plus,
   Flame,
-  Layers,
   Store as StoreIcon,
   ShieldCheck,
   Sliders,
@@ -19,7 +18,6 @@ import {
   ExternalLink,
   ChevronRight,
   Activity,
-  Heart,
   User as UserIcon,
   LogOut,
 } from "lucide-react";

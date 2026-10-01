@@ -11,12 +11,14 @@ interface BentoCatalogProps {
   products: BentoProduct[];
   onOpenQuickView?: (id: number) => void;
   onTrack?: (id: string | number) => void;
+  hideHeader?: boolean;
 }
 
 export const BentoCatalog: React.FC<BentoCatalogProps> = ({
   products,
   onOpenQuickView,
   onTrack,
+  hideHeader = false,
 }) => {
   // Asymmetric tiling generator:
   // Tiles items into groups of 4:
@@ -39,18 +41,20 @@ export const BentoCatalog: React.FC<BentoCatalogProps> = ({
   });
 
   return (
-    <section className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 pb-20 pt-16" data-testid="bento-catalog">
+    <section className={`relative mx-auto max-w-[1440px] ${hideHeader ? "px-0 pb-12 pt-2" : "px-4 sm:px-6 lg:px-8 pb-20 pt-16"}`} data-testid="bento-catalog">
       {/* Section Header */}
-      <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            The <span className="font-serif font-normal italic text-emerald-300">Catalog</span>
-          </h2>
-          <p className="mt-2 text-sm text-slate-400">
-            Real-time price comparisons verified across 850 retailers. Live arbitrage margins update dynamically.
-          </p>
-        </div>
-      </Reveal>
+      {!hideHeader && (
+        <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+              The <span className="font-serif font-normal italic text-emerald-300">Catalog</span>
+            </h2>
+            <p className="mt-2 text-sm text-slate-400">
+              Real-time price comparisons verified across 850 retailers. Live arbitrage margins update dynamically.
+            </p>
+          </div>
+        </Reveal>
+      )}
 
       {/* Empty State */}
       {cells.length === 0 ? (

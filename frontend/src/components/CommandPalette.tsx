@@ -20,7 +20,6 @@ import {
   Sparkles,
   Zap,
   Globe2,
-  Layers,
 } from "lucide-react";
 import { useSettings, THEME_CONFIGS, ThemeId } from "@/context/SettingsContext";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
@@ -79,14 +78,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         category: "Navigation",
         icon: ShoppingBag,
         action: () => router.push("/"),
-      },
-      {
-        id: "nav-bundles",
-        title: "Project Bundles & Collections",
-        subtitle: "Organize custom builds, multi-store basket optimizer, and budget health",
-        category: "Navigation",
-        icon: Layers,
-        action: () => router.push("/groups"),
       },
       {
         id: "nav-deals",

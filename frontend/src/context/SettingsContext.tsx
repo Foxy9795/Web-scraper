@@ -30,7 +30,8 @@ export type LayoutArchetype =
   | "vogue-minimal"
   | "kindle-epaper"
   | "retro-macintosh"
-  | "liquid-glass";
+  | "liquid-glass"
+  | "apple-default";
 
 export interface ArchetypeMeta {
   id: LayoutArchetype;
@@ -141,6 +142,15 @@ export const ARCHETYPE_METADATA: Record<LayoutArchetype, ArchetypeMeta> = {
     formatDescription: "Heavy translucent frosted glass panels with specular white edge highlights, silky fluid hover physics, and floating spatial cards.",
     accentColor: "#38bdf8",
     badge: "SPATIAL ACRYLIC",
+  },
+  "apple-default": {
+    id: "apple-default",
+    name: "Apple Studio Classic",
+    category: "minimal",
+    tagline: "Apple Vision-inspired dark obsidian glass with ambient glow spotlights and clean responsive cards",
+    formatDescription: "Classic PriceHound studio interface with hero headline, category pill carousel, metrics strip, and responsive bento/grid layouts.",
+    accentColor: "#10b981",
+    badge: "APPLE STUDIO",
   },
 };
 

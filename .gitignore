@@ -88,3 +88,6 @@ PriceHound_Zip_Packages/
 *.zip
 Conversation_History_And_Transcripts/ALL_SUBAGENT_TRANSCRIPTS/
 Conversation_History_And_Transcripts/*.jsonl
+.cache/
+backend/.cache/
+*.tsbuildinfo

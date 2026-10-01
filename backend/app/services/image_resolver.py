@@ -26,16 +26,30 @@ FORBIDDEN_STOCK_DOMAINS = [
 
 # Patterns indicating logos, icons, badges or tracking pixels instead of product photos
 REJECT_PATTERNS = [
-    r"/logo[s]?/",
-    r"/icon[s]?/",
-    r"/badge[s]?/",
-    r"/banner[s]?/",
-    r"/avatar[s]?/",
-    r"/favicon",
+    r"[-_/.](?:logo|logos)[-_/.]",
+    r"logo\.(?:png|jpe?g|webp|gif)",
+    r"[-_]logo\b",
+    r"\blogo[-_]",
+    r"/logo",
+    r"logo/",
+    r"[-_/.](?:icon|icons)[-_/.]",
+    r"icon\.(?:png|jpe?g|webp|gif)",
+    r"[-_/.](?:badge|badges)[-_/.]",
+    r"[-_/.](?:banner|banners)[-_/.]",
+    r"[-_/.](?:avatar|avatars)[-_/.]",
+    r"favicon",
     r"sprite",
     r"blank\.gif",
     r"1x1",
+    r"placeholder",
     r"\.svg(\?|$)",
+    r"og-image-(?:logo|generic|default)",
+    r"default[-_]image",
+    r"no[-_]image",
+    r"minithumb",
+    r"t_Thumbnail",
+    r"/free-logo/",
+    r"brand[-_]logo",
 ]
 
 # Allowlisted e-commerce image CDN domain keywords (fast-path allowlist)
@@ -137,7 +151,10 @@ def is_safe_url_host(url: str) -> bool:
     if not url or not isinstance(url, str):
         return False
     try:
-        parsed = urlparse(url.strip())
+        url_clean = url.strip()
+        if url_clean.startswith("//"):
+            url_clean = "https:" + url_clean
+        parsed = urlparse(url_clean)
         if parsed.scheme not in ("http", "https"):
             return False
         hostname = parsed.hostname
@@ -155,7 +172,12 @@ def is_valid_product_image_url(url: str) -> bool:
     """
     Checks if an image URL complies with PriceHound Founding Rule 1 and SSRF restrictions.
     """
-    if not url or not url.startswith("http"):
+    if not url or not isinstance(url, str):
+        return False
+    url = url.strip()
+    if url.startswith("//"):
+        url = "https:" + url
+    if not url.startswith("http"):
         return False
 
     # SSRF & IP safety check
@@ -184,6 +206,8 @@ def upgrade_cdn_image_url(url: str) -> str:
         return ""
 
     clean_url = url.strip()
+    if clean_url.startswith("//"):
+        clean_url = "https:" + clean_url
 
     # Amazon CDN dimension stripping: '._AC_UL320_.jpg' -> '.jpg' or '._SX679_.jpg' -> '.jpg'
     if "images-amazon.com" in clean_url or "m.media-amazon.com" in clean_url or "ssl-images-amazon.com" in clean_url:
@@ -228,13 +252,29 @@ def upgrade_cdn_image_url(url: str) -> str:
 
 
 
+    # CDW minithumb upgrade to high-res master
+    if "cdw.com" in clean_url or "cdw" in clean_url:
+        clean_url = re.sub(r"\?\$product_minithumb\$", "?$product_large$", clean_url)
+
+    # Timberland / VF Corp CDN thumbnail upgrade
+    if "timberland.com" in clean_url or "assets.timberland.com" in clean_url:
+        clean_url = re.sub(r"/images/t_Thumbnail/", "/images/t_ProductImage/", clean_url)
+
+    # B&H Photo thumbnail upgrade
+    if "bhphotovideo.com" in clean_url:
+        clean_url = re.sub(r"/(?:images/smallimages|images/thumbnails)/", "/images/images1000x1000/", clean_url)
+
+    # Sephora thumbnail upgrade
+    if "sephora.com" in clean_url:
+        clean_url = re.sub(r"-(?:thumb|small)\.(jpg|png|webp)", "-main.$1", clean_url, flags=re.I)
+
     # Croma media dimension upgrade
     if "croma.com" in clean_url:
         clean_url = re.sub(r"/resize\(\d+,\d+\)/", "/resize(1000,1000)/", clean_url)
 
     # Shopify universal CDN high-res upgrade: '_small.', '_medium.', '_grande.' -> '_master.'
     if "cdn.shopify.com" in clean_url or "/cdn/shop/" in clean_url:
-        clean_url = re.sub(r"_(?:small|medium|compact|large|grande|1024x1024|600x600)\.", "_master.", clean_url)
+        clean_url = re.sub(r"_(?:small|medium|compact|large|grande|thumb|100x100|200x200|300x300|1024x1024|600x600)\.", "_master.", clean_url)
         clean_url = re.sub(r"\?v=\d+&width=\d+", "?v=1&width=1600", clean_url)
 
     # WooCommerce / WordPress thumbnail stripping: '-300x300.jpg' -> '.jpg'

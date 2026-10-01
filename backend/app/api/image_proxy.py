@@ -31,12 +31,13 @@ except Exception:
 
 
 
-def _remove_outer_light_background(content: bytes, max_dim: int = 1000, tolerance: int = 42, fallback_type: str = "image/jpeg") -> tuple[bytes, str]:
+def _remove_outer_light_background(content: bytes, max_dim: int = 1000, tolerance: int = 24, fallback_type: str = "image/jpeg") -> tuple[bytes, str]:
     """
     High-performance, edge-preserving studio background removal:
     - Downscaled binary connectivity proxy for lightning-fast floodfills (10-30ms vs 1000ms+).
     - Preserves internal product textures, negative interior pockets (loops, headbands).
     - Smooth anti-aliased alpha edge blending and WebP compression.
+    - Safety guard: Reverts to original image if foreground is eroded (<4% or >98%).
     """
     try:
         img = Image.open(io.BytesIO(content)).convert("RGBA")
@@ -65,7 +66,7 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
 
         light_corners = [
             c for c in corners
-            if min(c) > 175 and (int(max(c)) - int(min(c))) < 40
+            if min(c) > 185 and (int(max(c)) - int(min(c))) < 35
         ]
 
         perimeter = np.concatenate([
@@ -76,10 +77,10 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
         ])
         p_min = perimeter.min(axis=1)
         p_range = perimeter.max(axis=1) - p_min
-        light_perimeter = perimeter[(p_min > 175) & (p_range < 40)]
+        light_perimeter = perimeter[(p_min > 185) & (p_range < 35)]
 
-        # If at least 2 corners or >= 35% of perimeter is light neutral, it's a studio backdrop
-        is_studio_bg = len(light_corners) >= 2 or (len(light_perimeter) / len(perimeter)) >= 0.35
+        # If at least 2 corners or >= 40% of perimeter is light neutral, it's a studio backdrop
+        is_studio_bg = len(light_corners) >= 2 or (len(light_perimeter) / len(perimeter)) >= 0.40
 
         if is_studio_bg:
             reference_samples = light_corners if light_corners else light_perimeter
@@ -106,16 +107,18 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
                 if mask_im.getpixel((mw - 1, y)) == 255:
                     ImageDraw.floodfill(mask_im, xy=(mw - 1, y), value=128)
 
-            # Dynamic interior void check on small mask
-            small_grid = max(2, min(mw, mh) // 30)
-            for y in range(small_grid, mh - small_grid, small_grid):
-                for x in range(small_grid, mw - small_grid, small_grid):
-                    if mask_im.getpixel((x, y)) == 255 and diff_small[y, x] <= 18:
-                        ImageDraw.floodfill(mask_im, xy=(x, y), value=128)
-
-            # Connected bg is 128. Invert so 255 = keep (product), 0 = remove (bg)
+            # Connected outer background is 128. Invert so 255 = keep (product), 0 = remove (outer bg)
             mask_arr = np.array(mask_im)
             alpha_small = np.where(mask_arr == 128, 0, 255).astype(np.uint8)
+
+            # Safety sanity guard: if removal eroded the product (<20% remaining) or didn't match (>98%),
+            # keep the pristine original photograph rather than serving a distorted cutout
+            fg_ratio = float(np.mean(alpha_small == 255))
+            if fg_ratio < 0.20 or fg_ratio > 0.98:
+                out_io = io.BytesIO()
+                img.save(out_io, format="WEBP", quality=92, method=2)
+                return out_io.getvalue(), "image/webp"
+
             alpha_im_small = Image.fromarray(alpha_small, mode="L")
 
             # Upscale alpha mask to full image size with smooth resampling
@@ -129,7 +132,7 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
             img = Image.merge("RGBA", (r, g, b, smooth_mask))
 
             out_io = io.BytesIO()
-            img.save(out_io, format="WEBP", quality=88, method=2)
+            img.save(out_io, format="WEBP", quality=90, method=2)
             return out_io.getvalue(), "image/webp"
     except Exception as e:
         logger.warning(f"Background removal failed: {e}. Falling back to raw image.")

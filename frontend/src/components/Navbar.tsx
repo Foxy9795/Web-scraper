@@ -92,6 +92,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const navLinks: { href: string; label: string; icon?: any; badge?: string }[] = [
     { href: "/", label: "Catalog" },
     { href: "/deals", label: "Live Feed", badge: "Live" },
+    { href: "/stores", label: "Stores" },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 

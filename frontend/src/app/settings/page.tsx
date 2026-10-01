@@ -34,10 +34,9 @@ import {
   Copy,
   Trash2,
   ExternalLink,
-  Bookmark,
+  ShoppingBag,
   Store as StoreIcon,
   Flame,
-  Users,
   AlertCircle,
   Loader2,
   Plus
@@ -579,11 +578,33 @@ export default function SettingsPage() {
         </div>
 
         {/* Quick Navigation Hub */}
-        <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="mb-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Link
+            href="/"
+            onClick={() => playClickSound()}
+            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
+                <ShoppingBag className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                Live
+              </span>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1">
+                <span>Catalog Overview</span>
+                <ExternalLink className="w-3 h-3 opacity-50" />
+              </div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Multi-store live tracker</div>
+            </div>
+          </Link>
+
           <Link
             href="/deals"
             onClick={() => playClickSound()}
-            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
+            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-amber-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-center justify-between mb-2">
               <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
@@ -625,53 +646,9 @@ export default function SettingsPage() {
           </Link>
 
           <Link
-            href="/wishlist"
-            onClick={() => playClickSound()}
-            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-                <Bookmark className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Active
-              </span>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1">
-                <span>Saved Watchlist</span>
-                <ExternalLink className="w-3 h-3 opacity-50" />
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Tracked target prices</div>
-            </div>
-          </Link>
-
-          <Link
-            href="/groups"
-            onClick={() => playClickSound()}
-            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-purple-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
-                <Users className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                Pools
-              </span>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors flex items-center gap-1">
-                <span>Buying Groups</span>
-                <ExternalLink className="w-3 h-3 opacity-50" />
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Cart budgets & pooling</div>
-            </div>
-          </Link>
-
-          <Link
             href="/audit"
             onClick={() => playClickSound()}
-            className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-rose-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
+            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-rose-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
           >
             <div className="flex items-center justify-between mb-2">
               <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
@@ -683,10 +660,10 @@ export default function SettingsPage() {
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-rose-400 transition-colors flex items-center gap-1">
-                <span>Forensic Audit</span>
+                <span>Self-Audit</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Telemetry & health checks</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">8-point SQL verification</div>
             </div>
           </Link>
         </div>

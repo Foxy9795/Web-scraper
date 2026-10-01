@@ -700,12 +700,22 @@ class ScraperCascade:
     async def _finalize_scraped_data(self, data: Optional[ScrapedData], url: str, domain: str) -> Optional[ScrapedData]:
         if not data:
             return None
-        # Enrich image if missing
+        from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url
+
+        # Discard invalid / logo image URLs extracted by preliminary parsers
+        if data.image_url and not is_valid_product_image_url(data.image_url):
+            data.image_url = None
+        if data.image_candidates:
+            data.image_candidates = [c for c in data.image_candidates if is_valid_product_image_url(c)]
+            if not data.image_url and data.image_candidates:
+                data.image_url = data.image_candidates[0]
+
+        # Enrich image if missing or discarded
         if not data.image_url or not data.image_candidates:
             await self._enrich_image_if_missing(data, url)
-        # Ensure upgraded image
+
+        # Ensure upgraded studio CDN image
         if data.image_url:
-            from app.services.image_resolver import upgrade_cdn_image_url
             data.image_url = upgrade_cdn_image_url(data.image_url)
         return data
 
