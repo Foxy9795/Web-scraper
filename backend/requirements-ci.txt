@@ -18,6 +18,7 @@ apscheduler>=3.10.4
 redis>=5.0.0
 rapidfuzz>=3.9.0
 pillow>=10.4.0
+price-parser>=0.5.1
 numpy>=1.26.0
 requests>=2.32.0
 plyer>=2.1.0

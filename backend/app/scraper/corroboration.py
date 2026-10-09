@@ -44,14 +44,14 @@ def independent_price_signals(html: str, currency: str = "USD") -> List[float]:
     found: List[float] = []
     for meta in soup.find_all("meta"):
         key = (meta.get("property") or meta.get("name") or meta.get("itemprop") or "").lower()
-        if key in ("og:price:amount", "product:price:amount", "product:sale_price:amount", "product:original_price:amount", "twitter:data1", "price", "product_price") or (key == "price" and meta.get("itemprop")):
+        if key in ("og:price:amount", "product:price:amount", "product:sale_price:amount") or (key == "price" and meta.get("itemprop")):
             n = _num(meta.get("content"), currency)
             if n:
                 found.append(n)
-    for el in soup.select('[itemprop="price"], [data-price], [data-product-price], [data-current-price], [data-price-amount]'):
+    for el in soup.select('[itemprop="price"]'):
         if el.name == "meta":
             continue
-        n = _num(el.get("content") or el.get("data-price") or el.get("data-product-price") or el.get("data-current-price") or el.get("data-price-amount") or el.get_text(" ", strip=True), currency)
+        n = _num(el.get("content") or el.get("data-price") or el.get_text(" ", strip=True), currency)
         if n:
             found.append(n)
     return found
@@ -60,8 +60,8 @@ def independent_price_signals(html: str, currency: str = "USD") -> List[float]:
 _Q = r"\\?[\"']?"   # a quote, possibly escaped (JSON embedded in a JSON string: \"price\":7251.51)
 _EMBEDDED_PRICE_RE = re.compile(
     _Q + r"(?:price|salePrice|sale_price|sellingPrice|selling_price|finalPrice|final_price|offerPrice|offer_price|discountedPrice|"
-    r"specialPrice|special_price|currentPrice|current_price|unitPrice|unit_price|price_value|priceValue|amount|value)" + _Q
-    + r"\s*(?:[:=]|,\s*" + _Q + r")\s*(?:\{\s*" + _Q + r"(?:value|amount|price)" + _Q + r"\s*:\s*)?" + _Q + r"(\d[\d,]*(?:\.\d{1,2})?)",
+    r"specialPrice|special_price|currentPrice|current_price|unitPrice|unit_price|price_value|priceValue|amount)" + _Q
+    + r"\s*[:=]\s*(?:\{\s*" + _Q + r"(?:value|amount|price)" + _Q + r"\s*:\s*)?" + _Q + r"(\d[\d,]*(?:\.\d{1,2})?)",
     re.I,
 )
 _SCRIPT_RE = re.compile(r"<script(?![^>]*ld\+json)[^>]*>(.*?)</script>", re.S | re.I)
@@ -80,17 +80,10 @@ def embedded_price_agrees(price: Optional[float], html: str, title: str = "", ur
     """
     if not price or price <= 0 or not html:
         return False
-    try:
-        from app.scraper.embedded_state_extractor import EmbeddedStateExtractor
-        emb = EmbeddedStateExtractor.extract(html, url)
-        if emb and emb.price and abs(emb.price - price) <= max(0.01, price * _TOLERANCE):
-            return True
-    except Exception:
-        pass
     path_tail = "/".join((url or "").split("?")[0].rstrip("/").split("/")[-2:])
-    ids = set(re.findall(r"\d{4,}", path_tail)) | {tok.lower() for tok in re.findall(r"[a-zA-Z0-9_\-]{5,}", path_tail) if any(c.isdigit() for c in tok)}
+    ids = set(re.findall(r"\d{5,}", path_tail))
     tokens = _title_tokens(title)
-    for script in _SCRIPT_RE.findall(html[:10_000_000]):
+    for script in _SCRIPT_RE.findall(html[:2_000_000]):
         for match in _EMBEDDED_PRICE_RE.finditer(script):
             try:
                 value = float(match.group(1).replace(",", ""))
@@ -119,26 +112,8 @@ def assess(price: Optional[float], html: str, currency: str = "USD", also_ok: Op
     if any(abs(price - s) <= max(0.01, s * _TOLERANCE) for s in targets):
         return AGREE
     # A signal equal to the *list* price (og:price shows the undiscounted price on some themes) is explained, not a conflict.
-    from app.scraper.list_price import list_price_from_markup
-    lp = list_price_from_markup(html, price, currency)
-    extended_ok = list(also_ok or [])
-    if lp:
-        extended_ok.append(lp)
     for s in signals:
-        for ok in extended_ok:
+        for ok in (also_ok or []):
             if ok and abs(ok - s) <= max(0.01, s * _TOLERANCE):
                 return SINGLE
-    # Also check if any signal is an undiscounted price higher than selling price present in compare-at or strikethrough markup
-    if any(s > price for s in signals):
-        soup_body = BeautifulSoup(html, "lxml").find("body")
-        if soup_body:
-            strikethrough_text = " ".join(
-                el.get_text(" ", strip=True)
-                for el in soup_body.select("del, s, strike, [class*='strikethrough'], [class*='compare-at'], [class*='was-price'], [class*='list-price'], [class*='original-price']")
-            )
-            for s in signals:
-                if s > price:
-                    int_s = str(int(s))
-                    if int_s in strikethrough_text or f"{s:.2f}" in strikethrough_text:
-                        return SINGLE
     return CONFLICT

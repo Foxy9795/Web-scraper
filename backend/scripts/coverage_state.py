@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 COVERAGE = ROOT / "docs" / "coverage"
 TARGETS = ROOT / "docs" / "TARGET_STORES.json"
-ORDER = ["targets_after.jsonl", "targets_amazon_storefronts.jsonl", "targets_no_price_rerun.jsonl", "targets_round3.jsonl", "targets_round4.jsonl", "targets_round5.jsonl", "targets_round6.jsonl", "targets_round7.jsonl", "targets_round8.jsonl", "targets_round9.jsonl", "targets_round10.jsonl", "targets_round11.jsonl", "targets_round12.jsonl", "targets_round13.jsonl", "targets_round14.jsonl", "targets_round15.jsonl", "targets_round16_gains.jsonl", "targets_round19_verified.jsonl"]
+ORDER = ["targets_after.jsonl", "targets_amazon_storefronts.jsonl", "targets_no_price_rerun.jsonl", "targets_round3.jsonl", "targets_round4.jsonl", "targets_round5.jsonl", "targets_round6.jsonl", "targets_round7.jsonl", "targets_round8.jsonl", "targets_round9.jsonl", "targets_round10.jsonl", "targets_round11.jsonl", "targets_round12.jsonl", "targets_round13.jsonl", "targets_round14.jsonl", "targets_round15.jsonl"]
 WORKING = {"VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "OUT_OF_STOCK"}
 
 

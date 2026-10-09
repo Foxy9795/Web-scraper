@@ -27,6 +27,9 @@ PAGES = [
 
 
 async def main() -> int:
+    if os.environ.get("ENABLE_GEMINI", "").lower() not in ("1", "true", "yes"):
+        print("Set ENABLE_GEMINI=true as well: Gemini is opt-in and this script sends text to Google.")
+        return 1
     if not os.environ.get("GEMINI_API_KEY"):
         print("Set GEMINI_API_KEY first (this script calls the real Gemini API with your key).")
         return 2

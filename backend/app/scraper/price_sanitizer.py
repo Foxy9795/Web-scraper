@@ -150,21 +150,18 @@ class UniversalPriceSanitizer:
         el_id = str(element.get("id", "")).lower()
         data_testid = str(element.get("data-testid", "")).lower()
 
-        # Check for financing / installment / unit-price / trade-in / shipping fee keywords
+        # Check for financing / installment / unit-price / trade-in keywords
         for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit", "trade-in", "trade_in", "tradein", "footnote", "subheading", "disclaimer",
-                  "ribbon", "promo-banner", "bank-offer", "cashback", "delivery-fee", "delivery_fee", "shipping-fee", "shipping_fee", "shipping-cost", "delivery-cost", "freight"]:
+                  "ribbon", "promo-banner", "bank-offer", "cashback"]:
             if k in classes or k in el_id or k in data_testid:
                 return True
 
-        # 2. Check text content for installment / unit pricing / trade-in / shipping fee indicators
+        # 2. Check text content for installment / unit pricing / trade-in indicators
         text = element.get_text(strip=True).lower()
         if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", text, re.I):
             return True
 
         if re.search(r"\b(?:trade-in|trade\s+in|with\s+trade|after\s+trade|footnote|est\.?\s*payment)\b", text, re.I):
-            return True
-
-        if re.search(r"\b(?:delivery\s+fee|shipping\s+fee|shipping\s+cost|delivery\s+cost|standard\s+delivery|express\s+delivery|postage)\b", text, re.I):
             return True
 
         if re.search(r"\b(?:save\s+[\$₹€£]|coupon|up\s+to\s+[\$₹€£]|cashback)\b", text, re.I) and not re.search(r"\b(?:now|price|pay)\b", text, re.I):
@@ -245,7 +242,6 @@ class UniversalPriceSanitizer:
         text = str(raw_val).strip()
         if not text or len(text) > 80:
             return rules
-        text = text.replace('’', "'").replace('ʻ', "'").replace('`', "'")
         # Text that the rules deliberately reject (installments, "save $X", unit prices, fused model numbers) must stay rejected.
         if rules is None and not _EXPLICIT_CURRENCY_RE.search(text):
             return None
@@ -282,7 +278,6 @@ class UniversalPriceSanitizer:
         s = str(raw_val).strip()
         if not s:
             return None
-        s = re.sub(r"(\d)['’](\d{3})", r"\1\2", s)
 
         s_lower = s.lower()
 

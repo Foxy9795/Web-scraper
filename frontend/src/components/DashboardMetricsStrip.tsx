@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { motion } from "framer-motion";
 import { TrendingDown, ShieldCheck, ShoppingBag, Zap } from "lucide-react";
 import { ProductItem } from "@/lib/api";
@@ -71,13 +70,12 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
     },
     {
       title: "Stores Monitored",
-      value: "853",
-      subtext: "100.0% Live Passing",
+      value: "850+",
+      subtext: "US, UK, EU, IN, JP",
       icon: ShieldCheck,
-      color: "from-emerald-500/20 to-teal-500/20",
-      iconColor: isLightMode ? "text-emerald-600" : "text-emerald-400",
-      badge: "100% Pass Rate",
-      href: "/stores",
+      color: "from-purple-500/20 to-pink-500/20",
+      iconColor: isLightMode ? "text-purple-600" : "text-purple-400",
+      badge: "In-Stock Verified",
     },
   ];
 
@@ -85,7 +83,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       {cards.map((c, idx) => {
         const Icon = c.icon;
-        const cardNode = (
+        return (
           <motion.div
             key={c.title}
             initial={{ opacity: 0, y: 15 }}
@@ -95,7 +93,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
               isLightMode
                 ? "bg-white border-black/10 shadow-sm"
                 : "bg-gradient-to-b from-[#16161b] to-[#101014] border-white/[0.08] hover:border-white/20 shadow-lg"
-            } ${c.href ? "cursor-pointer ring-1 ring-emerald-500/30" : ""}`}
+            }`}
           >
             <div className="flex items-center justify-between mb-2 relative z-10">
               <span className={`text-xs font-medium uppercase tracking-wider text-zinc-400`}>
@@ -123,14 +121,6 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
               </span>
             </div>
           </motion.div>
-        );
-
-        return c.href ? (
-          <Link key={c.title} href={c.href} className="block">
-            {cardNode}
-          </Link>
-        ) : (
-          cardNode
         );
       })}
     </div>

@@ -16,11 +16,11 @@ import {
   Globe2,
   ChevronDown
 } from "lucide-react";
-import { scrapeProductUrl } from "@/lib/api";
+import { scrapeProductStream } from "@/lib/api";
+import { ScrapeProgress } from "@/components/ScrapeProgress";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
-import { ThemeToggle } from "./ThemeToggle";
 
 interface NavbarProps {
   onOpenSearch?: () => void;
@@ -46,26 +46,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
     setIsScraping(true);
     setScrapeMessage(null);
-    setScrapeStage("Connecting to retailer live catalog...");
-
-    const stages = [
-      "Verifying retailer product page (Walmart, Amazon, Best Buy, etc.)...",
-      "Scanning 850 retail feeds for competitive pricing...",
-      "Extracting authentic title, price & stock status...",
-      "Synchronizing 90-day pricing history across stores...",
-    ];
-
-    let stageIdx = 0;
-    const interval = setInterval(() => {
-      if (stageIdx < stages.length) {
-        setScrapeStage(stages[stageIdx]);
-        stageIdx++;
-      }
-    }, 1200);
+    setScrapeStage("Starting...");
 
     try {
-      const res = await scrapeProductUrl(scrapeUrl.trim());
-      clearInterval(interval);
+      const res = await scrapeProductStream(scrapeUrl.trim(), (label) => setScrapeStage(label));
       const productTitle = res?.title || res?.product?.title || "Product";
       const productPrice = res?.price !== undefined ? `${res.currency || ""} ${res.price}` : "";
       setScrapeMessage({
@@ -79,7 +63,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
         window.location.reload();
       }, 1800);
     } catch (err: any) {
-      clearInterval(interval);
       setScrapeMessage({
         type: "error",
         text: err?.message || "Could not retrieve retailer product page. Please verify the URL and try again.",
@@ -93,12 +76,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const navLinks: { href: string; label: string; icon?: any; badge?: string }[] = [
     { href: "/", label: "Catalog" },
     { href: "/deals", label: "Live Feed", badge: "Live" },
+    { href: "/compare", label: "Compare" },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#09090b]/80 backdrop-blur-xl transition-colors">
+      <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--background)_82%,transparent)] backdrop-blur-xl transition-colors">
         <div className="max-w-7xl 2xl:max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           
           {/* Brand Logo */}
@@ -107,11 +91,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             onClick={() => playClickSound()}
             className="flex items-center gap-3 group select-none"
           >
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-all shadow-[0_0_20px_rgba(16,185,129,0.2)]">
-              <span className="font-black text-sm text-emerald-400">P</span>
+            <div className="w-8 h-8 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center text-accent group-hover:scale-105 transition-all shadow-[0_0_20px_rgb(var(--accent-rgb)/0.2)]">
+              <span className="font-black text-sm text-accent">P</span>
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="text-base font-bold tracking-tight text-white group-hover:text-emerald-400 transition-colors">
+              <span className="text-base font-bold tracking-tight text-white group-hover:text-accent transition-colors">
                 PriceHound
               </span>
             </div>
@@ -136,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                   {IconComp && <IconComp className="w-3.5 h-3.5" />}
                   <span>{link.label}</span>
                   {link.badge && !isActive && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-accent/10 text-accent border border-accent/20">
                       {link.badge}
                     </span>
                   )}
@@ -147,9 +131,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
           {/* Right Action Island */}
           <div className="flex items-center gap-2.5">
-            {/* Stitch Theme Selector */}
-            <ThemeToggle />
-
             {/* Currency Selector Dropdown */}
             <div className="relative">
               <button
@@ -179,12 +160,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                         }}
                         className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
                           currency === c
-                            ? "bg-emerald-500/10 text-emerald-400 font-bold"
+                            ? "bg-accent/10 text-accent font-bold"
                             : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
                         }`}
                       >
                         <span>{c}</span>
-                        {currency === c && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                        {currency === c && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
                       </button>
                     ))}
                   </div>
@@ -199,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 playClickSound();
                 setIsScrapeOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all cursor-pointer shadow-[0_0_20px_rgba(16,185,129,0.2)] hover:shadow-[0_0_25px_rgba(16,185,129,0.35)]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] transition-all cursor-pointer shadow-[0_0_20px_rgb(var(--accent-rgb)/0.2)] hover:shadow-[0_0_25px_rgb(var(--accent-rgb)/0.35)]"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
               <span className="hidden sm:inline">Track Product</span>
@@ -229,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             >
               <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                  <div className="w-8 h-8 rounded-lg bg-accent/10 border border-accent/30 flex items-center justify-center text-accent">
                     <Plus className="w-4 h-4 stroke-[2.5]" />
                   </div>
                   <div>
@@ -259,27 +240,24 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                     value={scrapeUrl}
                     onChange={(e) => setScrapeUrl(e.target.value)}
                     disabled={isScraping}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/[0.1] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/[0.1] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-accent transition-colors"
                   />
                 </div>
 
-                {isScraping && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
-                    <Loader2 className="w-4 h-4 text-emerald-400 animate-spin shrink-0" />
-                    <span className="text-xs font-mono text-emerald-300">{scrapeStage}</span>
-                  </div>
+                {(isScraping || scrapeMessage?.type === "success") && (
+                  <ScrapeProgress stage={scrapeStage} finished={scrapeMessage?.type === "success"} />
                 )}
 
                 {scrapeMessage && (
                   <div
                     className={`p-3 rounded-xl border flex items-center gap-2.5 text-xs ${
                       scrapeMessage.type === "success"
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                        ? "bg-accent/10 border-accent/30 text-accent"
                         : "bg-rose-500/10 border-rose-500/30 text-rose-300"
                     }`}
                   >
                     {scrapeMessage.type === "success" ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-accent" />
                     ) : (
                       <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                     )}
@@ -299,7 +277,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                   <button
                     type="submit"
                     disabled={isScraping || !scrapeUrl.trim()}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all disabled:opacity-50"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] transition-all disabled:opacity-50"
                   >
                     {isScraping ? "Tracking..." : "Begin Live Tracking"}
                   </button>

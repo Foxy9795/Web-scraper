@@ -1,138 +1,97 @@
-# PriceHound Gen 6 — Project Guide for Claude
+# PriceHound — Project Guide for Claude
 
-Welcome to **PriceHound Gen 6**, an enterprise-grade, multi-store real-time price intelligence, deal radar, anti-profiling, and discount verification platform.
+Self-hosted multi-store price tracker. Backend: FastAPI + async SQLAlchemy 2 (SQLite WAL, Postgres optional).
+Frontend: Next.js 14 App Router. Extra: Manifest V3 browser extension, PyWebView desktop shell, docker-compose.
+Start with [`README.md`](README.md); the history of how this tree was built is in [`FINDINGS.md`](FINDINGS.md).
 
----
+## Commands
 
-## 🎯 Executive Summary & Core Value Proposition
-
-PriceHound provides authenticated, zero-mock multi-retailer price tracking across 851 registered global stores:
-- **25 Dedicated Enterprise Store Scrapers** with custom DOM selectors (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H Photo, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
-- **3 Universal Platform Engines (Shopify, WooCommerce, Magento)** resolving ~826 specialty and D2C stores dynamically via live Schema.org JSON-LD extraction, Redsky/Microdata parsing, and platform REST/GraphQL endpoints.
-
-It features 9 breakthrough shopping intelligence capabilities:
-1. **Ghost Price & Dynamic Price Discrimination Radar**: Detects device (Desktop vs Mobile iOS Safari) and regional ZIP code dynamic price discrimination via live concurrent multi-persona probing.
-2. **Discount Authenticity & Fake Markdown Radar**: Compares advertised "Was" prices against authentic 90-day historical highs to detect artificial list price inflation and evaluates retailer coupon stacking policies.
-3. **Review Sentiment Delta & Quality Drift Radar**: Monitors temporal rating drift over 60-day windows to detect silent component/manufacturing downgrades (e.g. QLC NAND swaps).
-4. **Cross-Store Arbitrage Engine & Push Alerts**: Automatically cross-references product listings and surfaces instantaneous arbitrage price gaps $\ge \$5$ and $\ge 5\%$ across competing retailers.
-5. **Smart Alerts (Percentile Range, % Below Target, Restock Triggers)**: Multi-strategy alert engine supporting custom target prices, percentage drops, bottom 10% 90-day percentile ranges, all-time lows, and out-of-stock restock triggers.
-6. **Historical Low Provenance Badge with Confidence Scoring**: Computes $0-100\%$ confidence scoring and verified scrape counts backed by authentic `DataSource` provenance enum (scraped live vs cached).
-7. **Public Shareable Price-History Chart Link**: `/share/price/[id]` with dynamic OpenGraph metadata, glassmorphic price chart, and 1-click sharing.
-8. **Browser Extension Inline Retailer Overlay & Frequency Tracker**: Injects floating price intelligence on PDPs and auto-suggests tracking for frequently viewed products ($\ge 3$ visits).
-9. **Total Cost of Ownership (TCO) & 1-Click Price Match Claim Generator**: Predicts 36-month resale depreciation curves and generates copy-paste live chat claims with policy citations.
-
----
-
-## 🏗️ Architecture & Tech Stack
-
-### Backend
-- **Framework**: FastAPI (Python 3.12, Async/Await)
-- **Database**: SQLite with Async SQLAlchemy 2.0 (`aiosqlite`)
-  - Configured with `PRAGMA journal_mode = WAL;`, `PRAGMA synchronous = NORMAL;`, `PRAGMA busy_timeout = 5000;`, `PRAGMA foreign_keys = ON;`
-- **Anti-Bot Scraper Cascade (8 Layers)**:
-  1. `L1`: Direct HTTP (`httpx`)
-  2. `L2`: TLS Fingerprint Emulation (`curl_cffi` Chrome 124 / Safari JA3/JA4)
-  3. `L3A`: Embedded JSON-LD / Redsky / Microdata Extraction
-  4. `L3B`: Live Store Search Query Ingestion
-  5. `L4A`: Camoufox (Stealth Firefox with C++ anti-canvas/WebGL spoofing)
-  6. `L4B`: Playwright Stealth (Chromium)
-  7. `L5`: DOM Locator & Semantic Content Fallback (Scoped BeautifulSoup + regex extraction with session clearance cookies)
-  8. `L6`: FlareSolverr / Managed Bridge Fallback
-- **Universal Price Sanitizer**: Multi-layer sanitizer preventing cents division bugs, carousel/accessory contamination, monthly financing false positives, unit pricing, discount string confusion, and strikethrough inversion.
-- **Advanced Scraping & Evasion Suite (2026)**:
-  - Deep browser stealth init scripts (`browser_stealth_scripts.py`) masking `navigator.webdriver`, injecting AudioContext/WebGL non-deterministic noise.
-  - Automated popup and overlay dismisser (`popup_dismisser.py`) for OneTrust, Cookiebot, Klaviyo, and age gates.
-  - Smart Client Hints header generator (`smart_header_generator.py`) aligning `Sec-CH-UA` and User-Agent platform values.
-  - Per-domain circuit breaker (`domain_circuit_breaker.py`) with `CLOSED` -> `OPEN` -> `HALF_OPEN` cooldown state machines.
-  - Resilient multi-standard metadata extractor (`resilient_schema_extractor.py`) across JSON-LD `@graph`, Microdata, OpenGraph, and hydration trees.
-- **CAPTCHA Architecture**: 100% free / self-hosted by default (Proactive Camoufox/TLS avoidance, local PIL edge-detection puzzle slider solver, local Docker FlareSolverr bridge; optional user-provided NopeCHA API key).
-- **Scheduler & Alerts**: APScheduler (background periodic scrapes) + SMTP / Telegram / Webhook dispatch.
-- **Testing**: `pytest` (**222/222 passed in clean venv, 100% test pass rate**).
-
-### Frontend
-- **Framework**: Next.js 14.2 (App Router, Server Components + SSR Dynamic Metadata)
-- **Language**: TypeScript (Strict type checking, 0 errors across all routes)
-- **Accessibility**: WCAG 2.1 AA compliant across all 60+ buttons and modals (`aria-label`, `role="dialog"`, `aria-modal="true"`).
-- **Styling**: Tailwind CSS + Glassmorphism (`apple-glass`, `apple-button`)
-- **Animation**: Framer Motion (Spring transitions, AnimatePresence exit animations)
-- **Charts**: Chart.js + `react-chartjs-2` (90-Day Price History, 36-Month Depreciation TCO curve)
-- **Icons**: Lucide React
-
----
-
-## 📁 Repository Structure Map
-
-```text
-pricehound/
-├── backend/
-│   ├── app/
-│   │   ├── api/                     # FastAPI Endpoints (products, intelligence, compare, deals, alerts, extension, search, stores, groups, auth)
-│   │   ├── core/                    # Config, Database WAL, Security, Rate Limiter
-│   │   ├── models/                  # SQLAlchemy ORM Models (Product, StoreProduct, PriceHistory, User, Alert, ProductGroup)
-│   │   ├── scraper/                 # Multi-Layer Scraper Engine (cascade, all_850_stores, polite_scraper, stores, parsers)
-│   │   └── services/                # Business Logic (price_forecast, variant_matrix, custom_rule_extractor, telegram_bot, bundle_optimizer, etc.)
-│   ├── tests/                       # Complete Pytest test suite (202 tests passing in clean venv)
-│   ├── .env.example                 # Environment variables template (No secrets)
-│   ├── requirements.txt             # Python dependencies (numpy, pillow, rapidfuzz, playwright, plyer, curl_cffi, etc.)
-│   └── run.py                       # FastAPI entrypoint (Port 8000)
-│
-├── frontend/
-│   ├── src/
-│   │   ├── app/                     # Next.js App Router pages (/, /products/[id], /share/price/[id], /deals, /stores, /groups, /audit, /settings, /login, /register)
-│   │   ├── components/              # Glassmorphic React UI Components (IntelligenceSuite, AuthModal, PriceForecastCard, VariantMatrixCard, etc.)
-│   │   ├── context/                 # React Context Providers (AuthContext, CurrencyContext, SettingsContext)
-│   │   └── lib/api.ts               # Typed API client & data interfaces
-│   ├── package.json
-│   └── tailwind.config.js
-│
-├── extension/                       # Chrome Manifest V3 Browser Extension (Inline Overlay & Auto-Tracker)
-├── .gitignore                       # Standard git ignore excluding .env, .venv, node_modules, *.db, .browser_profiles
-├── AGENTS.md                        # Standing rules and non-negotiable build gates for AI agents
-├── INSTALL_AND_RUN.bat              # 1-Click Windows installer & launcher
-├── INSTALL_AND_RUN.sh               # 1-Click Linux/macOS installer & launcher
-└── README_FOR_FRIEND.md             # Non-technical friend setup guide
-```
-
----
-
-## ⚡ Non-Negotiable Build Checks & Standing Rules
-
-1. **Dependency Completeness Gate (AGENTS.md #1)**: Every import in `app/` is declared in `requirements.txt`. Tested in clean isolated virtual environment (222/222 tests passing).
-2. **Secrets Never Enter Deliverables (.env Exclusion & Rotation)**: `.env` is never bundled in distribution archives; only clean `.env.example` with safe placeholder tokens is shipped.
-3. **Transparent Store Coverage Tiers (AGENTS.md #3)**: 25 Tier-1 dedicated major enterprise scrapers with custom DOM selectors, ~826 Tier-2 universal Schema.org JSON-LD / platform scrapers (Shopify, WooCommerce, Magento), and Tier-3 unverified fallback stores.
-4. **Strictly Zero Synthetic / Mock Data**: All prices, discounts, and historical numbers originate from authentic live scrapes or recorded database points.
-5. **Test Isolation & Fixture Consistency (AGENTS.md #5)**: API integration tests must use the `client` fixture from `conftest.py` rather than creating ad-hoc `AsyncClient` instances to prevent database state leakage.
-
----
-
-## 🛠️ How to Run & Develop
-
-### Backend
 ```bash
-cd backend
-python -m venv .venv
-# Windows:
-.\.venv\Scripts\activate
-# macOS/Linux:
-source .venv/bin/activate
-
-pip install -r requirements.txt
-python run.py  # Starts on http://localhost:8000
+cd backend && pytest tests/            # 836 tests, all passing
+cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
+cd backend && python verify_rule1_deps.py
+cd frontend && npx tsc --noEmit && npm run build
 ```
 
-### Run Backend Tests
-```bash
-cd backend
-pytest tests/  # 222 passed
-```
+## Things that are easy to get wrong (all have regression tests)
 
-### Frontend
-```bash
-cd frontend
-npm install
-npm run dev    # Starts on http://localhost:3000
-npm run build  # Compiles production bundle
-```
+* **Auth** — `get_current_user` returns the local *guest* (admin) only when `settings.guest_access_enabled`
+  (development and not disabled). Never reintroduce an unconditional admin fallback or a known default password.
+  Use `require_admin_user` for admin-only routes, `get_current_user_or_api_key` for extension/script traffic.
+* **SSRF** — any URL a user can influence must pass `is_safe_url_host` / `is_safe_url_host_async`
+  (`services/image_resolver.py`). `ScraperCascade.scrape()` and `fetch_html()` already do; httpx clients that follow
+  redirects must use `event_hooks=_SSRF_GUARD_HOOKS`; curl_cffi must not follow redirects blindly.
+* **Config** — `.env` is only visible to pydantic-settings, never to `os.getenv`. A setting documented under a
+  `PRICEHOUND_*` name needs `validation_alias=AliasChoices(...)` on its field (see `core/config.py`).
+* **Runtime state** — write files through `settings.data_path()/data_file()` (→ `PRICEHOUND_DATA_DIR`), never next
+  to the code. Tests redirect that directory; a test that leaves files in the source tree is a bug.
+* **Price integrity** — a reading that jumps outside 0.15×–6× of the last price is held until a second consistent
+  reading confirms it (`services/price_sanity.py`); flagged rows are excluded from lows/highs/forecasts.
+* **ScraperCascade contract** — `scrape(url)` returns `(ScrapedData | None, layer_name)`, *not* HTML. Use
+  `fetch_html(url)` for raw documents. `cascade._last_html` is task-local (a ContextVar) because the scheduler shares
+  one cascade instance across concurrent scrapes.
+* **Trust gate** — every cascade layer's result goes through `scraper/trust.py::validate_scraped` (via `ScraperCascade._gate`). Never
+  hardcode a price/title/rating/stock value, never accept a search-engine snippet as a price, never pick "the first search card"; a
+  search card or reader result must match the product (id or URL slug). "Unknown" beats a guess. Tests: `tests/test_trust_gate.py`.
+* **Offer details** — shipping, seller, condition, coupons etc. live in `scraper/offer_details.py` and are `NULL` unless the page states them. Text inference reads
+  ONLY specific buy-box containers (never a `<main>`/`<body>` fallback), rejects amounts whose symbol names another currency, and never turns a conditional promo
+  into a value. `copy_to_listing` clears fields the page no longer states. Never fold a coupon into the listed price.
+* **Process-wide scraper state** (dedupe cache, Retry-After, circuit breaker, pacing floors) is reset between tests by `tests/conftest.py`; the scheduler and the
+  rescrape endpoint must set `cascade.FORCE_FRESH` so they never read the dedupe cache. The breaker counts only blocking failures (`BLOCKING_FAILURES`).
+* **Shopify prices** — Shopify's embedded variant JSON is in *minor units* (`"price":2940` = 29.40); `MINOR_UNIT_SOURCES` in `price_sanitizer` must never be
+  re-interpreted by the price-parser arbiter, and `_is_shopify_minor_unit_hit` (base_parser) is what recognises the shape. Quoted/decimal prices are normal amounts.
+* **Stock text** — never match out-of-stock phrases against `soup.get_text()`: hidden "notify me" templates and other variants' swatches carry them on in-stock pages.
+  Use `scraper/stock_signals.page_says_unavailable` (visible text AND no active add-to-cart). An explicit schema.org availability is authoritative. Tests: `tests/test_real_world_fixes.py`.
+* **Is it a product page?** A price is only accepted from a page that proves it: DOM-sourced prices need `page_type.has_product_evidence`; explicit collection/ItemList(≥2)/article markup
+  (`declares_non_product_page`), category URLs (`trust.is_listing_url`), asset URLs and error-page titles are rejected; the L3/L3B search layers run only for URLs that pass
+  `is_genuine_product_pdp_url`. Never loosen these to recover a store without re-running `scripts/measure_store_coverage.py` and the 'working' count.
+* **Currency** — never default silently to USD: `currency.infer_currency_from_domain_or_text` knows country domains/subdomains, and `platform_currency` relabels markup whose
+  currency contradicts the platform's own analytics amount. A page's explicit `priceCurrency` still wins unless the platform amount proves it wrong.
+* **First-party store APIs** — `scraper/official_api_resolvers.py` (Target RedSky, Best Buy priceBlocks; layer L0A) and `scraper/platform_apis.py` (Shopify `/products/<handle>.js`, layer L2B,
+  only after the HTML layers failed) call a store's OWN product endpoint with a normal request. Each checks identity (response id == URL id), reports stock only when the response states it
+  (Target's endpoint carries none, so stock stays unknown), takes currency from the response, and returns None when refused. Never add CAPTCHA solving, fingerprint spoofing or WAF evasion;
+  a blocked store is covered by the extension. Tests use RECORDED responses (`tests/fixtures/official_api/`).
+* **No invented values** — `tests/test_no_fabricated_values.py` fails on `price/shipping = parsed if x else 4.99`, `rating=4.5` and placeholder titles ("Tracked Product", "Marketplace Merchant").
+  Unknown stays `None`. Do not weaken the scan; allow-list only a blocklist or policy constant with a reason.
+* **Extension ingest** — `POST /extension/ingest` goes through `ScraperCascade.extract_from_rendered_html` (same pipeline and trust gate as a server scrape) and
+  `ProductIngestionService.persist_scraped` (same persistence: price-sanity hold, stock evidence, offer details, canonical URL). Never reintroduce a separate extraction path for it.
+  `extension/manifest.json` is the only list of stores the extension runs on. `node --test extension/tests/content.test.js` runs its logic in a simulated page.
+* **Images** — an `<img>` that resolves to the page itself, banners/headers/promo badges/`broken_link` placeholders and UI glyphs are not product images (`image_resolver.REJECT_PATTERNS`,
+  `normalize_product_image_url`); candidates are ranked by the product's own id/slug (`rank_image_candidates`). The missing-image fallback uses the TLS-impersonating fetch; the extension path
+  cleans images locally (`_finalize_images_locally`). Check with `run_probe.py` (`priced_with_image`). Amazon galleries come from the page's own `colorImages.initial` block
+  (`extract_amazon_gallery`, selected variant only; both the plain-array and `A.$.parseJSON('…')` forms); a search-card answer fetches the product page once for it. Tests: `tests/test_amazon_gallery.py`.
+* **Search-card resolvers** (most L0 resolvers search the store with a title built from the URL slug) run only when `is_genuine_product_pdp_url(url)`; Flipkart and Myntra have store-specific proof.
+  `ID_VERIFIED` (harness class) = price from the page DOM, product proven by the URL's own id (Amazon ASIN); it counts as working.
+* **Gemini is on-demand, cheap and capped** — it stays enabled (`ENABLE_GEMINI`, default true, needs a key) but is only ever CALLED when the user presses "Ask Gemini" (`POST /intelligence/{id}/ai-dossier`) or runs a smart search: the product page itself never calls it. One cheap lite model (`GEMINI_MODEL`, a 404 model is remembered and refunded), one call per distinct question per `GEMINI_CACHE_HOURS`, `GEMINI_DAILY_CALL_LIMIT` per day (`services/gemini_budget.py`). Its answer must quote only figures from the data it was given and may not call a discount fake or say BUY NOW without 3+ readings over 7+ days (`ground_ai_result`); the built-in rules follow the same evidence rule. Tests: `tests/test_gemini_opt_in.py`.
+* **Evidence rule for verdicts** — nothing may call a discount fake/inflated/genuine, an "all-time low", or "buy now" from fewer than 3 readings spread over 7+ days (`discount_authenticity`, `ai_studio.heuristic_deal`, `ground_ai_result`). Say "not enough history" and why. Cards must not claim a check that never ran (Ghost Pricing says "Not tested" unless a live comparison exists); modelled figures carry an estimate label.
+* **Live progress and on-demand page reads** — `scraper/progress.py::report()` is called only where a step really starts (never for a step that does not run); `POST /products/scrape/stream` streams it. `GET /products/{id}/variants` (variants, volume tiers, minimum order, price-hidden-until-cart) and `POST /products/compare` read store pages on request; unknown stays None. Variant/RSC/tier extractors follow the same rules: no invented option names, stock only when stated, title-matched identity.
+* **Discovery** (`services/cross_store_discovery.py`) reads each candidate's own product page before storing it (`_verify_candidates`); a different-product page is dropped, an unreadable one is stored as `SEARCH_CARD`. Bot-walled stores are never worked around: they come back as `check_in_your_browser` links. Never store a search-card price as if it were verified.
+* **Frontend currency** — `CurrencyProvider` must not render children before the saved currency is read (children's effects run first and would fetch in USD). Settings must not override a locally chosen currency.
+* **Acceptance gates for any change** — `pytest tests/`, `ruff check .`, `verify_rule1_deps.py`, `python scripts/run_probe.py` (live; FAIL must be 0) and, for coverage claims,
+  `python scripts/measure_store_coverage.py --targets ../docs/TARGET_STORES.json` at concurrency <= 8.
+* **Entity matching** — "same product?" rules live in `scraper/entity_matcher.py` (category rules) and `scraper/entity_invariants.py` (general
+  different-product evidence). Any change must keep `tests/test_entity_invariants.py` green: it scores three labelled corpora
+  (`tests/fixtures/entity_pairs*.py`) for zero false positives. Add a labelled pair for every new mismatch you find; do not just move the 0.35 threshold.
+* **Consensus** — `html_product_engine` decides title and list price by agreement (`vote_title`, `vote_original_price`); never take the largest
+  list price, never fill a missing price from another extractor, and a price tie keeps the winner.
+* **Stock** — `ScrapedData.in_stock` defaults to True but that is NOT evidence: check `in_stock_known` / `stock_status` before treating it as
+  fact. Persisting code must keep the last known value when the scrape was silent, and restock alerts need a *known* in-stock reading.
+* **Cadence** — re-scrape timing is `services/scrape_cadence.py` (pure, unit-tested) via `scheduler._required_interval_for`; the 15-minute
+  `dispatch_due_listings` job is what makes sub-6-hour intervals possible. Do not re-introduce a tier-only interval.
+* **Selector hints** — `cascade.SELECTOR_HINT` (a ContextVar) carries `StoreProduct.winning_selector` into the cascade; only `css:` / `amazon_dom:`
+  selectors are replayable (`scraper/selector_memory.py`). The LLM price verifier (`price_verifier.py`) may only confirm/reject, never supply a price.
+* **Related-product prices** — never read a price with `soup.select_one(...)` and call it the product's: the first hit can sit in a
+  carousel/recommendation block. Use `UniversalPriceSanitizer.is_disqualified_node` / `strip_related_containers`
+  (`RELATED_CONTAINER_KEYWORDS` is the single list). Tests: `tests/test_related_product_leaks.py`.
+* **Naive datetimes** — SQLite returns naive datetimes for `DateTime(timezone=True)`; wrap with `scheduler._as_utc` before subtracting
+  from `datetime.now(timezone.utc)` (a `TypeError` here is swallowed by the scheduler's broad `except` and silently stops re-scrapes).
+* **Never swallow `NameError`** — the cascade wraps layers in broad `except Exception`; a missing import silently
+  disables a layer (this happened to Playwright). `ruff check .` (F821) is the guard.
+* **Frontend** — `next build` ignores TypeScript errors (`next.config.mjs`); run `npx tsc --noEmit` yourself.
+* **Extension** — never interpolate backend data into `innerHTML` without `escapeHtml`; backend calls from
+  retailer pages go through the service worker relay.
 
----
-*PriceHound Gen 6 — Engineered for maximum reliability, speed, and real-world shopping intelligence.*
+## Standing rules
+
+See [`AGENTS.md`](AGENTS.md) (dependency completeness, secrets, honest coverage claims, no self-certification,
+test isolation, security invariants).

@@ -67,44 +67,7 @@ async def list_stores(
     )
 
     if country and country != "ALL":
-        c_up = country.upper()
-        if c_up in ("US", "IN"):
-            stmt = stmt.where(Store.country == c_up)
-        elif c_up in ("UK", "GB"):
-            stmt = stmt.where(
-                (Store.country == "UK")
-                | (Store.domain.like("%.uk"))
-                | (Store.domain.like("%.co.uk"))
-                | (Store.domain.in_(["argos.co.uk", "currys.co.uk", "asda.com", "boots.com", "tessuti.co.uk", "overclockers.co.uk", "screwfix.com", "ao.com", "jdsports.co.uk"]))
-            )
-        elif c_up == "DE":
-            stmt = stmt.where(
-                (Store.country == "DE")
-                | (Store.domain.like("%.de"))
-                | (Store.domain.in_(["mediamarkt.de", "saturn.de", "otto.de", "zalando.de", "kaufland.de", "lidl.de", "conrad.de", "cyberport.de", "alternate.de", "mindfactory.de"]))
-            )
-        elif c_up == "JP":
-            stmt = stmt.where(
-                (Store.country == "JP")
-                | (Store.domain.like("%.jp"))
-                | (Store.domain.like("%.co.jp"))
-                | (Store.domain.in_(["rakuten.co.jp", "yodobashi.com", "biccamera.com", "dmm.com"]))
-            )
-        elif c_up == "CA":
-            stmt = stmt.where(
-                (Store.country == "CA")
-                | (Store.domain.like("%.ca"))
-                | (Store.domain.in_(["bestbuy.ca", "costco.ca", "walmart.ca", "canadiantire.ca", "thebay.com"]))
-            )
-        elif c_up == "AU":
-            stmt = stmt.where(
-                (Store.country == "AU")
-                | (Store.domain.like("%.au"))
-                | (Store.domain.like("%.com.au"))
-                | (Store.domain.in_(["jbhifi.com.au", "harveynorman.com.au", "kogan.com/au", "officeworks.com.au", "bws.com.au", "myer.com.au"]))
-            )
-        else:
-            stmt = stmt.where(Store.country == c_up)
+        stmt = stmt.where(Store.country == country.upper())
 
     if status and status != "ALL":
         stmt = stmt.where(Store.status == status.lower())

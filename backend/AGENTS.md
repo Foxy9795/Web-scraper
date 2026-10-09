@@ -1,40 +1,40 @@
 # Standing Rules for AI Agents & Contributors (Non-Negotiable)
 
-Any AI assistant or contributor modifying PriceHound must strictly follow these 5 non-negotiable rules:
+Any AI assistant or contributor modifying PriceHound must follow these rules.
 
 ---
 
 ## 1. 🛡️ Dependency Completeness Gate (Clean Venv Verification)
-- Any import used anywhere in `backend/app/` must be explicitly listed in `backend/requirements.txt` with appropriate version constraints.
-- Before claiming the test suite passes, the agent must verify imports against `requirements.txt` or execute tests from a fresh clean virtualenv without leftover packages.
-- Zero undocumented third-party dependencies allowed (e.g. `numpy`, `pillow`, `playwright`, `plyer`, `curl_cffi`, `rapidfuzz`).
+- Any import used anywhere in `backend/app/` must be listed in `backend/requirements.txt`.
+- `python backend/verify_rule1_deps.py` enforces this (it derives paths from its own location — it checks the tree it lives in).
+- Before claiming the suite passes, run it from a fresh virtualenv built from `requirements.txt`.
 
----
+## 2. 🔒 Secrets Never Enter Deliverables
+- `.env`, databases, `data/`, session vaults and browser profiles must never be committed, zipped, baked into a Docker image
+  (`.dockerignore`) or pasted into reviews. CI fails if such files are tracked.
+- `.env.example` contains placeholders only. If a secret was ever shipped in a bundle, rotate it.
+- Never put credentials in URLs (query strings are logged); use headers.
 
-## 2. 🔒 Secrets Never Enter Deliverables (.env Exclusion & Rotation)
-- `.env` must NEVER be included in any `.zip` archive, commit, or review bundle.
-- Root `.gitignore` and `backend/.gitignore` must explicitly ignore `.env`, `.env.*`, and `.env.local` (while allowing `*.env.example`).
-- `.env.example` must contain unpopulated, safe placeholder credentials only.
-- If any secret key was previously shipped in a bundle, treat it as compromised and rotate it immediately.
-
----
-
-## 3. 📊 Transparent Store Coverage Tiers (No Inflated Claims)
-- Store coverage must NEVER be broadly advertised as "dedicated scrapers for all N stores" if only a subset have dedicated DOM selectors.
-- Always provide the explicit 3-tier breakdown:
-  1. **Tier 1 (Dedicated Custom DOM Selectors)**: 25 major enterprise retailers (Amazon US/IN/UK/CA/DE/JP, Walmart, Target, Best Buy, Newegg, B&H, Nike US/IN, Flipkart, Croma, Reliance Digital, Costco, Sam's Club, eBay US/UK/DE, GameStop, Micro Center, Sephora, Tata CLiQ, Myntra, Argos, Currys).
-  2. **Tier 2 (Universal Schema.org JSON-LD & Platform Engines)**: ~826 specialty, D2C, and independent retailers resolved dynamically via standard Microdata/JSON-LD, Redsky, and Shopify/WooCommerce/Magento platform scrapers.
-  3. **Tier 3 (Unverified / Fallback Fall-through)**: Catalog stores pending individual endpoint verification.
-
----
+## 3. 📊 Transparent Store Coverage (No Inflated Claims)
+- Quote measured numbers (`README.md` → *Store coverage*): registered stores vs. dedicated parsers vs. selector overrides vs.
+  generic extraction. "Registered" is not "verified". Never advertise "dedicated scrapers for all N stores".
 
 ## 4. 🧪 No Self-Certification & Reproducible Verification
-- Never claim "all issues resolved" without providing raw, reproducible test logs, clean compilation output, and exact verification commands.
-- External reviewers and automated gates re-run all tests from a clean state.
+- Never claim "all issues resolved" without raw, reproducible output (exact commands, exit codes, counts).
+- A passing mock is not proof: tests that mock a function must use its real return contract
+  (e.g. `ScraperCascade.scrape` returns `(data, layer)`), otherwise they hide the bug they should catch.
 
----
+## 5. 🔌 Test Isolation & Fixture Consistency
+- API tests use the `client` fixture from `tests/conftest.py`; never build ad-hoc `AsyncClient(ASGITransport(app))`.
+- `conftest.py` points the database, data dir and secrets at a temp directory and clears third-party credentials.
+  Tests must not write into the source tree, read a developer's real keys, or call external services.
 
-## 5. 🔌 Test Isolation & Fixture Consistency (No Ad-Hoc AsyncClient Construction)
-- All API integration tests MUST use the injected `client` fixture from `tests/conftest.py` rather than constructing their own `AsyncClient(transport=ASGITransport(app=app))`.
-- The `client` fixture in `conftest.py` properly overrides `get_db` to point to the isolated in-memory test database. Ad-hoc client construction bypasses the fixture override and hits the default database configuration on disk, leading to test isolation leaks and unrepeatable test runs.
+## 6. 🚧 Security Invariants
+- No endpoint that fetches a URL, calls a paid API, or changes shared configuration may be anonymous in production.
+- Every server-side fetch of a user-influenced URL goes through the SSRF guard on **every hop**.
+- Authentication fallbacks (guest sessions) must be gated by `settings.guest_access_enabled` and impossible in production.
+- Data rendered into other origins (extension overlay) is escaped; LLM output is validated before it is returned.
 
+## 7. 🧱 Honest Data
+- Prices, history and telemetry come from real scrapes only — never synthesize rows (no "backfill" scripts that invent attempts).
+- Implausible readings are held/flagged and excluded from historical statistics (`services/price_sanity.py`).

@@ -17,10 +17,7 @@ export type ThemeId =
   | "sunset-amber"
   | "rose-crimson"
   | "nordic-frost"
-  | "oled-stealth"
-  | "obsidian"
-  | "carbon"
-  | "terra";
+  | "oled-stealth";
 
 export type LayoutArchetype =
   | "nordic-sage"
@@ -178,49 +175,49 @@ export interface ThemeConfig {
 export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
   "midnight-dark": {
     id: "midnight-dark",
-    name: "Midnight Dark",
+    name: "Midnight",
     category: "dark",
-    tagline: "Obsidian dark glass with radiant mint and emerald highlights",
-    swatchGradient: "from-emerald-400 via-teal-500 to-black",
-    primaryColor: "#10b981",
-    primaryGradient: "from-emerald-400 to-teal-200",
-    defaultBackgroundColor: "#000000",
-    accentText: "text-emerald-400",
-    accentBg: "bg-emerald-500/15",
-    accentBorder: "border-emerald-500/30",
-    buttonPrimary: "bg-emerald-500 hover:bg-emerald-400 text-black shadow-emerald-500/25",
-    glowColor: "rgba(16, 185, 129, 0.16)",
-    cardBorderHover: "hover:border-emerald-500/40",
-    pillActiveBg: "bg-emerald-500 text-black",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(16, 185, 129, 0.18) 0%, rgba(6, 78, 59, 0.08) 45%, rgba(0, 0, 0, 0.98) 100%)",
-    imageGlowColor: "rgba(16, 185, 129, 0.28)",
-    imageBorderAccent: "border-emerald-500/20 group-hover:border-emerald-500/40",
-    imageTagBadge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+    tagline: "Near-black glass with a soft violet accent",
+    swatchGradient: "from-violet-300 via-violet-500 to-black",
+    primaryColor: "#a78bfa",
+    primaryGradient: "from-violet-300 to-violet-500",
+    defaultBackgroundColor: "#08080a",
+    accentText: "text-violet-400",
+    accentBg: "bg-violet-500/15",
+    accentBorder: "border-violet-400/30",
+    buttonPrimary: "bg-violet-400 hover:bg-violet-300 text-[#140c28] shadow-violet-500/25",
+    glowColor: "rgba(167, 139, 250, 0.16)",
+    cardBorderHover: "hover:border-violet-400/45",
+    pillActiveBg: "bg-violet-400 text-[#140c28]",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(167, 139, 250, 0.16) 0%, rgba(46, 16, 101, 0.08) 45%, rgba(8, 8, 10, 0.98) 100%)",
+    imageGlowColor: "rgba(167, 139, 250, 0.28)",
+    imageBorderAccent: "border-violet-400/20 group-hover:border-violet-400/40",
+    imageTagBadge: "bg-violet-500/20 text-violet-300 border-violet-400/30",
     defaultAnimationStyle: "playful",
     springConfig: { stiffness: 400, damping: 22, mass: 0.65 },
   },
   "pure-light": {
     id: "pure-light",
-    name: "Pure Apple Light",
+    name: "Clean",
     category: "light",
-    tagline: "Snow white studio aesthetic with crisp sapphire blue accents",
-    swatchGradient: "from-blue-500 via-sky-400 to-zinc-100",
-    primaryColor: "#2563eb",
-    primaryGradient: "from-blue-600 to-sky-500",
-    defaultBackgroundColor: "#f8fafc",
-    accentText: "text-blue-600 dark:text-blue-400",
-    accentBg: "bg-blue-500/15",
-    accentBorder: "border-blue-500/30",
-    buttonPrimary: "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-500/25",
-    glowColor: "rgba(37, 99, 235, 0.12)",
-    cardBorderHover: "hover:border-blue-500/40",
-    pillActiveBg: "bg-blue-600 text-white",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(37, 99, 235, 0.08) 0%, rgba(241, 245, 249, 0.9) 60%, rgba(255, 255, 255, 1) 100%)",
-    imageGlowColor: "rgba(37, 99, 235, 0.2)",
-    imageBorderAccent: "border-blue-500/20 group-hover:border-blue-500/40",
-    imageTagBadge: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
+    tagline: "White surfaces with a crisp blue accent",
+    swatchGradient: "from-blue-600 via-blue-500 to-white",
+    primaryColor: "#145cf0",
+    primaryGradient: "from-blue-700 to-blue-500",
+    defaultBackgroundColor: "#ffffff",
+    accentText: "text-[#145cf0]",
+    accentBg: "bg-[#145cf0]/10",
+    accentBorder: "border-[#145cf0]/30",
+    buttonPrimary: "bg-[#145cf0] hover:bg-[#0f4fd6] text-white shadow-blue-500/25",
+    glowColor: "rgba(20, 92, 240, 0.12)",
+    cardBorderHover: "hover:border-[#145cf0]/45",
+    pillActiveBg: "bg-[#145cf0] text-white",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(20, 92, 240, 0.07) 0%, rgba(244, 246, 249, 0.9) 60%, rgba(255, 255, 255, 1) 100%)",
+    imageGlowColor: "rgba(20, 92, 240, 0.2)",
+    imageBorderAccent: "border-[#145cf0]/20 group-hover:border-[#145cf0]/40",
+    imageTagBadge: "bg-[#145cf0]/10 text-[#0f4fd6] border-[#145cf0]/30",
     defaultAnimationStyle: "silky",
-    springConfig: { stiffness: 350, damping: 26, mass: 0.55 },
+    springConfig: { stiffness: 330, damping: 27, mass: 0.52 },
   },
   "slate-gray": {
     id: "slate-gray",
@@ -362,24 +359,24 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
   },
   "nordic-frost": {
     id: "nordic-frost",
-    name: "Nordic Polar",
+    name: "Sage",
     category: "light",
-    tagline: "Crisp polar glacier minimalism with arctic cyan and ice glass",
-    swatchGradient: "from-cyan-400 via-sky-300 to-slate-200",
-    primaryColor: "#0284c7",
-    primaryGradient: "from-cyan-500 to-blue-500",
-    defaultBackgroundColor: "#f0f9ff",
-    accentText: "text-cyan-600 dark:text-cyan-400",
-    accentBg: "bg-cyan-500/15",
-    accentBorder: "border-cyan-500/30",
-    buttonPrimary: "bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-cyan-500/25",
-    glowColor: "rgba(2, 132, 199, 0.12)",
-    cardBorderHover: "hover:border-cyan-500/40",
-    pillActiveBg: "bg-cyan-600 text-white",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(2, 132, 199, 0.1) 0%, rgba(224, 242, 254, 0.8) 55%, rgba(240, 244, 248, 1) 100%)",
-    imageGlowColor: "rgba(2, 132, 199, 0.2)",
-    imageBorderAccent: "border-cyan-500/20 group-hover:border-cyan-500/40",
-    imageTagBadge: "bg-cyan-500/15 text-cyan-800 dark:text-cyan-200 border-cyan-500/30",
+    tagline: "Warm cream with forest green and serif headings",
+    swatchGradient: "from-[#3e6c4e] via-[#8fae96] to-[#faf7f1]",
+    primaryColor: "#3e6c4e",
+    primaryGradient: "from-[#3e6c4e] to-[#6f9a7d]",
+    defaultBackgroundColor: "#faf7f1",
+    accentText: "text-[#3e6c4e]",
+    accentBg: "bg-[#3e6c4e]/12",
+    accentBorder: "border-[#3e6c4e]/30",
+    buttonPrimary: "bg-[#3e6c4e] hover:bg-[#35603f] text-white shadow-[#3e6c4e]/25",
+    glowColor: "rgba(62, 108, 78, 0.12)",
+    cardBorderHover: "hover:border-[#3e6c4e]/45",
+    pillActiveBg: "bg-[#3e6c4e] text-white",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(62, 108, 78, 0.08) 0%, rgba(236, 230, 220, 0.9) 60%, rgba(250, 247, 241, 1) 100%)",
+    imageGlowColor: "rgba(62, 108, 78, 0.2)",
+    imageBorderAccent: "border-[#3e6c4e]/20 group-hover:border-[#3e6c4e]/40",
+    imageTagBadge: "bg-[#3e6c4e]/12 text-[#35603f] border-[#3e6c4e]/30",
     defaultAnimationStyle: "silky",
     springConfig: { stiffness: 330, damping: 27, mass: 0.52 },
   },
@@ -406,75 +403,16 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     defaultAnimationStyle: "silky",
     springConfig: { stiffness: 450, damping: 30, mass: 0.5 },
   },
-  "obsidian": {
-    id: "obsidian",
-    name: "Obsidian Dark (Stitch)",
-    category: "dark",
-    tagline: "Linear / Vercel pitch black with Geist typography and violet accent",
-    swatchGradient: "from-violet-400 via-purple-500 to-black",
-    primaryColor: "#a78bfa",
-    primaryGradient: "from-violet-400 to-purple-300",
-    defaultBackgroundColor: "#09090b",
-    accentText: "text-purple-400",
-    accentBg: "bg-purple-500/15",
-    accentBorder: "border-purple-500/30",
-    buttonPrimary: "bg-purple-500 hover:bg-purple-400 text-black shadow-purple-500/25",
-    glowColor: "rgba(167, 139, 250, 0.2)",
-    cardBorderHover: "hover:border-purple-500/40",
-    pillActiveBg: "bg-purple-500 text-black",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(167, 139, 250, 0.22) 0%, rgba(40, 20, 60, 0.1) 50%, rgba(9, 9, 11, 0.98) 100%)",
-    imageGlowColor: "rgba(167, 139, 250, 0.3)",
-    imageBorderAccent: "border-purple-500/25 group-hover:border-purple-400/50",
-    imageTagBadge: "bg-purple-500/20 text-purple-200 border-purple-500/35",
-    defaultAnimationStyle: "playful",
-    springConfig: { stiffness: 400, damping: 22, mass: 0.65 },
-  },
-  "carbon": {
-    id: "carbon",
-    name: "Carbon Telemetry (Stitch)",
-    category: "dark",
-    tagline: "IBM Bloomberg density with cobalt telemetry and active node status",
-    swatchGradient: "from-blue-600 via-indigo-600 to-black",
-    primaryColor: "#0f62fe",
-    primaryGradient: "from-blue-600 to-sky-400",
-    defaultBackgroundColor: "#08090c",
-    accentText: "text-blue-500",
-    accentBg: "bg-blue-600/15",
-    accentBorder: "border-blue-600/30",
-    buttonPrimary: "bg-[#0f62fe] hover:bg-[#0043ce] text-white shadow-blue-600/25",
-    glowColor: "rgba(15, 98, 254, 0.22)",
-    cardBorderHover: "hover:border-blue-500/40",
-    pillActiveBg: "bg-[#0f62fe] text-white",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(15, 98, 254, 0.22) 0%, rgba(10, 20, 40, 0.1) 50%, rgba(8, 9, 12, 0.98) 100%)",
-    imageGlowColor: "rgba(15, 98, 254, 0.3)",
-    imageBorderAccent: "border-blue-500/25 group-hover:border-blue-400/50",
-    imageTagBadge: "bg-blue-600/20 text-blue-300 border-blue-600/35",
-    defaultAnimationStyle: "silky",
-    springConfig: { stiffness: 420, damping: 25, mass: 0.55 },
-  },
-  "terra": {
-    id: "terra",
-    name: "Terra Editorial (Stitch)",
-    category: "light",
-    tagline: "Literata & Nunito Sans with forest moss accents and warm paper tone",
-    swatchGradient: "from-emerald-700 via-green-600 to-amber-100",
-    primaryColor: "#4a7c59",
-    primaryGradient: "from-emerald-700 to-green-600",
-    defaultBackgroundColor: "#faf6f0",
-    accentText: "text-[#4a7c59]",
-    accentBg: "bg-[#4a7c59]/15",
-    accentBorder: "border-[#4a7c59]/30",
-    buttonPrimary: "bg-[#4a7c59] hover:bg-[#3d6649] text-white shadow-emerald-700/25",
-    glowColor: "rgba(74, 124, 89, 0.15)",
-    cardBorderHover: "hover:border-[#4a7c59]/40",
-    pillActiveBg: "bg-[#4a7c59] text-white",
-    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(74, 124, 89, 0.12) 0%, rgba(245, 241, 234, 0.8) 55%, rgba(250, 246, 240, 1) 100%)",
-    imageGlowColor: "rgba(74, 124, 89, 0.2)",
-    imageBorderAccent: "border-[#4a7c59]/20 group-hover:border-[#4a7c59]/40",
-    imageTagBadge: "bg-[#4a7c59]/15 text-[#2e4d37] border-[#4a7c59]/30",
-    defaultAnimationStyle: "silky",
-    springConfig: { stiffness: 350, damping: 26, mass: 0.55 },
-  },
+};
+
+/** The themes offered in the UI (the other ids stay in the type only so saved preferences and older code keep compiling). */
+export const ACTIVE_THEME_IDS: ThemeId[] = ["pure-light", "midnight-dark", "nordic-frost"];
+export const ACTIVE_THEMES: ThemeConfig[] = ACTIVE_THEME_IDS.map((id) => THEME_CONFIGS[id]);
+
+/** Surface colours for the light themes (the dark ones get theirs from globals.css). */
+const LIGHT_SURFACES: Record<string, { fg: string; surface: string; elevated: string; muted: string; border: string }> = {
+  "pure-light": { fg: "#0f131a", surface: "#ffffff", elevated: "#f4f6f9", muted: "#626b79", border: "rgba(15,19,26,0.10)" },
+  "nordic-frost": { fg: "#282c26", surface: "#f5f0e9", elevated: "#ece6dc", muted: "#707064", border: "rgba(60,50,30,0.12)" },
 };
 
 export interface BackgroundPreset {
@@ -644,11 +582,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const isThemeNative = cfg.defaultBackgroundColor && effectiveColor.toLowerCase() === cfg.defaultBackgroundColor.toLowerCase();
 
       if (isLight) {
-        document.documentElement.style.setProperty("--foreground", "#090d16");
-        document.documentElement.style.setProperty("--surface", "#ffffff");
-        document.documentElement.style.setProperty("--surface-elevated", "#f8fafc");
-        document.documentElement.style.setProperty("--muted", "#64748b");
-        document.documentElement.style.setProperty("--border", "rgba(0,0,0,0.08)");
+        const light = LIGHT_SURFACES[activeTheme] || LIGHT_SURFACES["pure-light"];
+        document.documentElement.style.setProperty("--foreground", light.fg);
+        document.documentElement.style.setProperty("--surface", light.surface);
+        document.documentElement.style.setProperty("--surface-elevated", light.elevated);
+        document.documentElement.style.setProperty("--muted", light.muted);
+        document.documentElement.style.setProperty("--border", light.border);
       } else {
         if (isThemeNative) {
           // Native dark theme: clear inline overrides so [data-theme="..."] in globals.css provides the tailored colors!
@@ -681,7 +620,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
 
       const savedTheme = localStorage.getItem("pricehound_theme") as ThemeId;
-      const activeThemeId = savedTheme && THEME_CONFIGS[savedTheme] ? savedTheme : "midnight-dark";
+      const activeThemeId = savedTheme && ACTIVE_THEME_IDS.includes(savedTheme) ? savedTheme : "midnight-dark";
       const cfg = THEME_CONFIGS[activeThemeId];
 
       setThemeState(activeThemeId);

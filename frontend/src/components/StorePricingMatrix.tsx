@@ -32,6 +32,7 @@ interface StorePricingMatrixProps {
   springTransition: any;
   isDiscovering: boolean;
   discoveryStatus: string | null;
+  discoveryLinks?: { store: string; url: string }[];
   onAutoDiscover: () => void;
   onSelectListing: (listing: StoreListing) => void;
 }
@@ -119,6 +120,7 @@ export function StorePricingMatrix({
   springTransition,
   isDiscovering,
   discoveryStatus,
+  discoveryLinks = [],
   onAutoDiscover,
   onSelectListing,
 }: StorePricingMatrixProps) {
@@ -225,6 +227,19 @@ export function StorePricingMatrix({
         >
           <Sparkles className="w-4 h-4 flex-shrink-0" />
           <span>{discoveryStatus}</span>
+        </div>
+      )}
+      {discoveryLinks.length > 0 && (
+        <div className="rounded-2xl p-3 px-4 mb-4 text-xs border border-white/10 bg-white/[0.03] text-zinc-300">
+          <p className="font-semibold text-white mb-1">These stores refuse automatic searches from this computer</p>
+          <p className="text-zinc-400 mb-2">Open them in your own browser: with the PriceHound extension on, the product page you open is read and added.</p>
+          <div className="flex flex-wrap gap-2">
+            {discoveryLinks.map((l) => (
+              <a key={l.store} href={l.url} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-lg border border-white/10 hover:border-accent text-accent">
+                {l.store} ↗
+              </a>
+            ))}
+          </div>
         </div>
       )}
 

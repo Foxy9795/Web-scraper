@@ -17,8 +17,8 @@ from app.scraper.base_parser import ScrapedData
 _PUSH_RE = re.compile(r'self\.__next_f\.push\(\s*\[\s*1\s*,\s*("(?:[^"\\]|\\.)*")\s*\]\s*\)', re.S)
 _LINE_RE = re.compile(r"^[0-9a-f]+:(.*)$", re.I)
 _TITLE_KEYS = ("title", "productTitle", "name", "productName", "displayName")
-_PRICE_KEYS = ("price", "currentPrice", "salePrice", "offerPrice", "priceValue", "finalPrice", "current")
-_LIST_PRICE_KEYS = ("originalPrice", "listPrice", "compareAtPrice", "regularPrice", "wasPrice", "msrp", "regular")
+_PRICE_KEYS = ("price", "currentPrice", "salePrice", "offerPrice", "priceValue", "finalPrice")
+_LIST_PRICE_KEYS = ("originalPrice", "listPrice", "compareAtPrice", "regularPrice", "wasPrice", "msrp")
 _ID_KEYS = ("sku", "id", "productId", "itemId", "gtin", "mpn")
 _IMAGE_KEYS = ("image", "imageUrl", "primaryImage", "thumbnail")
 _STOCK_BOOL_KEYS = ("inStock", "isInStock", "available", "isAvailable")
@@ -122,27 +122,17 @@ def product_candidates(html: str) -> List[Dict[str, Any]]:
         for node in _walk(tree):
             title = _first(node, _TITLE_KEYS)
             price = _number(_first(node, _PRICE_KEYS))
-            pricing_dict = node.get("pricing") if isinstance(node.get("pricing"), dict) else {}
-            if not price and pricing_dict:
-                price = _number(_first(pricing_dict, _PRICE_KEYS))
             if not (isinstance(title, str) and len(title.strip()) >= 4 and price):
                 continue
-            orig_price = _number(_first(node, _LIST_PRICE_KEYS))
-            if not orig_price and pricing_dict:
-                orig_price = _number(_first(pricing_dict, _LIST_PRICE_KEYS))
-            inventory_dict = node.get("inventory") if isinstance(node.get("inventory"), dict) else {}
-            in_stock = _stock_of(node)
-            if in_stock is None and inventory_dict:
-                in_stock = _stock_of(inventory_dict)
             image = _first(node, _IMAGE_KEYS)
             if isinstance(image, dict):
                 image = image.get("url") or image.get("src")
             candidate = {
                 "title": title.strip(),
                 "price": price,
-                "original_price": orig_price,
+                "original_price": _number(_first(node, _LIST_PRICE_KEYS)),
                 "currency": _currency_of(node),
-                "in_stock": in_stock,
+                "in_stock": _stock_of(node),
                 "sku": next((str(node[k]) for k in _ID_KEYS if isinstance(node.get(k), (str, int)) and node.get(k) not in ("", None)), None),
                 "image": image if isinstance(image, str) else None,
             }
@@ -170,22 +160,11 @@ def decode_product(html: str, page_title: str = "", url: str = "", domain: str =
     if not candidates:
         return None
     if page_title:
-        scored = []
-        has_conflict = False
-        for c in candidates:
-            a, b = _tokens(c["title"]), _tokens(page_title)
-            if ({t for t in a if any(ch.isdigit() for ch in t)} - b) or ({t for t in b if any(ch.isdigit() for ch in t)} - a):
-                if len(a & b) >= 1:
-                    has_conflict = True
-            m = _title_match(c["title"], page_title)
-            if m >= 0.6:
-                scored.append((c, m))
-        if scored:
-            best = max(scored, key=lambda cm: (cm[1], cm[0]["score"]))[0]
-        elif not has_conflict and len({c["title"].lower() for c in candidates}) == 1:
-            best = candidates[0]
-        else:
+        scored = [(c, _title_match(c["title"], page_title)) for c in candidates]
+        scored = [(c, m) for c, m in scored if m >= 0.6]
+        if not scored:
             return None
+        best = max(scored, key=lambda cm: (cm[1], cm[0]["score"]))[0]
     else:
         if len({c["title"].lower() for c in candidates}) != 1:
             return None                                     # several different products and nothing to tell which is this page's: do not guess
@@ -199,9 +178,3 @@ def decode_product(html: str, page_title: str = "", url: str = "", domain: str =
         data.in_stock = best["in_stock"]
         data.in_stock_known = True
     return data
-
-
-class RscFlightPayloadDecoder:
-    @staticmethod
-    def decode_rsc_stream(html: str, url: str = "", domain: str = "", page_title: str = "", default_currency: str = None):
-        return decode_product(html, page_title=page_title, url=url, domain=domain, default_currency=default_currency)

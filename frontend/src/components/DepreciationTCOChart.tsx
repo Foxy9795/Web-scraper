@@ -181,6 +181,9 @@ export const DepreciationTCOChart: React.FC<DepreciationTCOChartProps> = ({
         <div className="h-52 w-full">
           <Line data={chartData} options={chartOptions} />
         </div>
+        <p className="mt-3 text-[11px] text-zinc-400 leading-snug">
+          Estimate: based on typical resale retention for this kind of product, not on tracked resale prices. Real resale value varies with condition and demand.
+        </p>
       </div>
     </div>
   );

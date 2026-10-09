@@ -33,7 +33,7 @@ export function TokyoCyberpunkLayout({
           </div>
           <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white flex items-center gap-3">
             <span>PRICEHOUND</span>
-            <span className="text-[#00f0ff] text-xl font-normal tracking-widest">{"// HUD_V9"}</span>
+            <span className="text-[#00f0ff] text-xl font-normal tracking-widest">// HUD_V9</span>
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
             Targeting 850 live commercial nodes. Automated telemetry active.
@@ -103,7 +103,7 @@ export function TokyoCyberpunkLayout({
                   : "bg-[#0c0c14] text-[#00f0ff] border border-[#00f0ff]/30 hover:border-[#00f0ff]"
               }`}
             >
-              {`//${cat}`}
+              //{cat}
             </button>
           );
         })}

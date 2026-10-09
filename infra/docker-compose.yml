@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -47,16 +45,22 @@ services:
     container_name: pricehound-backend
     restart: unless-stopped
     environment:
-      PRICEHOUND_ENV: production
+      PRICEHOUND_ENV: production            # disables guest sessions; every request needs a login or API key
       DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-pricehound}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-pricehound}}
       REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379/0}
       SECRET_KEY: ${SECRET_KEY:?CRITICAL ERROR: SECRET_KEY environment variable must be set for production}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       MANAGED_SCRAPER_API_KEY: ${MANAGED_SCRAPER_API_KEY:-}
+      PRICEHOUND_DATA_DIR: /app/data
       DEFAULT_DOMAIN_DELAY_MS: 1500
-      CACHE_TTL_SECONDS: 900
-      TRACK_REFRESH_INTERVAL_MINUTES: 360
+    volumes:
+      # image cache, session vault, learned scraping strategies and integration settings survive restarts
+      - backend_data:/app/data
+    # Bound to loopback by default; put a TLS-terminating reverse proxy in front for anything public.
     ports:
-      - "8000:8000"
+      - "${BACKEND_BIND:-127.0.0.1}:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,12 +73,13 @@ services:
     build:
       context: ../frontend
       dockerfile: Dockerfile
+      args:
+        # Inlined into the JS bundle at build time (a runtime env var would have no effect).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     container_name: pricehound-frontend
     restart: unless-stopped
-    environment:
-      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000/api/v1}
     ports:
-      - "3000:3000"
+      - "${FRONTEND_BIND:-127.0.0.1}:3000:3000"
     depends_on:
       - backend
     networks:
@@ -87,3 +92,4 @@ networks:
 volumes:
   postgres_data:
   redis_data:
+  backend_data:

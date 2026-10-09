@@ -1,18 +1,22 @@
 "use client";
 
-import React from "react";
-import { Sparkles, ShieldCheck, AlertTriangle, CheckCircle2, TrendingDown, Target, Bot } from "lucide-react";
+import React, { useState } from "react";
+import { Sparkles, ShieldCheck, AlertTriangle, CheckCircle2, TrendingDown, Target, Bot, Loader2 } from "lucide-react";
 import { AIDossierData } from "@/lib/api";
 
 interface AIStudioDossierCardProps {
   data?: AIDossierData;
   currencySymbol?: string;
+  onAskGemini?: () => Promise<void>;
 }
 
 export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
   data,
   currencySymbol = "$",
+  onAskGemini,
 }) => {
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState<string | null>(null);
   if (!data) {
     return (
       <div className="p-8 text-center text-zinc-400 text-xs font-mono border border-dashed border-white/10 rounded-2xl">
@@ -42,19 +46,47 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                <Sparkles className="w-3 h-3 text-indigo-300 animate-pulse" />
-                Google AI Studio Intelligence
+                <Sparkles className="w-3 h-3 text-indigo-300" />
+                {data.ai_used ? "Google Gemini" : "Built-in analysis (no AI call)"}
               </span>
               <span className="text-[10px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60">
                 Model: {data.model_used}
               </span>
             </div>
-            <h3 className="text-xl font-bold text-white tracking-tight">Autonomous Purchase Recommendation</h3>
+            <h3 className="text-xl font-bold text-white tracking-tight">{data.ai_used ? "AI purchase recommendation" : "Deal check"}</h3>
+            {!data.ai_used && data.ai_available && onAskGemini && (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={asking || data.ai_calls_left_today === 0}
+                  onClick={async () => {
+                    setAsking(true);
+                    setAskError(null);
+                    try {
+                      await onAskGemini();
+                    } catch (e) {
+                      setAskError(e instanceof Error ? e.message : "Could not reach Gemini.");
+                    } finally {
+                      setAsking(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] disabled:opacity-50 transition"
+                >
+                  {asking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {asking ? "Asking Gemini…" : "Ask Gemini"}
+                </button>
+                <span className="text-[11px] font-mono text-zinc-400">
+                  {data.ai_calls_left_today === 0 ? "Today's AI calls are used up" : `Sends this product's title and prices to Google · ${data.ai_calls_left_today ?? "?"} calls left today`}
+                </span>
+              </div>
+            )}
+            {askError && <p className="mt-2 text-xs text-rose-400">{askError}</p>}
+            {data.from_cache && <p className="mt-2 text-[11px] font-mono text-zinc-400">Saved answer from earlier today (no new call).</p>}
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-400 block">AI Confidence</span>
+              <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-400 block">{data.ai_used ? "AI confidence" : "Confidence"}</span>
               <span className="text-lg font-bold font-mono text-white">{data.confidence_score}%</span>
             </div>
             <div className={`px-4 py-2 rounded-xl text-sm font-black tracking-wide border shadow-lg ${recColor}`}>
@@ -66,6 +98,7 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
         {/* Neural Verdict */}
         <div className="mt-5 p-4 rounded-xl bg-black/40 border border-white/5 relative z-10">
           <p className="text-sm text-zinc-200 leading-relaxed font-sans">{data.verdict}</p>
+          {data.evidence_note && <p className="mt-2 text-[11px] font-mono text-zinc-400">{data.evidence_note}</p>}
         </div>
 
         {/* Fake Discount Warning */}
@@ -89,7 +122,7 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
         <div className="md:col-span-2 apple-glass rounded-2xl p-5 border border-white/10">
           <div className="flex items-center gap-2 mb-4">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-300">Neural Deal Highlights</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-300">Key points</h4>
           </div>
           <div className="space-y-2.5">
             {data.key_takeaways.map((point, idx) => (
@@ -114,22 +147,22 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
                   {currencySymbol}{data.optimal_target_price.toFixed(2)}
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-2 leading-snug">
-                  Optimal buy threshold calculated by Google AI Studio based on 90-day pricing trajectory.
+                  Suggested by Gemini from the price history recorded for this product.
                 </p>
               </div>
             ) : (
               <div>
-                <div className="text-sm font-bold text-zinc-300 mt-1">Current Price Optimal</div>
+                <div className="text-sm font-bold text-zinc-300 mt-1">No target price suggested</div>
                 <p className="text-[11px] text-zinc-400 mt-2 leading-snug">
-                  Current price is near historical lows; no immediate drop anticipated.
+                  {data.ai_used ? "Gemini did not suggest a price it could back up with the recorded history." : "A target needs more price history than is recorded so far."}
                 </p>
               </div>
             )}
           </div>
 
           <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-zinc-400">
-            <span>Decision Engine</span>
-            <span className="text-emerald-400">Online & Verified</span>
+            <span>{data.ai_used ? "Answered by" : "Worked out by"}</span>
+            <span className="text-zinc-200">{data.model_used}</span>
           </div>
         </div>
       </div>

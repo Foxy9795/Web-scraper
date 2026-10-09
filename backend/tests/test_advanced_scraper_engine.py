@@ -124,8 +124,8 @@ def test_embedded_state_extractor_shopify_window():
     assert scraped.price == 110.00
     assert scraped.original_price == 125.00
     assert scraped.sku == "AB-WR-01"
-    assert "_small" not in scraped.image_url
-    assert "shoe.jpg" in scraped.image_url
+    # Legacy "_master" suffixes 404 on modern Shopify CDNs, so the size suffix is stripped instead of upgraded.
+    assert scraped.image_url == "https://cdn.shopify.com/s/files/1/products/shoe.jpg"
 
 
 def test_session_manager_strategy_recording():

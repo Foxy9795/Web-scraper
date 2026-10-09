@@ -71,7 +71,7 @@ echo [4/4] Setting up Frontend dependencies...
 cd /d "%~dp0frontend"
 if not exist "node_modules" (
     echo    Installing frontend npm packages (this might take a minute on first run)...
-    call npm install
+    call npm ci --legacy-peer-deps
 ) else (
     echo    Frontend node_modules present.
 )

@@ -22,7 +22,7 @@ import {
   Globe2,
   Layers,
 } from "lucide-react";
-import { useSettings, THEME_CONFIGS, ThemeId } from "@/context/SettingsContext";
+import { useSettings, ACTIVE_THEMES, ThemeId } from "@/context/SettingsContext";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
 import { fetchProducts, ProductItem, fetchStores, StoreItem } from "@/lib/api";
 
@@ -168,7 +168,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       }));
 
     // 3. Themes matching
-    const matchedThemes = Object.values(THEME_CONFIGS)
+    const matchedThemes = ACTIVE_THEMES
       .filter(
         (t) =>
           t.name.toLowerCase().includes(q) ||

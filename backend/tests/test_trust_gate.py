@@ -273,3 +273,23 @@ def test_capacity_mismatch_is_a_different_product():
     assert slug_matches_title(url, "Apple iPhone 15 (Black, 256 GB)") is False
     assert slug_matches_title(url, "Apple iPhone 15 (Black, 128 GB)") is True
     assert is_generic_title("Sennheiser Official Online Store", "sennheiser-hearing.com")
+
+
+def test_search_card_sharing_only_generic_words_is_refused():
+    from app.scraper.trust import search_card_mismatch
+    url = "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f"
+    assert search_card_mismatch(url, "Soulhug Solid Men Round Neck Black T-Shirt")
+    assert search_card_mismatch(url, "SolaceActive Solid Men Round Neck Reversible Maroon T-Shirt") is None
+    url2 = "https://www.flipkart.com/rockyard-back-cover-oneplus-6t-a6010/p/itm007f3fa8e9b7f"
+    assert search_card_mismatch(url2, "Forego Back Cover for OnePlus Nord CE 3 Lite 5G")
+
+
+def test_store_name_with_ampersand_is_a_generic_title():
+    from app.scraper.trust import is_generic_title
+    assert is_generic_title("Barnes & Noble", "barnesandnoble.com")
+    assert not is_generic_title("The Housemaid by Freida McFadden | Barnes & Noble", "barnesandnoble.com")
+
+
+def test_product_details_is_a_page_title():
+    from app.scraper.trust import is_generic_title
+    assert is_generic_title("Product Details", "bws.com.au")

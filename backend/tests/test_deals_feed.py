@@ -1,4 +1,4 @@
-﻿"""
+"""
 test_deals_feed.py — Tests for RSS 2.0 XML and JSON Feed 1.1 Syndication Endpoints.
 """
 

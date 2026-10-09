@@ -1159,7 +1159,7 @@ _NON_PRODUCT_SEGMENTS = frozenset({
     "shared-board", "blogs", "article", "articles", "post", "posts", "campaign", "campaigns", "inspiration", "lookbook", "magazine", "journal", "ideas", "advice", "learn", "guides", "reviews",
 })
 # Slugs that name a policy / legal / editorial page ("return-refund-and-cancellation", "zalando-informativa-sulla-privacy", "csr-and-whistle-blower-policy").
-_POLICY_SLUG_RE = re.compile(r"(?:^|[-_])(?:privacy|policy|policies|terms|refund|cancellation|datenschutz|informativa|whistle|faq|cookie|cookies|sitemap|careers|blog|article|lp|transparency|supply-chain|corporate|investor|investors|sustainability)(?:[-_.]|$)", re.I)
+_POLICY_SLUG_RE = re.compile(r"(?:^|[-_])(?:privacy|policy|policies|terms|refund|cancellation|datenschutz|informativa|whistle|faq|cookie|cookies|sitemap|careers|blog|article|lp)(?:[-_.]|$)", re.I)
 _PRODUCT_MARKER_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "items", "ip", "prod", "detail", "buy"})
 
 # Stores whose product URLs have one known shape. When the host matches, that shape decides (the generic heuristics below let their
@@ -1230,11 +1230,6 @@ _STORE_PDP_RULES = tuple((re.compile(h), re.compile(p)) for h, p in (
     (r"(?:^|\.)barnesandnoble\.com$", r"^/w/"),
     (r"(?:^|\.)sangeethamobiles\.com$", r"/product-details/"),
     (r"(?:^|\.)poorvika\.com$", r"/p$|/p/"),
-    (r"(?:^|\.)theitdepot\.com$", r"product_id=\d+|route=product/product"),
-    (r"(?:^|\.)(?:finishline|jdsports)\.com$", r"/pdp/"),
-    (r"(?:^|\.)chewy\.com$", r"/dp/\d+"),
-    (r"(?:^|\.)converse\.com$", r"/shop/p/"),
-    (r"(?:^|\.)(?:fanatics|nflshop|mlbshop|shop\.nhl)\.com|store\.nba\.com$", r"/p-\d+|/product/"),
 ))
 
 
@@ -1347,15 +1342,7 @@ def is_genuine_product_pdp_url(url: str) -> bool:
     if len(segments) == 1 and segments[0] in ["search", "shop", "products", "items", "catalog", "store"]:
         return False
 
-    if re.search(r"(?:route=product/product|product_id=\d+|item_id=\d+|prod_id=\d+)", query):
-        return True
-
     last = segments[-1]
-    if last in _PRODUCT_MARKER_SEGMENTS and len(segments) >= 2:
-        candidate_slug = segments[-2]
-        if not _POLICY_SLUG_RE.search(candidate_slug) and (candidate_slug.count("-") >= 2 or re.search(r"\d{3,}", candidate_slug)):
-            return True
-
     has_marker = any(seg in _PRODUCT_MARKER_SEGMENTS for seg in segments[:-1]) or (
         len(segments) >= 2 and segments[-2] in _PRODUCT_MARKER_SEGMENTS
     )

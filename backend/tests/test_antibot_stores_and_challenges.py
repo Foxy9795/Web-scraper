@@ -11,7 +11,6 @@ from app.scraper.cascade import (
 )
 from app.scraper.stores import get_parser_for_url
 from app.services.image_resolver import upgrade_cdn_image_url
-from app.scraper.smart_escalator import smart_escalator
 
 
 def test_perimeterx_newegg_challenge_and_parsing():

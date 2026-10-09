@@ -18,8 +18,7 @@ from urllib.parse import urlparse
 _SCRIPT_RE = re.compile(r"<script([^>]*)>(.*?)</script>", re.S | re.I)
 _NAME_KEYS = ("name", "productName", "product_name", "title", "displayName", "display_name")
 _PRICE_KEYS = ("finalPrice", "final_price", "salePrice", "sale_price", "sellingPrice", "selling_price", "offerPrice", "offer_price",
-               "currentPrice", "current_price", "specialPrice", "special_price", "discountedPrice", "price",
-               "basePrice", "base_price", "unitPrice", "unit_price", "regularPrice", "regular_price")
+               "currentPrice", "current_price", "specialPrice", "special_price", "discountedPrice", "price")
 _CURRENCY_KEYS = ("currency", "currencyCode", "currency_code", "priceCurrency")
 _MAX_NODES = 60_000
 
@@ -30,7 +29,6 @@ def url_ids(url: str) -> List[str]:
     tail = "/".join([s for s in (parsed.path or "").split("/") if s][-2:])
     ids = set(re.findall(r"\d{5,}", tail))
     ids |= {m.lower() for m in re.findall(r"\b[A-Za-z]{1,4}\d{4,}[A-Za-z0-9]*\b", tail)}
-    ids |= {m.lower() for m in re.findall(r"\b[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+\b", tail) if any(c.isdigit() for c in m)}
     for key, value in re.findall(r"(?:^|&)(id|pid|sku|productid|product_id|itemid)=([A-Za-z0-9-]{4,})", (parsed.query or "").lower()):
         ids.add(value.lower())
     return [i for i in ids if len(i) >= 5]
@@ -64,28 +62,21 @@ def _number(value: Any) -> Optional[float]:
 
 
 def _json_blobs(html: str) -> Iterable[Any]:
-    decoder = json.JSONDecoder()
-    for attrs, body in _SCRIPT_RE.findall(html[:12_000_000]):
+    for attrs, body in _SCRIPT_RE.findall(html[:4_000_000]):
         a = attrs.lower()
         if "ld+json" in a:
             continue   # JSON-LD has its own extractor
         text = body.strip()
         if not text:
             continue
-        text_clean = re.sub(r':\s*undefined\b', ': null', text)
         if "json" in a or "__next_data__" in a or "x-pricehound-network" in a:
+            candidates = [text]
+        else:
+            # window.__STATE__ = {...}; / window.__NUXT__=...
+            candidates = [m.group(1) for m in re.finditer(r"=\s*(\{.{40,}\})\s*;?\s*$", text, re.S)][:1]
+        for candidate in candidates:
             try:
-                yield json.loads(text_clean)
-                continue
-            except Exception:
-                pass
-        # Script assignment: window.__STATE__ = {...}; / window.__NUXT__ = {...}
-        for m in re.finditer(r"=\s*(\{)", text_clean):
-            start_brace = m.start(1)
-            try:
-                obj, _ = decoder.raw_decode(text_clean[start_brace:])
-                yield obj
-                break
+                yield json.loads(candidate)
             except Exception:
                 continue
 
@@ -96,12 +87,6 @@ def _walk(node: Any, out: list, depth: int = 0) -> None:
     if isinstance(node, dict):
         out.append(node)
         for value in node.values():
-            if isinstance(value, str) and (value.startswith("{") or value.startswith("[")) and any(k in value for k in ("price", "Price", "amount", "offer")):
-                try:
-                    sub = json.loads(value)
-                    _walk(sub, out, depth + 1)
-                except Exception:
-                    pass
             _walk(value, out, depth + 1)
     elif isinstance(node, list):
         for value in node[:500]:

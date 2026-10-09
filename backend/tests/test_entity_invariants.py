@@ -36,6 +36,7 @@ def test_corpus_has_no_false_positives_and_keeps_recall(name, pairs, min_recall)
     ("Chanel Coco Mademoiselle Eau de Parfum 50ml", "Chanel Coco Mademoiselle Eau de Toilette 50ml", "attribute"),
     ("Sony FE 24-70mm f/2.8 GM II Lens", "Sony FE 24-70mm f/2.8 GM Lens (first generation)", "numbers"),
     ("Garmin Forerunner 265 Watch", "Garmin Forerunner 265S Watch", "edition code"),
+    ("ASUS Dual GeForce RTX 5060 Ti 16GB GDDR7 OC Edition", "ASUS Dual GeForce RTX 5060 Ti 16GB GDDR7 White OC Edition Graphics Card", "board edition"),
 ])
 def test_each_rule_fires_on_its_evidence(target, candidate, fragment):
     reason = conflict(target, candidate, None)

@@ -83,6 +83,9 @@ export const getCurrencySymbol = (c: string): string => {
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currency, setCurrencyState] = useState<string>("USD");
+  // Children's effects run before this one. Without the gate every page fetched its data in USD first and, depending on which reply
+  // arrived last, could show USD figures after the saved currency had loaded.
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     // Read persisted currency preference from localStorage on mount
@@ -94,6 +97,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch (e) {
       console.warn("Could not read currency from localStorage", e);
     }
+    setReady(true);
   }, []);
 
   const setCurrency = (newCurrency: string) => {
@@ -139,6 +143,8 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const symbol = getCurrencySymbol(targetCurr);
     return `${symbol}${converted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
+
+  if (!ready) return null;
 
   return (
     <CurrencyContext.Provider

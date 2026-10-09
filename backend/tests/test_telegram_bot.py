@@ -1,4 +1,4 @@
-﻿"""
+"""
 test_telegram_bot.py — Tests for Interactive Telegram Bot Command Handling.
 """
 

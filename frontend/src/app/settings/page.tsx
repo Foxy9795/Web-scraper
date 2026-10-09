@@ -52,6 +52,7 @@ import {
   LayoutArchetype,
   ARCHETYPE_METADATA,
   THEME_CONFIGS,
+  ACTIVE_THEMES,
   isColorLight
 } from "@/context/SettingsContext";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
@@ -194,7 +195,10 @@ export default function SettingsPage() {
         if (userRes.ok) {
           const userData = await userRes.json();
           if (isMounted) {
-            if (userData.preferred_currency) setCurrency(userData.preferred_currency);
+            // The currency chosen in this browser wins; the account's stored preference only fills in when nothing was chosen here.
+            let chosenHere: string | null = null;
+            try { chosenHere = localStorage.getItem("pricehound_currency"); } catch { /* storage unavailable */ }
+            if (userData.preferred_currency && !chosenHere) setCurrency(userData.preferred_currency);
             if (userData.notification_channel) setNotificationChannel(userData.notification_channel);
             if (userData.telegram_chat_id) setTelegramChatId(userData.telegram_chat_id);
             if (userData.webhook_url) setWebhookUrl(userData.webhook_url);
@@ -521,7 +525,7 @@ export default function SettingsPage() {
     },
   ];
 
-  const allThemes = Object.values(THEME_CONFIGS);
+  const allThemes = ACTIVE_THEMES;
   const filteredThemes = allThemes.filter((t) => {
     if (selectedThemeCategory === "all") return true;
     return t.category === selectedThemeCategory;

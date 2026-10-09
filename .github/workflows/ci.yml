@@ -1,4 +1,4 @@
-name: PriceHound Gen 6 CI
+name: PriceHound CI
 
 on:
   push:
@@ -7,8 +7,18 @@ on:
     branches: [ main, master ]
 
 jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No secrets, databases or runtime state may be tracked
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.env($|\.)|\.(db|sqlite3)(-wal|-shm)?$|vault_cookies\.json$|(^|/)\.dev_secret_key$' | grep -v '\.env\.example$' || true)
+          if [ -n "$bad" ]; then echo "Tracked files that must never be committed:"; echo "$bad"; exit 1; fi
+
   backend-test:
-    name: Backend Test & Lint
+    name: Backend lint & tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -16,14 +26,6 @@ jobs:
 
     env:
       PYTHONPATH: .
-      DATABASE_URL: sqlite+aiosqlite:///./pricehound_test.db
-      SECRET_KEY: ci-test-secret-key-not-for-production-use-only
-      PRICEHOUND_ENV: testing
-      SMTP_HOST: ""
-      SMTP_USER: ""
-      SMTP_PASSWORD: ""
-      EMAIL_FROM: noreply@pricehound.local
-      REDIS_PASSWORD: ""
 
     steps:
       - uses: actions/checkout@v4
@@ -40,27 +42,31 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y libpq-dev libcurl4-openssl-dev build-essential
 
-      - name: Install Python dependencies
+      - name: Install Python dependencies (clean environment)
         run: |
           python -m pip install --upgrade pip wheel setuptools
           pip install -r requirements.txt --prefer-binary --timeout 180
 
-      - name: AGENTS.md Rule 1 — Verify clean imports
-        run: |
-          python -c "import fastapi, sqlalchemy, httpx, curl_cffi, bs4, rapidfuzz, numpy, PIL; print('All core & optional modules imported cleanly')"
+      - name: AGENTS.md Rule 1 — every import in app/ is declared in requirements.txt
+        run: python verify_rule1_deps.py
 
-      - name: Run Pytest Suite
+      - name: Lint (defect rules only, see ruff.toml)
+        run: ruff check .
+
+      # tests/conftest.py points the database, data dir and secrets at a throw-away temp directory,
+      # so no environment configuration is needed here.
+      - name: Run pytest suite
         run: python -m pytest tests/ -v --tb=short -q
 
   frontend-build:
-    name: Frontend Build & Typecheck
+    name: Frontend typecheck & build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
 
     env:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
       NEXT_TELEMETRY_DISABLED: "1"
 
     steps:
@@ -70,9 +76,29 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci --legacy-peer-deps
+
+      # next.config.mjs sets typescript.ignoreBuildErrors, so type errors would never fail `next build`.
+      # This explicit step is the real gate.
+      - name: Typecheck
+        run: npx tsc --noEmit
 
       - name: Next.js production build
         run: npm run build
+
+  extension-syntax:
+    name: Browser extension syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Parse every extension script and validate the manifest
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+          node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3||!m.background||!m.background.service_worker) process.exit(1)"

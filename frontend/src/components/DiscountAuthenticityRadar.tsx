@@ -37,7 +37,12 @@ export default function DiscountAuthenticityRadar({ data }: DiscountAuthenticity
   }
 
   const isFake = data.is_fake_discount;
-  const verdictColor = isFake ? "text-rose-400 border-rose-500/30 bg-rose-500/10" : "text-emerald-400 border-emerald-500/30 bg-emerald-500/10";
+  const verdictColor =
+    data.verdict === "INSUFFICIENT_HISTORY"
+      ? "text-zinc-300 border-zinc-500/30 bg-zinc-500/10"
+      : isFake
+      ? "text-rose-400 border-rose-500/30 bg-rose-500/10"
+      : "text-emerald-400 border-emerald-500/30 bg-emerald-500/10";
 
   return (
     <div className="space-y-6">
@@ -64,7 +69,7 @@ export default function DiscountAuthenticityRadar({ data }: DiscountAuthenticity
       {/* Metric Breakdown Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800">
-          <span className="text-[10px] text-zinc-400 font-semibold block mb-1">Advertised &ldquo;Was&rdquo; Price</span>
+          <span className="text-[10px] text-zinc-400 font-semibold block mb-1">Advertised "Was" Price</span>
           <div className="text-sm font-bold text-zinc-200">
             {data.advertised_original_price ? formatPrice(data.advertised_original_price) : "None Listed"}
           </div>

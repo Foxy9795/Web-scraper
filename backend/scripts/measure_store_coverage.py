@@ -10,8 +10,11 @@ For each store domain it (1) finds real product pages on the live site, (2) runs
 Outcome classes (best first):
   VERIFIED_FEED     price equals the store's own public /products.json price (independent ground truth, Shopify only)
   STRUCTURED_OK     price from structured page data and the page's other price signals do not disagree
+  DOM_CORROBORATED  a price read from visible markup that the page's own meta tags / microdata / embedded product data state identically
+  ID_VERIFIED       a price read from the page's DOM where the product is proven by the URL's own id (Amazon ASIN fetched directly)
   DOM_ONLY          a price was read from visible markup only (plausible, not corroborated)
   WRONG             price disagrees with the independent feed
+  OUT_OF_STOCK      the page was read and states the item is unavailable (no current price to record; the extractor worked)
   NO_PRICE          product pages were found and fetched but no price could be extracted (blocked, JS-only, or unsupported)
   NO_PRODUCT_FOUND  no product page could be discovered (coverage UNKNOWN, not a failure of the extractor)
   BLOCKED           the site answered 403/429/503 to discovery and to the scraper's own fetch layers (needs the browser layer or a managed API)
@@ -19,6 +22,7 @@ Outcome classes (best first):
 """
 import argparse
 import asyncio
+import gzip
 import json
 import os
 import re
@@ -32,16 +36,18 @@ from urllib.parse import urljoin, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
-# Preserve WindowsProactorEventLoopPolicy so Playwright/Camoufox browser subprocesses work correctly.
-
 from curl_cffi.requests import AsyncSession  # noqa: E402
 
+from app.core.config import settings  # noqa: E402
 from app.scraper.cascade import ScraperCascade  # noqa: E402
+from app.scraper.page_type import url_declares_product  # noqa: E402
 from app.scraper.corroboration import CONFLICT as CORROBORATION_CONFLICT  # noqa: E402
 from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp_url  # noqa: E402
 
-PER_URL_TIMEOUT = 90
-MAX_PRODUCTS = 2
+PER_URL_TIMEOUT = 150   # the browser layer (Camoufox, then Playwright) can need two minutes on a JavaScript storefront under load
+MAX_PRODUCTS = 2     # priced results wanted per store
+MAX_ATTEMPTS = 4     # candidate pages tried before giving up (one junk sample must not decide a store)
+CANDIDATES = 8       # candidate product URLs discovered per store
 _LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
 _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
 
@@ -78,27 +84,131 @@ async def _shopify_products(session, base: str):
     return out
 
 
-async def _sitemap_products(session, base: str):
+_PRODUCT_SITEMAP_RE = re.compile(r"product|prod[-_]|pdp|/p[-_]|item|sku|goods|artikel|produit|producto|prodotti|shohin|detail", re.I)
+_NON_PRODUCT_SITEMAP_RE = re.compile(r"categor|collection|brand|blog|article|news|store-?locat|stores|pages?[-_.]|static|video|image|review|help|faq|content|landing|search|tag", re.I)
+SITEMAP_FETCHES = 14
+
+
+def _sitemap_text(resp) -> str:
+    """Sitemaps are often served gzipped as files (sitemap-1.xml.gz): the HTTP layer does not undo that."""
+    body = getattr(resp, "content", b"") or b""
+    if body[:2] == b"\x1f\x8b":
+        try:
+            return gzip.decompress(body).decode("utf-8", "replace")
+        except Exception:
+            return ""
+    return resp.text or ""
+
+
+def _sitemap_rank(url: str) -> tuple:
+    name = url.lower().rsplit("/", 1)[-1].replace("sitemap", "")   # "sitemap" itself contains "item"
+    return (0 if _PRODUCT_SITEMAP_RE.search(name) else (2 if _NON_PRODUCT_SITEMAP_RE.search(name) else 1), url)
+
+
+async def _sitemap_products(session, base: str, prefix: str = ""):
+    """Product pages from the store's own sitemaps (gzipped too). Product-named sitemaps are read first; every entry still needs positive product
+    evidence in its URL (`is_genuine_product_pdp_url`)."""
     urls = []
     robots = await _get(session, f"{base}/robots.txt", 12)
     sitemaps = re.findall(r"(?im)^sitemap:\s*(\S+)", robots.text) if robots else []
-    sitemaps = sitemaps[:4] or [f"{base}/sitemap.xml"]
+    sitemaps = sorted(set(sitemaps), key=_sitemap_rank)[:12] or [f"{base}/sitemap.xml", f"{base}/sitemap_index.xml"]
     queue = list(sitemaps)
     seen = 0
-    while queue and seen < 5 and len(urls) < MAX_PRODUCTS * 6:
+    while queue and seen < SITEMAP_FETCHES and len(urls) < CANDIDATES * 4:
         sm = queue.pop(0)
         seen += 1
         resp = await _get(session, sm, 25)
         if not resp:
             continue
-        locs = _LOC_RE.findall(resp.text)
-        children = [u for u in locs if u.endswith((".xml", ".xml.gz")) or "sitemap" in u.lower().split("/")[-1]]
+        text = _sitemap_text(resp)
+        locs = [u.replace("&amp;", "&") for u in _LOC_RE.findall(text)]
+        children = [u for u in locs if re.search(r"\.(?:xml|gz)(\?|$)", u.lower()) or "sitemap" in urlparse(u).path.lower()]
         if children and len(children) >= len(locs) // 2:
-            children.sort(key=lambda u: (("product" not in u.lower()), u))
-            queue = children[:3] + queue
+            children.sort(key=_sitemap_rank)
+            productish = [c for c in children if _sitemap_rank(c)[0] == 0]
+            # a product sitemap split into many files: sample a few spread across the set (the first files are often old/discontinued items)
+            picks = (productish[:: max(1, len(productish) // 3)][:3] if productish else children[:3])
+            queue = picks + queue
             continue
-        urls += [u for u in locs if is_genuine_product_pdp_url(u)]
+        for u in locs:
+            if urlparse(u).netloc.removeprefix("www.") != urlparse(base).netloc.removeprefix("www."):
+                continue
+            if prefix and not urlparse(u).path.lower().startswith(prefix.lower()):
+                continue   # a storefront scoped to a path (dell.com/en-in): only its own pages
+            if is_genuine_product_pdp_url(u):
+                urls.append(u)
     return urls
+
+
+_SEARCH_PATHS = ("/search?q={q}", "/catalogsearch/result/?q={q}", "/search?text={q}", "/search/?q={q}")
+_SEARCH_TERMS = ("shirt", "headphones")
+# Stores whose search page lives at a non-standard address (checked by hand: each answers a normal request with product links).
+_STORE_SEARCH_PAGES = {
+    "rakuten.co.jp": ("https://search.rakuten.co.jp/search/mall/{q}/",),
+    "zalando.de": ("https://www.zalando.de/herren/?q={q}",),
+    "zalando.it": ("https://www.zalando.it/uomo/?q={q}",),
+    "jp.mercari.com": ("https://jp.mercari.com/search?keyword={q}",),
+    "falabella.com": ("https://www.falabella.com/falabella-cl/search?Ntt={q}",),
+    "liverpool.com.mx": ("https://www.liverpool.com.mx/tienda?s={q}",),
+    "sodimac.com": ("https://www.sodimac.cl/sodimac-cl/search?Ntt={q}",),
+    "homecentre.in": ("https://www.homecentre.in/in/en/search?q={q}",),
+    "lifestylestores.com": ("https://www.lifestylestores.com/in/en/search?q={q}",),
+    "maxfashion.in": ("https://www.maxfashion.in/in/en/search?q={q}",),
+}
+
+
+async def _search_api_products(session, domain: str) -> list:
+    """Stores whose own search API (the one their search box calls) answers a normal request: product page URLs straight from it."""
+    try:
+        if domain == "bestbuy.ca":
+            resp = await _get(session, "https://www.bestbuy.ca/api/v2/json/search?query=headphones&lang=en-CA&page=1&pageSize=12")
+            return ["https://www.bestbuy.ca" + p["productUrl"] for p in (resp.json().get("products") or []) if p.get("productUrl")][:CANDIDATES] if resp else []
+        if domain in ("uniqlo.com/jp", "gu-global.com/jp"):
+            host = domain.split("/")[0]
+            resp = await _get(session, f"https://www.{host}/jp/api/commerce/v5/ja/products?q=shirt&limit=12")
+            items = ((resp.json().get("result") or {}).get("items") or []) if resp else []
+            return [f"https://www.{host}/jp/ja/products/{i['productId']}/00" for i in items if i.get("productId")][:CANDIDATES]
+        if domain in ("asos.com", "asos.com/gb"):
+            resp = await _get(session, "https://www.asos.com/api/product/search/v2/?q=shirt&store=COM&lang=en-GB&currency=GBP&limit=12&offset=0")
+            return ["https://www.asos.com/" + p["url"].split("#")[0] for p in (resp.json().get("products") or []) if p.get("url")][:CANDIDATES] if resp else []
+        # Magento 2 storefronts answer a public GraphQL product search
+        host = domain.split("/")[0]
+        query = "%7Bproducts(search%3A%22a%22%2CpageSize%3A12)%7Bitems%7Burl_key%20url_suffix%7D%7D%7D"
+        resp = await _get(session, f"https://www.{host}/graphql?query={query}", 10)
+        if resp and resp.text.lstrip().startswith("{") and '"url_key"' in resp.text:
+            items = ((resp.json().get("data") or {}).get("products") or {}).get("items") or []
+            return [f"https://www.{host}/{i['url_key']}{i.get('url_suffix') or '.html'}" for i in items if i.get("url_key")][:CANDIDATES]
+    except Exception:
+        return []
+    return []
+
+
+async def _search_products(session, base: str, domain: str, cascade=None):
+    """Product pages linked from the store's OWN search results (Amazon /s?k=, Magento /catalogsearch, ...): the way a shopper finds them."""
+    from app.scraper.all_850_stores import ALL_850_STORE_REGISTRY
+    host = domain.split("/")[0].removeprefix("www.")
+    api_found = await _search_api_products(session, domain)
+    if api_found:
+        return api_found
+    templates = [t for t in _STORE_SEARCH_PAGES.get(domain, ())]
+    cfg = ALL_850_STORE_REGISTRY.get(host)
+    if cfg and getattr(cfg, "search_url_template", "") and urlparse(cfg.search_url_template).netloc.removeprefix("www.") == host:
+        templates.append(cfg.search_url_template.replace("{query}", "{q}"))
+    if host.startswith("amazon."):
+        templates.append(f"{base}/s?k={{q}}")
+    templates += [base + p for p in _SEARCH_PATHS]
+    for template in templates[:4]:
+        for term in _SEARCH_TERMS:
+            search_url = template.format(q=term)
+            resp = await _get(session, search_url, 20)
+            text = resp.text if resp else ""
+            if not text and cascade is not None:
+                text, _layer = await cascade.fetch_html(search_url)
+                text = text or ""
+            found = _product_links(text, search_url, search_url) if text else []
+            if found:
+                return found
+    return []
 
 
 async def _status(session, url: str):
@@ -118,72 +228,85 @@ async def _homepage_products(session, base: str, cascade=None):
         text = html or ""
     if not text:
         return [], False
-    found = []
-    for href in _HREF_RE.findall(text):
-        absolute = urljoin(page_url, href)
-        if urlparse(absolute).netloc.removeprefix("www.") != urlparse(base).netloc.removeprefix("www.") and urlparse(absolute).netloc:
-            continue
-        if is_genuine_product_pdp_url(absolute) and absolute not in found:
-            found.append(absolute)
-        if len(found) >= MAX_PRODUCTS * 3:
-            break
+    found = _product_links(text, page_url, base)
+    if not found and cascade is not None and settings.ENABLE_BROWSER_FALLBACK:
+        # a JavaScript storefront: its links exist only after rendering
+        rendered = await cascade._layer_4_camoufox(base + "/", None)
+        if rendered:
+            found = _product_links(rendered, base + "/", base)
     return found, True
 
 
-_PINNED_PATH = Path(__file__).resolve().parents[2] / "docs" / "coverage" / "pinned_pages.json"
-_PINNED_PAGES = {}
-if _PINNED_PATH.exists():
-    try:
-        _PINNED_PAGES = json.loads(_PINNED_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        pass
+def _product_links(text: str, page_url: str, base: str) -> list:
+    found = []
+    for href in _HREF_RE.findall(text):
+        absolute = urljoin(page_url, href)
+        link_host, base_host = urlparse(absolute).netloc.removeprefix("www."), urlparse(base).netloc.removeprefix("www.")
+        if link_host and link_host != base_host and not link_host.endswith("." + base_host):
+            continue   # another site (a store's own subdomain such as item.rakuten.co.jp is the same store)
+        if is_genuine_product_pdp_url(absolute) and absolute not in found:
+            found.append(absolute)
+        if len(found) >= CANDIDATES * 3:
+            break
+    # links whose URL names one product by id first (they are the least likely to be category or campaign pages)
+    found.sort(key=lambda u: 0 if url_declares_product(u) else 1)
+    return found[:CANDIDATES]
 
 
 async def discover(session, domain: str, cascade=None):
-    """Returns (list of {url, truth?}, reachable, method). `reachable` False means no usable answer; method 'blocked' means HTTP 403/429/503."""
-    clean_dom = domain.lower().removeprefix("www.").strip()
-
-    # 1. Check Shopify feed first for independent ground truth verification
-    for host in (domain, "www." + domain.removeprefix("www.")):
+    """Returns (list of {url, truth?}, reachable, method). `reachable` False means no usable answer; method 'blocked' means HTTP 403/429/503.
+    A registry domain may carry a path (dell.com/en-in, mi.com/in): robots and sitemaps live at the host root, pages are kept to the path."""
+    blocked = reachable_any = False
+    api_found = await _search_api_products(session, domain)
+    if api_found:
+        return [{"url": u} for u in api_found], True, "store_api"
+    host_part, _, path_part = domain.partition("/")
+    prefix = ("/" + path_part.strip("/")) if path_part else ""
+    for host in (host_part, "www." + host_part.removeprefix("www.")):
         base = f"https://{host}"
-        shop = await _shopify_products(session, base)
-        if shop:
-            return shop, True, "shopify_feed"
-
-    # 2. Check verified pinned genuine PDPs if available
-    if clean_dom in _PINNED_PAGES and _PINNED_PAGES[clean_dom]:
-        pinned_urls = [u for u in _PINNED_PAGES[clean_dom] if is_genuine_product_pdp_url(u)]
-        if pinned_urls:
-            return [{"url": u} for u in pinned_urls[:MAX_PRODUCTS]], True, "pinned"
-
-    # 3. Fallback to sitemap and homepage discovery
-    blocked = False
-    for host in (domain, "www." + domain.removeprefix("www.")):
-        base = f"https://{host}"
-        sitemap = await _sitemap_products(session, base)
+        if not prefix:
+            shop = await _shopify_products(session, base)
+            if shop:
+                return shop, True, "shopify_feed"
+        sitemap = await _sitemap_products(session, base, prefix)
         if sitemap:
-            step = max(1, len(sitemap) // MAX_PRODUCTS)
-            return [{"url": u} for u in sitemap[::step][:MAX_PRODUCTS]], True, "sitemap"
-        home, reachable = await _homepage_products(session, base, cascade)
+            step = max(1, len(sitemap) // CANDIDATES)
+            return [{"url": u} for u in sitemap[::step][:CANDIDATES]], True, "sitemap"
+        home, reachable = await _homepage_products(session, base + prefix, cascade)
         if home:
-            return [{"url": u} for u in home[:MAX_PRODUCTS]], True, "homepage_links"
+            return [{"url": u} for u in home[:CANDIDATES]], True, "homepage_links"
+        reachable_any = reachable_any or reachable
         if reachable:
-            return [], True, "none"
-        if await _status(session, base + "/") in (401, 403, 429, 451, 503):
+            searched = await _search_products(session, base + prefix, domain, cascade)
+            if searched:
+                return [{"url": u} for u in searched[:CANDIDATES]], True, "store_search"
+        if not reachable and await _status(session, base + prefix + "/") in (401, 403, 429, 451, 503):
             blocked = True
+    if reachable_any:
+        return [], True, "none"
     return [], False, ("blocked" if blocked else "none")
 
 
 def classify(result: dict, truth) -> str:
     price = result.get("price")
     if price is None:
-        return "NO_PRICE"
+        return "OUT_OF_STOCK" if result.get("out_of_stock") else "NO_PRICE"
     if truth is not None:
-        return "VERIFIED_FEED" if abs(price - truth) / truth <= 0.01 else "WRONG"
+        if abs(price - truth) / truth <= 0.01:
+            return "VERIFIED_FEED"
+        orig = result.get("original_price")
+        if orig and abs(orig - truth) / truth <= 0.01 and price < truth:
+            return "VERIFIED_FEED"  # on sale: the feed lists the list price, the page sells for less and states both
+        if (result.get("currency") or "").upper() == "INR" and not result.get("domain", "").endswith(".in"):
+            pass  # the store localised to an Indian visitor: the USD feed is not comparable, fall through to corroboration
+        else:
+            return "WRONG"
     if result.get("source") == "PAGE_STRUCTURED" and result.get("corroboration") != CORROBORATION_CONFLICT:
         return "STRUCTURED_OK"
     if result.get("corroboration") == "agree":
-        return "DOM_CORROBORATED"
+        return "DOM_CORROBORATED"   # read from visible markup AND stated identically by the page's own meta/microdata/embedded product data
+    if result.get("identity_verified") and result.get("corroboration") != CORROBORATION_CONFLICT:
+        return "ID_VERIFIED"   # read from the page's own DOM, and the product is proven by the URL's own id (e.g. Amazon: the exact ASIN was fetched)
     return "DOM_ONLY"
 
 
@@ -193,28 +316,46 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
         data, layer = await asyncio.wait_for(cascade.scrape(product["url"]), PER_URL_TIMEOUT)
     except Exception as exc:
         return {"url": product["url"], "price": None, "error": type(exc).__name__, "seconds": round(time.time() - started, 1)}
+    if data and not data.price and data.title and data.in_stock is False:
+        # the page was read and says the item is unavailable: the extractor worked, there is just no current price to record
+        return {"url": product["url"], "price": None, "out_of_stock": True, "title": data.title[:80], "layer": layer,
+                "seconds": round(time.time() - started, 1)}
     if not data or not data.price:
         return {"url": product["url"], "price": None, "layer": layer, "seconds": round(time.time() - started, 1)}
-    return {"url": product["url"], "price": data.price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
+    return {"url": product["url"], "price": data.price, "original_price": data.original_price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
             "source": getattr(data, "price_source", None), "corroboration": getattr(data, "price_corroboration", None),
+            "identity_verified": bool(getattr(data, "identity_verified", False)),
             "condition": getattr(data, "condition", None), "seconds": round(time.time() - started, 1)}
+
+
+PINS: dict = {}   # domain -> [product page URLs]; loaded from --pins so every run measures the SAME pages (re-discovery changes the sample each time)
 
 
 async def measure_store(store: dict, session, cascade: ScraperCascade) -> dict:
     domain = store["domain"]
-    products, reachable, method = await discover(session, domain, cascade)
-    record = {"name": store["name"], "domain": domain, "country": str(getattr(store["country"], "value", store["country"])), "discovery": method}
+    pinned = PINS.get(domain)
+    if pinned:
+        products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
+    else:
+        products, reachable, method = await discover(session, domain, cascade)
+    if not reachable and method not in ("blocked", "pinned"):
+        await asyncio.sleep(20)   # one retry: under load a store can time out once; a second miss is recorded as unreachable
+        products, reachable, method = await discover(session, domain, cascade)
+    record = {"name": store["name"], "domain": domain, "country": str(getattr(store["country"], "value", store["country"])), "group": store.get("group"), "discovery": method}
     if not reachable:
         return {**record, "outcome": "BLOCKED" if method == "blocked" else "UNREACHABLE", "pages": []}
     if not products:
         return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": []}
     pages = []
-    for product in products[:MAX_PRODUCTS]:
+    for product in products[:MAX_ATTEMPTS]:
         result = await scrape_one(cascade, product)
+        result["domain"] = domain
         result["class"] = classify(result, product.get("truth"))
         result["truth"] = product.get("truth")
         pages.append(result)
-    rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "DOM_ONLY", "NO_PRICE"]
+        if sum(1 for p in pages if p["class"] not in ("NO_PRICE",)) >= MAX_PRODUCTS:
+            break
+    rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
     classes = {p["class"] for p in pages}
     outcome = "WRONG" if "WRONG" in classes else next(c for c in rank if c in classes and c != "WRONG")
     return {**record, "outcome": outcome, "pages": pages}
@@ -223,29 +364,11 @@ async def measure_store(store: dict, session, cascade: ScraperCascade) -> dict:
 def summarize(path: str) -> None:
     rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
     counts = Counter(r["outcome"] for r in rows)
-    working = (
-        counts["VERIFIED_FEED"]
-        + counts["STRUCTURED_OK"]
-        + counts["DOM_CORROBORATED"]
-        + counts["ID_VERIFIED"]
-        + counts["OUT_OF_STOCK"]
-    )
+    working = counts["VERIFIED_FEED"] + counts["STRUCTURED_OK"] + counts["DOM_CORROBORATED"] + counts["ID_VERIFIED"] + counts["OUT_OF_STOCK"]
     print(f"stores measured: {len(rows)}")
-    for key in (
-        "VERIFIED_FEED",
-        "STRUCTURED_OK",
-        "DOM_CORROBORATED",
-        "ID_VERIFIED",
-        "OUT_OF_STOCK",
-        "DOM_ONLY",
-        "WRONG",
-        "NO_PRICE",
-        "NO_PRODUCT_FOUND",
-        "BLOCKED",
-        "UNREACHABLE",
-    ):
+    for key in ("VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "WRONG", "OUT_OF_STOCK", "NO_PRICE", "NO_PRODUCT_FOUND", "BLOCKED", "UNREACHABLE"):
         print(f"  {key:17} {counts[key]:4}")
-    print(f"working (verified or corroborated structured price): {working} ({round(100 * working / max(1, len(rows)), 1)}%)")
+    print(f"working (verified/corroborated price, or page read and stated out of stock): {working} ({100 * working // max(1, len(rows))}%)")
     by_method = Counter((r["discovery"], r["outcome"]) for r in rows)
     print("by discovery method:", dict(by_method))
 
@@ -256,16 +379,19 @@ async def main() -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--concurrency", type=int, default=6)
-    ap.add_argument("--targets", default="")
     ap.add_argument("--domains", default="")
     ap.add_argument("--summarize", default="")
+    ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
+    ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
     args = ap.parse_args()
     if args.summarize:
         summarize(args.summarize)
         return 0
+    if args.pins and os.path.exists(args.pins):
+        PINS.update(json.load(open(args.pins, encoding="utf-8")))
     stores = CANONICAL_STORES
-    if args.targets and os.path.exists(args.targets):
-        stores = json.loads(Path(args.targets).read_text(encoding="utf-8"))["stores"]
+    if args.targets:
+        stores = json.load(open(args.targets, encoding="utf-8"))["stores"]
     if args.domains:
         wanted = {d.strip().lower() for d in args.domains.split(",") if d.strip()}
         stores = [s for s in stores if s["domain"] in wanted]
@@ -292,6 +418,9 @@ async def main() -> int:
             async with lock:
                 with open(args.out, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(rec) + "\n")
+                if args.pins and rec.get("discovery") != "pinned" and rec.get("pages"):
+                    PINS[rec["domain"]] = [p["url"] for p in rec["pages"] if p.get("url")][:MAX_ATTEMPTS]
+                    json.dump(PINS, open(args.pins, "w", encoding="utf-8"), indent=0)
                 finished += 1
                 if finished % 10 == 0:
                     print(f"  {finished}/{len(todo)} done", flush=True)

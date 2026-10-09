@@ -86,7 +86,7 @@ export const TrackProductModal: React.FC<TrackProductModalProps> = ({
         </button>
 
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+          <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
             <PlusCircle className="w-5 h-5" />
           </div>
           <div>
@@ -96,7 +96,7 @@ export const TrackProductModal: React.FC<TrackProductModalProps> = ({
         </div>
 
         {successData ? (
-          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 space-y-2">
+          <div className="p-4 rounded-xl bg-accent/10 border border-accent/20 text-accent space-y-2">
             <p className="font-bold text-sm">✅ Tracked Successfully via {successData.resolution_layer}!</p>
             <p className="text-xs text-zinc-300 line-clamp-1">{successData.canonical_name}</p>
             <p className="text-lg font-black text-white">{successData.formatted_price}</p>
@@ -112,7 +112,7 @@ export const TrackProductModal: React.FC<TrackProductModalProps> = ({
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://www.amazon.com/dp/... or https://bestbuy.com/..."
-                className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500"
+                className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-accent"
                 required
               />
             </div>
@@ -124,7 +124,7 @@ export const TrackProductModal: React.FC<TrackProductModalProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500"
+                className="w-full bg-black border border-zinc-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-accent"
               >
                 <option value="Electronics">Electronics</option>
                 <option value="Gaming">Gaming</option>
@@ -151,7 +151,7 @@ export const TrackProductModal: React.FC<TrackProductModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black font-bold text-sm transition-all disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2 rounded-xl bg-accent hover:brightness-110 text-[var(--pill-active-text)] font-black font-bold text-sm transition-all disabled:opacity-50"
               >
                 {loading ? (
                   <>

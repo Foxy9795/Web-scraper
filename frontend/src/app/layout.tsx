@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ThemeProvider } from "@/context/ThemeContext";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -19,19 +18,22 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" />
+      </head>
       <body className="min-h-screen flex flex-col antialiased" suppressHydrationWarning>
         <AuthProvider>
-          <ThemeProvider>
-            <SettingsProvider>
-              <CurrencyProvider>
-                <AppShell>
-                  {children}
-                </AppShell>
-                {/* Mounted once so openAuthModal() works from any page (it was never rendered before). */}
-                <AuthModal />
-              </CurrencyProvider>
-            </SettingsProvider>
-          </ThemeProvider>
+          <SettingsProvider>
+            <CurrencyProvider>
+              <AppShell>
+                {children}
+              </AppShell>
+              {/* Mounted once so openAuthModal() works from any page (it was never rendered before). */}
+              <AuthModal />
+            </CurrencyProvider>
+          </SettingsProvider>
         </AuthProvider>
       </body>
     </html>

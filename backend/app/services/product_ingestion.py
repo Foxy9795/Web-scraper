@@ -212,14 +212,3 @@ class ProductIngestionService:
             await db.commit()
 
         return product, listing, layer_used
-
-    @classmethod
-    async def ingest_scraped_data(
-        cls,
-        db: AsyncSession,
-        domain: str,
-        url: str,
-        scraped_data,
-        layer_used: str
-    ) -> Tuple[Product, StoreProduct, str]:
-        return await cls.persist_scraped(db=db, url=url, domain=domain, scraped_data=scraped_data, layer_used=layer_used)

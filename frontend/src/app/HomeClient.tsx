@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductCard } from "@/components/ProductCard";
@@ -42,7 +42,7 @@ export default function HomeClient() {
     }
   }, [currency, selectedCategory, searchQuery]);
 
-  const loadData = useCallback(async (force = false) => {
+  const loadData = async (force = false) => {
     if (products.length === 0) {
       setIsLoading(true);
     }
@@ -59,11 +59,11 @@ export default function HomeClient() {
     } finally {
       setIsLoading(false);
     }
-  }, [currency, searchQuery, selectedCategory, products.length]);
+  };
 
   useEffect(() => {
     loadData();
-  }, [loadData]);
+  }, [selectedCategory, currency]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,7 +99,7 @@ export default function HomeClient() {
 
   return (
     <IOSPageTransition>
-      <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 selection:bg-emerald-500 selection:text-black">
+      <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 selection:bg-accent selection:text-black">
         
         {/* Apple-Style Cohesive Centered Hero Section */}
         <div className="relative mb-8 text-center pt-2">
@@ -133,7 +133,7 @@ export default function HomeClient() {
 
             {/* Centered Integrated Search Bar */}
             <form onSubmit={handleSearchSubmit} className="relative w-full max-w-3xl mx-auto mb-6">
-              <div className="apple-glass rounded-full p-2 pl-6 flex items-center gap-3 border border-white/15 shadow-2xl focus-within:border-white/30 transition-all focus-within:ring-2 focus-within:ring-emerald-500/40">
+              <div className="apple-glass rounded-full p-2 pl-6 flex items-center gap-3 border border-white/15 shadow-2xl focus-within:border-white/30 transition-all focus-within:ring-2 focus-within:ring-accent/40">
                 <Search className="w-5 h-5 text-zinc-400 flex-shrink-0" />
                 <input
                   type="text"
@@ -189,7 +189,7 @@ export default function HomeClient() {
                       playClickSound();
                       setSelectedCategory(cat);
                     }}
-                    className={`relative apple-button px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-200 select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                    className={`relative apple-button px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-200 select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       isSelected
                         ? "text-black font-bold shadow-md"
                         : "apple-glass-pill text-zinc-400 hover:text-white"

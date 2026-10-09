@@ -42,14 +42,15 @@ export const GhostPriceRadar: React.FC<GhostPriceRadarProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h4 className="text-sm sm:text-base font-bold text-white">
-                {data.has_discrimination ? "Algorithmic Pricing Discrepancy Detected" : "Fair Uniform Pricing Verified"}
+                {data.tested === false ? "Device comparison not run" : data.has_discrimination ? "Pricing difference found between devices" : "Same price on every tested device"}
               </h4>
               <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                data.tested === false ? "bg-zinc-500/20 text-zinc-300 border border-zinc-500/40" :
                 data.discrimination_level === "HIGH" ? "bg-rose-500/20 text-rose-300 border border-rose-500/40" :
                 data.discrimination_level === "MODERATE" ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" :
                 "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
               }`}>
-                {data.discrimination_level} VARIANCE
+                {data.tested === false ? "NOT TESTED" : `${data.discrimination_level} VARIANCE`}
               </span>
             </div>
             <p className="text-xs text-zinc-400 mt-1 leading-relaxed">

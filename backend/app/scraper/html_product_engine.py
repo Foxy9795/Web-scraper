@@ -21,7 +21,6 @@ from app.scraper.base_parser import BaseStoreParser, ScrapedData
 from app.scraper.embedded_state_extractor import EmbeddedStateExtractor
 from app.scraper.stock_signals import page_says_unavailable
 from app.scraper.jsonld_extractor import extract_schema_jsonld
-from app.scraper.opengraph_microdata_extractor import OpenGraphMicrodataExtractor
 from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
 from app.scraper.schemer_extractor import schemer_extractor
 
@@ -31,7 +30,6 @@ _SOURCE_WEIGHT = {
     "jsonld": 28,
     "parser": 20,
     "embedded": 18,
-    "opengraph": 16,
     "resilient": 12,
     "adaptive": 10,
     "schemer": 8,
@@ -100,11 +98,6 @@ def extract_from_html(
         dom_html = html
 
     try:
-        _add("opengraph", OpenGraphMicrodataExtractor.extract(dom_html, url, domain))
-    except Exception as exc:
-        logger.debug("opengraph extractor failed: %s", exc)
-
-    try:
         _add("resilient", ResilientSchemaExtractor.extract_all_metadata(dom_html, url, domain))
     except Exception as exc:
         logger.debug("resilient extractor failed: %s", exc)
@@ -144,10 +137,6 @@ def extract_from_html(
         merged.resolution_layer = f"CONSENSUS_{winner_source.upper()}"
     if not merged.winning_selector:
         merged.winning_selector = f"consensus:{winner_source}"
-    if winner_source in ("jsonld", "embedded", "opengraph", "resilient"):
-        merged.price_source = "PAGE_STRUCTURED"
-    else:
-        merged.price_source = "PAGE_DOM"
     if not merged.url:
         merged.url = url
     if not merged.store_domain:

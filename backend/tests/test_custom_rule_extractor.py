@@ -1,4 +1,4 @@
-﻿"""
+"""
 test_custom_rule_extractor.py — Unit Tests for Visual & Custom CSS/XPath Rule Extractor.
 """
 

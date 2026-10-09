@@ -1058,61 +1058,6 @@ class ScraperCascade:
                         data.original_price = stated
                 page_details = offer_details.details_from_html(html, data.currency or "USD", domain, data.title)
                 offer_details.apply_to_scraped(data, page_details)      # structured data (already on `data`) wins over page text
-                # Enterprise Extensions: Multi-Variant Matrix, Volume Pricing, and Local Fulfillment
-                try:
-                    from bs4 import BeautifulSoup
-                    soup_ext = BeautifulSoup(html, "lxml")
-                    from app.scraper.enterprise_pdp_matrix import EnterprisePdpMatrixExtractor
-                    matrix_res = EnterprisePdpMatrixExtractor.extract_matrix(html, url)
-                    if matrix_res and matrix_res.variants:
-                        data.variants = [v.model_dump() for v in matrix_res.variants]
-                    from app.scraper.volume_tier_pricing import VolumeTierPricingExtractor
-                    vol_res = VolumeTierPricingExtractor.extract_profile(soup_ext, html, data.currency or "USD")
-                    if vol_res.has_volume_pricing:
-                        data.volume_pricing_tiers = [t.model_dump() for t in vol_res.tiers]
-                    if vol_res.requires_cart_for_price:
-                        data.requires_cart_for_price = True
-                        data.cart_trigger_message = vol_res.cart_trigger_message
-                    from app.scraper.geo_inventory_resolver import GeoInventoryResolver
-                    geo_quote = GeoInventoryResolver.parse_geo_fulfillment(html, url, postal_code="default")
-                    if geo_quote and geo_quote.fulfillment_options:
-                        data.fulfillment_options = [f.model_dump() for f in geo_quote.fulfillment_options]
-                    from app.scraper.buybox_marketplace_engine import BuyBoxMarketplaceEngine
-                    bb_rep = BuyBoxMarketplaceEngine.extract_buybox_report(html, url, data.currency or "USD")
-                    if not data.seller_name and bb_rep.buybox_winner_name:
-                        data.seller_name = bb_rep.buybox_winner_name
-                    if not data.seller_type and bb_rep.buybox_winner_name and bb_rep.fulfillment_model:
-                        data.seller_type = "first_party" if bb_rep.fulfillment_model == "FIRST_PARTY" else "marketplace"
-                    if bb_rep.competing_offers:
-                        data.competing_offers = [o.model_dump() for o in bb_rep.competing_offers]
-                    from app.scraper.promotion_stacking_engine import PromotionStackingEngine
-                    base_p = data.price or data.original_price or 0.0
-                    promo_rep = PromotionStackingEngine.evaluate_promotions(
-                        html=html,
-                        base_price=base_p,
-                        shipping_cost=data.shipping_cost or 0.0,
-                        currency=data.currency or "USD"
-                    )
-                    had_prior_coupon = bool(data.coupon_text)
-                    if promo_rep.has_active_promotion:
-                        if not data.coupon_text and promo_rep.coupon_text:
-                            data.coupon_text = promo_rep.coupon_text
-                        if not data.coupon_code and promo_rep.coupon_code:
-                            data.coupon_code = promo_rep.coupon_code
-                        if not had_prior_coupon:
-                            if data.coupon_discount_pct is None and promo_rep.discount_percent:
-                                data.coupon_discount_pct = promo_rep.discount_percent
-                            if data.coupon_discount_amount is None and promo_rep.discount_amount:
-                                data.coupon_discount_amount = promo_rep.discount_amount
-                    if promo_rep.discount_amount > 0:
-                        data.net_effective_price = promo_rep.net_effective_price
-                        data.landed_price = promo_rep.true_landed_price
-                    else:
-                        data.net_effective_price = base_p
-                        data.landed_price = round(base_p + (data.shipping_cost or 0.0), 2) if data.shipping_cost is not None else base_p
-                except Exception as ext_err:
-                    logger.debug(f"[Cascade] enterprise extensions skipped for {domain}: {ext_err}")
-
             except Exception as exc:  # advisory: never lose a price because a promo regex misbehaved
                 logger.debug(f"[Cascade] offer details skipped for {domain}: {exc}")
         return data, tag
@@ -1163,9 +1108,7 @@ class ScraperCascade:
             if title:
                 fb = ScrapedData(title=title, price=hint_price, currency=cur, winning_selector=hint, price_source=PAGE_DOM,
                                  resolution_layer=layer_label, selector_status=selector_memory.STABLE)
-                fb.price_corroboration = assess_corroboration(
-                    fb.price, html, fb.currency, title=fb.title or "", url=url
-                )
+                fb.price_corroboration = assess_corroboration(fb.price, html, fb.currency)
                 fb = self._gate(fb, url, domain, PAGE_DOM)
                 if fb:
                     logger.info(f"[Cascade SelectorMemory] {domain}: generic extraction failed; remembered selector {hint!r} recovered {hint_price}")
@@ -1203,8 +1146,7 @@ class ScraperCascade:
             jsonld_quick.winning_selector = "jsonld:schema.org/Product"
             jsonld_quick.price_source = jsonld_quick.price_source or PAGE_STRUCTURED
             jsonld_quick.price_corroboration = assess_corroboration(
-                jsonld_quick.price, html, jsonld_quick.currency, also_ok=[jsonld_quick.original_price],
-                title=jsonld_quick.title or "", url=url,
+                jsonld_quick.price, html, jsonld_quick.currency, also_ok=[jsonld_quick.original_price]
             )
             jsonld_quick = self._gate(jsonld_quick, url, domain)
             if jsonld_quick and jsonld_quick.price_corroboration == CORROBORATION_CONFLICT:
@@ -1219,7 +1161,7 @@ class ScraperCascade:
         else:
             conflicted_jsonld = None
 
-        data = parser.parse(html, url) if parser else None
+        data = parser.parse(html, url)
         tag = layer_label
         if not data or (not data.price and not data.is_member_only and data.in_stock):
             soup = BeautifulSoup(html, "lxml")
@@ -1430,7 +1372,7 @@ class ScraperCascade:
                 sidecar_html, _ = await captcha_sidecar.solve_challenge(url, proxy=proxy)
                 if sidecar_html and not is_challenge_page(sidecar_html):
                     data = self._gate(
-                        (active_parser.parse(sidecar_html, url) if active_parser else None) or adaptive_locator.extract_product_data(sidecar_html, url, domain),
+                        active_parser.parse(sidecar_html, url) or adaptive_locator.extract_product_data(sidecar_html, url, domain),
                         url, domain, PAGE_DOM,
                     )
                     if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
@@ -1654,7 +1596,7 @@ class ScraperCascade:
         """
         html = await managed_scraper.fetch_page(url, render_js=True)
         if html and not is_challenge_page(html):
-            data = active_parser.parse(html, url) if active_parser else None
+            data = active_parser.parse(html, url)
             if not data or ((not data.price or data.price <= 0) and not data.is_member_only and data.in_stock):
                 soup = BeautifulSoup(html, "lxml")
                 data = (
@@ -2271,7 +2213,7 @@ class ScraperCascade:
                     return product_card_data
 
                 # Strategy E: Fall back to the generic BaseStoreParser on the full search page HTML
-                data = parser.parse(html, search_url) if parser else None
+                data = parser.parse(html, search_url)
                 if data and data.price and data.price > 0:
                     # If title is generic (contains "search results"), try to improve it
                     if data.title and ("search result" in data.title.lower() or len(data.title) < 15):

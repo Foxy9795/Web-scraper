@@ -65,21 +65,16 @@ _URL_PRODUCT_MARKERS = frozenset({"product", "products", "p", "pd", "pdp", "dp",
 
 def url_declares_product(url: str) -> bool:
     """
-    The URL itself names one product: a product marker segment immediately followed by a product id or slug
-    ("/products/15172/boys-sherwani", "/p/309676", "/product/oneplus-nord-buds-3-pro").
-    JavaScript storefronts often ship minimal product markup and render controls dynamically,
-    so the canonical URL structure is reliable primary evidence.
+    The URL itself names one product: a product marker segment immediately followed by (or ending in) a numeric product id
+    ("/products/15172/boys-sherwani", "/p/309676", "/product-detail/charminar-long-grain-rice-1234"). JavaScript storefronts often ship no
+    product markup and render the buy button as a styled <div>, so the URL is the only evidence available.
     """
     from urllib.parse import urlparse
     segments = [seg for seg in (urlparse(url or "").path or "").lower().split("/") if seg]
-    if len(segments) >= 2:
-        for i, seg in enumerate(segments[:-1]):
-            if seg in _URL_PRODUCT_MARKERS:
-                target = segments[i + 1]
-                if target not in {"all", "category", "categories", "search", "index", "collection", "collections", "shop"} and len(target) >= 3:
-                    if any(c.isdigit() for c in target) or (i + 2 < len(segments) and any(c.isdigit() for c in segments[i + 2])):
-                        return True
-    return False
+    for i, seg in enumerate(segments[:-1]):
+        if seg in _URL_PRODUCT_MARKERS and re.search(r"\d{4,}", segments[i + 1]):
+            return True
+    return len(segments) >= 2 and segments[-2] in _URL_PRODUCT_MARKERS and bool(re.search(r"\d{4,}", segments[-1]))
 
 
 def has_strong_product_evidence(html: str) -> bool:

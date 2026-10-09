@@ -79,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
       : { duration: 0.08 };
 
   const sidebarContent = (
-    <div className="h-full flex flex-col justify-between p-3.5 sm:p-4 selection:bg-emerald-500 selection:text-black">
+    <div className="h-full flex flex-col justify-between p-3.5 sm:p-4 selection:bg-accent selection:text-black">
       {/* Top Island: Brand & Track Button */}
       <div>
         {/* Brand Header */}
@@ -217,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
         {isAuthenticated && user && (
           <div className="apple-glass rounded-2xl p-2.5 border border-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold text-emerald-300 flex-shrink-0">
+              <div className="w-6 h-6 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-[10px] font-bold text-accent flex-shrink-0">
                 {(user?.full_name || user?.email || "A")[0].toUpperCase()}
               </div>
               {isSidebarExpanded && (

@@ -147,7 +147,6 @@ class EmbeddedStateExtractor:
                             sku=str(sku) if sku else None,
                             store_domain=domain,
                             url=url,
-                            price_source="PAGE_STRUCTURED",
                             resolution_layer="L3_EMBEDDED_STATE_SHOPIFY"
                         )
                 except Exception:
@@ -164,38 +163,7 @@ class EmbeddedStateExtractor:
         og = soup.find("meta", attrs={"property": "og:title"})
         h1 = soup.find("h1")
         page_title = (og.get("content") if og else "") or (h1.get_text(" ", strip=True) if h1 else "") or (soup.title.get_text(" ", strip=True) if soup.title else "")
-        res = decode_product(html, page_title, url, domain, infer_currency_from_domain_or_text(domain))
-        if res:
-            return res
-        # Fallback for raw / unescaped flight chunks in test fixtures or non-standard payloads
-        chunks = re.findall(r'self\.__next_f\.push\(\[\d+,\s*"(.*?)"\]\)', html, re.S)
-        if not chunks:
-            m_single = re.search(r'self\.__next_f\.push\(\[\d+,\s*"?(.*?)"?\]\)', html, re.S)
-            if m_single:
-                chunks = [m_single.group(1)]
-        if chunks:
-            full_stream = "".join(chunks)
-            try:
-                m_title = re.search(r'"(?:name|title|productTitle)":\s*"([^"]+)"', full_stream)
-                m_price = re.search(r'"(?:price|currentPrice|offerPrice|amount)":\s*([0-9.]+)', full_stream)
-                m_img = re.search(r'"(?:imageUrl|largeImage|thumbnail|image)":\s*"([^"]+)"', full_stream)
-                if m_title and m_price:
-                    title = m_title.group(1).encode("utf-8").decode("unicode_escape", errors="ignore")
-                    price = float(m_price.group(1))
-                    img = m_img.group(1) if m_img else None
-                    return ScrapedData(
-                        title=title.strip(),
-                        price=price,
-                        currency=infer_currency_from_domain_or_text(domain),
-                        image_url=upgrade_cdn_image_url(img) if img else None,
-                        store_domain=domain,
-                        url=url,
-                        price_source="PAGE_STRUCTURED",
-                        resolution_layer="L3_EMBEDDED_RSC"
-                    )
-            except Exception:
-                pass
-        return None
+        return decode_product(html, page_title, url, domain, infer_currency_from_domain_or_text(domain))
 
     @staticmethod
     def _extract_window_state(html: str, url: str, domain: str) -> Optional[ScrapedData]:
@@ -226,41 +194,28 @@ class EmbeddedStateExtractor:
 
     @staticmethod
     def _extract_spa_bags(html: str, url: str, domain: str) -> Optional[ScrapedData]:
-        # Fast raw_decode extraction for serialized state dictionaries
-        state_targets = [
-            ("window.__INITIAL_STATE__", "L3_EMBEDDED_INITIAL_STATE"),
-            ("window.__PRELOADED_STATE__", "L3_EMBEDDED_PRELOADED"),
-            ("window.__APOLLO_STATE__", "L3_EMBEDDED_APOLLO"),
-            ("window.__REDUX_STATE__", "L3_EMBEDDED_REDUX"),
-            ("__INITIAL_STATE__", "L3_EMBEDDED_INITIAL_STATE"),
-            ("__PRELOADED_STATE__", "L3_EMBEDDED_PRELOADED"),
-            ("__APOLLO_STATE__", "L3_EMBEDDED_APOLLO"),
-            ("__REDUX_STATE__", "L3_EMBEDDED_REDUX"),
+        patterns = [
+            (r"window\.__INITIAL_STATE__\s*=\s*(\{[\s\S]+?\});\s*(?:window\.|</script>)", "L3_EMBEDDED_INITIAL_STATE"),
+            (r"window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]+?\});\s*(?:window\.|</script>)", "L3_EMBEDDED_PRELOADED"),
+            (r"window\.__APOLLO_STATE__\s*=\s*(\{[\s\S]+?\});\s*(?:window\.|</script>)", "L3_EMBEDDED_APOLLO"),
+            (r"window\.__REDUX_STATE__\s*=\s*(\{[\s\S]+?\});\s*(?:window\.|</script>)", "L3_EMBEDDED_REDUX"),
         ]
-        decoder = json.JSONDecoder()
-        for prefix, layer in state_targets:
-            pos = 0
-            while True:
-                idx = html.find(prefix, pos)
-                if idx == -1:
-                    break
-                pos = idx + len(prefix)
-                m = re.search(r"=\s*(\{)", html[idx:idx + 500])
-                if not m:
-                    continue
-                start_brace = idx + m.start(1)
-                try:
-                    data, _ = decoder.raw_decode(html[start_brace:])
-                    res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, layer)
-                    if res:
-                        return res
-                except Exception:
-                    pass
+        for pat, layer in patterns:
+            m = re.search(pat, html)
+            if not m:
+                continue
+            try:
+                data = json.loads(m.group(1), strict=False)
+                res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, layer)
+                if res:
+                    return res
+            except Exception:
+                continue
 
         soup = BeautifulSoup(html, "lxml")
         for script in soup.find_all("script", type=lambda t: t and "json" in t.lower()):
             sid = str(script.get("id") or script.get("data-hid") or "").lower()
-            if not any(k in sid for k in ("product", "pdp", "shopify-features", "json-raw", "state")):
+            if not any(k in sid for k in ("product", "pdp", "shopify-features", "json-raw")):
                 continue
             raw = script.string or script.get_text()
             if not raw or "price" not in raw.lower():
@@ -299,7 +254,7 @@ class EmbeddedStateExtractor:
 
                                 if price and price > 0:
                                     h1 = soup.find("h1")
-                                    title = h1.get_text(strip=True) if h1 else ""
+                                    title = h1.get_text(strip=True) if h1 else ""   # unknown stays unknown: the trust gate rejects a result without a real title
                                     return ScrapedData(
                                         title=title,
                                         price=price,
@@ -308,7 +263,6 @@ class EmbeddedStateExtractor:
                                         in_stock=True,
                                         url=url,
                                         store_domain=domain,
-                                        price_source="PAGE_STRUCTURED",
                                         resolution_layer="L3_EMBEDDED_MAGENTO"
                                     )
                 except Exception:
@@ -318,77 +272,24 @@ class EmbeddedStateExtractor:
 
     @staticmethod
     def _search_tree_for_product(data: Any, url: str, domain: str, layer_name: str = "L3_EMBEDDED_STATE") -> Optional[ScrapedData]:
-        def _unpack_val(v: Any) -> Any:
-            if isinstance(v, dict):
-                for k in ("amount", "value", "current", "raw", "sellingPrice", "finalPrice", "price", "salePrice", "min", "discountedPrice"):
-                    sub = v.get(k)
-                    if sub is not None and not isinstance(sub, (dict, list)):
-                        return sub
-                    elif isinstance(sub, dict):
-                        inner = _unpack_val(sub)
-                        if inner is not None:
-                            return inner
-            return v
+        currency = infer_currency_from_domain_or_text(domain)
 
         if isinstance(data, dict):
-            explicit_currency = data.get("currency") or data.get("currencyCode") or data.get("currency_code") or data.get("priceCurrency")
-            if isinstance(explicit_currency, str) and re.fullmatch(r"[A-Za-z]{3}", explicit_currency.strip()):
-                currency = explicit_currency.strip().upper()
-            else:
-                currency = infer_currency_from_domain_or_text(domain)
-
-            title = None
-            for tk in ("title", "name", "productTitle", "product_name", "productName", "item_name", "itemName", "displayName", "display_name"):
-                val = data.get(tk)
-                if isinstance(val, str) and len(val.strip()) >= 3:
-                    title = val.strip()
-                    break
-
-            price_val = None
-            for pk in ("price", "currentPrice", "offerPrice", "salePrice", "sellingPrice", "selling_price", "finalPrice", "final_price", "specialPrice", "special_price", "discountedPrice", "discounted_price", "effectivePrice", "netPrice", "displayPrice", "unitPrice", "unit_price", "priceAmount", "price_amount"):
-                val = data.get(pk)
-                if val is not None:
-                    unpacked = _unpack_val(val)
-                    if unpacked is not None:
-                        price_val = unpacked
-                        break
+            title = data.get("title") or data.get("name") or data.get("productTitle")
+            price_val = data.get("price") or data.get("currentPrice") or data.get("offerPrice") or data.get("salePrice")
 
             if title and price_val is not None:
                 price = UniversalPriceSanitizer.parse_numeric_price(price_val, currency=currency, domain=domain, source_type="embedded_state")
                 if price and price > 0:
-                    orig_val = None
-                    for ok in ("originalPrice", "wasPrice", "compareAtPrice", "mrp", "markedPrice", "listPrice", "regularPrice", "strikePrice", "retailPrice", "fullPrice", "strikethroughPrice", "original_price", "regular_price"):
-                        val = data.get(ok)
-                        if val is not None:
-                            unpacked = _unpack_val(val)
-                            if unpacked is not None:
-                                orig_val = unpacked
-                                break
+                    orig_val = data.get("originalPrice") or data.get("wasPrice") or data.get("compareAtPrice") or data.get("mrp")
                     orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_val, currency=currency, domain=domain, source_type="embedded_state") if orig_val else None
                     price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
 
-                    img = data.get("image") or data.get("imageUrl") or data.get("thumbnail") or data.get("primaryImage")
+                    img = data.get("image") or data.get("imageUrl") or data.get("thumbnail")
                     if isinstance(img, list) and img:
                         img = img[0]
                     if isinstance(img, dict):
                         img = img.get("url") or img.get("src")
-
-                    in_stock = True
-                    if "inStock" in data:
-                        in_stock = bool(data["inStock"])
-                    elif "in_stock" in data:
-                        in_stock = bool(data["in_stock"])
-                    elif "available" in data:
-                        in_stock = bool(data["available"])
-                    elif "isAvailable" in data:
-                        in_stock = bool(data["isAvailable"])
-                    elif "outOfStock" in data:
-                        in_stock = not bool(data["outOfStock"])
-                    elif "inventory_quantity" in data and isinstance(data["inventory_quantity"], (int, float)):
-                        in_stock = data["inventory_quantity"] > 0
-
-                    sku_val = data.get("sku") or data.get("id") or data.get("productId") or data.get("product_id") or data.get("item_id")
-                    sku = str(sku_val).strip() if sku_val is not None else None
 
                     return ScrapedData(
                         title=str(title).strip(),
@@ -396,11 +297,9 @@ class EmbeddedStateExtractor:
                         original_price=orig_price,
                         currency=currency,
                         image_url=upgrade_cdn_image_url(str(img)) if img else None,
-                        in_stock=in_stock,
-                        sku=sku,
+                        in_stock=bool(data.get("inStock", data.get("available", True))),
                         url=url,
                         store_domain=domain,
-                        price_source="PAGE_STRUCTURED",
                         resolution_layer=layer_name
                     )
 

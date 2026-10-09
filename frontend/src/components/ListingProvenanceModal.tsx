@@ -176,7 +176,7 @@ export function ListingProvenanceModal({
                   </div>
                 )}
                 {selectedListing.price_offer_expired && (
-                  <div className="text-[10px] text-rose-300 mt-0.5">The store&apos;s price offer has expired ({selectedListing.price_valid_until})</div>
+                  <div className="text-[10px] text-rose-300 mt-0.5">The store's price offer has expired ({selectedListing.price_valid_until})</div>
                 )}
                 {(selectedListing.price_source || selectedListing.price_corroboration) && (
                   <div className="text-[10px] text-zinc-400 mt-0.5">

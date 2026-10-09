@@ -135,6 +135,9 @@ export const PriceMatchDossierModal: React.FC<PriceMatchDossierModalProps> = ({
         <pre className="text-xs text-zinc-300 font-mono whitespace-pre-wrap leading-relaxed select-all bg-white/[0.01] p-3 rounded-xl border border-white/5">
           {selectedClaim.claim_script}
         </pre>
+        <p className="mt-3 text-[11px] text-zinc-400 leading-snug">
+          Store price-match policies change and have exclusions. Confirm the current terms on the retailer&apos;s own page before claiming.
+        </p>
       </div>
     </div>
   );

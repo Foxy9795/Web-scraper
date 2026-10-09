@@ -1,6 +1,5 @@
 import pytest
 from app.scraper.enterprise_api_resolvers import enterprise_api_resolvers, extract_smart_query
-from app.scraper.amazon_captcha_solver import amazon_captcha_solver
 
 
 def test_smart_query_extractor():
@@ -13,27 +12,6 @@ def test_smart_query_extractor():
 
     url3 = "https://www.flipkart.com/corsair-vengeance-rgb-pro-ddr4-32-gb-2-x-16-dual-channel-desktop-cmw32gx4m2d3600c18/p/itmfc8c07c11f7ff"
     assert "corsair" in extract_smart_query(url3).lower()
-
-
-def test_amazon_captcha_detector():
-    captcha_html = """
-    <html>
-        <body>
-            <form method="get" action="/errors/validateCaptcha" name="">
-                <img src="https://images-na.ssl-images-amazon.com/images/G/01/captcha/123.jpg">
-                <input type="hidden" name="amzn" value="token123">
-                <input type="hidden" name="amzn-r" value="ref123">
-                <input type="text" name="field-keywords">
-            </form>
-        </body>
-    </html>
-    """
-    assert amazon_captcha_solver.is_captcha_page(captcha_html) is True
-    form_data = amazon_captcha_solver.extract_captcha_form_data(captcha_html)
-    assert form_data is not None
-    assert form_data["amzn"] == "token123"
-    assert form_data["amzn_r"] == "ref123"
-    assert "123.jpg" in form_data["img_url"]
 
 
 from unittest.mock import patch, AsyncMock

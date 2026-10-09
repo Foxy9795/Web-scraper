@@ -106,7 +106,7 @@ def test_jsonld_itemlist_and_price_spec():
 
 def test_embedded_rsc_payload_extraction():
     """Verify Next.js 14 App Router React Server Component streaming payload parsing."""
-    html = '''
+    html = r'''
     <html>
       <body>
         <script>

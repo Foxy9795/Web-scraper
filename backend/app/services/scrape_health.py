@@ -101,7 +101,7 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
         if total_attempts == 0:
             status = "NEVER_ATTEMPTED"
             never_attempted_count += 1
-        elif (attempts and attempts[0].success) or success_rate >= 70.0:
+        elif success_rate >= 70.0:
             status = "HEALTHY"
             healthy_count += 1
         elif success_rate > 0:

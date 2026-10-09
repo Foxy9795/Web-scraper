@@ -52,7 +52,7 @@ echo "[4/4] Setting up Frontend dependencies..."
 cd "$DIR/frontend"
 if [ ! -d "node_modules" ]; then
     echo "   Installing npm dependencies..."
-    npm install
+    npm ci --legacy-peer-deps
 else
     echo "   Frontend dependencies present."
 fi

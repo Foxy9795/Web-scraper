@@ -12,7 +12,7 @@ import { StoreVersusComparator } from "@/components/StoreVersusComparator";
 import { ListingProvenanceModal } from "@/components/ListingProvenanceModal";
 import { DeleteProductModal } from "@/components/DeleteProductModal";
 import { IntelligenceSuite } from "@/components/IntelligenceSuite";
-import { EnterprisePdpSuite } from "@/components/EnterprisePdpSuite";
+import { VariantMatrixCard } from "@/components/VariantMatrixCard";
 import {
   ProductDetail,
   StoreListing,
@@ -41,6 +41,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
   const [isLoading, setIsLoading] = useState(true);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoveryStatus, setDiscoveryStatus] = useState<string | null>(null);
+  const [discoveryLinks, setDiscoveryLinks] = useState<{ store: string; url: string }[]>([]);
 
   // Live Re-scrape State
   const [isRescraping, setIsRescraping] = useState(false);
@@ -101,29 +102,22 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
       const res = await discoverStoresForProduct(id);
       const tel = res.telemetry;
       const count = res.discovered_count ?? 0;
-      const scanned = tel?.stores_scanned_count || tel?.stores_in_scope || 850;
-      const totalCatalog = tel?.total_catalog_stores || 850;
-      const verticals = tel?.verticals_targeted && tel.verticals_targeted.length > 0
-        ? tel.verticals_targeted.join(", ")
-        : "Retail Catalog";
-      const duration = tel?.scan_duration_seconds ? ` in ${tel.scan_duration_seconds}s` : "";
-
-      if (count > 0) {
-        setDiscoveryStatus(
-          `Scanned across ${scanned} stores (${verticals}) from the ${totalCatalog}-store catalog${duration} • Discovered & linked ${count} new verified store listings!`
-        );
-      } else {
-        setDiscoveryStatus(
-          `Scanned across ${scanned} stores (${verticals}) from the ${totalCatalog}-store catalog${duration} • All active competitor listings already verified & linked.`
-        );
-      }
+      const searched = tel?.stores_scanned_count || tel?.stores_in_scope;
+      const duration = tel?.scan_duration_seconds ? ` in ${Math.round(tel.scan_duration_seconds)}s` : "";
+      const links: { store: string; url: string }[] = tel?.check_in_your_browser || [];
+      setDiscoveryLinks(links);
+      const found = count > 0
+        ? `Found and linked ${count} new store listing${count === 1 ? "" : "s"}, each read from its own product page.`
+        : "No new listings found; every store that could be searched is already linked or sells a different product.";
+      setDiscoveryStatus(`Searched ${searched ? searched + " stores" : "the catalog"}${duration}. ${found}`);
       const updated = await fetchProductDetail(id, currency);
       setProduct(updated);
     } catch {
       setDiscoveryStatus("Competitor scan complete.");
     } finally {
       setIsDiscovering(false);
-      setTimeout(() => setDiscoveryStatus(null), 9000);
+      setTimeout(() => setDiscoveryStatus(null), 30000);
+      setTimeout(() => setDiscoveryLinks([]), 120000);
     }
   };
 
@@ -279,18 +273,17 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           springTransition={springTransition}
           isDiscovering={isDiscovering}
           discoveryStatus={discoveryStatus}
+          discoveryLinks={discoveryLinks}
           onAutoDiscover={handleAutoDiscover}
           onSelectListing={setSelectedListing}
         />
 
+        {/* 3.2. Variants the store's page declares (loaded on request) */}
+        <VariantMatrixCard productId={Number(id)} />
+
         {/* 3.5. Stitch AI Intelligence Suite & Multi-Market Radars */}
         <section className="mt-12">
           <IntelligenceSuite productId={id} />
-        </section>
-
-        {/* 3.8. Institutional Multi-Variant SKU Combinatorics & Hyper-Local Fulfillment */}
-        <section className="mt-8">
-          <EnterprisePdpSuite listings={sortedListings} defaultUrl={sortedListings[0]?.url} />
         </section>
 
         {/* 4. Modular Telemetry & Provenance Modal */}

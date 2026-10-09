@@ -1,4 +1,4 @@
-﻿"""
+"""
 test_price_forecast.py — Unit & Integration Tests for Price Forecasting Engine.
 """
 

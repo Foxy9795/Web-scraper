@@ -335,7 +335,7 @@ export default function GroupDetailPage() {
                       </div>
                       {item.notes && (
                         <div className="text-[11px] text-zinc-400 italic mt-1">
-                          &ldquo;{item.notes}&rdquo;
+                          "{item.notes}"
                         </div>
                       )}
                     </div>

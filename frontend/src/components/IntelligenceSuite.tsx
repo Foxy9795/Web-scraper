@@ -13,7 +13,7 @@ import {
   Percent,
   Star,
 } from "lucide-react";
-import { IntelligenceSuiteData, fetchProductIntelligence } from "@/lib/api";
+import { IntelligenceSuiteData, fetchProductIntelligence, askGeminiForDossier } from "@/lib/api";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency } from "@/context/CurrencyContext";
 import { GhostPriceRadar } from "./GhostPriceRadar";
@@ -24,12 +24,13 @@ import { DepreciationTCOChart } from "./DepreciationTCOChart";
 import DiscountAuthenticityRadar from "./DiscountAuthenticityRadar";
 import QualityDriftRadar from "./QualityDriftRadar";
 import { AIStudioDossierCard } from "./AIStudioDossierCard";
+import { PriceMovementCard } from "./PriceMovementCard";
 
 interface IntelligenceSuiteProps {
   productId: number;
 }
 
-type TabType = "ai_dossier" | "ghost" | "discount_auth" | "price_match" | "quality_drift" | "geo" | "spec" | "depreciation";
+type TabType = "ai_dossier" | "movement" | "ghost" | "discount_auth" | "price_match" | "quality_drift" | "geo" | "spec" | "depreciation";
 
 export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId }) => {
   const { themeConfig, playClickSound } = useSettings();
@@ -67,13 +68,20 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
   const tabs = [
     {
       id: "ai_dossier" as TabType,
-      label: "AI Studio Dossier",
+      label: "Deal check",
       icon: Sparkles,
-      badge: data?.ai_dossier?.recommendation || "Gemini 2.5",
+      badge: data?.ai_dossier?.recommendation || "Deal check",
       badgeColor:
         data?.ai_dossier?.recommendation === "BUY NOW"
           ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
           : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
+    },
+    {
+      id: "movement" as TabType,
+      label: "Price movement",
+      icon: TrendingDown,
+      badge: data?.price_movement?.trend === "FLASH_DROP" || data?.price_movement?.trend === "RAPID_DROP" ? "Falling" : data?.price_movement?.trend === "RISING" ? "Rising" : undefined,
+      badgeColor: data?.price_movement?.trend === "RISING" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     },
     {
       id: "ghost" as TabType,
@@ -208,8 +216,16 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
               transition={{ duration: 0.18 }}
             >
               {activeTab === "ai_dossier" && (
-                <AIStudioDossierCard data={data.ai_dossier} currencySymbol={currencySymbol} />
+                <AIStudioDossierCard
+                  data={data.ai_dossier}
+                  currencySymbol={currencySymbol}
+                  onAskGemini={async () => {
+                    const dossier = await askGeminiForDossier(productId, currency);
+                    setData((prev) => (prev ? { ...prev, ai_dossier: dossier } : prev));
+                  }}
+                />
               )}
+              {activeTab === "movement" && <PriceMovementCard data={data.price_movement} currencySymbol={currencySymbol} />}
               {activeTab === "ghost" && (
                 <GhostPriceRadar data={data.ghost_pricing} currencySymbol={currencySymbol} />
               )}

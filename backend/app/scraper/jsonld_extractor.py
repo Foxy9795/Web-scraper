@@ -69,7 +69,6 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     candidates.sort(key=lambda c: (
         0 if getattr(c, "_from_listing", False) else 1,  # a product inside an ItemList/carousel is not the page's product
         1 if _identity_matches(c, url_tokens) else 0,
-        1 if (c.sku or c.gtin) else 0,
         1 if (c.in_stock and c.price and c.price > 0) else 0,
         1 if (c.price and c.price > 0) else 0,
         1 if c.image_url else 0,
@@ -88,12 +87,7 @@ def _loads_jsonld(raw_text: Optional[str]) -> Any:
     text = html_lib.unescape(text)
     text = re.sub(r"(?m)^\s*//.*$", "", text)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    for candidate in (
-        text,
-        re.sub(r",\s*([}\]])", r"\1", text),
-        re.sub(r'(["\d]|true|false|null)\s*\n\s*("[\w@\-]+"\s*:)', r"\1,\n\2", text),
-        re.sub(r",\s*([}\]])", r"\1", re.sub(r'(["\d]|true|false|null)\s*\n\s*("[\w@\-]+"\s*:)', r"\1,\n\2", text)),
-    ):
+    for candidate in (text, re.sub(r",\s*([}\]])", r"\1", text)):
         try:
             return json.loads(candidate, strict=False)
         except Exception:
@@ -102,15 +96,10 @@ def _loads_jsonld(raw_text: Optional[str]) -> Any:
     if not m:
         return None
     blob = re.sub(r",\s*([}\]])", r"\1", m.group(1))
-    for candidate in (
-        blob,
-        re.sub(r'(["\d]|true|false|null)\s*\n\s*("[\w@\-]+"\s*:)', r"\1,\n\2", blob),
-    ):
-        try:
-            return json.loads(candidate, strict=False)
-        except Exception:
-            pass
-    return None
+    try:
+        return json.loads(blob, strict=False)
+    except Exception:
+        return None
 
 
 def _as_plain_text(value: Any) -> Optional[str]:
@@ -289,20 +278,13 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
         if not p_parsed and pspec:
             # Some offers state the selling price only inside priceSpecification (Sam's Club: UnitPriceSpecification without a priceType);
             # list / MRP / strikethrough entries are never the selling price.
-            candidates = []
             for ps in (pspec if isinstance(pspec, list) else [pspec]):
                 if isinstance(ps, dict) and not any(k in str(ps.get("priceType", "")).lower() for k in ["list", "mrp", "original", "regular", "strike", "msrp", "srp", "minimum", "maximum"]):
                     ps_cur = str(ps.get("priceCurrency") or off_curr).upper()
                     candidate = UniversalPriceSanitizer.parse_numeric_price(ps.get("price"), currency=ps_cur, domain=domain, source_type="jsonld")
                     if candidate and candidate > 0:
-                        is_member = bool(ps.get("validForMemberTier"))
-                        candidates.append((candidate, ps_cur, is_member))
-            if candidates:
-                member_c = [c for c in candidates if c[2]]
-                if member_c:
-                    p_parsed, off_curr = member_c[0][0], member_c[0][1]
-                else:
-                    p_parsed, off_curr = min(candidates, key=lambda x: x[0])[0], min(candidates, key=lambda x: x[0])[1]
+                        p_parsed, off_curr = candidate, ps_cur
+                        break
         if isinstance(pspec, list):
             for ps in pspec:
                 if isinstance(ps, dict):
