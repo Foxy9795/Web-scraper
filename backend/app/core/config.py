@@ -1,8 +1,15 @@
+import logging
 import os
+import secrets
+from pathlib import Path
 from typing import Any
 from functools import lru_cache
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("pricehound.config")
+
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 INSECURE_DEFAULT_SECRET_KEYS = {
@@ -18,50 +25,125 @@ INSECURE_DEFAULT_SECRET_KEYS = {
 INSECURE_SUBSTRINGS = ["change_me", "changeme", "insecure", "default_secret", "replace_with"]
 
 
+def _default_data_dir() -> str:
+    return os.getenv("PRICEHOUND_DATA_DIR") or str(BACKEND_ROOT / "data")
+
+
+def _default_database_url() -> str:
+    db_path = BACKEND_ROOT / "pricehound.db"
+    return f"sqlite+aiosqlite:///{db_path.as_posix()}"
+
+
+def _load_or_create_dev_secret(data_dir: str) -> str:
+    """
+    Development-only SECRET_KEY: generated once per install and persisted under the data dir
+    so JWTs survive restarts, instead of every install sharing one public, hardcoded key.
+    """
+    key_file = Path(data_dir) / ".dev_secret_key"
+    try:
+        if key_file.exists():
+            existing = key_file.read_text(encoding="utf-8").strip()
+            if len(existing) >= 32:
+                return existing
+        key_file.parent.mkdir(parents=True, exist_ok=True)
+        fresh = secrets.token_hex(32)
+        key_file.write_text(fresh, encoding="utf-8")
+        try:
+            os.chmod(key_file, 0o600)
+        except OSError:
+            pass
+        return fresh
+    except OSError as exc:
+        logger.warning(f"Could not persist development SECRET_KEY ({exc}); using an ephemeral key for this process.")
+        return secrets.token_hex(32)
+
+
 class Settings(BaseSettings):
     PROJECT_NAME: str = "PriceHound Gen 6"
     VERSION: str = "6.0.0"
     API_V1_PREFIX: str = "/api/v1"
-    
-    # Environment & Database
-    ENVIRONMENT: str = os.getenv("PRICEHOUND_ENV", "development").lower()
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"sqlite+aiosqlite:///{os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'pricehound.db').replace(chr(92), '/')}"
-    )
-    REDIS_URL: str = os.getenv("REDIS_URL", "")
 
-    
+    # Environment & Database.
+    # NOTE: `.env` values are only visible to pydantic-settings, never to os.getenv(), so every
+    # PRICEHOUND_* name documented in .env.example is declared as an alias on its field.
+    ENVIRONMENT: str = Field(
+        default="development",
+        validation_alias=AliasChoices("PRICEHOUND_ENV", "ENVIRONMENT"),
+    )
+    DATABASE_URL: str = Field(default_factory=_default_database_url)
+    REDIS_URL: str = ""
+
+    # Writable runtime state (image cache, session vault, learned strategies, browser profiles,
+    # integration settings) lives here, outside the source tree, and is git-ignored.
+    DATA_DIR: str = Field(
+        default_factory=_default_data_dir,
+        validation_alias=AliasChoices("PRICEHOUND_DATA_DIR", "DATA_DIR"),
+    )
+
     # Security & JWT
-    SECRET_KEY: str = os.getenv("SECRET_KEY", "pricehound_gen5_insecure_development_secret_key_change_in_production")
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
-    
+
+    # Self-service sign-up. The first account becomes the administrator, so on a public server register your own
+    # account right after deploying and then set ALLOW_REGISTRATION=false.
+    ALLOW_REGISTRATION: bool = True
+
+    # Unauthenticated "guest" sessions (local single-user convenience). Always disabled in production.
+    ALLOW_GUEST_ACCESS: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("PRICEHOUND_ALLOW_GUEST", "ALLOW_GUEST_ACCESS"),
+    )
+
     # Proxy & Scraping Config
-    CUSTOM_PROXIES: str = os.getenv("PRICEHOUND_CUSTOM_PROXIES", "")
-    ENABLE_BROWSER_FALLBACK: bool = os.getenv("ENABLE_BROWSER_FALLBACK", "false").lower() in ("true", "1", "yes")
+    CUSTOM_PROXIES: str = Field(
+        default="",
+        validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
+    )
+    ENABLE_BROWSER_FALLBACK: bool = False
+    # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action
+    # (the "Ask Gemini" button, a smart-search query): nothing is sent to Google while a page is merely viewed. Calls are cached and capped per day.
+    ENABLE_GEMINI: bool = True
+    GEMINI_API_KEY: str = ""
+    # A cheap flash-lite model (low cost per call; the lite tier has the most generous daily allowance). Verified to answer for the owner's key; gemini-2.5-flash-lite is listed but returns 404.
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
+    GEMINI_DAILY_CALL_LIMIT: int = 40
+    GEMINI_CACHE_HOURS: int = 24
+    # First-party store APIs (scraper/official_api_resolvers.py): the stores' own product-data endpoints, called the way their web pages call them.
+    ENABLE_OFFICIAL_API_RESOLVERS: bool = True
+    # Target's web client key. It is public (every target.com page ships it) and only identifies the web client; override if Target rotates it.
+    TARGET_REDSKY_KEY: str = "9f36aeafbe60771e321a7cc95a78140772ab3e96"
+    # Privacy switch: when False, product URLs are never forwarded to third-party "reader" services
+    # (r.jina.ai) or public search engines as a last-resort extraction fallback.
+    # Opt-in: let Gemini confirm/reject a doubtful extracted price (scraper/price_verifier.py). Sends a page-text excerpt to Google.
+    ENABLE_LLM_PRICE_VERIFY: bool = False
+    ALLOW_THIRD_PARTY_READERS: bool = False  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us
     MAX_SCRAPE_TIMEOUT_SECONDS: float = 35.0
+    # Honour robots.txt (Disallow rules and Crawl-delay) before scraping a URL. Off by default: it is a policy choice, and Python's
+    # robots parser does not understand the '*' / '$' wildcard extensions, so enabling it can over- or under-block some stores.
     ENFORCE_ROBOTS_TXT: bool = False
-    MANAGED_SCRAPER_API_KEY: str = os.getenv("MANAGED_SCRAPER_API_KEY", "")
-    MANAGED_SCRAPER_PROVIDER: str = os.getenv("MANAGED_SCRAPER_PROVIDER", "auto")
+    # Identical scrapes within this window (extension + gateway + discovery hitting the same URL) reuse one result. The scheduler and the
+    # rescrape button bypass it. 0 disables the cache.
+    CACHE_TTL_SECONDS: int = 120
+    MANAGED_SCRAPER_API_KEY: str = ""
+    MANAGED_SCRAPER_PROVIDER: str = "auto"
     DEFAULT_DOMAIN_DELAY_MS: int = 1500
-    NOPECHA_API_KEY: str = os.getenv("NOPECHA_API_KEY", "")
-    NOPECHA_EXTENSION_PATH: str = os.getenv("NOPECHA_EXTENSION_PATH", "")
-    CAPTCHA_SOLVER_SIDECAR_URL: str = os.getenv("CAPTCHA_SOLVER_SIDECAR_URL", "")
-    REMOTE_BROWSER_WS_URL: str = os.getenv("REMOTE_BROWSER_WS_URL", "")
+    NOPECHA_API_KEY: str = ""
+    NOPECHA_EXTENSION_PATH: str = ""
+    CAPTCHA_SOLVER_SIDECAR_URL: str = ""
+    REMOTE_BROWSER_WS_URL: str = ""
 
-
-
-
-
-    
     # Email / Alerting
-    SMTP_HOST: str = os.getenv("SMTP_HOST", "")
-    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-    SMTP_USER: str = os.getenv("SMTP_USER", "")
-    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
-    EMAIL_FROM: str = os.getenv("EMAIL_FROM", "alerts@pricehound.local")
-    TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    EMAIL_FROM: str = "alerts@pricehound.local"
+    TELEGRAM_BOT_TOKEN: str = ""
+    # Value passed to Telegram's setWebhook(secret_token=...). Telegram echoes it in the
+    # X-Telegram-Bot-Api-Secret-Token header, which is how we know a request really came from Telegram.
+    TELEGRAM_WEBHOOK_SECRET: str = ""
+
     # CORS Config
     ALLOWED_ORIGINS: list[str] | str = [
         "http://localhost:3000",
@@ -71,6 +153,11 @@ class Settings(BaseSettings):
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ]
+
+    @field_validator("ENVIRONMENT", mode="after")
+    @classmethod
+    def normalize_environment(cls, v: str) -> str:
+        return (v or "development").strip().lower()
 
     @field_validator("ALLOWED_ORIGINS", mode="before")
     @classmethod
@@ -96,8 +183,37 @@ class Settings(BaseSettings):
             "http://127.0.0.1:8000",
         ]
 
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT == "production"
+
+    @property
+    def guest_access_enabled(self) -> bool:
+        """Guest sessions are a local-development convenience and can never be on in production."""
+        return bool(self.ALLOW_GUEST_ACCESS) and not self.is_production
+
+    def data_path(self, *parts: str) -> str:
+        """Absolute path inside the runtime data directory (parent folders are created on demand)."""
+        path = Path(self.DATA_DIR).joinpath(*parts)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return str(path)
+
+    def data_file(self, name: str, legacy_path: str = "") -> str:
+        """
+        Path of a runtime-state file inside the data dir. If the file only exists at its old in-source-tree
+        location (older builds wrote state next to the code), it is copied over once so nothing is lost.
+        """
+        target = self.data_path(name)
+        try:
+            if legacy_path and not os.path.exists(target) and os.path.exists(legacy_path):
+                import shutil
+                shutil.copy2(legacy_path, target)
+        except OSError as exc:
+            logger.warning(f"Could not migrate legacy state file {legacy_path}: {exc}")
+        return target
+
     def validate_security(self):
-        if self.ENVIRONMENT == "production":
+        if self.is_production:
             key = (self.SECRET_KEY or "").strip()
             if not key:
                 raise RuntimeError("CRITICAL SECURITY ERROR: Production deployment requires a non-empty SECRET_KEY.")
@@ -115,14 +231,17 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
+        populate_by_name=True,
     )
-
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    s = Settings()
+    if not (s.SECRET_KEY or "").strip() and not s.is_production:
+        s.SECRET_KEY = _load_or_create_dev_secret(s.DATA_DIR)
+    return s
 
 
 settings = get_settings()

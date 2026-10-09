@@ -32,3 +32,8 @@ venv/
 *.db
 *.db-shm
 *.db-wal
+
+# Runtime state lives in the data dir (PRICEHOUND_DATA_DIR), never in the source tree
+data/
+.dev_secret_key
+.ruff_cache/

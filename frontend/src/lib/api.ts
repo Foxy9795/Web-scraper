@@ -11,11 +11,11 @@ export function getAuthHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export function getOptimizedImageUrl(rawUrl?: string | null, transparent: boolean = true): string {
+export function getOptimizedImageUrl(rawUrl?: string | null, transparent: boolean = false): string {
   if (!rawUrl || !rawUrl.trim()) return "";
   const trimmed = rawUrl.trim();
   if (trimmed.includes("/images/proxy?")) return trimmed;
-  return `${API_BASE}/images/proxy?transparent=${transparent}&v=gen6_v6&url=${encodeURIComponent(trimmed)}`;
+  return `${API_BASE}/images/proxy?transparent=${transparent}&v=gen6_v10&url=${encodeURIComponent(trimmed)}`;
 }
 
 
@@ -72,6 +72,30 @@ export interface StoreListing {
   is_primary?: boolean;
   data_source: string;
   scrape_layer_used?: string;
+  /** Where the price came from: PAGE_STRUCTURED | PAGE_DOM | OFFICIAL_API | SEARCH_CARD | THIRD_PARTY_READER */
+  price_source?: string | null;
+  /** Do the page's other price signals confirm the price? agree | single | conflict */
+  price_corroboration?: string | null;
+  /** in_stock | out_of_stock | unknown (the last scrape did not say) */
+  stock_status?: "in_stock" | "out_of_stock" | "unknown" | string;
+  /** Offer details: null/undefined = the store's page did not say. Amounts are in `native_currency`. */
+  condition?: "new" | "used" | "refurbished" | string | null;
+  seller_name?: string | null;
+  seller_type?: "first_party" | "marketplace" | string | null;
+  shipping_cost?: number | null; // 0 = free
+  shipping_note?: string | null;
+  free_shipping_threshold?: number | null;
+  landed_price?: number | null; // price + shipping, only when shipping is known
+  coupon_text?: string | null;
+  coupon_code?: string | null;
+  coupon_discount_pct?: number | null;
+  coupon_discount_amount?: number | null;
+  coupon_price?: number | null; // the price IF the coupon applies
+  price_valid_until?: string | null;
+  price_offer_expired?: boolean;
+  unit_price_text?: string | null;
+  subscription_price?: number | null;
+  availability_detail?: string | null;
   resolution_layer?: string;
   confidence_score?: number;
   last_scraped_at?: string;
@@ -644,6 +668,8 @@ export interface GeoMarket {
 }
 
 export interface GeoArbitrageData {
+  is_estimate?: boolean;
+  disclaimer?: string;
   has_arbitrage: boolean;
   user_currency: string;
   local_baseline_cost: number;
@@ -720,9 +746,9 @@ export interface DiscountAuthenticityData {
 
 export interface SentimentDriftData {
   product_title?: string;
-  overall_rating?: number;
+  overall_rating?: number | null;
   review_count?: number;
-  recent_30d_rating?: number;
+  recent_30d_rating?: number | null;
   rating_delta?: number;
   drift_status?: string;
   drift_label?: string;
@@ -1147,6 +1173,10 @@ export interface StoreHealthMetric {
   last_layer?: string;
   most_common_failure?: string;
   winning_selectors: Record<string, number>;
+  failure_categories?: Record<string, number>;
+  selector_drift_events?: number;
+  selector_drift_rate_pct?: number;
+  needs_attention?: boolean;
   failure_reasons: Record<string, number>;
 }
 
@@ -1566,6 +1596,295 @@ export async function searchCatalog(params: {
   if (!res.ok) throw new Error("Failed to search catalog");
   return res.json();
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. ENTERPRISE SCRAPER GATEWAY (MULTI-VARIANT MATRIX & LOCAL GEO INVENTORY)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ProductVariantItem {
+  variant_id: string;
+  sku?: string | null;
+  title: string;
+  price: number;
+  original_price?: number | null;
+  currency: string;
+  in_stock: boolean;
+  stock_quantity?: number | null;
+  options?: Record<string, string>;
+  image_url?: string | null;
+  url?: string | null;
+}
+
+export interface ProductMatrixResponse {
+  status: "success" | "single_item" | string;
+  url: string;
+  product_title: string;
+  store_domain: string;
+  currency: string;
+  total_variants: number;
+  in_stock_variants: number;
+  min_price: number;
+  max_price: number;
+  converted_min_price?: number | null;
+  converted_max_price?: number | null;
+  target_currency: string;
+  options_summary: Record<string, string[]>;
+  variants: ProductVariantItem[];
+  duration_ms?: number;
+  layer_used?: string;
+}
+
+export interface FulfillmentOption {
+  fulfillment_type: "SHIPPING" | "STORE_PICKUP" | "SAME_DAY_DELIVERY" | "CURBSIDE" | string;
+  is_available: boolean;
+  estimated_arrival?: string | null;
+  cost: number;
+  store_name?: string | null;
+  store_address?: string | null;
+  store_distance_miles?: number | null;
+  stock_quantity?: number | null;
+}
+
+export interface GeoQuoteResponse {
+  status: string;
+  url: string;
+  store_domain: string;
+  postal_code: string;
+  effective_price: number;
+  currency: string;
+  in_stock_for_delivery: boolean;
+  in_stock_for_pickup: boolean;
+  nearest_pickup_store?: string | null;
+  fulfillment_options: FulfillmentOption[];
+  duration_ms?: number;
+}
+
+export async function fetchVariantMatrix(url: string, targetCurrency: string = "USD"): Promise<ProductMatrixResponse> {
+  const res = await fetch(`${API_BASE}/scraper/matrix`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ url, target_currency: targetCurrency }),
+  });
+  if (!res.ok) throw new Error("Failed to extract product variant matrix");
+  return res.json();
+}
+
+export async function fetchGeoQuote(url: string, postalCode: string, storeId?: string): Promise<GeoQuoteResponse> {
+  const res = await fetch(`${API_BASE}/scraper/geo-quote`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ url, postal_code: postalCode, store_id: storeId }),
+  });
+  if (!res.ok) throw new Error("Failed to resolve localized fulfillment options");
+  return res.json();
+}
+
+export interface CompetingSellerOffer {
+  seller_name: string;
+  price: number;
+  currency: string;
+  condition: string;
+  shipping_cost: number;
+  seller_rating?: number | null;
+  ships_from?: string | null;
+  is_buybox_winner: boolean;
+  price_delta_vs_winner: number;
+}
+
+export interface BuyBoxResponse {
+  status: string;
+  url: string;
+  product_title: string;
+  base_price: number;
+  converted_base_price?: number | null;
+  target_currency: string;
+  in_stock: boolean;
+  buybox_winner: {
+    seller_name?: string | null;
+    ships_from?: string | null;
+    fulfillment_model: string;
+    seller_positive_rating?: number | null;
+    seller_total_ratings?: number | null;
+  };
+  promotion_and_landed_pricing: {
+    has_active_promotion: boolean;
+    coupon_text?: string | null;
+    coupon_code?: string | null;
+    discount_amount: number;
+    discount_percent?: number | null;
+    net_effective_price: number;
+    shipping_cost: number;
+    true_landed_price: number;
+    deal_intensity: string;
+  };
+  competing_marketplace_offers: CompetingSellerOffer[];
+  semantic_dom_provenance: {
+    confidence_score: number;
+    graph_tree_distance: number;
+    cta_label: string;
+    resolution_layer: string;
+    duration_ms: number;
+  };
+}
+
+export interface AutonomaResponse {
+  status: string;
+  url: string;
+  store: string;
+  title: string;
+  pricing: {
+    base_price: number;
+    original_mrp?: number | null;
+    currency: string;
+    converted_base_price?: number | null;
+    target_currency: string;
+    coupon_discount: number;
+    net_effective_price: number;
+    shipping_cost: number;
+    true_landed_price: number;
+    deal_intensity: string;
+  };
+  stock: {
+    in_stock: boolean;
+    in_stock_known: boolean;
+    stock_status: string;
+  };
+  variant_combinatorics: {
+    has_variants: boolean;
+    total_variants: number;
+    in_stock_variants: number;
+    min_price: number;
+    max_price: number;
+    options_summary: Record<string, string[]>;
+    variants_sample: ProductVariantItem[];
+  };
+  hyper_local_fulfillment: {
+    postal_code: string;
+    in_stock_for_pickup: boolean;
+    in_stock_for_delivery: boolean;
+    nearest_pickup_store?: string | null;
+    fulfillment_options: FulfillmentOption[];
+  };
+  buybox_and_marketplace: {
+    buybox_winner?: string | null;
+    ships_from?: string | null;
+    fulfillment_model: string;
+    seller_rating_percent?: number | null;
+    competing_sellers_count: number;
+    competing_offers: CompetingSellerOffer[];
+  };
+  provenance: {
+    resolution_layer: string;
+    semantic_confidence: number;
+    lca_graph_distance: number;
+    execution_duration_ms: number;
+  };
+}
+
+export async function fetchBuyBoxIntelligence(url: string, targetCurrency: string = "USD"): Promise<BuyBoxResponse> {
+  const res = await fetch(`${API_BASE}/scraper/buybox`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ url, target_currency: targetCurrency }),
+  });
+  if (!res.ok) throw new Error("Failed to extract BuyBox intelligence");
+  return res.json();
+}
+
+export async function fetchAutonomaMaster(url: string, postalCode: string = "90210", targetCurrency: string = "USD"): Promise<AutonomaResponse> {
+  const res = await fetch(`${API_BASE}/scraper/autonoma`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ url, postal_code: postalCode, target_currency: targetCurrency }),
+  });
+  if (!res.ok) throw new Error("Failed to execute Autonoma master scrape");
+  return res.json();
+}
+
+export interface DisambiguatedProductEntity {
+  raw_title: string;
+  brand?: string | null;
+  canonical_model?: string | null;
+  condition: "NEW" | "REFURBISHED" | "OPEN_BOX" | "USED";
+  storage_capacity?: string | null;
+  ram_capacity?: string | null;
+  color?: string | null;
+  is_bundle: boolean;
+  bundle_components: string[];
+  canonical_sku_hash: string;
+  confidence: number;
+}
+
+export interface ArbitrageCompetitorItem {
+  store: string;
+  url: string;
+  title: string;
+  disambiguated: DisambiguatedProductEntity;
+  base_price: number;
+  original_price?: number | null;
+  shipping_cost: number;
+  coupon_discount: number;
+  net_landed_price: number;
+  in_stock: boolean;
+  buybox_merchant?: string | null;
+  fulfillment_model: string;
+  rating?: number | null;
+  resolution_layer: string;
+  is_winner: boolean;
+  spread_vs_best: number;
+}
+
+export interface ArbitrageResponse {
+  status: string;
+  target_currency: string;
+  arbitrage_summary: {
+    best_store: string;
+    best_url: string;
+    lowest_net_landed_price: number;
+    highest_net_landed_price: number;
+    median_net_landed_price: number;
+    absolute_spread: number;
+    percentage_spread: number;
+    arbitrage_grade: "STRONG_ARBITRAGE" | "MODERATE_SPREAD" | "MINIMAL_SPREAD";
+    condition_consistency: "CONSISTENT" | "MIXED_CONDITIONS";
+    mismatch_warnings: string[];
+    comparison_count: number;
+    requested_count: number;
+  };
+  competitor_matrix: ArbitrageCompetitorItem[];
+  execution_duration_ms: number;
+}
+
+export async function fetchCrossStoreArbitrage(urls: string[], targetCurrency: string = "USD"): Promise<ArbitrageResponse> {
+  const res = await fetch(`${API_BASE}/scraper/arbitrage`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...getAuthHeaders(),
+    },
+    body: JSON.stringify({ urls, target_currency: targetCurrency }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || "Failed to execute cross-store arbitrage analysis");
+  }
+  return res.json();
+}
+
+
+
 
 
 

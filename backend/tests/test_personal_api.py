@@ -22,7 +22,8 @@ async def test_personal_api_key_lifecycle(client, db_session):
     st = status_res.json()
     assert st["has_key"] is True
     assert "ph_live_" in st["masked_key"]
-    assert "..." in st["masked_key"]
+    assert st["masked_key"].startswith("ph_live_")
+    assert api_key not in st["masked_key"]  # the raw key is never retrievable after creation
 
     # 3. Setup tracked product
     from sqlalchemy import select

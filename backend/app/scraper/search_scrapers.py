@@ -10,6 +10,7 @@ from curl_cffi.requests import AsyncSession
 
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.base_parser import parse_numeric_price
+from app.services.currency import infer_currency_from_domain_or_text
 
 logger = logging.getLogger("pricehound.search_scrapers")
 
@@ -321,6 +322,35 @@ def calculate_advanced_title_similarity(target: str, candidate: str, target_bran
     return is_exact_entity_match(target, candidate, target_brand)
 
 
+def _walmart_product_href(href: str) -> str:
+    """Walmart wraps sponsored results in /sp/track?...&rd=<encoded product url>. Unwrap it; a link that is not a product page returns ''."""
+    if not href:
+        return ""
+    if not href.startswith("http"):
+        href = f"https://www.walmart.com{href}"
+    parsed = urllib.parse.urlparse(href)
+    if parsed.path.startswith("/sp/track"):
+        target = urllib.parse.parse_qs(parsed.query).get("rd", [""])[0]
+        href = urllib.parse.unquote(target)
+        if href and not href.startswith("http"):
+            href = f"https://www.walmart.com{href}"
+        parsed = urllib.parse.urlparse(href)
+    return href if parsed.netloc.endswith("walmart.com") and "/ip/" in parsed.path else ""
+
+
+def _amazon_card_currency(domain: str, price_text: str) -> str:
+    """An unambiguous code or symbol on the card wins (amazon.de shows "INR 81,154.92" to a shopper in India); a bare "$" is ambiguous
+    (US, CA, AU, SG ...) so the store's own domain decides."""
+    text = price_text or ""
+    code = re.match(r"\s*([A-Z]{3})\b", text)
+    if code and code.group(1) in ("USD", "CAD", "AUD", "INR", "GBP", "EUR", "JPY", "SGD", "AED", "SEK", "PLN", "MXN", "BRL", "TRY", "CNY", "SAR", "EGP", "NZD", "ZAR"):
+        return code.group(1)
+    for symbol, cur in (("₹", "INR"), ("£", "GBP"), ("€", "EUR")):
+        if symbol in text:
+            return cur
+    return infer_currency_from_domain_or_text(domain, text)
+
+
 async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dict[str, Any]]:
     if not query:
         return []
@@ -333,7 +363,8 @@ async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dic
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
-    cookies = {"i18n-prefs": "USD" if domain == "amazon.com" else "INR", "lc-main": "en_US"}
+    # Pin the currency only where the store's default is known; other Amazon sites keep their own.
+    cookies = {"i18n-prefs": {"amazon.com": "USD", "amazon.in": "INR"}[domain], "lc-main": "en_US"} if domain in ("amazon.com", "amazon.in") else {}
 
     try:
         async with AsyncSession(impersonate="chrome124", cookies=cookies) as s:
@@ -383,13 +414,7 @@ async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dic
                 if not price or price <= 0:
                     continue
 
-                curr = "USD"
-                if "amazon.in" in domain or "₹" in p_text or "INR" in p_text:
-                    curr = "INR"
-                elif "amazon.co.uk" in domain or "£" in p_text:
-                    curr = "GBP"
-                elif "amazon.de" in domain or "€" in p_text:
-                    curr = "EUR"
+                curr = _amazon_card_currency(domain, p_text)
 
                 orig_price = parse_numeric_price(orig_price_el.get_text(strip=True)) if orig_price_el else None
                 if not orig_price:
@@ -677,9 +702,9 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
                 if not orig_price:
                     orig_price = price
 
-                href = link_el.get("href", "") if link_el else ""
-                if href and not href.startswith("http"):
-                    href = f"https://www.walmart.com{href}"
+                href = _walmart_product_href(link_el.get("href", "") if link_el else "")
+                if not href:
+                    continue   # sponsored tracking link that does not reveal a product page: not a product we can name
 
                 img_url = upgrade_cdn_image_url(img_el.get("src", "")) if img_el else None
                 card_text_lower = card.get_text(separator=" ").lower()
@@ -742,18 +767,30 @@ async def search_bhphoto_live(query: str) -> List[Dict[str, Any]]:
             cards = soup.select("div[data-selenium='miniProductPage']")
 
             for card in cards[:6]:
-                title_el = card.select_one("span[data-selenium='miniProductPageName'], a[data-selenium='miniProductPageTitleLink']")
-                price_el = card.select_one("span[data-selenium='uppedDecimalPriceString'], span[data-selenium='price']")
-                link_el = card.select_one("a[data-selenium='miniProductPageTitleLink']")
-                img_el = card.select_one("img[data-selenium='miniProductPageImg']")
+                title_el = card.select_one("span[data-selenium='miniProductPageName'], a[data-selenium='miniProductPageProductNameLink'], a[data-selenium='miniProductPageTitleLink']")
+                link_el = card.select_one("a[data-selenium='miniProductPageProductNameLink'], a[data-selenium='miniProductPageTitleLink']")
+                img_el = card.select_one("img[data-selenium='miniProductPageImg'], img")
 
-                if not title_el or not price_el:
+                # The price is split in two nodes: "$799" and the superscript cents "99".
+                whole_el = card.select_one("[data-selenium='uppedDecimalPriceFirst']")
+                cents_el = card.select_one("[data-selenium='uppedDecimalPriceSecond']")
+                price_el = card.select_one("span[data-selenium='uppedDecimalPriceString'], span[data-selenium='price']")
+                if not title_el or not (whole_el or price_el):
                     continue
 
                 title = title_el.get_text(strip=True)
-                price = parse_numeric_price(price_el.get_text(strip=True))
+                if whole_el:
+                    cents = re.sub(r"\D", "", cents_el.get_text()) if cents_el else ""
+                    price = parse_numeric_price(f"{whole_el.get_text(strip=True)}.{cents or '00'}")
+                else:
+                    price = parse_numeric_price(price_el.get_text(strip=True))
                 if not price or price <= 0:
                     continue
+
+                # Stock: only what the card states; a card that says nothing is not treated as unavailable.
+                stock_el = card.select_one("[data-selenium='stockStatus'], [data-selenium='stockInfo']")
+                stock_text = stock_el.get_text(" ", strip=True).lower() if stock_el else ""
+                in_stock = not any(k in stock_text for k in ("out of stock", "unavailable", "discontinued", "backorder", "sold out", "notify"))
 
                 href = link_el.get("href", "") if link_el else ""
                 if href and not href.startswith("http"):
@@ -770,13 +807,82 @@ async def search_bhphoto_live(query: str) -> List[Dict[str, Any]]:
                     "store_name": "B&H Photo US",
                     "domain": "bhphotovideo.com",
                     "sku": "",
-                    "in_stock": True,
+                    "in_stock": in_stock,
                 })
 
             return items
     except Exception as e:
         logger.debug(f"B&H Photo search error for '{query}': {e}")
         return []
+
+# ── Stores' own public search endpoints (first-party, normal requests) ────────────────────────────────────────────────
+_PLATFORM_SEARCH_ABSENT: Dict[str, float] = {}   # domain -> time of a "no such endpoint" answer
+_PLATFORM_SEARCH_TTL = 6 * 3600.0
+
+
+async def _platform_search_one(session, domain: str, query: str) -> List[Dict[str, Any]]:
+    """WooCommerce Store API `?search=` and Shopify predictive `search/suggest.json`: both are the endpoints the store's own search box calls."""
+    if time.monotonic() - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
+        return []
+    base = f"https://{domain}"
+    q = urllib.parse.quote_plus(query)
+    items: List[Dict[str, Any]] = []
+    try:
+        r = await session.get(f"{base}/wp-json/wc/store/v1/products?search={q}&per_page=6", timeout=7, headers={"Accept": "application/json"})
+        if r.status_code == 200 and r.text.lstrip().startswith("["):
+            for it in r.json()[:6]:
+                prices = it.get("prices") or {}
+                try:
+                    minor = int(prices.get("currency_minor_unit"))
+                    price = int(str(prices.get("price") or "")) / (10 ** minor)
+                except (TypeError, ValueError):
+                    continue
+                rng = prices.get("price_range")
+                if price <= 0 or not prices.get("currency_code") or (isinstance(rng, dict) and rng.get("min_amount") != rng.get("max_amount")):
+                    continue
+                images = [i.get("src") for i in (it.get("images") or []) if isinstance(i, dict) and i.get("src")]
+                items.append({
+                    "title": re.sub(r"<[^>]+>", "", str(it.get("name") or "")).strip(), "price": round(price, minor), "currency": str(prices["currency_code"]).upper(),
+                    "url": it.get("permalink") or "", "image_url": images[0] if images else None, "domain": domain, "store_name": domain,
+                    "in_stock": bool(it.get("is_in_stock", True)),
+                })
+            if items:
+                return items
+        r = await session.get(f"{base}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=6", timeout=7, headers={"Accept": "application/json"})
+        if r.status_code == 200 and r.text.lstrip().startswith("{"):
+            products = (((r.json().get("resources") or {}).get("results") or {}).get("products")) or []
+            if products:
+                cart = await session.get(f"{base}/cart.js", timeout=7, headers={"Accept": "application/json"})
+                currency = (cart.json().get("currency") or "").upper() if cart.status_code == 200 and cart.text.lstrip().startswith("{") else ""
+                if re.match(r"^[A-Z]{3}$", currency):
+                    for it in products[:6]:
+                        price = parse_numeric_price(str(it.get("price") or ""))
+                        path = it.get("url") or ""
+                        if price and price > 0 and path:
+                            items.append({
+                                "title": str(it.get("title") or "").strip(), "price": price, "currency": currency, "url": base + path.split("?")[0],
+                                "image_url": it.get("image") or None, "domain": domain, "store_name": domain, "in_stock": bool(it.get("available", True)),
+                            })
+                    return items
+        if r.status_code in (404, 410) or not items:
+            _PLATFORM_SEARCH_ABSENT[domain] = time.monotonic()
+    except Exception as exc:
+        logger.debug(f"[PlatformSearch] {domain}: {type(exc).__name__}: {exc}")
+    return items
+
+
+async def search_platform_stores_live(query: str, domains: List[str], concurrency: int = 12) -> List[Dict[str, Any]]:
+    """Asks every in-scope store that runs WooCommerce or Shopify to search itself. Prices are the stores' own; discovery still re-reads each hit's product page."""
+    if not query or not domains:
+        return []
+    gate = asyncio.Semaphore(concurrency)
+    results: List[Dict[str, Any]] = []
+    async with AsyncSession(impersonate="chrome124") as session:
+        async def one(domain: str):
+            async with gate:
+                results.extend(await _platform_search_one(session, domain, query))
+        await asyncio.gather(*(one(d) for d in domains), return_exceptions=True)
+    return results
 
 
 async def search_meta_stores_live(
@@ -885,31 +991,13 @@ async def search_meta_stores_live(
                                                 "domain": dom,
                                                 "sku": "",
                                                 "image_url": scraped_pdp.image_url,
-                                                "in_stock": True,
+                                                "in_stock": bool(scraped_pdp.in_stock),
                                             })
                             except Exception as e:
                                 logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
 
-                            # Fallback snippet price ONLY if PDP challenge blocked/failed to fetch
-                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
-                            if scraped_pdp is None and res:
-                                snip_txt = res.get_text(separator=" ", strip=True)
-                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
-                                if snip_prices:
-                                    p_num = parse_numeric_price(snip_prices[0])
-                                    if p_num and 10 < p_num < 20000:
-                                        candidates.append({
-                                            "title": title_text or match_title or clean_q,
-                                            "price": p_num,
-                                            "original_price": None,
-                                            "currency": "USD",
-                                            "url": target_url,
-                                            "store_name": store_meta["name"],
-                                            "domain": dom,
-                                            "sku": "",
-                                            "image_url": None,
-                                            "in_stock": True,
-                                        })
+                            # Search-engine snippet prices are never used (scraper/trust.py): without a fetched,
+                            # validated product page there is no price.
             except Exception as e:
                 logger.debug(f"DDG scan error for '{q_str}': {e}")
 
@@ -967,31 +1055,13 @@ async def search_meta_stores_live(
                                                 "domain": dom,
                                                 "sku": "",
                                                 "image_url": scraped_pdp.image_url,
-                                                "in_stock": True,
+                                                "in_stock": bool(scraped_pdp.in_stock),
                                             })
                             except Exception as e:
                                 logger.debug(f"Direct PDP live fetch error for {target_url}: {e}")
 
-                            # Fallback snippet price ONLY if PDP could not be fetched/resolved
-                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
-                            if scraped_pdp is None and res:
-                                snip_txt = res.get_text(separator=" ", strip=True)
-                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
-                                if snip_prices:
-                                    p_num = parse_numeric_price(snip_prices[0])
-                                    if p_num and 10 < p_num < 20000:
-                                        candidates.append({
-                                            "title": title_text or match_title or clean_q,
-                                            "price": p_num,
-                                            "original_price": None,
-                                            "currency": "USD",
-                                            "url": target_url,
-                                            "store_name": store_meta["name"],
-                                            "domain": dom,
-                                            "sku": "",
-                                            "image_url": None,
-                                            "in_stock": True,
-                                        })
+                            # Search-engine snippet prices are never used (scraper/trust.py): without a fetched,
+                            # validated product page there is no price.
             except Exception as e:
                 logger.debug(f"Yahoo scan error for '{q_str}': {e}")
 
@@ -1045,31 +1115,13 @@ async def search_meta_stores_live(
                                                 "domain": dom,
                                                 "sku": "",
                                                 "image_url": scraped_pdp.image_url,
-                                                "in_stock": True,
+                                                "in_stock": bool(scraped_pdp.in_stock),
                                             })
                             except Exception as e:
                                 logger.debug(f"Bing direct PDP live fetch error for {target_url}: {e}")
 
-                            # Fallback snippet price ONLY if PDP could not be fetched/resolved
-                            # Never fall back to snippets if the live PDP was fetched and confirmed out-of-stock
-                            if scraped_pdp is None and res:
-                                snip_txt = res.get_text(separator=" ", strip=True)
-                                snip_prices = re.findall(r"\$\s*([\d,]+\.?\d*)", snip_txt)
-                                if snip_prices:
-                                    p_num = parse_numeric_price(snip_prices[0])
-                                    if p_num and 10 < p_num < 20000:
-                                        candidates.append({
-                                            "title": title_text or match_title or clean_q,
-                                            "price": p_num,
-                                            "original_price": None,
-                                            "currency": "USD",
-                                            "url": target_url,
-                                            "store_name": store_meta["name"],
-                                            "domain": dom,
-                                            "sku": "",
-                                            "image_url": None,
-                                            "in_stock": True,
-                                        })
+                            # Search-engine snippet prices are never used (scraper/trust.py): without a fetched,
+                            # validated product page there is no price.
             except Exception as e:
                 logger.debug(f"Bing scan error for '{q_str}': {e}")
 
@@ -1095,6 +1147,34 @@ async def search_meta_stores_live(
 
 
 
+# Stores that answer a server's search request with 403 / a challenge page. They are not worked around: the user opens the search in their own
+# browser and the extension reads the product page they open.
+WALLED_STORE_SEARCHES = (
+    ("Newegg", "newegg", "https://www.newegg.com/p/pl?d={q}"),
+    ("Micro Center", "microcenter", "https://www.microcenter.com/search/search_results.aspx?Ntt={q}"),
+    ("Amazon UK", None, "https://www.amazon.co.uk/s?k={q}"),
+)
+DISCOVERY_TIME_BUDGET_SECONDS = 120.0
+_SEARCH_TASK_TIMEOUT_SECONDS = 70.0
+
+
+async def _bounded(coro):
+    """One slow store search must not hold the whole discovery: it is abandoned after a minute and the others' results are kept."""
+    try:
+        return await asyncio.wait_for(coro, _SEARCH_TASK_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        return []
+
+
+def _asin_of(url: str) -> Optional[str]:
+    m = re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", url or "")
+    return m.group(1) if m else None
+
+
+def _rank(item: Dict[str, Any]) -> Tuple[int, float]:
+    return (1 if item.get("_known_asin") else 0, item.get("similarity_score", 0))
+
+
 async def discover_cross_store_listings(
     query: str,
     target_title: str = "",
@@ -1102,6 +1182,7 @@ async def discover_cross_store_listings(
     category: Optional[str] = None,
     brand: Optional[str] = None,
     return_telemetry: bool = False,
+    known_asins: Optional[Set[str]] = None,
 ) -> Union[List[Dict[str, Any]], Tuple[List[Dict[str, Any]], Dict[str, Any]]]:
     """
     Executes concurrent live discovery across the entire 850-store ecosystem:
@@ -1131,12 +1212,18 @@ async def discover_cross_store_listings(
     }
 
     for q in search_queries:
+        if best_by_domain and time.time() - start_time > DISCOVERY_TIME_BUDGET_SECONDS:
+            logger.info("Discovery time budget used: stopping with %d store(s) found", len(best_by_domain))
+            break
         logger.info(f"Running multi-store discovery query: '{q}' across 850-store ecosystem...")
         tasks = [
             search_amazon_live(q, "amazon.com"),
             search_amazon_live(q, "amazon.in"),
             search_amazon_live(q, "amazon.co.uk"),
+            search_amazon_live(q, "amazon.ca"),
+            search_amazon_live(q, "amazon.de"),
             search_walmart_live(q),
+            search_platform_stores_live(q, [st["domain"] for st in inferred_stores if st.get("domain") and not any(k in st["domain"] for k in ("amazon.", "walmart.", "flipkart."))]),
             search_flipkart_live(q),
             search_meta_stores_live(q, match_against, category, brand, telemetry_collector=telemetry_data),
         ]
@@ -1150,7 +1237,7 @@ async def discover_cross_store_listings(
         if is_store_relevant_for_product("newegg", match_against, category, brand):
             tasks.append(search_newegg_live(q))
 
-        results = await asyncio.gather(*tasks, return_exceptions=True)
+        results = await asyncio.gather(*[_bounded(t) for t in tasks], return_exceptions=True)
 
         for batch in results:
             if isinstance(batch, list):
@@ -1167,15 +1254,24 @@ async def discover_cross_store_listings(
                     if is_valid and score >= min_similarity:
                         dom = item.get("domain", "").lower().strip()
                         # Keep the highest similarity candidate per unique store domain
-                        if dom not in best_by_domain or score > best_by_domain[dom].get("similarity_score", 0):
+                        # An ASIN already tracked for this product (same ASIN on another Amazon site) is proof of identity: it outranks text similarity.
+                        item["_known_asin"] = bool(known_asins and (_asin_of(url) in known_asins))
+                        if dom not in best_by_domain or _rank(item) > _rank(best_by_domain[dom]):
                             best_by_domain[dom] = item
 
         if len(best_by_domain) >= 25:
             break
 
     candidates = list(best_by_domain.values())
-    candidates.sort(key=lambda x: x.get("similarity_score", 0), reverse=True)
+    candidates.sort(key=_rank, reverse=True)
+    for item in candidates:
+        item.pop("_known_asin", None)
 
+    telemetry_data["check_in_your_browser"] = [
+        {"store": name, "url": template.format(q=urllib.parse.quote_plus(search_queries[0] if search_queries else match_against))}
+        for name, key, template in WALLED_STORE_SEARCHES
+        if key is None or is_store_relevant_for_product(key, match_against, category, brand)
+    ]
     telemetry_data["scan_duration_seconds"] = round(time.time() - start_time, 2)
     telemetry_data["candidates_evaluated"] = max(telemetry_data.get("candidates_evaluated", 0), len(seen_urls))
 

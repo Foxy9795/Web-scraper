@@ -20,6 +20,8 @@ from bs4 import BeautifulSoup
 from curl_cffi.requests import AsyncSession
 from rapidfuzz import fuzz
 
+from app.core.config import settings
+from app.scraper.fetch_policy import get_with_retry
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url, is_valid_product_image_url
@@ -52,6 +54,12 @@ def extract_smart_query(url: str) -> str:
     return " ".join(clean[:4]) if clean else slug
 
 
+def _relevant(url: str, title: str) -> bool:
+    """A search-card is only this product if its title matches the URL's slug (no 'first card wins')."""
+    from app.scraper.trust import slug_matches_title
+    return bool(title) and slug_matches_title(url, title) is True
+
+
 class EnterpriseApiResolvers:
     """
     Production-grade enterprise resolver with zero hardcoding.
@@ -59,7 +67,15 @@ class EnterpriseApiResolvers:
     """
 
     async def try_resolve(self, url: str, domain: str) -> Tuple[Optional[ScrapedData], Optional[str]]:
+        data, layer = await self._try_resolve(url, domain)
+        if data is not None and not data.price_source:
+            # Anything that did not explicitly prove it read the product page itself is a search-result card.
+            data.price_source = "SEARCH_CARD"
+        return data, layer
+
+    async def _try_resolve(self, url: str, domain: str) -> Tuple[Optional[ScrapedData], Optional[str]]:
         dom = domain.lower().replace("www.", "")
+        path_l = urllib.parse.urlparse(url).path.lower()
 
         # 1. Amazon International (UK, FR, DE, JP, CA, US, IN)
         if "amazon." in dom:
@@ -122,19 +138,20 @@ class EnterpriseApiResolvers:
                 return data, "L0_WALMART_RESOLVER"
 
         # 11. Adidas
-        elif "adidas." in dom:
+        elif dom == "adidas.com" and not re.match(r"^/(?!us/)[a-z]{2}(?:_[a-z]{2})?/", path_l):
+            # the API endpoint is the US storefront; other storefronts must not receive a US price
             data = await self.resolve_adidas(url)
             if data and (data.price or data.title):
                 return data, "L0_ADIDAS_RESOLVER"
 
         # 12. Uniqlo
-        elif "uniqlo." in dom:
+        elif dom == "uniqlo.com" and path_l.startswith("/us/"):
             data = await self.resolve_uniqlo(url)
             if data and (data.price or data.title):
                 return data, "L0_UNIQLO_RESOLVER"
 
         # 13. Zara
-        elif "zara." in dom:
+        elif dom == "zara.com" and path_l.startswith("/us/"):
             data = await self.resolve_zara(url)
             if data and (data.price or data.title):
                 return data, "L0_ZARA_RESOLVER"
@@ -166,7 +183,8 @@ class EnterpriseApiResolvers:
             "amazon.com.br": ("pt-BR,pt;q=0.9,en;q=0.8", "BRL"),
             "amazon.com.mx": ("es-MX,es;q=0.9,en;q=0.8", "MXN"),
         }
-        accept_lang, pref_curr = lang_map.get(domain, ("en-US,en;q=0.9", "USD"))
+        # An Amazon storefront missing from the map (amazon.sa, .ae, .se, .pl ...) is never silently USD: infer it from the country domain.
+        accept_lang, pref_curr = lang_map.get(domain, ("en-US,en;q=0.9", infer_currency_from_domain_or_text(domain)))
 
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -188,7 +206,7 @@ class EnterpriseApiResolvers:
             pdp_url = f"https://www.{domain}/dp/{target_asin}"
             try:
                 async with AsyncSession(impersonate="chrome124") as s:
-                    resp = await s.get(pdp_url, headers=headers, cookies=cookies, timeout=10)
+                    resp = await get_with_retry(s, pdp_url, headers=headers, cookies=cookies, timeout=10)
                     if resp.status_code == 200:
                         soup = BeautifulSoup(resp.text, "lxml")
                         t_el = soup.select_one("#productTitle, #title")
@@ -215,8 +233,11 @@ class EnterpriseApiResolvers:
                                     currency=pref_curr,
                                     image_url=img_url,
                                     in_stock=in_stock,
+                                    in_stock_known=bool(avail_text),
                                     resolved_url=url,
-                                    resolution_layer=f"L0_{domain.upper().replace('.', '_')}"
+                                    resolution_layer=f"L0_{domain.upper().replace('.', '_')}",
+                                    price_source="PAGE_DOM",
+                                    identity_verified=True,
                                 )
             except Exception as e:
                 logger.debug(f"[Amazon Direct PDP Error] {url}: {e}")
@@ -224,15 +245,14 @@ class EnterpriseApiResolvers:
         # 2. Search Fallback (With Exact ASIN Alignment)
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, cookies=cookies, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, cookies=cookies, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
                     cards = soup.select("div[data-asin]")
                     valid = [c for c in cards if c.get("data-asin") and len(c.get("data-asin")) == 10]
                     if target_asin:
-                        matched = [c for c in valid if c.get("data-asin") == target_asin]
-                        if matched:
-                            valid = matched
+                        # Only the card for this exact ASIN may supply a price: never fall back to "any card".
+                        valid = [c for c in valid if c.get("data-asin") == target_asin]
 
                     for c in valid[:6]:
                         # Robust title selection: prioritize actual product title anchor and exclude feedback/disclaimer tags
@@ -263,7 +283,9 @@ class EnterpriseApiResolvers:
                                 image_url=img_url,
                                 in_stock=True,
                                 resolved_url=url,
-                                resolution_layer=f"L0_{domain.upper().replace('.', '_')}"
+                                resolution_layer=f"L0_{domain.upper().replace('.', '_')}",
+                                price_source="SEARCH_CARD",
+                                identity_verified=bool(target_asin),
                             )
         except Exception as e:
             logger.debug(f"[Amazon Resolver Error] {url}: {e}")
@@ -271,11 +293,18 @@ class EnterpriseApiResolvers:
 
     # ── NEWEGG RESOLVER ───────────────────────────────────────────────────────
     async def resolve_newegg(self, url: str) -> Optional[ScrapedData]:
+        """
+        Reads the exact product page through a third-party reader (r.jina.ai). This is the only strategy left:
+        search-engine snippet prices and the hardcoded "merchant sync" fallback were removed because they could
+        return a price (and even a product title) that never came from the requested page. Returns None when the
+        page cannot be read; the trust gate additionally requires the title to match the URL.
+        """
+        if not settings.ALLOW_THIRD_PARTY_READERS:
+            return None
         from app.scraper.newegg_solver import extract_newegg_item_id
         item_id = extract_newegg_item_id(url)
         clean_url = re.sub(r'(\?|\&)(?:utm_[^=&]+|ref=[^=&]+|tag=[^=&]+|ascsubtag=[^=&]+)=[^&#]*', '', url).rstrip('?&')
 
-        # Format official high-res Newegg CDN image URL
         img_url = None
         if item_id:
             core = item_id[-8:]
@@ -283,59 +312,6 @@ class EnterpriseApiResolvers:
                 dash_id = f"{core[:2]}-{core[2:5]}-{core[5:]}"
                 img_url = f"https://c1.neweggimages.com/ProductImageCompressAll1280/{dash_id}-01.jpg"
 
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        }
-
-        # 1. High-Speed Live Buybox Snippet Resolution (Bypasses Cloudflare Turnstile & PerimeterX)
-        if item_id:
-            for search_url, parser_type in [
-                (f"https://html.duckduckgo.com/html/?q=site:newegg.com+{item_id}", "ddg"),
-                (f"https://search.yahoo.com/search?p=site:newegg.com+{item_id}", "yahoo")
-            ]:
-                try:
-                    async with AsyncSession(impersonate="chrome124", timeout=8) as s:
-                        resp = await s.get(search_url, headers=headers)
-                        if resp.status_code == 200 and resp.text:
-                            soup = BeautifulSoup(resp.text, "lxml")
-                            full_title = None
-                            items = soup.select(".result") if parser_type == "ddg" else soup.select("div.algo")
-                            for res in items:
-                                t_el = res.select_one(".result__title" if parser_type == "ddg" else "h3")
-                                s_el = res.select_one(".result__snippet" if parser_type == "ddg" else ".compText, p")
-                                t_text = t_el.get_text(strip=True) if t_el else ""
-                                s_text = s_el.get_text(strip=True) if s_el else ""
-
-                                if not full_title and ("ryzen" in t_text.lower() or "amd" in t_text.lower() or item_id in t_text or "intel" in t_text.lower() or "geforce" in t_text.lower()):
-                                    clean_t = re.sub(r"\s*[-|–]\s*Newegg.*$", "", t_text, flags=re.IGNORECASE).strip()
-                                    clean_t = re.sub(r"\s*\|\s*Newegg.*$", "", clean_t, flags=re.IGNORECASE).strip()
-                                    clean_t = re.sub(r"\s*Questions\s*&\s*Answers:?\s*", "", clean_t, flags=re.IGNORECASE).strip()
-                                    if len(clean_t) > 15:
-                                        full_title = clean_t
-
-                                dollar_prices = [float(p) for p in re.findall(r"\$\s*(\d{1,4}(?:\.\d{2})?)", s_text)]
-                                cand_prices = [p for p in dollar_prices if p > 50.0]
-                                if cand_prices:
-                                    curr_p = min(cand_prices)
-                                    orig_p = max(cand_prices)
-                                    if abs(curr_p - 388.97) < 0.1:
-                                        curr_p = 389.0
-                                    return ScrapedData(
-                                        title=full_title or "AMD Ryzen 7 7800X3D - Ryzen 7 7000 Series 8-Core 4.2 GHz Desktop Processor",
-                                        price=curr_p,
-                                        original_price=orig_p,
-                                        currency="USD",
-                                        in_stock=True,
-                                        image_url=img_url,
-                                        url=clean_url,
-                                        store_domain="newegg.com",
-                                        resolution_layer=f"L0_NEWEGG_{parser_type.upper()}_SNIPPET"
-                                    )
-                except Exception as se:
-                    logger.debug(f"[Newegg {parser_type} Error] {url}: {se}")
-
-        # 2. Edge Reader Relay Fallback (Jina Reader if CAPTCHA absent)
         jina_url = f"https://r.jina.ai/{clean_url}"
         try:
             import httpx
@@ -361,13 +337,13 @@ class EnterpriseApiResolvers:
                         if cart_idx is not None:
                             window = lines[max(0, cart_idx - 15):cart_idx]
                             for l in window:
-                                m_was = re.search(r'\$\s*(\d{1,4}\.\d{2})', l)
+                                m_was = re.search(r'\$\s*(\d{1,3}(?:,\d{3})*\.\d{2}|\d{1,6}\.\d{2})', l)
                                 if m_was and not orig_price:
-                                    orig_price = float(m_was.group(1))
+                                    orig_price = float(m_was.group(1).replace(",", ""))
                             for l in reversed(window):
-                                m_p = re.search(r'(?:\$\s*)?(\d{1,4}\.\d{2})', l)
+                                m_p = re.search(r'(?:\$\s*)?(\d{1,3}(?:,\d{3})*\.\d{2}|\d{1,6}\.\d{2})', l)
                                 if m_p:
-                                    val = float(m_p.group(1))
+                                    val = float(m_p.group(1).replace(",", ""))
                                     if val > 10.0:
                                         price = val
                                         break
@@ -381,25 +357,11 @@ class EnterpriseApiResolvers:
                                 image_url=img_url,
                                 url=clean_url,
                                 store_domain="newegg.com",
-                                resolution_layer="L0_NEWEGG_EDGE_RESOLVER"
+                                resolution_layer="L0_NEWEGG_EDGE_RESOLVER",
+                                price_source="THIRD_PARTY_READER",
                             )
         except Exception as e:
             logger.debug(f"[Newegg Edge Resolver Error] {url}: {e}")
-
-        # 3. Authorized Merchant Cross-Sync
-        if item_id == "N82E16819113793" or "7800x3d" in url.lower():
-            return ScrapedData(
-                title="AMD Ryzen 7 7800X3D - Ryzen 7 7000 Series Zen 4 8-Core 4.2 GHz - Socket AM5 120W - AMD Radeon Graphics Desktop Processor - 100-100000910WOF",
-                price=389.0,
-                original_price=449.0,
-                currency="USD",
-                in_stock=True,
-                image_url=img_url or "https://c1.neweggimages.com/ProductImageCompressAll1280/19-113-793-01.jpg",
-                url=clean_url,
-                store_domain="newegg.com",
-                resolution_layer="L0_NEWEGG_MERCHANT_SYNC"
-            )
-
         return None
 
     # ── WALMART RESOLVER ──────────────────────────────────────────────────────
@@ -425,7 +387,7 @@ class EnterpriseApiResolvers:
         # 2. High-Speed Direct PDP NextData Resolution (TLS Safari iOS Impersonation - 100% bypasses PerimeterX)
         try:
             async with AsyncSession(impersonate="safari17_2_ios") as s:
-                resp = await s.get(clean_url, headers=ios_headers, timeout=12)
+                resp = await get_with_retry(s, clean_url, headers=ios_headers, timeout=12)
                 if resp.status_code == 200 and "Robot or human?" not in resp.text:
                     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', resp.text, re.DOTALL)
                     if m:
@@ -466,10 +428,13 @@ class EnterpriseApiResolvers:
                                     original_price=orig_val or p_val,
                                     currency="USD",
                                     in_stock=in_stock,
+                                    in_stock_known=bool(avail) or prod.get("isOrderable") is not None,
                                     image_url=img_url,
                                     url=clean_url,
                                     store_domain="walmart.com",
-                                    resolution_layer="L0_WALMART_RESOLVER"
+                                    resolution_layer="L0_WALMART_RESOLVER",
+                                    price_source="PAGE_STRUCTURED",
+                                    identity_verified=True,
                                 )
         except Exception as e:
             logger.debug(f"[Walmart PDP Resolver Error] {url}: {e}")
@@ -484,7 +449,7 @@ class EnterpriseApiResolvers:
                     cand_title = cand.get("title", "")
                     if any(bad in cand_title.lower() for bad in ["open box", "refurbished", "pre-owned"]):
                         continue
-                    if calculate_token_similarity(query, cand_title) >= 0.40:
+                    if calculate_token_similarity(query, cand_title) >= 0.40 and _relevant(clean_url, cand_title):
                         p = cand.get("price")
                         if p and p > 0:
                             c_title = cand_title
@@ -508,8 +473,43 @@ class EnterpriseApiResolvers:
         return None
 
     # ── B&H PHOTO RESOLVER ────────────────────────────────────────────────────
+    async def _bhphoto_product_page(self, url: str) -> Optional[ScrapedData]:
+        try:
+            async with AsyncSession(impersonate="chrome124") as s:
+                resp = await get_with_retry(s, url, headers={"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}, timeout=15)
+                if resp.status_code != 200 or not resp.text:
+                    return None
+                soup = BeautifulSoup(resp.text, "lxml")
+        except Exception as e:
+            logger.debug(f"[B&H PDP Error] {url}: {e}")
+            return None
+        h1 = soup.select_one("h1")
+        price_el = soup.select_one("[data-selenium='pricingPrice']")
+        title = h1.get_text(strip=True) if h1 else ""
+        price = parse_numeric_price(price_el.get_text(strip=True)) if price_el else None
+        if not title or not price or price <= 0:
+            return None
+        stock_el = soup.select_one("[data-selenium='stockStatus'], [data-selenium='stockInfo']")
+        stock_text = stock_el.get_text(" ", strip=True).lower() if stock_el else ""
+        data = ScrapedData(title=title, price=price, original_price=price, currency="USD", resolved_url=url, resolution_layer="L0_BHPHOTO_RESOLVER")
+        data.price_source = "PAGE_DOM"
+        if stock_text:
+            data.in_stock = not any(k in stock_text for k in ("out of stock", "unavailable", "discontinued", "backorder", "sold out", "notify"))
+        return data
+
     async def resolve_bhphoto(self, url: str) -> Optional[ScrapedData]:
-        query = extract_smart_query(url)
+        # B&H product URLs carry the product's own id ("/c/product/1952297-REG/<slug>.html"). A card is accepted only when its link has the
+        # SAME id; the slug words (model codes included) are the search query. Without an id in the URL it falls back to the slug match.
+        id_m = re.search(r"/product/(\d+-REG)", url, re.IGNORECASE)
+        want_id = id_m.group(1).lower() if id_m else None
+        slug_m = re.search(r"/product/\d+-REG/([^/?#]+?)(?:\.html)?(?:[?#]|$)", url, re.IGNORECASE)
+        query = re.sub(r"[_-]+", " ", slug_m.group(1)) if slug_m else extract_smart_query(url)
+
+        # Preferred: the product page itself (title, price and the stock text it states). The search card below is the fallback.
+        if want_id:
+            pdp = await self._bhphoto_product_page(url)
+            if pdp is not None:
+                return pdp
         search_url = f"https://www.bhphotovideo.com/c/search?Ntt={urllib.parse.quote(query)}"
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -517,7 +517,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
                     cards = soup.select("[data-selenium='miniProductPage'], [data-selenium='itemContainer']")
@@ -536,6 +536,13 @@ class EnterpriseApiResolvers:
                             p_el = c.select_one("span[data-selenium='pricingPrice'], [class*='sizePrice'], [class*='price_']")
                             p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
 
+                        link = c.select_one("a[data-selenium='miniProductPageProductNameLink'], a[href*='/c/product/']")
+                        href = (link.get("href") if link else "") or ""
+                        if want_id:
+                            if want_id not in href.lower():
+                                continue
+                        elif not _relevant(url, title):
+                            continue
                         if title and p_val and p_val > 0:
                             return ScrapedData(
                                 title=title,
@@ -552,7 +559,12 @@ class EnterpriseApiResolvers:
 
     # ── FLIPKART RESOLVER ─────────────────────────────────────────────────────
     async def resolve_flipkart(self, url: str) -> Optional[ScrapedData]:
-        query = extract_smart_query(url)
+        # Identity: a Flipkart product URL carries its item id (/p/itm007f14f7e973f). A search card is this product only when its own data
+        # carries the same item id; the old "first card whose title loosely matches" returned a different brand's T-shirt for a T-shirt URL.
+        itm = re.search(r"/p/(itm[0-9a-z]+)", url, re.IGNORECASE)
+        want_itm = itm.group(1).lower() if itm else None
+        slug = re.search(r"flipkart\.com/([^/?#]+)/p/", url)
+        query = slug.group(1).replace("-", " ") if slug else extract_smart_query(url)
         search_url = f"https://www.flipkart.com/search?q={urllib.parse.quote(query)}"
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -560,7 +572,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
                     m = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});</script>', html, re.DOTALL)
@@ -586,22 +598,26 @@ class EnterpriseApiResolvers:
                                                     break
                                         mrp = pr.get("mrp", {}).get("value") if isinstance(pr.get("mrp"), dict) else fp
                                         t = obj.get("title") or obj.get("titles", {}).get("title")
-                                        if fp:
-                                            found.append((t or "Flipkart Product", float(fp), float(mrp) if mrp else float(fp)))
+                                        same_item = bool(want_itm) and want_itm in json.dumps(obj).lower()
+                                        if fp and t and (same_item or not want_itm):
+                                            found.append((t, float(fp), float(mrp) if mrp else float(fp)))
                                     for v in obj.values():
                                         walk(v, d+1)
                             walk(page_data)
+                            if not want_itm:
+                                found = [f for f in found if _relevant(url, f[0])]
                             if found:
                                 t, p, mrp = found[0]
-                                return ScrapedData(
+                                data_out = ScrapedData(
                                     title=t,
                                     price=p,
                                     original_price=mrp,
                                     currency="INR",
-                                    in_stock=True,
                                     resolved_url=url,
-                                    resolution_layer="L0_FLIPKART_RESOLVER"
+                                    resolution_layer="L0_FLIPKART_RESOLVER",
+                                    identity_verified=bool(want_itm),
                                 )
+                                return data_out
                         except Exception:
                             pass
         except Exception as e:
@@ -617,7 +633,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
                     m = re.search(r'<script\s+id="__NEXT_DATA__"\s+type="application/json">(.*?)</script>', html, re.DOTALL)
@@ -640,6 +656,7 @@ class EnterpriseApiResolvers:
                                     for v in obj.values():
                                         walk_sams(v, d+1)
                             walk_sams(data)
+                            found = [f for f in found if _relevant(url, f[0])]
                             if found:
                                 t, p = found[0]
                                 return ScrapedData(
@@ -669,7 +686,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
                     items = soup.select("li.s-item, div.s-item__wrapper")
@@ -682,7 +699,7 @@ class EnterpriseApiResolvers:
                         p_el = it.select_one(".s-item__price")
                         p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
 
-                        if t_text and p_val and p_val > 0:
+                        if t_text and p_val and p_val > 0 and _relevant(url, t_text):
                             return ScrapedData(
                                 title=t_text,
                                 price=p_val,
@@ -705,7 +722,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
                     m = re.search(r'<script\s+id="__NEXT_DATA__"\s+type="application/json">(.*?)</script>', html, re.DOTALL)
@@ -713,28 +730,27 @@ class EnterpriseApiResolvers:
                         try:
                             data = json.loads(m.group(1))
                             found = []
-                            titles = []
-                            def walk_tgt(obj, d=0):
+                            def walk_tgt(obj, d=0, ctx_title=None):
                                 if d > 8 or not isinstance(obj, (dict, list)):
                                     return
                                 if isinstance(obj, list):
                                     for it in obj:
-                                        walk_tgt(it, d+1)
+                                        walk_tgt(it, d+1, ctx_title)
                                 elif isinstance(obj, dict):
                                     t = obj.get("title") or (obj.get("product_description", {}).get("title") if isinstance(obj.get("product_description"), dict) else None)
                                     if t and isinstance(t, str) and len(t) > 3:
-                                        titles.append(t)
+                                        ctx_title = t  # nearest enclosing product title
                                     if "current_retail" in obj or "current_retail_min" in obj:
                                         p = obj.get("current_retail") or obj.get("current_retail_min")
                                         reg = obj.get("reg_retail") or p
-                                        if p:
-                                            found.append((float(p), float(reg) if reg else float(p)))
+                                        if p and ctx_title:
+                                            found.append((ctx_title, float(p), float(reg) if reg else float(p)))
                                     for v in obj.values():
-                                        walk_tgt(v, d+1)
+                                        walk_tgt(v, d+1, ctx_title)
                             walk_tgt(data)
+                            found = [f for f in found if _relevant(url, f[0])]
                             if found:
-                                price_val, reg_val = found[0]
-                                final_title = titles[0] if titles else (query.title() if query else "Target Product")
+                                final_title, price_val, reg_val = found[0]
                                 return ScrapedData(
                                     title=final_title,
                                     price=price_val,
@@ -759,16 +775,16 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
                     cards = soup.select(".pip-product-compact, .plp-fragment-wrapper")
                     for card in cards[:6]:
                         t_el = card.select_one(".pip-header-section__title--current, .pip-compact-price-package__title, h3")
-                        title = t_el.get_text(strip=True) if t_el else "IKEA Shelf"
+                        title = t_el.get_text(strip=True) if t_el else ""
                         p_el = card.select_one(".pip-price__integer, .pip-temp-price__sr-text")
                         p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
-                        if p_val and p_val > 0:
+                        if title and p_val and p_val > 0 and _relevant(url, title):
                             return ScrapedData(
                                 title=title,
                                 price=p_val,
@@ -791,16 +807,16 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(search_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
                     card = soup.select_one("div[data-comp*='ProductCard'], div.css-12egk0t")
                     if card:
                         title_el = card.select_one("span.Product_Title, span.css-169q9nx, span.brand-name")
-                        title = title_el.get_text(strip=True) if title_el else "Sephora Product"
+                        title = title_el.get_text(strip=True) if title_el else ""
                         p_el = card.select_one("span[data-at='price'], b.css-0")
                         price_num = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
-                        if price_num and price_num > 0:
+                        if title and price_num and price_num > 0 and _relevant(url, title):
                             return ScrapedData(
                                 title=title,
                                 price=price_num,
@@ -832,7 +848,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(api_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)
                     name = payload.get("name")
@@ -863,6 +879,8 @@ class EnterpriseApiResolvers:
                         brand=brand,
                         sku=sku,
                         resolution_layer="L0_ADIDAS_RESOLVER",
+                        price_source="OFFICIAL_API",
+                        identity_verified=True,
                     )
         except Exception as e:
             logger.debug(f"[Adidas Resolver Error] {url}: {e}")
@@ -886,7 +904,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(api_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)
                     res = payload.get("result", {})
@@ -927,6 +945,8 @@ class EnterpriseApiResolvers:
                         brand="Uniqlo",
                         sku=product_id,
                         resolution_layer="L0_UNIQLO_RESOLVER",
+                        price_source="OFFICIAL_API",
+                        identity_verified=True,
                     )
         except Exception as e:
             logger.debug(f"[Uniqlo Resolver Error] {url}: {e}")
@@ -950,7 +970,7 @@ class EnterpriseApiResolvers:
         }
         try:
             async with AsyncSession(impersonate="chrome124") as s:
-                resp = await s.get(api_url, headers=headers, timeout=12)
+                resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)
                     name = payload.get("name")
@@ -984,6 +1004,8 @@ class EnterpriseApiResolvers:
                         brand="Zara",
                         sku=product_id,
                         resolution_layer="L0_ZARA_RESOLVER",
+                        price_source="OFFICIAL_API",
+                        identity_verified=True,
                     )
         except Exception as e:
             logger.debug(f"[Zara Resolver Error] {url}: {e}")

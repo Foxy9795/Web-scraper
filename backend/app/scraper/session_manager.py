@@ -7,12 +7,16 @@ from typing import Dict, Any, Optional, Tuple
 from urllib.parse import urlparse
 from curl_cffi.requests import AsyncSession
 
+from app.core.config import settings
 from app.scraper.browser_profiles import BrowserProfile, get_random_profile
 
 logger = logging.getLogger("pricehound.session_manager")
 
 # Local cache file for domain capabilities and cookies
-STRATEGY_CACHE_PATH = os.path.join(os.path.dirname(__file__), "..", "services", "domain_strategies.json")
+STRATEGY_CACHE_PATH = settings.data_file(
+    "domain_strategies.json",
+    legacy_path=os.path.join(os.path.dirname(__file__), "..", "services", "domain_strategies.json"),
+)
 
 
 class SessionManager:
@@ -64,6 +68,7 @@ class SessionManager:
         else:
             entry = self._domain_strategies[domain_clean]
             entry["preferred_layer"] = layer
+            entry["failure_count"] = 0
             entry["success_count"] = entry.get("success_count", 0) + 1
             entry["last_success"] = time.time()
         self._save_strategies()
@@ -74,8 +79,10 @@ class SessionManager:
             entry = self._domain_strategies[domain_clean]
             entry["failure_count"] = entry.get("failure_count", 0) + 1
             if entry.get("preferred_layer") == layer and entry["failure_count"] > 3:
-                # Demote layer if repeatedly failing
-                entry["preferred_layer"] = "L5_CAMOUFOX"
+                # Demote a repeatedly failing layer: forget it so the cascade starts from the cheap layers again. (It used to be
+                # replaced by "L4_CAMOUFOX", a layer that is disabled unless ENABLE_BROWSER_FALLBACK is set.)
+                entry["preferred_layer"] = None
+                entry["failure_count"] = 0
             self._save_strategies()
 
     def store_cookies(self, domain: str, cookies: Dict[str, str]):

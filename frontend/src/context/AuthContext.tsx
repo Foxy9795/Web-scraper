@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { API_BASE } from "@/lib/api";
@@ -63,6 +63,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAuthModalOpen(false);
   }, []);
 
+  // When the server runs without guest access (production) an anonymous visitor gets 401 from /auth/me.
+  // In that case prompt for sign-in right away instead of showing a dashboard whose every call fails.
+  const promptIfAnonymousAccessIsRefused = useCallback(async () => {
+    try {
+      const resp = await fetch(`${API_BASE}/auth/me`);
+      if (resp.status === 401) {
+        setAuthModalMode("login");
+        setIsAuthModalOpen(true);
+      }
+    } catch (e) {
+      // backend unreachable: nothing to prompt for
+    }
+  }, []);
+
   const fetchProfile = useCallback(async (authToken: string) => {
     try {
       const resp = await fetch(`${API_BASE}/auth/me`, {
@@ -80,11 +94,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem("pricehound_user_email");
         setToken(null);
         setUser(null);
+        void promptIfAnonymousAccessIsRefused();
       }
     } catch (e) {
       console.warn("Could not fetch user profile", e);
     }
-  }, []);
+  }, [promptIfAnonymousAccessIsRefused]);
 
   useEffect(() => {
     const stored = typeof window !== "undefined" ? localStorage.getItem("pricehound_token") : null;
@@ -98,8 +113,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       fetchProfile(stored).finally(() => setIsLoading(false));
     } else {
       setIsLoading(false);
+      void promptIfAnonymousAccessIsRefused();
     }
-  }, [fetchProfile]);
+  }, [fetchProfile, promptIfAnonymousAccessIsRefused]);
 
   const login = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
     try {

@@ -176,7 +176,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     src={activeImageUrl}
                     alt={`${detail.title} - view ${activeImageIndex + 1}`}
                     category={detail.category}
-                    transparent={!isWhiteStaging}
+                    transparent={false}
                     className="w-full h-full object-contain"
                   />
 

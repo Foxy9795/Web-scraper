@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.scraper.stock_signals import page_says_unavailable
 
 logger = logging.getLogger("pricehound.base_parser")
 
@@ -37,6 +38,49 @@ class ScrapedData:
     gtin: Optional[str] = None
     sku: Optional[str] = None
     description: Optional[str] = None
+    # Provenance (see scraper/trust.py): where the price came from, and whether the product identity
+    # (ASIN/SKU/item id) was matched against the requested URL. Defaults to "read from the product page".
+    price_source: Optional[str] = None
+    identity_verified: bool = False
+    # "agree" | "single" | "conflict": do independent on-page signals (OpenGraph, microdata) confirm the price? (scraper/corroboration.py)
+    price_corroboration: Optional[str] = None
+    # Did anything on the page actually say whether the item is in stock? `in_stock` stays a plain bool (legacy consumers
+    # compare it with `is True/False`) but its default True is NOT evidence. Assigning `in_stock` after construction, or
+    # constructing with in_stock=False, marks it known; a constructor True needs in_stock_known=True to count.
+    in_stock_known: bool = False
+    # stable | drifted | conflict — did the selector that read this listing's price last time still agree? (scraper/selector_memory.py)
+    selector_status: Optional[str] = None
+    # Offer details (scraper/offer_details.py): None = the page did not say. Never defaulted.
+    condition: Optional[str] = None
+    seller_name: Optional[str] = None
+    seller_type: Optional[str] = None
+    shipping_cost: Optional[float] = None
+    shipping_note: Optional[str] = None
+    free_shipping_threshold: Optional[float] = None
+    price_valid_until: Optional[str] = None
+    coupon_text: Optional[str] = None
+    coupon_code: Optional[str] = None
+    coupon_discount_pct: Optional[float] = None
+    coupon_discount_amount: Optional[float] = None
+    unit_price_text: Optional[str] = None
+    subscription_price: Optional[float] = None
+    availability_detail: Optional[str] = None
+
+    def __post_init__(self):
+        if self.in_stock is False:
+            self.in_stock_known = True
+        object.__setattr__(self, "_ready", True)
+
+    def __setattr__(self, name, value):
+        object.__setattr__(self, name, value)
+        if name == "in_stock" and getattr(self, "_ready", False):
+            object.__setattr__(self, "in_stock_known", True)
+
+    @property
+    def stock_status(self) -> str:
+        if not self.in_stock_known:
+            return "unknown"
+        return "in_stock" if self.in_stock else "out_of_stock"
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -62,6 +106,26 @@ class ScrapedData:
             "gtin": self.gtin,
             "sku": self.sku,
             "description": self.description,
+            "price_source": self.price_source,
+            "identity_verified": self.identity_verified,
+            "price_corroboration": self.price_corroboration,
+            "in_stock_known": self.in_stock_known,
+            "stock_status": self.stock_status,
+            "selector_status": self.selector_status,
+            "condition": self.condition,
+            "seller_name": self.seller_name,
+            "seller_type": self.seller_type,
+            "shipping_cost": self.shipping_cost,
+            "shipping_note": self.shipping_note,
+            "free_shipping_threshold": self.free_shipping_threshold,
+            "price_valid_until": self.price_valid_until,
+            "coupon_text": self.coupon_text,
+            "coupon_code": self.coupon_code,
+            "coupon_discount_pct": self.coupon_discount_pct,
+            "coupon_discount_amount": self.coupon_discount_amount,
+            "unit_price_text": self.unit_price_text,
+            "subscription_price": self.subscription_price,
+            "availability_detail": self.availability_detail,
         }
 
 
@@ -132,15 +196,15 @@ class BaseStoreParser:
         if buybox_oos:
             data.in_stock = False
         else:
-            full_dom_text = soup.get_text(separator=" ").lower()
-            if any(k in full_dom_text for k in [
+            # Visible wording only, and only when nothing can be added to a cart: a hidden "notify me" template is on many in-stock pages.
+            if page_says_unavailable(soup, (
                 "sorry, this item is out of stock",
                 "this product is currently unavailable",
                 "we don't know when or if this item will be back in stock",
                 "cannot be shipped to your selected delivery location",
                 "no featured offers available",
                 "currently out of stock online",
-            ]):
+            )):
                 data.in_stock = False
 
         # Out-of-stock listings must NEVER carry active selling prices into the system
@@ -320,10 +384,31 @@ class BaseStoreParser:
 
         # Image
         if not data.image_url:
-            og_img = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
-            if og_img and og_img.get("content"):
-                data.image_url = og_img["content"].strip()
-                data.image_candidates.append(data.image_url)
+            from app.services.image_resolver import is_valid_product_image_url
+            for sel in [
+                ".product-gallery img", ".product-media img", ".product-image img",
+                ".xzoom1", "img[xoriginal]", "img[data-zoom-image]",
+                ".hero img", ".product-hero img", ".main-image img",
+                "img[src*='products-orphaned']", "img[src*='product_images/400x500']"
+            ]:
+                el = soup.select_one(sel)
+                if el:
+                    for attr in ["xoriginal", "data-zoom-image", "data-large-img", "data-src", "src"]:
+                        v = el.get(attr)
+                        if v and not v.endswith("/") and is_valid_product_image_url(v):
+                            data.image_url = v.strip()
+                            data.image_candidates.append(data.image_url)
+                            break
+                    if data.image_url:
+                        break
+
+            if not data.image_url:
+                og_img = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
+                if og_img and og_img.get("content"):
+                    c = og_img["content"].strip()
+                    if not c.endswith("/") and is_valid_product_image_url(c):
+                        data.image_url = c
+                        data.image_candidates.append(data.image_url)
 
         # Price
         if not data.price:
@@ -350,15 +435,20 @@ class BaseStoreParser:
             r'"sellingPrice"\s*:\s*"?([\d.,]+)"?',
             r'"discountedPrice"\s*:\s*"?([\d.,]+)"?',
         ]
+        page_title = data.title or _page_title(html)
         for pat in patterns:
-            m = re.search(pat, html)
-            if m:
-                p = parse_numeric_price(m.group(1), currency=data.currency, domain=self.domain, source_type="embedded_js")
+            for m in re.finditer(pat, html):
+                if not _embedded_hit_is_this_product(html, m, page_title):
+                    continue  # e.g. {"name": "Cheap Socks", "price": 4.99} inside a recommendations blob
+                src_type = "shopify_variant" if _is_shopify_minor_unit_hit(html, m) else "embedded_js"
+                p = parse_numeric_price(m.group(1), currency=data.currency, domain=self.domain, source_type=src_type)
                 if p and not data.price:
                     data.price = p
                     data.winning_selector = f"embedded_js:{pat[:25]}"
                     data.html_snapshot = html[max(0, m.start()-50):min(len(html), m.end()+150)]
                     break
+            if data.price:
+                break
 
 
         # Original / List Price patterns (MRP)
@@ -403,6 +493,14 @@ class BaseStoreParser:
             title_el = soup.select_one("h1#title, h1.product-title, h1[itemprop='name'], h1, #productTitle, .pdp-title")
             if title_el:
                 data.title = title_el.get_text(strip=True)
+        if not data.title:
+            # Last resort for pages that render the heading client-side: the <title> tag minus its " | Brand" / " - Brand" suffix.
+            # Whatever is left still has to pass the trust gate (a bare brand or generic title is rejected there).
+            tag = soup.find("title")
+            if tag:
+                head = re.split(r"\s+[|–—−-]\s+|\s+&ndash;\s+", tag.get_text(" ", strip=True))[0].strip()
+                if len(head) >= 4:
+                    data.title = head
 
         if not data.price:
             price_selectors = [
@@ -439,16 +537,18 @@ class BaseStoreParser:
                 ".price-was"
             ]
 
+            trace: Dict[str, Any] = {}
             p, orig = UniversalPriceSanitizer.extract_buybox_prices(
                 soup=soup,
                 custom_price_selectors=price_selectors,
                 custom_strike_selectors=strike_selectors,
                 currency=data.currency,
-                domain=self.domain
+                domain=self.domain,
+                trace=trace,
             )
             if p:
                 data.price = p
-                data.winning_selector = "buybox:UniversalPriceSanitizer"
+                data.winning_selector = f"css:{trace['selector']}" if trace.get("selector") else "buybox:UniversalPriceSanitizer"
             if orig and (not data.original_price or orig > data.price):
                 data.original_price = orig
 
@@ -457,6 +557,55 @@ class BaseStoreParser:
 
 
 StoreParser = BaseStoreParser
+
+
+_NAME_KEY_RE = re.compile(r'"(?:name|title|productName|product_name|displayName)"\s*:\s*"([^"\\]{3,160})"', re.I)
+
+
+def _page_title(html: str) -> str:
+    m = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S | re.I) or re.search(r"<title[^>]*>(.*?)</title>", html, re.S | re.I)
+    return re.sub(r"<[^>]+>|\s+", " ", m.group(1)).strip() if m else ""
+
+
+_SHOPIFY_VARIANT_MARKERS = ('"public_title"', '"compare_at_price"', '"inventory_management"', '"featured_image"')
+
+
+def _is_shopify_minor_unit_hit(html: str, match: "re.Match") -> bool:
+    """True for Shopify's own variant JSON, where an UNQUOTED integer price is in minor units (`"price":2940` = 29.40).
+    Needs both the integer shape and Shopify variant-object markers next to it; a quoted or decimal price is already a normal amount."""
+    raw = match.group(1).rstrip(".,")
+    if not raw.isdigit():
+        return False
+    value_start = match.start(1)
+    if value_start > 0 and html[value_start - 1] == '"':
+        return False
+    window = html[max(0, match.start() - 400): match.end() + 600]
+    return any(marker in window for marker in _SHOPIFY_VARIANT_MARKERS)
+
+
+def _embedded_hit_is_this_product(html: str, match: "re.Match", page_title: str) -> bool:
+    """
+    A `"price": 4.99` in embedded JSON only counts if the product object it belongs to is this page's product.
+    Looks at the nearest "name"/"title" strings around the hit: when there are any and none resembles the page title,
+    the price belongs to another product. With no neighbouring name (or no page title) the hit is accepted as before.
+    """
+    if not page_title:
+        return True
+    from app.scraper.dedup import calculate_token_similarity
+    window = html[max(0, match.start() - 400): match.end() + 400]
+    names = _NAME_KEY_RE.findall(window)
+    if not names:
+        # No product name next to the number: only Shopify's own variant JSON (minor units, no name per variant) is accepted that way.
+        # A bare "salePrice" in some other script is as likely an accessory carousel's as this product's (OnePlus: a ₹2,499 adapter).
+        return _is_shopify_minor_unit_hit(html, match)
+    from app.scraper.entity_invariants import conflict
+
+    def same(n: str) -> bool:
+        if n.lower() in page_title.lower() or page_title.lower() in n.lower():
+            return True
+        return calculate_token_similarity(page_title, n) >= 0.5 and not conflict(page_title, n, None)
+    nearest = min(names, key=lambda n: abs(window.find(n) - (match.start() - max(0, match.start() - 400))))
+    return same(nearest)
 
 
 def extract_domain(url: str) -> str:

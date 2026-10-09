@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 import numpy as np
 from app.services.currency import convert_currency
+from app.services.price_sanity import trusted_histories
 from app.models.enums import DataSource
 
 
@@ -52,7 +53,7 @@ def calculate_price_forecast(
     
     # 1. Parse and sort authentic historical price points
     cleaned_points: List[Dict[str, Any]] = []
-    for h in price_histories:
+    for h in trusted_histories(price_histories):
         rec_time = getattr(h, "recorded_at", None)
         p = getattr(h, "price", None)
         curr = getattr(h, "currency", currency)

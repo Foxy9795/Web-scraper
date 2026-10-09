@@ -1148,6 +1148,96 @@ def infer_verticals_from_product(
     return result
 
 
+ASSET_EXT_RE = re.compile(r"\.(?:ico|png|jpe?g|gif|webp|svg|avif|woff2?|ttf|otf|eot|css|js|map|json|xml|gz|zip|pdf|txt|mp4|webm|mp3)$", re.I)
+_NON_PRODUCT_SEGMENTS = frozenset({
+    "about", "about-us", "brands", "brand", "plp", "lp", "language", "api", "sitemap", "help", "support", "contact", "contact-us",
+    "blog", "stories", "story", "stores", "store-locator", "gift-cards", "giftcards", "careers", "policies", "privacy", "terms",
+    "returns", "shipping", "faq", "customer-care", "customer-service", "help-center", "helpcenter", "engagement", "news", "press", "wishlist", "sale", "deals", "new-arrivals", "login", "register", "stylist",
+    "cat", "category", "categories", "legal", "storelocator", "store-locator", "landing", "content", "discover", "features", "nxt_builder",
+    "pharmacy", "terms-of-use", "csr", "accessibility", "community", "locations", "careers",
+    "c", "collection", "curated", "label-campaign", "promosi", "event", "events", "information", "pages", "static", "public", "customer", "session",
+    "shared-board", "blogs", "article", "articles", "post", "posts", "campaign", "campaigns", "inspiration", "lookbook", "magazine", "journal", "ideas", "advice", "learn", "guides", "reviews",
+})
+# Slugs that name a policy / legal / editorial page ("return-refund-and-cancellation", "zalando-informativa-sulla-privacy", "csr-and-whistle-blower-policy").
+_POLICY_SLUG_RE = re.compile(r"(?:^|[-_])(?:privacy|policy|policies|terms|refund|cancellation|datenschutz|informativa|whistle|faq|cookie|cookies|sitemap|careers|blog|article|lp|transparency|supply-chain|corporate|investor|investors|sustainability)(?:[-_.]|$)", re.I)
+_PRODUCT_MARKER_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "items", "ip", "prod", "detail", "buy"})
+
+# Stores whose product URLs have one known shape. When the host matches, that shape decides (the generic heuristics below let their
+# category and brand pages through, e.g. tatacliq.com/reebok-online/reebok-black-sports-shoes or croma.com/zeb-store/b/...).
+# Path patterns are matched against the lower-cased "path?query".
+_STORE_PDP_RULES = tuple((re.compile(h), re.compile(p)) for h, p in (
+    (r"(?:^|\.)tatacliq\.com$", r"/p-mp\d+"),
+    (r"(?:^|\.)croma\.com$", r"/p/\d+"),
+    (r"(?:^|\.)ajio\.com$", r"/p/[0-9a-z_]+"),
+    (r"(?:^|\.)jiomart\.com$", r"/(?:p|product)/"),
+    (r"(?:^|\.)nykaa(?:fashion)?\.com$", r"/p/\d+"),
+    (r"(?:^|\.)meesho\.com$", r"/p/[0-9a-z]+"),
+    (r"(?:^|\.)snapdeal\.com$", r"/product/"),
+    (r"(?:^|\.)shopsy\.in$", r"/p/itm[0-9a-z]+|pid="),
+    (r"(?:^|\.)paytmmall\.com$", r"-pdp"),
+    (r"(?:^|\.)1mg\.com$", r"^/(?:drugs|otc)/"),
+    (r"(?:^|\.)apollopharmacy\.in$", r"^/(?:otc|medicine)/"),
+    (r"(?:^|\.)firstcry\.com$", r"/product-detail"),
+    (r"(?:^|\.)ikea\.com$", r"/p/[a-z0-9-]+-[s]?\d{8}"),
+    (r"(?:^|\.)costco\.com$", r"\.product\.\d+\.html"),
+    (r"(?:^|\.)nike\.com$", r"/t/[^/]+/[a-z0-9]{2,}-?[a-z0-9]*"),
+    (r"(?:^|\.)lowes\.com$", r"/pd/"),
+    (r"(?:^|\.)wayfair\.(?:com|ca|co\.uk|de)$", r"/pdp/"),
+    (r"(?:^|\.)homedepot\.(?:com|ca)$", r"/p(?:roduct)?/"),
+    (r"(?:^|\.)hm\.com$", r"productpage\.\d+\.html"),
+    (r"(?:^|\.)next\.co\.uk$", r"/style/"),
+    (r"(?:^|\.)rei\.com$", r"/product/\d+"),
+    (r"(?:^|\.)macys\.com$", r"/shop/product/"),
+    (r"(?:^|\.)asos\.com$", r"/prd/\d+"),
+    (r"(?:^|\.)etsy\.com$", r"/listing/\d+"),
+    (r"(?:^|\.)argos\.co\.uk$", r"/product/\d+"),
+    (r"(?:^|\.)johnlewis\.com$", r"/p\d+"),
+    (r"(?:^|\.)bol\.com$", r"/p/"),
+    (r"(?:^|\.)otto\.de$", r"/p/"),
+    (r"(?:^|\.)coupang\.com$", r"/vp/products/\d+"),
+    (r"(?:^|\.)mercadoli(?:vre|bre)\.com(?:\.[a-z]{2})?$", r"ml[a-z]-?\d{6,}"),
+    (r"(?:^|\.)noon\.com$", r"/p/?$|/p/?\?"),
+    (r"(?:^|\.)lazada\.(?:sg|com\.my|com\.ph|co\.th|co\.id|vn)$", r"/products/.*-i\d+"),
+    (r"(?:^|\.)shopee\.(?:sg|com\.my|co\.id|ph|co\.th|vn|com\.br|tw)$", r"-i\.\d+\.\d+|/product/\d+/\d+"),
+    (r"(?:^|\.)dell\.com$", r"/(?:spd|pd)/"),
+    (r"(?:^|\.)decathlon\.(?:in|fr|co\.uk|de|es|it|com)$", r"/p/"),
+    (r"(?:^|\.)shoppersstop\.com$", r"/p-[a-z0-9]+"),
+    (r"(?:^|\.)(?:lifestylestores|homecentre|maxfashion)\.(?:com|in)$", r"/p/\d+"),
+    (r"(?:^|\.)puma\.com$", r"/pd/"),
+    (r"(?:^|\.)zalando\.[a-z.]+$", r"/[a-z0-9-]+-[a-z0-9]{9}-[a-z0-9]{3}\.html$"),
+    (r"(?:^|\.)liverpool\.com\.mx$", r"/pdp/"),
+    (r"(?:^|\.)(?:falabella\.com|sodimac\.(?:cl|com|com\.pe|com\.co))$", r"/product/\d+"),
+    (r"^item\.rakuten\.co\.jp$", r"^/[^/]+/[^/]+/?$"),
+    (r"(?:^|\.)rakuten\.co\.jp$", r"^/item/"),
+    (r"(?:^|\.)mercari\.com$", r"/item/m\d+"),
+    (r"(?:^|\.)patagonia\.com$", r"/product/[^/]+/[a-z0-9]+\.html"),
+    (r"^(?:www\.)?apple\.com$", r"/shop/(?:buy-[a-z0-9-]+|product/[a-z0-9]+)"),
+    (r"(?:^|\.)screwfix\.com$", r"/p/[^/]+/[a-z0-9]+$"),
+    (r"(?:^|\.)harborfreight\.com$", r"-\d{5,}\.html$"),
+    (r"(?:^|\.)menards\.com$", r"/p-\d+"),
+    (r"(?:^|\.)yoox\.com$", r"/item(?:/|$)"),
+    (r"(?:^|\.)walgreens\.com$", r"id=prod\d+-product|-product$"),
+    (r"(?:^|\.)(?:cabelas|basspro)\.com$", r"/p/"),
+    (r"(?:^|\.)advanceautoparts\.com$", r"/p/"),
+    (r"(?:^|\.)oreillyauto\.com$", r"/detail/"),
+    (r"(?:^|\.)samsclub\.com$", r"/ip/"),
+    (r"(?:^|\.)americanas\.com\.br$", r"/produto/\d+"),
+    (r"(?:^|\.)tiki\.vn$", r"-p\d+\.html"),
+    (r"^item\.jd\.com$", r"^/\d+\.html$"),
+    (r"(?:^|\.)jd\.com$", r"^/product/"),
+    (r"(?:^|\.)fnp\.com$", r"^/gift/"),
+    (r"^(?:www\.)?lenovo\.com$", r"/p/"),
+    (r"(?:^|\.)barnesandnoble\.com$", r"^/w/"),
+    (r"(?:^|\.)sangeethamobiles\.com$", r"/product-details/"),
+    (r"(?:^|\.)poorvika\.com$", r"/p$|/p/"),
+    (r"(?:^|\.)theitdepot\.com$", r"product_id=\d+|route=product/product"),
+    (r"(?:^|\.)(?:finishline|jdsports)\.com$", r"/pdp/"),
+    (r"(?:^|\.)chewy\.com$", r"/dp/\d+"),
+    (r"(?:^|\.)converse\.com$", r"/shop/p/"),
+    (r"(?:^|\.)(?:fanatics|nflshop|mlbshop|shop\.nhl)\.com|store\.nba\.com$", r"/p-\d+|/product/"),
+))
+
+
 def is_genuine_product_pdp_url(url: str) -> bool:
     """
     Validates whether a URL points to an authentic Product Detail Page (PDP)
@@ -1162,6 +1252,17 @@ def is_genuine_product_pdp_url(url: str) -> bool:
 
     path = parsed.path.lower()
     query = parsed.query.lower()
+
+    netloc_early = parsed.netloc.lower()
+    for host_re, pdp_re in _STORE_PDP_RULES:
+        if host_re.search(netloc_early):
+            return bool(pdp_re.search(path + ("?" + query if query else "")))
+    # Gap Inc. stores (gap, oldnavy, bananarepublic, athleta): products live under /browse/product.do?pid=..., which the /browse rule below would reject.
+    if re.search(r"(?:^|\.)(?:gap|oldnavy\.gap|bananarepublic\.gap|athleta\.gap|gapcanada|oldnavy|bananarepublic|athleta)\.", netloc_early) and path.startswith("/browse/product.do"):
+        return "pid=" in query
+    # Zara / Inditex: products end in -p<digits>.html, categories in -l<digits>.html.
+    if re.search(r"(?:^|\.)(?:zara|massimodutti|bershka|pullandbear|stradivarius|oysho)\.", netloc_early):
+        return bool(re.search(r"-p\d{6,}\.html$", path))
 
     # Reject obvious search, category, or generic listing paths
     bad_path_patterns = [
@@ -1221,15 +1322,48 @@ def is_genuine_product_pdp_url(url: str) -> bool:
     if "ebay." in netloc:
         return bool(re.search(r"/itm/(?:[^/]+/)?\d+", url))
 
-    # Universal heuristic: Path should have at least 1 segment and not be a bare keyword
+    # Flipkart: a product URL always carries /p/itm<id> (or a pid=); /<words>-store and /<words>-hub pages are not products.
+    if "flipkart." in netloc:
+        return bool(re.search(r"/p/itm[a-z0-9]+", path) or "pid=" in query)
+
+    # Myntra: .../<numeric style id>/buy
+    if "myntra." in netloc:
+        return bool(re.search(r"/\d{5,}/buy/?$", path))
+
+    # Universal heuristic: positive evidence of a product page is required, not merely "some path".
+    if re.search(r"\s|%20", path):
+        return False   # "/1800 103 6121": a phone number or prose, not a product slug
     segments = [s for s in path.strip("/").split("/") if s]
+    if segments and re.fullmatch(r"c-\d+", segments[-1]):
+        return False   # "/fragrance/c-2082": a category id
     if not segments:
         return False
-
+    if ASSET_EXT_RE.search(path):
+        return False  # fonts, images, css/js, feeds and documents are never product pages
+    if any(seg in _NON_PRODUCT_SEGMENTS for seg in segments):
+        return False
+    if "collections" in segments and "products" not in segments:
+        return False  # a collection listing; /collections/x/products/y is a product
     if len(segments) == 1 and segments[0] in ["search", "shop", "products", "items", "catalog", "store"]:
         return False
 
-    return True
+    if re.search(r"(?:route=product/product|product_id=\d+|item_id=\d+|prod_id=\d+)", query):
+        return True
+
+    last = segments[-1]
+    if last in _PRODUCT_MARKER_SEGMENTS and len(segments) >= 2:
+        candidate_slug = segments[-2]
+        if not _POLICY_SLUG_RE.search(candidate_slug) and (candidate_slug.count("-") >= 2 or re.search(r"\d{3,}", candidate_slug)):
+            return True
+
+    has_marker = any(seg in _PRODUCT_MARKER_SEGMENTS for seg in segments[:-1]) or (
+        len(segments) >= 2 and segments[-2] in _PRODUCT_MARKER_SEGMENTS
+    )
+    if not has_marker and _POLICY_SLUG_RE.search(last):
+        return False
+    has_id = bool(re.search(r"\d{4,}", last))
+    slug_like = last.count("-") >= 3 and not last.endswith(("/", ".xml"))
+    return has_marker or has_id or slug_like
 
 
 

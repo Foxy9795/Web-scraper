@@ -3,33 +3,40 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import urlparse
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
+from app.api.auth import get_current_user_or_api_key
 from app.core.database import get_db
 from app.core.rate_limit import limiter
+from app.models.alert import PriceAlert
 from app.models.product import Product
-from app.models.store import Store
 from app.models.store_product import StoreProduct
-from app.models.price_history import PriceHistory
-from app.models.enums import DataSource, StoreTier, StoreStatus
-from app.scraper.all_850_stores import scrape_dedicated_store_pdp
+from app.models.user import User
 from app.scraper.cascade import ScraperCascade
-from app.services.currency import infer_currency_from_domain_or_text
+from app.services.product_ingestion import ProductIngestionService
+from app.services.store_registry import clean_canonical_product_url
 
 logger = logging.getLogger("pricehound.api.extension")
 
 router = APIRouter(tags=["Extension Ingestion"])
 
 
+# A rendered product page is rarely above ~3 MB; cap the payload so the endpoint cannot be used to exhaust memory.
+MAX_EXTENSION_HTML_CHARS = 6_000_000
+# Conservative hostname grammar: labels of letters/digits/hyphens only. Anything else (spaces, <, >, quotes, ...)
+# would end up in Store.name / Store.domain and from there in other pages' DOM.
+_HOSTNAME_RE = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$")
+
+
 class ExtensionIngestRequest(BaseModel):
-    url: str
-    title: Optional[str] = None
-    html: str
-    target_price: Optional[float] = None
-    tags: Optional[str] = None
+    url: str = Field(..., max_length=2048)
+    title: Optional[str] = Field(None, max_length=500)
+    html: str = Field(..., max_length=MAX_EXTENSION_HTML_CHARS)
+    target_price: Optional[float] = Field(None, gt=0)
+    tags: Optional[str] = Field(None, max_length=200)
 
 
 class ExtensionIngestResponse(BaseModel):
@@ -43,17 +50,13 @@ class ExtensionIngestResponse(BaseModel):
     error: Optional[str] = None
 
 
-def _slugify(text: str) -> str:
-    s = re.sub(r"[^\w\s-]", "", text.lower())
-    return re.sub(r"[\s_-]+", "-", s).strip("-")[:80]
-
-
 @router.post("/extension-ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_hyphen")
 @router.post("/extension/ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_slash")
 @limiter.limit("30/minute")
 async def ingest_from_extension(
     request: Request,
     payload: ExtensionIngestRequest,
+    current_user: User = Depends(get_current_user_or_api_key),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -62,123 +65,52 @@ async def ingest_from_extension(
     """
     url = payload.url.strip()
     html = payload.html
-    user_title = payload.title or ""
 
     if not url or not html:
         raise HTTPException(status_code=400, detail="URL and HTML payload are required.")
 
-    # 1. Parse HTML via dedicated store PDP parser
-    scraped_data = await scrape_dedicated_store_pdp(html, url)
+    parsed_check = urlparse(url)
+    ingest_domain = (parsed_check.hostname or "").lower().removeprefix("www.")
+    if parsed_check.scheme not in ("http", "https") or not _HOSTNAME_RE.match(ingest_domain):
+        raise HTTPException(status_code=400, detail="URL must be an http(s) product page on a valid public hostname.")
 
-    # Fallback to general cascade DOM extraction if store-specific parser missed
-    if not scraped_data or not scraped_data.price:
-        cascade = ScraperCascade()
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(html, "lxml")
-        scraped_data = (
-            cascade._extract_first_product_json_ld(soup)
-            or cascade._extract_next_data_product(html, url)
-            or cascade._parse_rendered_dom_for_price(soup, url)
-        )
+    canonical_url = clean_canonical_product_url(url)
 
+    # 1. The same extraction pipeline and trust gate as a server scrape, on the HTML the user's own browser rendered.
+    cascade = ScraperCascade()
+    scraped_data, _tag = cascade.extract_from_rendered_html(html, canonical_url)
     if not scraped_data or not scraped_data.price or scraped_data.price <= 0:
         return ExtensionIngestResponse(
             success=False,
-            error="Could not detect a valid price on this page. Please ensure you are on a specific product detail page."
+            error="Could not confirm a price for a single product on this page. Open the product's own page (not a category, search or promo page) and try again."
         )
+    if len((scraped_data.title or "").strip()) < 3:
+        return ExtensionIngestResponse(success=False, error="Could not read a product title on this page, so it was not tracked. Open the product's own page and try again.")
 
-    final_title = (scraped_data.title or user_title or "Tracked Product").strip()
-    final_price = float(scraped_data.price)
-    final_currency = scraped_data.currency or infer_currency_from_domain_or_text(url, final_title)
-    final_image = scraped_data.image_url
+    # 2. The same persistence as a server scrape: price-sanity hold, stock only when the page stated it, offer details, canonical listing URL.
+    try:
+        product, listing, _layer = await ProductIngestionService.persist_scraped(db, canonical_url, ingest_domain, scraped_data, "BROWSER_EXTENSION")
+    except ValueError as exc:
+        return ExtensionIngestResponse(success=False, error=str(exc))
 
-    parsed_url = urlparse(url)
-    domain = parsed_url.netloc.lower().replace("www.", "")
+    if payload.target_price:
+        # The popup's "target price" field used to be accepted and silently dropped; it becomes the user's price alert for this product.
+        alert = (await db.execute(select(PriceAlert).where(PriceAlert.user_id == current_user.id, PriceAlert.product_id == product.id))).scalar_one_or_none()
+        if alert:
+            alert.target_price, alert.currency, alert.is_active = payload.target_price, listing.currency or "USD", True
+        else:
+            db.add(PriceAlert(user_id=current_user.id, product_id=product.id, target_price=payload.target_price, currency=listing.currency or "USD"))
+        await db.commit()
 
-    # 2. Get or create Store
-    stmt_store = select(Store).where(Store.domain == domain)
-    store = (await db.execute(stmt_store)).scalars().first()
-    if not store:
-        store_name = domain.split(".")[0].capitalize()
-        store = Store(
-            name=store_name,
-            domain=domain,
-            slug=_slugify(store_name),
-            country="US" if domain.endswith(".com") else "IN" if domain.endswith(".in") else "GLOBAL",
-            tier=StoreTier.TIER_C,
-            status=StoreStatus.EXPERIMENTAL,
-            verified_product_count=0
-        )
-        db.add(store)
-        await db.flush()
-
-    # 3. Check if Product already exists by slug or URL
-    slug = _slugify(final_title)
-    stmt_prod = select(Product).where(Product.canonical_slug == slug)
-    product = (await db.execute(stmt_prod)).scalars().first()
-
-    if not product:
-        product = Product(
-            title=final_title,
-            canonical_slug=slug,
-            category="Electronics",
-            image_url=final_image
-        )
-        db.add(product)
-        await db.flush()
-    else:
-        if final_image and not product.image_url:
-            product.image_url = final_image
-
-    # 4. Check if StoreProduct listing exists
-    stmt_listing = select(StoreProduct).where(StoreProduct.url == url)
-    listing = (await db.execute(stmt_listing)).scalars().first()
-
-    now = datetime.now(timezone.utc)
-    if not listing:
-        listing = StoreProduct(
-            product_id=product.id,
-            store_id=store.id,
-            url=url,
-            current_price=final_price,
-            currency=final_currency,
-            in_stock=True,
-            data_source=DataSource.SCRAPED_LIVE,
-            scrape_layer_used="BROWSER_EXTENSION",
-            last_scraped_at=now
-        )
-        db.add(listing)
-        await db.flush()
-    else:
-        listing.current_price = final_price
-        listing.currency = final_currency
-        listing.in_stock = True
-        listing.data_source = DataSource.SCRAPED_LIVE
-        listing.scrape_layer_used = "BROWSER_EXTENSION"
-        listing.last_scraped_at = now
-
-    # 5. Record PriceHistory
-    history = PriceHistory(
-        store_product_id=listing.id,
-        price=final_price,
-        currency=final_currency,
-        data_source=DataSource.SCRAPED_LIVE,
-        scrape_layer="BROWSER_EXTENSION",
-        recorded_at=now
-    )
-    db.add(history)
-    await db.commit()
-
-    logger.info(f"Extension ingested: {product.title} -> {final_currency} {final_price}")
-
+    logger.info(f"Extension ingested: {product.title} -> {listing.currency} {listing.current_price}")
     return ExtensionIngestResponse(
         success=True,
         product_id=product.id,
         listing_id=listing.id,
         title=product.title,
-        price=final_price,
-        currency=final_currency,
-        extraction_method="BROWSER_EXTENSION_INGEST"
+        price=listing.current_price,
+        currency=listing.currency,
+        extraction_method="BROWSER_EXTENSION_INGEST",
     )
 
 
@@ -187,14 +119,15 @@ async def ingest_from_extension(
 @limiter.limit("60/minute")
 async def get_extension_quick_price(
     request: Request,
-    url: str,
+    url: str = Query(..., max_length=2048),
+    _user: User = Depends(get_current_user_or_api_key),
     db: AsyncSession = Depends(get_db)
 ):
     """
     Returns instant price intelligence and historical deal ratings for the active retailer URL.
     Hydrates the Chrome Extension inline overlay badge directly in the user's browser.
     """
-    clean_url = url.strip()
+    clean_url = clean_canonical_product_url(url.strip())   # tracking parameters must not make a tracked listing look untracked
     if not clean_url:
         raise HTTPException(status_code=400, detail="URL parameter is required.")
 
@@ -242,8 +175,19 @@ async def get_extension_quick_price(
     other_stores.sort(key=lambda x: x["price"])
     best_alt = other_stores[0] if other_stores else None
 
+    last_seen = listing.last_scraped_at
+    if last_seen is not None and last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=timezone.utc)
+    age_hours = (datetime.now(timezone.utc) - last_seen).total_seconds() / 3600 if last_seen else None
+    from_browser = listing.scrape_layer_used == "BROWSER_EXTENSION"
+    # A listing the server could not scrape (it only ever came from the user's browser) is refreshed when the user visits again; so is a stale one.
+    needs_browser_refresh = bool(age_hours is None or (from_browser and age_hours >= 1) or age_hours >= 24)
+
     return {
         "is_tracked": True,
+        "source_label": "your browser" if from_browser else "PriceHound server",
+        "last_seen_at": last_seen.isoformat() if last_seen else None,
+        "needs_browser_refresh": needs_browser_refresh,
         "product_id": product.id,
         "product_title": product.title,
         "current_price": listing.current_price,

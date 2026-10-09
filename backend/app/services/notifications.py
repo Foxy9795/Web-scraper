@@ -14,12 +14,14 @@ Supports:
 import json
 import os
 import logging
+
+from app.core.config import settings as app_settings
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
-_SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "alert_settings.json")
+_SETTINGS_FILE = app_settings.data_file("alert_settings.json", legacy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "alert_settings.json"))
 
 DEFAULT_SETTINGS = {
     "desktop_notifications": True,

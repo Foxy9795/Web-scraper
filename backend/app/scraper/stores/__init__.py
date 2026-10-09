@@ -15,6 +15,7 @@ from app.scraper.stores.bhphoto import BHPhotoParser
 from app.scraper.stores.flipkart import FlipkartParser, AjioParser
 from app.scraper.stores.croma import CromaParser
 from app.scraper.stores.reliancedigital import RelianceDigitalParser
+from app.scraper.stores.jiomart import JioMartParser
 from app.scraper.stores.myntra import MyntraParser
 from app.scraper.stores.tatacliq import TataCliqParser
 from app.scraper.stores.microcenter import MicroCenterParser
@@ -58,6 +59,7 @@ PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
     "croma.com": CromaParser,
     "ajio.com": AjioParser,
     "reliancedigital.in": RelianceDigitalParser,
+    "jiomart.com": JioMartParser,
     "tatacliq.com": TataCliqParser,
     "sephora.com": SephoraUSParser,
     
@@ -75,7 +77,11 @@ def get_parser_for_url(url: str) -> BaseStoreParser:
     domain = (parsed.netloc or "").lower().removeprefix("www.").strip()
 
     if domain in PARSER_REGISTRY:
-        return PARSER_REGISTRY[domain]()
+        parser = PARSER_REGISTRY[domain]()
+        # AmazonUSParser serves amazon.co.uk/.ca/.de/.co.jp too: the instance must carry the *requested* domain,
+        # otherwise currency is inferred from "amazon.com" and every UK/DE/JP price is labelled USD.
+        parser.domain = domain
+        return parser
 
     # Known Shopify brands
     if any(s in domain for s in ["allbirds.com", "gymshark.com", "alphalete.com", "kyliecosmetics.com", "glossier.com", "decathlon.com"]):

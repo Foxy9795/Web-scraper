@@ -56,7 +56,7 @@ def calculate_tco_and_depreciation(
     cost per month of ownership, and the optimal resale exit window.
     """
     if not price or price <= 0:
-        price = 99.99
+        raise ValueError("A real scraped price is required (no placeholder price is assumed).")
 
     title_lower = product_title.lower()
     brand_lower = (brand or "").lower()
@@ -105,6 +105,8 @@ def calculate_tco_and_depreciation(
     two_year_cost_pm = two_year_point["cost_per_month"]
 
     return {
+        "is_estimate": True,
+        "disclaimer": "Typical resale retention for this kind of product, not tracked resale prices. Real resale value varies with condition and demand.",
         "category_model": curve_info["name"],
         "purchase_price": price,
         "currency": currency,

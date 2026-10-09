@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.api.auth import get_current_user, get_current_user_or_api_key
+from app.core.security import hash_api_key
 from app.models.user import User
 from app.models.product import Product
 from app.models.alert import PriceAlert
@@ -43,7 +44,8 @@ async def generate_personal_api_key(
 ):
     """Generates a new cryptographically secure personal API key."""
     raw_key = f"ph_live_{secrets.token_urlsafe(32)}"
-    current_user.api_key = raw_key
+    # Only a one-way digest is persisted; the raw key is shown to the user exactly once.
+    current_user.api_key = hash_api_key(raw_key)
     current_user.api_key_created_at = datetime.now(timezone.utc)
     await db.commit()
     await db.refresh(current_user)
@@ -70,12 +72,10 @@ async def get_personal_api_key_status(
             "created_at": None
         }
 
-    key = current_user.api_key
-    masked = f"{key[:8]}...{key[-4:]}" if len(key) > 12 else "ph_live_..."
-
+    # The raw key is not recoverable (only its digest is stored), so show a fixed mask.
     return {
         "has_key": True,
-        "masked_key": masked,
+        "masked_key": "ph_live_••••••••",
         "created_at": current_user.api_key_created_at.isoformat() if current_user.api_key_created_at else None
     }
 

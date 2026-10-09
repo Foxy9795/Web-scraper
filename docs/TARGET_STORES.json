@@ -1,0 +1,4011 @@
+{
+ "generated": "2026-10-02",
+ "counts": {
+  "IN": 200,
+  "US": 100,
+  "WORLD": 200
+ },
+ "rules": "(reproducible, no invented entries):\n  IN     every registry store with country IN (175) plus EXTRA_IN (verified Indian retailers missing from the registry)\n  US     the first 100 registry stores with country US and tier A, in registry order\n  WORLD  registry stores with country GLOBAL, tier A first then tier B, in registry order, first 200\n\"Rank\" is the registry's own priority order, NOT a traffic ranking.",
+ "stores": [
+  {
+   "name": "Amazon India",
+   "domain": "amazon.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Flipkart",
+   "domain": "flipkart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Myntra",
+   "domain": "myntra.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ajio",
+   "domain": "ajio.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ajio Luxe",
+   "domain": "luxe.ajio.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Tata CLiQ",
+   "domain": "tatacliq.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Tata CLiQ Luxury",
+   "domain": "luxury.tatacliq.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "JioMart",
+   "domain": "jiomart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Meesho",
+   "domain": "meesho.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Snapdeal",
+   "domain": "snapdeal.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "ShopClues",
+   "domain": "shopclues.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Paytm Mall",
+   "domain": "paytmmall.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "eBay India",
+   "domain": "ebay.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Shopsy (Flipkart)",
+   "domain": "shopsy.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Indiamart",
+   "domain": "indiamart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "TradeIndia",
+   "domain": "tradeindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Udaan",
+   "domain": "udaan.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Moglix",
+   "domain": "moglix.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Industry Buying",
+   "domain": "industrybuying.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "SNDB Deals",
+   "domain": "sndb.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Croma",
+   "domain": "croma.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Reliance Digital",
+   "domain": "reliancedigital.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Vijay Sales",
+   "domain": "vijaysales.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Poorvika Mobiles",
+   "domain": "poorvika.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Sangeetha Mobiles",
+   "domain": "sangeethamobiles.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Pai International",
+   "domain": "paiinternational.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Girias India",
+   "domain": "giriasindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Great Eastern Retail",
+   "domain": "greateasternretail.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Kohinoor Televideo",
+   "domain": "kohinoorindia.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "boAt Lifestyle",
+   "domain": "boat-lifestyle.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Noise",
+   "domain": "gonoise.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Fire-Boltt",
+   "domain": "fireboltt.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Boult Audio",
+   "domain": "boultaudio.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Mivi India",
+   "domain": "mivi.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Zebronics",
+   "domain": "zebronics.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Portronics",
+   "domain": "portronics.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Wings Lifestyle",
+   "domain": "wingslifestyle.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Crossbeats",
+   "domain": "crossbeats.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Hammer India",
+   "domain": "hammeronline.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "PTron India",
+   "domain": "ptron.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Apple Store India",
+   "domain": "apple.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Samsung India",
+   "domain": "samsung.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "OnePlus India",
+   "domain": "oneplus.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Xiaomi India (Mi)",
+   "domain": "mi.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Realme India",
+   "domain": "realme.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Oppo India",
+   "domain": "oppo.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Vivo India",
+   "domain": "vivo.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Asus India",
+   "domain": "asus.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Lenovo India",
+   "domain": "lenovo.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Dell India",
+   "domain": "dell.com/en-in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "HP India Store",
+   "domain": "hp.com/in-en/shop",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Acer India Store",
+   "domain": "store.acer.com/en-in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "MD Computers",
+   "domain": "mdcomputers.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "PrimeABGB",
+   "domain": "primeabgb.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Vedant Computers",
+   "domain": "vedantcomputers.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "The IT Depot",
+   "domain": "theitdepot.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Nike India",
+   "domain": "nike.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Adidas India",
+   "domain": "adidas.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Puma India",
+   "domain": "in.puma.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Reebok India",
+   "domain": "reebok.abfrl.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Asics India",
+   "domain": "asics.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Skechers India",
+   "domain": "skechers.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Under Armour India",
+   "domain": "underarmour.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Decathlon India",
+   "domain": "decathlon.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bata India",
+   "domain": "bata.com/in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Metro Shoes",
+   "domain": "metroshoes.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Mochi Shoes",
+   "domain": "mochishoes.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Red Tape India",
+   "domain": "redtape.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Liberty Shoes",
+   "domain": "libertyshoesonline.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Campus Shoes",
+   "domain": "campusshoes.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Sparx Shoes (Relaxo)",
+   "domain": "relaxofootwear.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Paragon Footwear",
+   "domain": "paragonfootwear.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Khadim's",
+   "domain": "khadims.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Woodland India",
+   "domain": "woodlandworldwide.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Wildcraft India",
+   "domain": "wildcraft.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Lenskart",
+   "domain": "lenskart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Titan Eyeplus",
+   "domain": "titaneyeplus.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Titan India",
+   "domain": "titan.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Fastrack",
+   "domain": "fastrack.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Sonata Watches",
+   "domain": "sonatawatches.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Casio India Shop",
+   "domain": "casioindiashop.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Helios Watch Store",
+   "domain": "helioswatchstore.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Zivame",
+   "domain": "zivame.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Clovia",
+   "domain": "clovia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Enamor",
+   "domain": "enamor.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Jockey India",
+   "domain": "jockey.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bewakoof",
+   "domain": "bewakoof.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "The Souled Store",
+   "domain": "thesouledstore.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Snitch",
+   "domain": "snitch.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Beyoung",
+   "domain": "beyoung.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Urbanic India",
+   "domain": "urbanic.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Westside (Tata)",
+   "domain": "westside.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Pantaloons (Aditya Birla)",
+   "domain": "pantaloons.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shoppers Stop",
+   "domain": "shoppersstop.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lifestyle Stores",
+   "domain": "lifestylestores.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Max Fashion India",
+   "domain": "maxfashion.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Fabindia",
+   "domain": "fabindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Manyavar",
+   "domain": "manyavar.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Biba India",
+   "domain": "biba.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "W for Woman",
+   "domain": "wforwoman.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Aurelia",
+   "domain": "shopforaurelia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Global Desi",
+   "domain": "globaldesi.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "AND India",
+   "domain": "andindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Peter England",
+   "domain": "peterengland.abfrl.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Louis Philippe",
+   "domain": "louisphilippe.abfrl.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Van Heusen India",
+   "domain": "vanheusenindia.abfrl.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Allen Solly",
+   "domain": "allensolly.abfrl.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Raymond Next",
+   "domain": "myraymond.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Mufti Jeans",
+   "domain": "muftijeans.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Spykar",
+   "domain": "spykar.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Killer Jeans",
+   "domain": "killerjeans.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Rare Rabbit",
+   "domain": "thehouseofrare.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ketch Online",
+   "domain": "getketch.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Nykaa",
+   "domain": "nykaa.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Nykaa Man",
+   "domain": "nykaaman.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Purplle",
+   "domain": "purplle.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Tira Beauty (Reliance)",
+   "domain": "tirabeauty.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Mamaearth",
+   "domain": "mamaearth.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "The Derma Co",
+   "domain": "thedermaco.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Aqualogica",
+   "domain": "aqualogica.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Dr. Sheth's",
+   "domain": "drsheths.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "WOW Skin Science",
+   "domain": "buywow.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Sugar Cosmetics",
+   "domain": "sugarcosmetics.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Plum Goodness",
+   "domain": "plumgoodness.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Forest Essentials",
+   "domain": "forestessentialsindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Kama Ayurveda",
+   "domain": "kamaayurveda.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Biotique",
+   "domain": "biotique.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Himalaya Wellness",
+   "domain": "himalayawellness.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Patanjali Ayurved",
+   "domain": "patanjaliayurved.net",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Dabur Shop",
+   "domain": "daburshop.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "mCaffeine",
+   "domain": "mcaffeine.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Minimalist (Be Minimalist)",
+   "domain": "beminimalist.co",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Dot & Key",
+   "domain": "dotandkey.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Foxtale",
+   "domain": "foxtale.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Pilgrim Beauty",
+   "domain": "discoverpilgrim.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Just Herbs",
+   "domain": "justherbs.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Juicy Chemistry",
+   "domain": "juicychemistry.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "The Man Company",
+   "domain": "themancompany.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Beardo",
+   "domain": "beardo.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Bombay Shaving Company",
+   "domain": "bombayshavingcompany.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ustraa",
+   "domain": "ustraa.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "HealthKart",
+   "domain": "healthkart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "MuscleBlaze",
+   "domain": "muscleblaze.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Fast&Up India",
+   "domain": "fastandup.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "MyProtein India",
+   "domain": "myprotein.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Pepperfry",
+   "domain": "pepperfry.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Urban Ladder",
+   "domain": "urbanladder.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Wakefit",
+   "domain": "wakefit.co",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Sleepwell",
+   "domain": "sleepwell.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Duroflex",
+   "domain": "duroflexworld.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "The Sleep Company",
+   "domain": "thesleepcompany.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Kurl-on",
+   "domain": "kurlon.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "WoodenStreet",
+   "domain": "woodenstreet.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Home Centre India",
+   "domain": "homecentre.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "HomeTown",
+   "domain": "hometown.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "IKEA India",
+   "domain": "ikea.com/in/en",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "D'Decor",
+   "domain": "ddecor.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Portico New York",
+   "domain": "porticoindia.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Spaces Home",
+   "domain": "spaces.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "FirstCry",
+   "domain": "firstcry.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Hopscotch India",
+   "domain": "hopscotch.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Mothercare India",
+   "domain": "mothercare.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Hamleys India",
+   "domain": "hamleys.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Chicco India",
+   "domain": "chicco.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_c",
+   "source": "registry"
+  },
+  {
+   "name": "Netmeds",
+   "domain": "netmeds.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Tata 1mg",
+   "domain": "1mg.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "PharmEasy",
+   "domain": "pharmeasy.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Apollo Pharmacy",
+   "domain": "apollopharmacy.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Medplus Mart",
+   "domain": "medplusmart.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "BigBasket",
+   "domain": "bigbasket.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Blinkit (Zomato)",
+   "domain": "blinkit.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zepto",
+   "domain": "zeptonow.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Swiggy Instamart",
+   "domain": "swiggy.com/instamart",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "DMart Ready",
+   "domain": "dmart.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Nature's Basket",
+   "domain": "naturesbasket.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Nykaa Fashion",
+   "domain": "nykaafashion.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "BlueStone",
+   "domain": "bluestone.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "CaratLane",
+   "domain": "caratlane.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Tanishq",
+   "domain": "tanishq.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Forever 21 India",
+   "domain": "forever21.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Libas",
+   "domain": "libas.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Blue Tokai Coffee",
+   "domain": "bluetokaicoffee.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Sleepy Owl",
+   "domain": "sleepyowl.co",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Tata Neu",
+   "domain": "tataneu.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "HRX",
+   "domain": "hrxbrand.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "American Tourister India",
+   "domain": "americantourister.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "VIP Industries",
+   "domain": "vip.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Samsonite India",
+   "domain": "samsonite.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Safari Bags",
+   "domain": "safaribags.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Kent RO",
+   "domain": "kent.co.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Havells India",
+   "domain": "havells.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Bajaj Electricals",
+   "domain": "bajajelectricals.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Preethi",
+   "domain": "preethi.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Borosil",
+   "domain": "borosil.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Milton",
+   "domain": "milton.in",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Ugaoo",
+   "domain": "ugaoo.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "FNP (Ferns N Petals)",
+   "domain": "fnp.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "IGP",
+   "domain": "igp.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Chumbak",
+   "domain": "chumbak.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Happily Unmarried",
+   "domain": "happilyunmarried.com",
+   "country": "IN",
+   "group": "IN",
+   "tier": "extra",
+   "source": "verified_extra"
+  },
+  {
+   "name": "Amazon US",
+   "domain": "amazon.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Walmart",
+   "domain": "walmart.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Target",
+   "domain": "target.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Costco US",
+   "domain": "costco.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sam's Club",
+   "domain": "samsclub.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "eBay US",
+   "domain": "ebay.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Macy's",
+   "domain": "macys.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Nordstrom",
+   "domain": "nordstrom.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Saks Fifth Avenue",
+   "domain": "saksfifthavenue.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Apple Store US",
+   "domain": "apple.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dell US",
+   "domain": "dell.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lenovo US",
+   "domain": "lenovo.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "HP Store US",
+   "domain": "hp.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Samsung US",
+   "domain": "samsung.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sony US",
+   "domain": "sony.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bose US",
+   "domain": "bose.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sonos US",
+   "domain": "sonos.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "PlayStation Direct US",
+   "domain": "direct.playstation.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Xbox Gear Shop",
+   "domain": "gear.xbox.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Nintendo Store US",
+   "domain": "store.nintendo.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Nike US",
+   "domain": "nike.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Adidas US",
+   "domain": "adidas.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Puma US",
+   "domain": "puma.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Under Armour US",
+   "domain": "underarmour.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lululemon US",
+   "domain": "lululemon.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "New Balance US",
+   "domain": "newbalance.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Asics US",
+   "domain": "asics.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Brooks Running US",
+   "domain": "brooksrunning.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Hoka US",
+   "domain": "hoka.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "On Running US",
+   "domain": "on.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Vans US",
+   "domain": "vans.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Converse US",
+   "domain": "converse.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Foot Locker US",
+   "domain": "footlocker.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Finish Line",
+   "domain": "finishline.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "JD Sports US",
+   "domain": "jdsports.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "DSW",
+   "domain": "dsw.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zappos",
+   "domain": "zappos.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dick's Sporting Goods",
+   "domain": "dickssportinggoods.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Academy Sports + Outdoors",
+   "domain": "academy.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bass Pro Shops",
+   "domain": "basspro.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Cabela's",
+   "domain": "cabelas.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "REI Co-op",
+   "domain": "rei.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Patagonia US",
+   "domain": "patagonia.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "The North Face US",
+   "domain": "thenorthface.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Columbia Sportswear US",
+   "domain": "columbia.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Arc'teryx US",
+   "domain": "arcteryx.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Timberland US",
+   "domain": "timberland.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dr. Martens US",
+   "domain": "drmartens.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Birkenstock US",
+   "domain": "birkenstock.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Skechers US",
+   "domain": "skechers.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Fanatics",
+   "domain": "fanatics.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "NFL Shop",
+   "domain": "nflshop.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "NBA Store",
+   "domain": "store.nba.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "MLB Shop",
+   "domain": "mlbshop.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "NHL Shop",
+   "domain": "shop.nhl.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zara US",
+   "domain": "zara.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "H&M US",
+   "domain": "hm.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Uniqlo US",
+   "domain": "uniqlo.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Gap US",
+   "domain": "gap.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Old Navy",
+   "domain": "oldnavy.gap.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "ASOS US",
+   "domain": "asos.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Levi's US",
+   "domain": "levi.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Calvin Klein US",
+   "domain": "calvinklein.us",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tommy Hilfiger US",
+   "domain": "usa.tommy.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ralph Lauren US",
+   "domain": "ralphlauren.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "The Home Depot",
+   "domain": "homedepot.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lowe's",
+   "domain": "lowes.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Wayfair",
+   "domain": "wayfair.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "IKEA US",
+   "domain": "ikea.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Pottery Barn",
+   "domain": "potterybarn.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "West Elm",
+   "domain": "westelm.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Williams Sonoma",
+   "domain": "williams-sonoma.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Crate & Barrel",
+   "domain": "crateandbarrel.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Restoration Hardware (RH)",
+   "domain": "rh.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ashley Furniture",
+   "domain": "ashleyfurniture.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Menards",
+   "domain": "menards.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ace Hardware",
+   "domain": "acehardware.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Harbor Freight Tools",
+   "domain": "harborfreight.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Grainger",
+   "domain": "grainger.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tractor Supply Co.",
+   "domain": "tractorsupply.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sephora US",
+   "domain": "sephora.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ulta Beauty",
+   "domain": "ulta.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "CVS Pharmacy",
+   "domain": "cvs.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Walgreens",
+   "domain": "walgreens.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bath & Body Works",
+   "domain": "bathandbodyworks.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "MAC Cosmetics US",
+   "domain": "maccosmetics.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Est\u00e9e Lauder US",
+   "domain": "esteelauder.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "iHerb US",
+   "domain": "iherb.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Chewy",
+   "domain": "chewy.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Petco",
+   "domain": "petco.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "PetSmart",
+   "domain": "petsmart.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "AutoZone",
+   "domain": "autozone.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Advance Auto Parts",
+   "domain": "advanceautoparts.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "O'Reilly Auto Parts",
+   "domain": "oreillyauto.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "NAPA Auto Parts",
+   "domain": "napaonline.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "RockAuto",
+   "domain": "rockauto.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tire Rack",
+   "domain": "tirerack.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Discount Tire",
+   "domain": "discounttire.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Barnes & Noble",
+   "domain": "barnesandnoble.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "AbeBooks",
+   "domain": "abebooks.com",
+   "country": "US",
+   "group": "US",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Steam Store",
+   "domain": "store.steampowered.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Epic Games Store",
+   "domain": "store.epicgames.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "StockX",
+   "domain": "stockx.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "GOAT",
+   "domain": "goat.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "SSENSE US",
+   "domain": "ssense.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Farfetch US",
+   "domain": "farfetch.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Net-a-Porter US",
+   "domain": "net-a-porter.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mr Porter US",
+   "domain": "mrporter.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mytheresa US",
+   "domain": "mytheresa.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Etsy US",
+   "domain": "etsy.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon UK",
+   "domain": "amazon.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Argos UK",
+   "domain": "argos.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Currys UK",
+   "domain": "currys.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "John Lewis UK",
+   "domain": "johnlewis.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Marks & Spencer UK",
+   "domain": "marksandspencer.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Next UK",
+   "domain": "next.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "ASOS UK",
+   "domain": "asos.com/gb",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "JD Sports UK",
+   "domain": "jdsports.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sports Direct UK",
+   "domain": "sportsdirect.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "AO.com UK",
+   "domain": "ao.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Boots UK",
+   "domain": "boots.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Superdrug UK",
+   "domain": "superdrug.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Feelunique UK (Sephora UK)",
+   "domain": "sephora.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Selfridges UK",
+   "domain": "selfridges.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Harrods UK",
+   "domain": "harrods.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "B&Q UK",
+   "domain": "diy.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Screwfix UK",
+   "domain": "screwfix.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Halfords UK",
+   "domain": "halfords.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dunelm UK",
+   "domain": "dunelm.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Waterstones UK",
+   "domain": "waterstones.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Smyths Toys UK",
+   "domain": "smythstoys.com/uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "END. Clothing UK",
+   "domain": "endclothing.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Germany",
+   "domain": "amazon.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Otto Germany",
+   "domain": "otto.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zalando Germany",
+   "domain": "zalando.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "MediaMarkt Germany",
+   "domain": "mediamarkt.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Saturn Germany",
+   "domain": "saturn.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Digitec Galaxus CH",
+   "domain": "digitec.ch",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Galaxus Switzerland",
+   "domain": "galaxus.ch",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lidl Germany Online",
+   "domain": "lidl.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Kaufland Germany",
+   "domain": "kaufland.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mytheresa Germany",
+   "domain": "mytheresa.com/de-de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Breuninger Germany",
+   "domain": "breuninger.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "About You Germany",
+   "domain": "aboutyou.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Deichmann Germany",
+   "domain": "deichmann.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Douglas Germany",
+   "domain": "douglas.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Rossmann Germany",
+   "domain": "rossmann.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "dm-drogerie markt DE",
+   "domain": "dm.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shop Apotheke DE",
+   "domain": "shop-apotheke.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Hornbach Germany",
+   "domain": "hornbach.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "OBI Germany",
+   "domain": "obi.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "XXXLutz Germany",
+   "domain": "xxxlutz.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zooplus Germany",
+   "domain": "zooplus.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Fressnapf Germany",
+   "domain": "fressnapf.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Thalia Germany",
+   "domain": "thalia.de",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon France",
+   "domain": "amazon.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Fnac France",
+   "domain": "fnac.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Darty France",
+   "domain": "darty.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Cdiscount France",
+   "domain": "cdiscount.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Boulanger France",
+   "domain": "boulanger.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "La Redoute France",
+   "domain": "laredoute.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Veepee France",
+   "domain": "veepee.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "ManoMano France",
+   "domain": "manomano.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Maisons du Monde FR",
+   "domain": "maisonsdumonde.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Conforama France",
+   "domain": "conforama.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Decathlon France",
+   "domain": "decathlon.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sephora France",
+   "domain": "sephora.fr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bol.com Netherlands",
+   "domain": "bol.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Coolblue Netherlands",
+   "domain": "coolblue.nl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Coolblue Belgium",
+   "domain": "coolblue.be",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Wehkamp Netherlands",
+   "domain": "wehkamp.nl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "De Bijenkorf NL",
+   "domain": "debijenkorf.nl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Netherlands",
+   "domain": "amazon.nl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Spain",
+   "domain": "amazon.es",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "El Corte Ingl\u00e9s ES",
+   "domain": "elcorteingles.es",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "PC Componentes ES",
+   "domain": "pccomponentes.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "MediaMarkt Spain",
+   "domain": "mediamarkt.es",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Italy",
+   "domain": "amazon.it",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Unieuro Italy",
+   "domain": "unieuro.it",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Zalando Italy",
+   "domain": "zalando.it",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Yoox Italy",
+   "domain": "yoox.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Rinascente Italy",
+   "domain": "rinascente.it",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Allegro Poland",
+   "domain": "allegro.pl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Media Expert Poland",
+   "domain": "mediaexpert.pl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "eMAG Romania",
+   "domain": "emag.ro",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Alza Czech Republic",
+   "domain": "alza.cz",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mall.cz Czech",
+   "domain": "mall.cz",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Canada",
+   "domain": "amazon.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Best Buy Canada",
+   "domain": "bestbuy.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Canadian Tire",
+   "domain": "canadiantire.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Walmart Canada",
+   "domain": "walmart.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Hudson's Bay (The Bay)",
+   "domain": "thebay.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Simons Canada",
+   "domain": "simons.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Costco Canada",
+   "domain": "costco.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shoppers Drug Mart CA",
+   "domain": "shoppersdrugmart.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sport Chek Canada",
+   "domain": "sportchek.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Indigo / Chapters CA",
+   "domain": "indigo.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Staples Canada",
+   "domain": "staples.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Home Depot Canada",
+   "domain": "homedepot.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Rona Canada",
+   "domain": "rona.ca",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Aritzia Canada",
+   "domain": "aritzia.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sephora Canada",
+   "domain": "sephora.com/ca/en",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Australia",
+   "domain": "amazon.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "JB Hi-Fi Australia",
+   "domain": "jbhifi.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Harvey Norman AU",
+   "domain": "harveynorman.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "The Good Guys AU",
+   "domain": "thegoodguys.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Kogan Australia",
+   "domain": "kogan.com/au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Kmart Australia",
+   "domain": "kmart.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Officeworks AU",
+   "domain": "officeworks.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Myer Australia",
+   "domain": "myer.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "David Jones Australia",
+   "domain": "davidjones.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Cotton On Australia",
+   "domain": "cottonon.com/au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "The Iconic Australia",
+   "domain": "theiconic.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Chemist Warehouse AU",
+   "domain": "chemistwarehouse.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Priceline Pharmacy AU",
+   "domain": "priceline.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mecca Australia",
+   "domain": "mecca.com/en-au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sephora Australia",
+   "domain": "sephora.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dan Murphy's AU",
+   "domain": "danmurphys.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "BWS Australia",
+   "domain": "bws.com.au",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Japan",
+   "domain": "amazon.co.jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Rakuten Ichiba JP",
+   "domain": "rakuten.co.jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Yahoo Shopping Japan",
+   "domain": "shopping.yahoo.co.jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Yodobashi Camera JP",
+   "domain": "yodobashi.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Bic Camera Japan",
+   "domain": "biccamera.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "DMM.com Japan",
+   "domain": "dmm.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mercari Japan",
+   "domain": "jp.mercari.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "ZOZOTOWN Japan",
+   "domain": "zozo.jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Uniqlo Japan",
+   "domain": "uniqlo.com/jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "GU Japan",
+   "domain": "gu-global.com/jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Muji Japan",
+   "domain": "muji.com/jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Nitori Japan",
+   "domain": "nitori-net.jp",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Coupang South Korea",
+   "domain": "coupang.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Gmarket South Korea",
+   "domain": "gmarket.co.kr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "11st South Korea",
+   "domain": "11st.co.kr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "SSG.COM South Korea",
+   "domain": "ssg.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lotte ON South Korea",
+   "domain": "lotteon.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Auction South Korea",
+   "domain": "auction.co.kr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Musinsa South Korea",
+   "domain": "musinsa.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Olive Young South Korea",
+   "domain": "oliveyoung.co.kr",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shopee Singapore",
+   "domain": "shopee.sg",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lazada Singapore",
+   "domain": "lazada.sg",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Singapore",
+   "domain": "amazon.sg",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shopee Malaysia",
+   "domain": "shopee.com.my",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lazada Malaysia",
+   "domain": "lazada.com.my",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shopee Indonesia",
+   "domain": "shopee.co.id",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tokopedia Indonesia",
+   "domain": "tokopedia.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Blibli Indonesia",
+   "domain": "blibli.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shopee Philippines",
+   "domain": "shopee.ph",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Lazada Philippines",
+   "domain": "lazada.com.ph",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Shopee Thailand",
+   "domain": "shopee.co.th",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Central Online Thailand",
+   "domain": "central.co.th",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tiki Vietnam",
+   "domain": "tiki.vn",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Taobao Global",
+   "domain": "world.taobao.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Tmall Global",
+   "domain": "tmall.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "JD.com Global",
+   "domain": "jd.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mercado Libre Brazil",
+   "domain": "mercadolivre.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Brazil",
+   "domain": "amazon.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Magazine Luiza (Magalu)",
+   "domain": "magazineluiza.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Americanas Brazil",
+   "domain": "americanas.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "KaBuM! Brazil",
+   "domain": "kabum.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Netshoes Brazil",
+   "domain": "netshoes.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Dafiti Brazil",
+   "domain": "dafiti.com.br",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Mercado Libre Mexico",
+   "domain": "mercadolibre.com.mx",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Mexico",
+   "domain": "amazon.com.mx",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Liverpool Mexico",
+   "domain": "liverpool.com.mx",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Coppel Mexico",
+   "domain": "coppel.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Elektra Mexico",
+   "domain": "elektra.mx",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Falabella Chile",
+   "domain": "falabella.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ripley Chile",
+   "domain": "simple.ripley.cl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Paris Chile",
+   "domain": "paris.cl",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sodimac Latin America",
+   "domain": "sodimac.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Noon UAE",
+   "domain": "noon.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon UAE",
+   "domain": "amazon.ae",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Amazon Saudi Arabia",
+   "domain": "amazon.sa",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Sharaf DG UAE",
+   "domain": "uae.sharafdg.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Virgin Megastore ME",
+   "domain": "virginmegastore.ae",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Jarir Bookstore KSA",
+   "domain": "jarir.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "eXtra Stores KSA",
+   "domain": "extra.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Namshi Middle East",
+   "domain": "namshi.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Ounass Luxury UAE",
+   "domain": "ounass.ae",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Jumia Africa",
+   "domain": "jumia.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Takealot South Africa",
+   "domain": "takealot.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Makro South Africa",
+   "domain": "makro.co.za",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "Game South Africa",
+   "domain": "game.co.za",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_a",
+   "source": "registry"
+  },
+  {
+   "name": "GOG.com",
+   "domain": "gog.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ubisoft Store",
+   "domain": "store.ubisoft.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Riot Games Merch",
+   "domain": "merch.riotgames.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Fanatical",
+   "domain": "fanatical.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Green Man Gaming",
+   "domain": "greenmangaming.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Humble Bundle",
+   "domain": "humblebundle.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "MatchesFashion",
+   "domain": "matchesfashion.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Arket US",
+   "domain": "arket.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Book Depository",
+   "domain": "bookdepository.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Orbitkey",
+   "domain": "orbitkey.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Boohoo UK",
+   "domain": "boohoo.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "PrettyLittleThing UK",
+   "domain": "prettylittlething.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Gymshark UK",
+   "domain": "uk.gymshark.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Overclockers UK",
+   "domain": "overclockers.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Ebuyer UK",
+   "domain": "ebuyer.com",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  },
+  {
+   "name": "Box.co.uk",
+   "domain": "box.co.uk",
+   "country": "GLOBAL",
+   "group": "WORLD",
+   "tier": "tier_b",
+   "source": "registry"
+  }
+ ]
+}

@@ -65,7 +65,8 @@ def test_jsonld_messy_multiblock_graph():
     assert data is not None
     assert data.title == "Apple MacBook Pro 14 M3"
     assert data.price == 1599.00
-    assert data.original_price == 1999.00
+    # AggregateOffer.highPrice is the most expensive seller/variant, not a list price: it must not become an MRP
+    assert data.original_price == 1599.00
     assert data.currency == "USD"
 
 

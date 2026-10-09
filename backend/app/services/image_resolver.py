@@ -1,11 +1,12 @@
-import functools
+import json
 import logging
 import re
 import socket
 import ipaddress
+import time
 import urllib.parse
 from urllib.parse import urlparse
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 import httpx
 
 logger = logging.getLogger("pricehound.image_resolver")
@@ -26,24 +27,33 @@ FORBIDDEN_STOCK_DOMAINS = [
 
 # Patterns indicating logos, icons, badges or tracking pixels instead of product photos
 REJECT_PATTERNS = [
-    r"[-_/.](?:logo|logos)[-_/.]",
-    r"logo\.(?:png|jpe?g|webp|gif)",
-    r"[-_]logo\b",
-    r"\blogo[-_]",
-    r"/logo",
-    r"logo/",
+    r"[-_/](?:site|store|brand|nav|header|footer|corporate|company)[-_]logos?\b",
+    r"\blogos?[-_](?:header|footer|nav|mobile|dark|light|white|black|retina|small|icon)\b",
+    r"/(?:site|brand|store)?logos?/",
+    r"[-_/]logo\.(?:png|jpe?g|webp|gif|svg)",
+    r"^logo\.(?:png|jpe?g|webp|gif|svg)",
     r"[-_/.](?:icon|icons)[-_/.]",
     r"icon\.(?:png|jpe?g|webp|gif)",
-    r"[-_/.](?:badge|badges)[-_/.]",
-    r"[-_/.](?:banner|banners)[-_/.]",
-    r"[-_/.](?:avatar|avatars)[-_/.]",
     r"favicon",
     r"sprite",
     r"blank\.gif",
-    r"1x1",
+    r"[-_/.]1x1\.(?:gif|png|webp|jpe?g)",
     r"placeholder",
     r"\.svg(\?|$)",
     r"og-image-(?:logo|generic|default)",
+    r"og-generic",
+    r"og-image-electrico",
+    r"image-null",
+    r"/d_transparent\.gif$",
+    r"close_w-[a-f0-9]+",
+    # Site chrome and promo badges that real stores serve as <img> inside product containers
+    r"broken[-_]?link",                                        # a store's own "image failed to load" placeholder
+    r"/(?:close|wishlist|cart|search|menu|arrow)[-_a-z]*\.(?:png|jpe?g|gif|webp)(?:\?|$)",   # UI glyphs
+    r"/blank\.(?:png|gif|jpe?g|webp)(?:\?|$)",
+    r"/promos?/",                                              # flixcart.com/www/25/25/promos/... (a 25x25 badge)
+    r"/www/(?:\d{1,2}|1[01]\d|12[0-8])/(?:\d{1,2}|1[01]\d|12[0-8])/",   # CDN size path <= 128px each way: an icon, not a product photo
+    r"/header/|/footer/|navigation[-_]?card|experience-fragments|mobile[-_]?menu|/megamenu/|/nav[-_]?(?:banner|icon)/",
+    r"theme-image-\d+",
     r"default[-_]image",
     r"no[-_]image",
     r"minithumb",
@@ -77,11 +87,41 @@ def is_allowlisted_image_cdn(url: str) -> bool:
         return False
 
 
-@functools.lru_cache(maxsize=2048)
+def _is_public_ip(ip) -> bool:
+    """
+    True only for globally routable addresses. `is_global` also rejects ranges the individual
+    is_private/is_loopback flags miss (e.g. CGNAT 100.64.0.0/10, benchmarking, documentation nets),
+    and IPv4-mapped IPv6 addresses (::ffff:127.0.0.1) are unwrapped first.
+    """
+    mapped = getattr(ip, "ipv4_mapped", None)
+    if mapped is not None:
+        ip = mapped
+    return bool(ip.is_global) and not (ip.is_multicast or ip.is_unspecified)
+
+
+_HOST_SAFETY_TTL_SECONDS = 300.0
+_HOST_SAFETY_MAX_ENTRIES = 2048
+_HOST_SAFETY_CACHE: Dict[str, Tuple[float, bool]] = {}
+
+
 def _is_safe_host_cached(host_lower: str) -> bool:
     """
-    LRU-cached host validation to prevent repeated synchronous DNS lookups.
+    Host validation cached for a few minutes (not for the process lifetime) so repeated checks do
+    not re-run a blocking DNS lookup, yet a host whose DNS later changes is re-evaluated.
     """
+    now = time.monotonic()
+    hit = _HOST_SAFETY_CACHE.get(host_lower)
+    if hit and hit[0] > now:
+        return hit[1]
+    verdict = _evaluate_host_safety(host_lower)
+    if len(_HOST_SAFETY_CACHE) >= _HOST_SAFETY_MAX_ENTRIES:
+        _HOST_SAFETY_CACHE.clear()
+    _HOST_SAFETY_CACHE[host_lower] = (now + _HOST_SAFETY_TTL_SECONDS, verdict)
+    return verdict
+
+
+def _evaluate_host_safety(host_lower: str) -> bool:
+    """Uncached host validation (may perform a blocking DNS lookup)."""
     # Reject obvious localhost / metadata / internal hostnames
     if host_lower in ("localhost", "127.0.0.1", "::1", "0.0.0.0", "metadata.google.internal", "instance-data"):
         return False
@@ -97,18 +137,7 @@ def _is_safe_host_cached(host_lower: str) -> bool:
     # Check if direct IP address
     try:
         ip = ipaddress.ip_address(host_lower)
-        if (
-            ip.is_private
-            or ip.is_loopback
-            or ip.is_link_local
-            or ip.is_reserved
-            or ip.is_multicast
-            or ip.is_unspecified
-        ):
-            return False
-        if isinstance(ip, ipaddress.IPv4Address) and ip in ipaddress.ip_network("169.254.0.0/16"):
-            return False
-        return True
+        return _is_public_ip(ip)
     except ValueError:
         pass
 
@@ -118,21 +147,10 @@ def _is_safe_host_cached(host_lower: str) -> bool:
         if addr_info:
             for entry in addr_info:
                 sockaddr = entry[4]
-                ip_str = sockaddr[0]
+                ip_str = sockaddr[0].split("%")[0]  # strip IPv6 zone id
                 ip = ipaddress.ip_address(ip_str)
-                if (
-                    ip.is_private
-                    or ip.is_loopback
-                    or ip.is_link_local
-                    or ip.is_reserved
-                    or ip.is_multicast
-                    or ip.is_unspecified
-                ):
+                if not _is_public_ip(ip):
                     logger.warning(f"[SSRF Guard] Blocked SSRF attempt to non-public IP: {ip_str} for host: {host_lower}")
-                    return False
-                if isinstance(ip, ipaddress.IPv4Address) and ip in ipaddress.ip_network("169.254.0.0/16"):
-                    return False
-                if isinstance(ip, ipaddress.IPv6Address) and (ip in ipaddress.ip_network("fc00::/7") or ip in ipaddress.ip_network("fe80::/10")):
                     return False
     except socket.gaierror:
         # If DNS resolution fails (e.g. mock test URLs or offline), ensure it doesn't match private patterns
@@ -168,6 +186,22 @@ def is_safe_url_host(url: str) -> bool:
         return False
 
 
+async def is_safe_url_host_async(url: str) -> bool:
+    """
+    Non-blocking variant of is_safe_url_host: fresh cache hits answer immediately, otherwise the
+    (possibly slow) DNS lookup runs in a worker thread so the event loop is never stalled.
+    """
+    import asyncio
+    try:
+        host = (urlparse((url or "").strip()).hostname or "").lower().strip("[]")
+    except Exception:
+        return False
+    hit = _HOST_SAFETY_CACHE.get(host)
+    if hit and hit[0] > time.monotonic() and (url or "").strip().lower().startswith(("http://", "https://")):
+        return hit[1]
+    return await asyncio.to_thread(is_safe_url_host, url)
+
+
 def is_valid_product_image_url(url: str) -> bool:
     """
     Checks if an image URL complies with PriceHound Founding Rule 1 and SSRF restrictions.
@@ -197,6 +231,187 @@ def is_valid_product_image_url(url: str) -> bool:
     return True
 
 
+def normalize_product_image_url(raw_url: object, page_url: str) -> Optional[str]:
+    """Resolve relative/protocol-relative/lazy image URLs against a product page; data: URLs are rejected."""
+    if not isinstance(raw_url, str) or not raw_url.strip():
+        return None
+    candidate = urllib.parse.urljoin(page_url, raw_url.strip())
+    if urllib.parse.urlparse(candidate).scheme not in ("http", "https"):
+        return None
+    cand_parts, page_parts = urllib.parse.urlparse(candidate), urllib.parse.urlparse(page_url or "")
+    if cand_parts.netloc == page_parts.netloc and cand_parts.path.rstrip("/") == page_parts.path.rstrip("/"):
+        return None   # an <img src> that resolves to the page itself (src="", "#", "?") is not an image
+    return upgrade_cdn_image_url(candidate)
+
+
+def _srcset_urls(srcset: object) -> List[str]:
+    """Return srcset URLs with the largest declared width/density first."""
+    if not isinstance(srcset, str):
+        return []
+    ranked = []
+    for entry in srcset.split(","):
+        parts = entry.strip().split()
+        if not parts or parts[0].startswith("data:"):
+            continue
+        descriptor = parts[1] if len(parts) > 1 else "1x"
+        match = re.fullmatch(r"([\d.]+)(w|x)", descriptor)
+        rank = float(match.group(1)) if match else 1.0
+        ranked.append((rank, parts[0]))
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    return [url for _, url in ranked]
+
+
+_GALLERY_SELECTORS = (
+    "img[itemprop='image'], img[data-zoom-image], img[data-large_image], img[data-full-size-image-url], "
+    "img[data-large-img], [data-testid*='product'] img, [data-testid*='gallery'] img, "
+    "[class*='product'] img, [class*='gallery'] img, [class*='media'] img"
+)
+
+
+def extract_product_image_candidates(soup, page_url: str, limit: int = 24) -> List[str]:
+    """
+    Collect likely product photos from page metadata and common lazy-loaded image markup.
+    Metadata (og:image etc.) is listed first, then gallery/hero images (full-resolution and
+    lazy attributes preferred over the often tiny placeholder in `src`, srcset largest-first).
+    """
+    candidates: List[str] = []
+    seen = set()
+
+    def add(raw_url: object) -> None:
+        if len(candidates) >= limit:
+            return
+        normalized = normalize_product_image_url(raw_url, page_url)
+        if normalized and normalized not in seen and is_valid_product_image_url(normalized):
+            seen.add(normalized)
+            candidates.append(normalized)
+
+    for selector, attribute in (
+        ("meta[property='og:image']", "content"),
+        ("meta[name='twitter:image']", "content"),
+        ("meta[property='og:image:secure_url']", "content"),
+        ("link[rel='image_src']", "href"),
+        ("[itemprop='image']", "content"),
+    ):
+        for element in soup.select(selector)[:3]:
+            add(element.get(attribute))
+
+    preferred = soup.select(_GALLERY_SELECTORS)
+    preferred_ids = {id(element) for element in preferred}
+    ordered_images = preferred + [img for img in soup.find_all("img") if id(img) not in preferred_ids]
+    for image in ordered_images:
+        for attribute in ("data-zoom-image", "data-full-size-image-url", "data-large-img", "data-large_image",
+                          "data-original", "data-lazy-src", "data-src"):
+            add(image.get(attribute))
+        for attribute in ("data-srcset", "srcset"):
+            for candidate in _srcset_urls(image.get(attribute)):
+                add(candidate)
+        add(image.get("src"))
+        if len(candidates) >= limit:
+            break
+    return rank_image_candidates(candidates, page_url)
+
+
+_AMAZON_GALLERY_RE = re.compile(
+    r"""['"]colorImages['"]\s*:\s*\{\s*['"]initial['"]\s*:\s*(?:A\.\$\.parseJSON\(\s*'(?P<js>(?:[^'\\]|\\.)*)'\s*\)|(?=\[))"""
+)
+_AMAZON_HOST_RE = re.compile(r"(^|\.)amazon\.(com|co\.[a-z]{2}|com\.[a-z]{2}|[a-z]{2})$", re.I)
+
+
+def is_amazon_host(page_url: str) -> bool:
+    return bool(_AMAZON_HOST_RE.search((urllib.parse.urlparse(page_url or "").hostname or "")))
+
+
+def extract_amazon_gallery(html: str, limit: int = 24) -> List[str]:
+    """
+    The photo gallery of the Amazon product page the HTML belongs to, best resolution first, in the page's own order.
+    Amazon ships it in an inline script: `colorImages: {initial: [{hiRes, large, ...}, ...]}` - that list is the gallery of the SELECTED variant only
+    (other colours live elsewhere and are deliberately not read). Returns [] when the page has no such block (unchanged behaviour for every other page).
+    """
+    if not isinstance(html, str) or "colorImages" not in html:
+        return []
+    match = _AMAZON_GALLERY_RE.search(html)
+    if not match:
+        return []
+    try:
+        if match.group("js") is not None:   # JSON held in a single-quoted JS string: A.$.parseJSON('[...]')
+            items = json.loads(match.group("js").replace("\\'", "'"))
+        else:
+            items, _ = json.JSONDecoder().raw_decode(html, match.end())
+    except ValueError:
+        return []
+    urls: List[str] = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        raw = item.get("hiRes") or item.get("large")
+        if not isinstance(raw, str):
+            continue
+        cleaned = upgrade_cdn_image_url(raw)
+        if cleaned and cleaned not in urls and is_valid_product_image_url(cleaned):
+            urls.append(cleaned)
+        if len(urls) >= limit:
+            break
+    return urls
+
+
+def merge_gallery(data_image_url: Optional[str], candidates: List[str], gallery: List[str]) -> List[str]:
+    """Gallery images first (page order), then whatever was already collected; the current main image stays first when it is part of the gallery or alone."""
+    if not gallery:
+        return candidates
+    merged: List[str] = []
+    for url in ([data_image_url] if data_image_url else []) + gallery + list(candidates or []):
+        cleaned = upgrade_cdn_image_url(url) if url else ""
+        if cleaned and cleaned not in merged:
+            merged.append(cleaned)
+    return merged
+
+
+_WEAK_IMAGE_HINTS = re.compile(r"banner|campaign|homepage|static-pages|teaser|carousel|combo-offers|vs-plus|installation|sprite|badge|payment|\bad[s_-]", re.I)
+_PRODUCT_IMAGE_HINTS = re.compile(r"/media/catalog/product/|/catalog/product/|/products?/|/images/I/|/image/\d+/\d+/|/productimage/|/pdp/|/p/\d|/dp/|/s/files/", re.I)
+
+
+def _identity_tokens(page_url: str) -> List[str]:
+    """Id-like tokens of the product page URL (digits of 5+, or a code with letters and digits) and its longest slug words."""
+    path = urllib.parse.unquote(urllib.parse.urlparse(page_url or "").path or "").lower()
+    ids, words = [], []
+    for segment in re.split(r"[/_.]", path):
+        for token in re.split(r"-", segment):
+            if re.fullmatch(r"\d{5,}", token) or (re.search(r"\d", token) and re.search(r"[a-z]", token) and len(token) >= 6):
+                ids.append(token)
+            elif re.fullmatch(r"[a-z]{5,}", token):
+                words.append(token)
+    return ids + sorted(set(words), key=len, reverse=True)[:3]
+
+
+def rank_image_candidates(candidates: List[str], page_url: str) -> List[str]:
+    """
+    Orders image candidates so the product's own photos come first: a URL that carries the page's product id (or slug words) beats a generic one,
+    product-image paths beat site furniture (banners, teasers, carousels). Ties keep the original order, so nothing changes when nothing distinguishes them.
+    """
+    if len(candidates) < 2:
+        return candidates
+    tokens = _identity_tokens(page_url)
+    ids = [t for t in tokens if re.search(r"\d", t)]
+    words = [t for t in tokens if not re.search(r"\d", t)]
+
+    def score(url: str) -> int:
+        low = urllib.parse.unquote(url).lower()
+        points = 0
+        if any(t in low for t in ids):
+            points += 4
+        if any(w in low for w in words):
+            points += 1
+        if _PRODUCT_IMAGE_HINTS.search(low):
+            points += 2
+        if _WEAK_IMAGE_HINTS.search(low):
+            points -= 3
+        return points
+
+    indexed = list(enumerate(candidates))
+    indexed.sort(key=lambda pair: (-score(pair[1]), pair[0]))
+    return [url for _, url in indexed]
+
+
 def upgrade_cdn_image_url(url: str) -> str:
     """
     Transforms low-resolution CDN thumbnail URLs into full studio-resolution photographs.
@@ -208,6 +423,7 @@ def upgrade_cdn_image_url(url: str) -> str:
     clean_url = url.strip()
     if clean_url.startswith("//"):
         clean_url = "https:" + clean_url
+    clean_url = clean_url.replace("&amp;", "&")
 
     # Amazon CDN dimension stripping: '._AC_UL320_.jpg' -> '.jpg' or '._SX679_.jpg' -> '.jpg'
     if "images-amazon.com" in clean_url or "m.media-amazon.com" in clean_url or "ssl-images-amazon.com" in clean_url:
@@ -248,17 +464,19 @@ def upgrade_cdn_image_url(url: str) -> str:
     if "neweggimages.com" in clean_url:
         if "/productimage/nb640/" not in clean_url:
             clean_url = re.sub(r"/(?:ProductImageCompressAll\d*|ProductImage\d*|ProductImage|productimage(?:/nb\d+)?)/", "/productimage/nb640/", clean_url, flags=re.I)
+        # Prioritize front hero box/product shot (-02.jpg) over back barcode specs (-01.jpg)
+        clean_url = re.sub(r"-01\.jpg$", "-02.jpg", clean_url, flags=re.I)
 
 
 
 
     # CDW minithumb upgrade to high-res master
-    if "cdw.com" in clean_url or "cdw" in clean_url:
+    if "cdw.com" in clean_url:
         clean_url = re.sub(r"\?\$product_minithumb\$", "?$product_large$", clean_url)
 
-    # Timberland / VF Corp CDN thumbnail upgrade
+    # Timberland / VF Corp CDN thumbnail upgrade to high-res master
     if "timberland.com" in clean_url or "assets.timberland.com" in clean_url:
-        clean_url = re.sub(r"/images/t_Thumbnail/", "/images/t_ProductImage/", clean_url)
+        clean_url = re.sub(r"/images/(?:t_Thumbnail|t_ProductImage)/", "/images/t_img/w_1200/", clean_url)
 
     # B&H Photo thumbnail upgrade
     if "bhphotovideo.com" in clean_url:
@@ -266,20 +484,33 @@ def upgrade_cdn_image_url(url: str) -> str:
 
     # Sephora thumbnail upgrade
     if "sephora.com" in clean_url:
-        clean_url = re.sub(r"-(?:thumb|small)\.(jpg|png|webp)", "-main.$1", clean_url, flags=re.I)
+        clean_url = re.sub(r"-(?:thumb|small)\.(jpg|png|webp)", r"-main.\1", clean_url, flags=re.I)
 
     # Croma media dimension upgrade
     if "croma.com" in clean_url:
         clean_url = re.sub(r"/resize\(\d+,\d+\)/", "/resize(1000,1000)/", clean_url)
 
-    # Shopify universal CDN high-res upgrade: '_small.', '_medium.', '_grande.' -> '_master.'
+    # Strip any accidental double-domain joining e.g. https://kurlon.com//kurlon.com/
+    clean_url = re.sub(r"https?://([^/]+)//\1/", r"https://\1/", clean_url)
+
+    # Logitech / Logitech G Cloudinary CDN dimension upgrade
+    if "resource.logitech.com" in clean_url or "resource.logitechg.com" in clean_url:
+        clean_url = re.sub(r"/w_\d+,h_\d+[^/]*/", "/w_1200,c_limit,q_auto,f_auto,dpr_1.0/", clean_url)
+
+    # Shopify universal CDN high-res upgrade:
+    # 1. Strip legacy _master. if present to avoid modern 404s
+    # 2. Strip restrictive thumbnail dimensions (_small., _medium., _compact., _thumb., _100x100., etc.)
+    # 3. Request high-res master dimensions via query param (?width=1600) rather than changing the base filename
     if "cdn.shopify.com" in clean_url or "/cdn/shop/" in clean_url:
-        clean_url = re.sub(r"_(?:small|medium|compact|large|grande|thumb|100x100|200x200|300x300|1024x1024|600x600)\.", "_master.", clean_url)
+        clean_url = clean_url.replace("_master.", ".")
+        clean_url = re.sub(r"_(?:small|medium|compact|large|grande|thumb|100x100|200x200|300x300|600x600)\.", ".", clean_url)
         clean_url = re.sub(r"\?v=\d+&width=\d+", "?v=1&width=1600", clean_url)
 
     # WooCommerce / WordPress thumbnail stripping: '-300x300.jpg' -> '.jpg'
-    if re.search(r"-\d{2,4}x\d{2,4}\.(jpe?g|png|webp)", clean_url, re.I):
-        clean_url = re.sub(r"-\d{2,4}x\d{2,4}\.", ".", clean_url)
+    # Guard: Sanity CMS and OpenCart cache asset IDs require the -<width>x<height> suffix
+    if "sanity.io" not in clean_url and "media.sonos.com" not in clean_url and "image/cache" not in clean_url:
+        if re.search(r"-\d{2,4}x\d{2,4}\.(jpe?g|png|webp)", clean_url, re.I):
+            clean_url = re.sub(r"-\d{2,4}x\d{2,4}\.", ".", clean_url)
 
     return clean_url
 

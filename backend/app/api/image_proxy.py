@@ -1,32 +1,52 @@
 import asyncio
 import io
+import re
 import time
 import logging
-from typing import Dict, Optional
+from collections import OrderedDict
+from typing import Optional, Tuple
 import urllib.parse
-from fastapi import APIRouter, Depends, Query, Response, HTTPException, Request
+from fastapi import APIRouter, Query, Response, HTTPException, Request
 
 import hashlib
 import os
 import httpx
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url, is_safe_url_host, is_allowlisted_image_cdn
+from app.core.config import settings
+from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url, is_safe_url_host_async
 from app.core.rate_limit import limiter
 
 logger = logging.getLogger("pricehound.api.image_proxy")
 router = APIRouter(prefix="/images", tags=["Image Proxy"])
 
 # In-memory LRU cache for processed images to ensure lightning-fast <1ms subsequent responses
-_PROCESSED_IMAGE_CACHE: Dict[str, tuple[bytes, str]] = {}
+_PROCESSED_IMAGE_CACHE: "OrderedDict[str, Tuple[bytes, str]]" = OrderedDict()
 _MAX_CACHE_ENTRIES = 500
 
-# Persistent on-disk cache for processed images across restarts
-_CACHE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".cache", "image_cache"))
+# Persistent on-disk cache for processed images across restarts (bounded, lives in the data dir)
+_CACHE_DIR = os.path.join(os.path.abspath(settings.DATA_DIR), "image_cache")
 try:
     os.makedirs(_CACHE_DIR, exist_ok=True)
 except Exception:
     pass
+_MAX_DISK_CACHE_FILES = 2000
+_PRUNE_EVERY_N_WRITES = 50
+_disk_writes_since_prune = 0
+
+# Hard limits so one hostile or huge upstream image cannot exhaust memory or CPU
+_MAX_IMAGE_BYTES = 12 * 1024 * 1024
+Image.MAX_IMAGE_PIXELS = 50_000_000  # Pillow raises DecompressionBombError above 2x this
+_REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+_FETCH_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/124.0.0.0 Safari/537.36"
+)
+_RESPONSE_HEADERS = {
+    "Cache-Control": "public, max-age=604800, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox",
+}
 
 
 
@@ -111,10 +131,19 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
             mask_arr = np.array(mask_im)
             alpha_small = np.where(mask_arr == 128, 0, 255).astype(np.uint8)
 
-            # Safety sanity guard: if removal eroded the product (<20% remaining) or didn't match (>98%),
-            # keep the pristine original photograph rather than serving a distorted cutout
+            # Safety sanity guard:
+            # 1. Overall foreground ratio must remain substantial (between 30% and 98%)
+            # 2. Authentic product photography always places the item in the central core (center 40% box).
+            #    If outer floodfill penetrated the center region and turned >15% of the center transparent,
+            #    or if the center pixel itself was floodfilled, the algorithm eroded a white/light product (e.g. AirPods).
+            #    In that case, preserve the pristine original studio photograph!
             fg_ratio = float(np.mean(alpha_small == 255))
-            if fg_ratio < 0.20 or fg_ratio > 0.98:
+            cy_start, cy_end = int(mh * 0.30), int(mh * 0.70)
+            cx_start, cx_end = int(mw * 0.30), int(mw * 0.70)
+            center_alpha = alpha_small[cy_start:cy_end, cx_start:cx_end]
+            center_eroded_ratio = float(np.mean(center_alpha == 0)) if center_alpha.size > 0 else 0.0
+
+            if fg_ratio < 0.30 or fg_ratio > 0.98 or center_eroded_ratio > 0.15:
                 out_io = io.BytesIO()
                 img.save(out_io, format="WEBP", quality=92, method=2)
                 return out_io.getvalue(), "image/webp"
@@ -145,122 +174,231 @@ def _remove_outer_light_background(content: bytes, max_dim: int = 1000, toleranc
 @limiter.limit("2400/minute")
 async def proxy_product_image(
     request: Request,
-    url: str = Query(..., description="Target image URL to proxy and optimize"),
-    transparent: bool = Query(True, description="Whether to apply smart edge-preserving background transparency"),
-    v: Optional[str] = Query(None, description="Cache buster version key"),
+    url: str = Query(..., max_length=2048, description="Target image URL to proxy and optimize"),
+    transparent: bool = Query(False, description="Whether to apply smart edge-preserving background transparency"),
+    v: Optional[str] = Query(None, max_length=64, description="Cache buster version key"),
 ):
     """
     Proxies and optimizes an authentic product photo:
     1. Strips CDN thumbnail constraints (upgrading to master studio resolution).
-    2. Enforces strict SSRF protection (private/loopback/cloud metadata IP block).
-    3. Safely follows 3xx redirects up to 3 hops with re-validation of destination IP/hosts.
-    4. Validates that response is genuine image content-type.
-    5. Universally removes white/light studio backgrounds (both exterior and interior voids).
-    6. Converts to high-efficiency WebP format with soft anti-aliased alpha.
-    7. Caches in memory for instant delivery.
+    2. Enforces strict SSRF protection (private/loopback/cloud metadata IP block) on every hop,
+       including the TLS-impersonation fallback (redirects are never followed automatically).
+    3. Verifies upstream TLS certificates and caps the download size.
+    4. Validates that the response is genuine image content (content-type or magic bytes).
+    5. Optionally removes white/light studio backgrounds, converting to WebP with soft alpha.
+    6. Caches in memory (LRU) and on disk (bounded) for instant delivery.
     """
     clean_url = upgrade_cdn_image_url(url.strip())
-    if not is_valid_product_image_url(clean_url) or not is_safe_url_host(clean_url):
+    if not is_valid_product_image_url(clean_url) or not await is_safe_url_host_async(clean_url):
         raise HTTPException(status_code=400, detail="Invalid, non-compliant, or non-routable product image URL")
 
-    cache_key = f"{clean_url}__trans_{transparent}__v_{v}"
-    etag = f'"{hashlib.md5(cache_key.encode("utf-8")).hexdigest()}"'
+    safe_v = re.sub(r"[^A-Za-z0-9._-]", "", v or "")[:32]
+    cache_key = f"{clean_url}__trans_{transparent}__v_{safe_v}"
+    etag = f'"{hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:32]}"'
 
     if_none_match = request.headers.get("if-none-match")
     if if_none_match and etag in if_none_match:
-        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "public, max-age=604800, immutable"})
+        return Response(status_code=304, headers={"ETag": etag, **_RESPONSE_HEADERS})
 
-    if cache_key in _PROCESSED_IMAGE_CACHE:
-        cached_bytes, media_type = _PROCESSED_IMAGE_CACHE[cache_key]
-        return Response(
-            content=cached_bytes,
-            media_type=media_type,
-            headers={"ETag": etag, "Cache-Control": "public, max-age=604800, immutable"}
-        )
+    cached = _PROCESSED_IMAGE_CACHE.get(cache_key)
+    if cached:
+        _PROCESSED_IMAGE_CACHE.move_to_end(cache_key)
+        return Response(content=cached[0], media_type=cached[1], headers={"ETag": etag, **_RESPONSE_HEADERS})
 
-    disk_hash = hashlib.sha256(cache_key.encode("utf-8")).hexdigest()
-    disk_path = os.path.join(_CACHE_DIR, f"{disk_hash}.cache")
-    if os.path.exists(disk_path):
-        try:
-            with open(disk_path, "rb") as f:
-                header = f.readline().decode("utf-8").strip()
-                data = f.read()
-            _PROCESSED_IMAGE_CACHE[cache_key] = (data, header)
-            return Response(
-                content=data,
-                media_type=header,
-                headers={"ETag": etag, "Cache-Control": "public, max-age=604800, immutable"}
-            )
-        except Exception:
-            pass
+    disk_path = os.path.join(_CACHE_DIR, f"{hashlib.sha256(cache_key.encode('utf-8')).hexdigest()}.cache")
+    disk_hit = await asyncio.to_thread(_read_disk_cache, disk_path)
+    if disk_hit:
+        _remember(cache_key, disk_hit[0], disk_hit[1])
+        return Response(content=disk_hit[0], media_type=disk_hit[1], headers={"ETag": etag, **_RESPONSE_HEADERS})
 
     try:
-        current_target = clean_url
-        redirect_count = 0
-        max_redirects = 3
-        fetch_headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept": "image/webp,image/avif,image/apng,image/*,*/*;q=0.8"
-        }
+        raw_bytes, content_type = await _fetch_image(clean_url)
 
-        async with httpx.AsyncClient(timeout=12.0, follow_redirects=False) as client:
-            while True:
-                # SSRF check target host before every single hop
-                if not is_safe_url_host(current_target) or not is_valid_product_image_url(current_target):
-                    raise HTTPException(status_code=400, detail="Redirect to prohibited or non-routable host blocked")
-
-                resp = await client.get(current_target, headers=fetch_headers)
-
-                # Handle 3xx redirects safely with host re-verification
-                if resp.status_code in (301, 302, 303, 307, 308):
-                    redirect_count += 1
-                    if redirect_count > max_redirects:
-                        raise HTTPException(status_code=400, detail="Too many image redirects")
-                    loc = resp.headers.get("location")
-                    if not loc:
-                        raise HTTPException(status_code=400, detail="Redirect response missing Location header")
-                    current_target = urllib.parse.urljoin(current_target, loc)
-                    continue
-
-                if resp.status_code != 200:
-                    raise HTTPException(status_code=resp.status_code, detail="Could not fetch image from source CDN")
-
-                break
-
-            content_type = resp.headers.get("content-type", "image/jpeg").lower()
-            if not content_type.startswith("image/") or "image/svg" in content_type:
-                raise HTTPException(status_code=400, detail="Source URL returned invalid non-image content type")
-
-            raw_bytes = resp.content
-            if not raw_bytes or len(raw_bytes) < 32:
-                raise HTTPException(status_code=400, detail="Empty or truncated image content")
-
-            if transparent:
-                processed_bytes, out_type = await asyncio.to_thread(
-                    _remove_outer_light_background, raw_bytes, fallback_type=content_type
-                )
-            else:
-                processed_bytes, out_type = raw_bytes, content_type
-
-            # Manage cache size
-            if len(_PROCESSED_IMAGE_CACHE) >= _MAX_CACHE_ENTRIES:
-                _PROCESSED_IMAGE_CACHE.pop(next(iter(_PROCESSED_IMAGE_CACHE)))
-
-            _PROCESSED_IMAGE_CACHE[cache_key] = (processed_bytes, out_type)
-            try:
-                with open(disk_path, "wb") as f:
-                    f.write(out_type.encode("utf-8") + b"\n" + processed_bytes)
-            except Exception:
-                pass
-
-            return Response(
-                content=processed_bytes,
-                media_type=out_type,
-                headers={"ETag": etag, "Cache-Control": "public, max-age=604800, immutable"}
+        if transparent:
+            processed_bytes, out_type = await asyncio.to_thread(
+                _remove_outer_light_background, raw_bytes, fallback_type=content_type
             )
+        else:
+            processed_bytes, out_type = raw_bytes, content_type
+
+        _remember(cache_key, processed_bytes, out_type)
+        await asyncio.to_thread(_write_disk_cache, disk_path, processed_bytes, out_type)
+
+        return Response(content=processed_bytes, media_type=out_type, headers={"ETag": etag, **_RESPONSE_HEADERS})
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Image proxy failure for {clean_url}: {e}")
-        raise HTTPException(status_code=502, detail=f"Image proxy failed: {e}")
+        # Details stay in the server log; never echo internal errors/hosts back to the caller.
+        logger.error(f"Image proxy failure for {clean_url}: {type(e).__name__}: {e}", exc_info=True)
+        raise HTTPException(status_code=502, detail="Image proxy failed")
 
+
+def _remember(cache_key: str, data: bytes, media_type: str) -> None:
+    _PROCESSED_IMAGE_CACHE[cache_key] = (data, media_type)
+    _PROCESSED_IMAGE_CACHE.move_to_end(cache_key)
+    while len(_PROCESSED_IMAGE_CACHE) > _MAX_CACHE_ENTRIES:
+        _PROCESSED_IMAGE_CACHE.popitem(last=False)
+
+
+def _read_disk_cache(path: str) -> Optional[Tuple[bytes, str]]:
+    try:
+        with open(path, "rb") as f:
+            header = f.readline().decode("utf-8").strip()
+            data = f.read()
+        if header.startswith("image/") and data:
+            return data, header
+    except OSError:
+        pass
+    return None
+
+
+def _write_disk_cache(path: str, data: bytes, media_type: str) -> None:
+    global _disk_writes_since_prune
+    try:
+        with open(path, "wb") as f:
+            f.write(media_type.encode("utf-8") + b"\n" + data)
+        _disk_writes_since_prune += 1
+        if _disk_writes_since_prune >= _PRUNE_EVERY_N_WRITES:
+            _disk_writes_since_prune = 0
+            _prune_disk_cache()
+    except OSError:
+        pass
+
+
+def _prune_disk_cache() -> None:
+    """Keeps the on-disk cache bounded by evicting the least recently modified entries."""
+    try:
+        entries = [e for e in os.scandir(_CACHE_DIR) if e.is_file() and e.name.endswith(".cache")]
+        overflow = len(entries) - _MAX_DISK_CACHE_FILES
+        if overflow > 0:
+            entries.sort(key=lambda e: e.stat().st_mtime)
+            for entry in entries[:overflow]:
+                try:
+                    os.remove(entry.path)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
+def _sniff_image_type(raw: bytes) -> Optional[str]:
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if raw.startswith(b"GIF87a") or raw.startswith(b"GIF89a"):
+        return "image/gif"
+    if raw.startswith(b"RIFF") and b"WEBP" in raw[:16]:
+        return "image/webp"
+    if b"ftypavif" in raw[:16] or b"ftypmif1" in raw[:16]:
+        return "image/avif"
+    return None
+
+
+async def _fetch_image(clean_url: str) -> Tuple[bytes, str]:
+    """
+    Downloads an image, validating the destination host before every single hop (redirects are
+    handled manually, for both httpx and the curl_cffi fallback), verifying TLS, and capping size.
+    """
+    current_target = clean_url
+    redirect_count = 0
+    max_redirects = 5
+    fetch_headers = {
+        "User-Agent": _FETCH_USER_AGENT,
+        "Accept": "image/webp,image/avif,image/apng,image/*,*/*;q=0.8",
+    }
+
+    async with httpx.AsyncClient(timeout=6.0, follow_redirects=False) as client:
+        while True:
+            if not is_valid_product_image_url(current_target) or not await is_safe_url_host_async(current_target):
+                raise HTTPException(status_code=400, detail="Redirect to prohibited or non-routable host blocked")
+            parsed = urllib.parse.urlparse(current_target)
+            fetch_headers["Referer"] = f"{parsed.scheme}://{parsed.netloc}/"
+
+            status, headers, body = await _httpx_get_capped(client, current_target, fetch_headers)
+
+            # Auto-fallback: Shopify "_master." variants sometimes 404; retry the plain file.
+            if status == 404 and "_master." in current_target:
+                fallback_target = current_target.replace("_master.", ".")
+                if await is_safe_url_host_async(fallback_target):
+                    current_target = fallback_target
+                    status, headers, body = await _httpx_get_capped(client, current_target, fetch_headers)
+
+            # TLS / anti-bot fallback: retry once with Chrome impersonation when the CDN rejects plain HTTP.
+            if status is None or status in (403, 502, 503) or (status == 200 and len(body) < 32):
+                c_status, c_headers, c_body = await _curl_get_capped(current_target, fetch_headers)
+                if c_status is not None and (status is None or c_status == 200 or c_status in _REDIRECT_STATUSES):
+                    status, headers, body = c_status, c_headers, c_body
+
+            if status in _REDIRECT_STATUSES:
+                redirect_count += 1
+                if redirect_count > max_redirects:
+                    raise HTTPException(status_code=400, detail="Too many image redirects")
+                loc = headers.get("location")
+                if not loc:
+                    raise HTTPException(status_code=400, detail="Redirect response missing Location header")
+                current_target = urllib.parse.urljoin(current_target, loc)
+                continue
+
+            if status != 200:
+                raise HTTPException(status_code=status or 502, detail="Could not fetch image from source CDN")
+            break
+
+    if not body or len(body) < 32:
+        raise HTTPException(status_code=400, detail="Empty or truncated image content")
+
+    content_type = (headers.get("content-type") or "image/jpeg").lower().split(";")[0].strip()
+    if not content_type.startswith("image/"):
+        sniffed = _sniff_image_type(body)
+        if not sniffed:
+            raise HTTPException(status_code=400, detail="Source URL returned invalid non-image content type")
+        content_type = sniffed
+    if "image/svg" in content_type:
+        raise HTTPException(status_code=400, detail="SVG images not supported by proxy")
+    # Reject empty 1x1 transparent GIFs (e.g. Cloudinary d_transparent.gif fallbacks)
+    if "gif" in content_type and len(body) < 1500:
+        raise HTTPException(status_code=404, detail="Rejected empty or transparent 1x1 placeholder GIF")
+    return body, content_type
+
+
+async def _httpx_get_capped(client: httpx.AsyncClient, target: str, headers: dict):
+    """GET that streams the body and aborts once it exceeds _MAX_IMAGE_BYTES. Returns (status, headers, body)."""
+    try:
+        async with client.stream("GET", target, headers=headers) as resp:
+            if resp.status_code != 200:
+                return resp.status_code, resp.headers, b""
+            declared = resp.headers.get("content-length")
+            if declared and declared.isdigit() and int(declared) > _MAX_IMAGE_BYTES:
+                raise HTTPException(status_code=413, detail="Image too large")
+            chunks, total = [], 0
+            async for chunk in resp.aiter_bytes():
+                total += len(chunk)
+                if total > _MAX_IMAGE_BYTES:
+                    raise HTTPException(status_code=413, detail="Image too large")
+                chunks.append(chunk)
+            return 200, resp.headers, b"".join(chunks)
+    except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPError) as net_err:
+        logger.debug(f"HTTPX request failed for {target}: {net_err}. Trying curl_cffi fallback.")
+        return None, {}, b""
+
+
+async def _curl_get_capped(target: str, headers: dict):
+    """Single-hop TLS-impersonating GET (redirects disabled so the caller re-validates each one)."""
+    try:
+        from curl_cffi import requests as c_requests
+
+        def _curl_fetch():
+            return c_requests.get(
+                target, impersonate="chrome120", headers=headers, timeout=10.0, allow_redirects=False
+            )
+
+        resp = await asyncio.to_thread(_curl_fetch)
+        body = resp.content or b""
+        if len(body) > _MAX_IMAGE_BYTES:
+            raise HTTPException(status_code=413, detail="Image too large")
+        return resp.status_code, {k.lower(): v for k, v in resp.headers.items()}, body
+    except HTTPException:
+        raise
+    except Exception as ce:
+        logger.debug(f"curl_cffi fallback failed for {target}: {ce}")
+        return None, {}, b""

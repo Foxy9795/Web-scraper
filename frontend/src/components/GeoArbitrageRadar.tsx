@@ -41,6 +41,9 @@ export const GeoArbitrageRadar: React.FC<GeoArbitrageRadarProps> = ({
             <p className="text-xs text-zinc-300 mt-1 leading-relaxed">
               {data.actionable_insight}
             </p>
+            {data.disclaimer && (
+              <p className="text-[10px] text-amber-300/80 mt-1 leading-relaxed">{data.disclaimer}</p>
+            )}
           </div>
         </div>
 

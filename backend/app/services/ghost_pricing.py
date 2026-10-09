@@ -192,7 +192,20 @@ def analyze_ghost_pricing(
     else:
         actionable_tip = f"Authentic parity verified: {store_name} offers uniform pricing across all tested desktop, mobile, and incognito channels."
 
+    tested = any(v for v in live_prices.values())
+    if not tested:
+        # No device or session comparison was actually run: every persona row repeats the store's price, so say that instead of "verified".
+        for p in personas:
+            p["status"] = "Store price" if p["id"] == "desktop_clean" else "Not tested"
+            p["recommendation"] = "No cross-device comparison was made"
+            p["badge_color"] = "slate"
+            p["price_diff"] = 0.0
+            p["is_lowest"] = False
+        has_discrimination, discrimination_level, max_variance, max_savings_pct = False, "NONE", 0.0, 0.0
+        actionable_tip = "Not tested: PriceHound has not compared this product's price across devices or sessions, so no claim is made either way."
+
     return {
+        "tested": tested,
         "has_discrimination": has_discrimination,
         "discrimination_level": discrimination_level,
         "base_price": base_price,
@@ -202,6 +215,6 @@ def analyze_ghost_pricing(
         "optimal_persona": optimal_persona["name"],
         "actionable_tip": actionable_tip,
         "personas": personas,
-        "data_provenance": "Live Multi-Persona Verification (100% Zero Synthetic Data)",
+        "data_provenance": "Live multi-persona comparison" if tested else "Not tested: the rows repeat the store price",
         "analyzed_at": datetime.now(timezone.utc).isoformat()
     }

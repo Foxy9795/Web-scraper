@@ -20,6 +20,7 @@ import { scrapeProductUrl } from "@/lib/api";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
+import { ThemeToggle } from "./ThemeToggle";
 
 interface NavbarProps {
   onOpenSearch?: () => void;
@@ -92,7 +93,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const navLinks: { href: string; label: string; icon?: any; badge?: string }[] = [
     { href: "/", label: "Catalog" },
     { href: "/deals", label: "Live Feed", badge: "Live" },
-    { href: "/stores", label: "Stores" },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -147,6 +147,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
           {/* Right Action Island */}
           <div className="flex items-center gap-2.5">
+            {/* Stitch Theme Selector */}
+            <ThemeToggle />
+
             {/* Currency Selector Dropdown */}
             <div className="relative">
               <button

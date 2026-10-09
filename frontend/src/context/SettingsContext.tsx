@@ -17,7 +17,10 @@ export type ThemeId =
   | "sunset-amber"
   | "rose-crimson"
   | "nordic-frost"
-  | "oled-stealth";
+  | "oled-stealth"
+  | "obsidian"
+  | "carbon"
+  | "terra";
 
 export type LayoutArchetype =
   | "nordic-sage"
@@ -30,8 +33,7 @@ export type LayoutArchetype =
   | "vogue-minimal"
   | "kindle-epaper"
   | "retro-macintosh"
-  | "liquid-glass"
-  | "apple-default";
+  | "liquid-glass";
 
 export interface ArchetypeMeta {
   id: LayoutArchetype;
@@ -142,15 +144,6 @@ export const ARCHETYPE_METADATA: Record<LayoutArchetype, ArchetypeMeta> = {
     formatDescription: "Heavy translucent frosted glass panels with specular white edge highlights, silky fluid hover physics, and floating spatial cards.",
     accentColor: "#38bdf8",
     badge: "SPATIAL ACRYLIC",
-  },
-  "apple-default": {
-    id: "apple-default",
-    name: "Apple Studio Classic",
-    category: "minimal",
-    tagline: "Apple Vision-inspired dark obsidian glass with ambient glow spotlights and clean responsive cards",
-    formatDescription: "Classic PriceHound studio interface with hero headline, category pill carousel, metrics strip, and responsive bento/grid layouts.",
-    accentColor: "#10b981",
-    badge: "APPLE STUDIO",
   },
 };
 
@@ -412,6 +405,75 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     imageTagBadge: "bg-white/15 text-zinc-100 border-white/25",
     defaultAnimationStyle: "silky",
     springConfig: { stiffness: 450, damping: 30, mass: 0.5 },
+  },
+  "obsidian": {
+    id: "obsidian",
+    name: "Obsidian Dark (Stitch)",
+    category: "dark",
+    tagline: "Linear / Vercel pitch black with Geist typography and violet accent",
+    swatchGradient: "from-violet-400 via-purple-500 to-black",
+    primaryColor: "#a78bfa",
+    primaryGradient: "from-violet-400 to-purple-300",
+    defaultBackgroundColor: "#09090b",
+    accentText: "text-purple-400",
+    accentBg: "bg-purple-500/15",
+    accentBorder: "border-purple-500/30",
+    buttonPrimary: "bg-purple-500 hover:bg-purple-400 text-black shadow-purple-500/25",
+    glowColor: "rgba(167, 139, 250, 0.2)",
+    cardBorderHover: "hover:border-purple-500/40",
+    pillActiveBg: "bg-purple-500 text-black",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(167, 139, 250, 0.22) 0%, rgba(40, 20, 60, 0.1) 50%, rgba(9, 9, 11, 0.98) 100%)",
+    imageGlowColor: "rgba(167, 139, 250, 0.3)",
+    imageBorderAccent: "border-purple-500/25 group-hover:border-purple-400/50",
+    imageTagBadge: "bg-purple-500/20 text-purple-200 border-purple-500/35",
+    defaultAnimationStyle: "playful",
+    springConfig: { stiffness: 400, damping: 22, mass: 0.65 },
+  },
+  "carbon": {
+    id: "carbon",
+    name: "Carbon Telemetry (Stitch)",
+    category: "dark",
+    tagline: "IBM Bloomberg density with cobalt telemetry and active node status",
+    swatchGradient: "from-blue-600 via-indigo-600 to-black",
+    primaryColor: "#0f62fe",
+    primaryGradient: "from-blue-600 to-sky-400",
+    defaultBackgroundColor: "#08090c",
+    accentText: "text-blue-500",
+    accentBg: "bg-blue-600/15",
+    accentBorder: "border-blue-600/30",
+    buttonPrimary: "bg-[#0f62fe] hover:bg-[#0043ce] text-white shadow-blue-600/25",
+    glowColor: "rgba(15, 98, 254, 0.22)",
+    cardBorderHover: "hover:border-blue-500/40",
+    pillActiveBg: "bg-[#0f62fe] text-white",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(15, 98, 254, 0.22) 0%, rgba(10, 20, 40, 0.1) 50%, rgba(8, 9, 12, 0.98) 100%)",
+    imageGlowColor: "rgba(15, 98, 254, 0.3)",
+    imageBorderAccent: "border-blue-500/25 group-hover:border-blue-400/50",
+    imageTagBadge: "bg-blue-600/20 text-blue-300 border-blue-600/35",
+    defaultAnimationStyle: "silky",
+    springConfig: { stiffness: 420, damping: 25, mass: 0.55 },
+  },
+  "terra": {
+    id: "terra",
+    name: "Terra Editorial (Stitch)",
+    category: "light",
+    tagline: "Literata & Nunito Sans with forest moss accents and warm paper tone",
+    swatchGradient: "from-emerald-700 via-green-600 to-amber-100",
+    primaryColor: "#4a7c59",
+    primaryGradient: "from-emerald-700 to-green-600",
+    defaultBackgroundColor: "#faf6f0",
+    accentText: "text-[#4a7c59]",
+    accentBg: "bg-[#4a7c59]/15",
+    accentBorder: "border-[#4a7c59]/30",
+    buttonPrimary: "bg-[#4a7c59] hover:bg-[#3d6649] text-white shadow-emerald-700/25",
+    glowColor: "rgba(74, 124, 89, 0.15)",
+    cardBorderHover: "hover:border-[#4a7c59]/40",
+    pillActiveBg: "bg-[#4a7c59] text-white",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(74, 124, 89, 0.12) 0%, rgba(245, 241, 234, 0.8) 55%, rgba(250, 246, 240, 1) 100%)",
+    imageGlowColor: "rgba(74, 124, 89, 0.2)",
+    imageBorderAccent: "border-[#4a7c59]/20 group-hover:border-[#4a7c59]/40",
+    imageTagBadge: "bg-[#4a7c59]/15 text-[#2e4d37] border-[#4a7c59]/30",
+    defaultAnimationStyle: "silky",
+    springConfig: { stiffness: 350, damping: 26, mass: 0.55 },
   },
 };
 

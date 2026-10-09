@@ -178,6 +178,7 @@ def generate_price_match_dossier(
     top_claim = claims[0] if claims else None
 
     return {
+        "disclaimer": "Store price-match policies change and have exclusions. Confirm the current terms on the retailer's own page before claiming.",
         "is_eligible": is_eligible,
         "total_claims_found": len(claims),
         "best_savings_amount": top_claim["savings_amount"] if top_claim else 0.0,

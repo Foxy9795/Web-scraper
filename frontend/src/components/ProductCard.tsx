@@ -156,7 +156,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                 src={activeImageUrl}
                 alt={product.title}
                 category={product.category}
-                transparent={!isWhiteStaging}
+                transparent={false}
                 className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
                 containerClassName="w-full h-full flex items-center justify-center relative z-10"
               />

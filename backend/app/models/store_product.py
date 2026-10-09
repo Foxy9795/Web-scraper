@@ -47,6 +47,29 @@ class StoreProduct(Base, TimestampMixin):
     # Ratings & Reviews
     rating: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     review_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Markdown vs. the retailer's list price at the last scrape; null when the page shows no discount.
+    discount_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # Provenance of the stored price (scraper/trust.py) and whether the page's other price signals confirmed it
+    # (scraper/corroboration.py): PAGE_STRUCTURED | PAGE_DOM | OFFICIAL_API | SEARCH_CARD | THIRD_PARTY_READER, and agree | single | conflict.
+    price_source: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    price_corroboration: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # in_stock / out_of_stock / unknown: `in_stock` (bool, legacy) keeps its last KNOWN value; this says whether the last scrape knew.
+    stock_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # What the page stated besides the price (scraper/offer_details.py). NULL = not stated, never a default.
+    condition: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    seller_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    seller_type: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    shipping_cost: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    shipping_note: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    free_shipping_threshold: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    price_valid_until: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    coupon_text: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    coupon_code: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    coupon_discount_pct: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    coupon_discount_amount: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    unit_price_text: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    subscription_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    availability_detail: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
 
     def __init__(self, **kwargs):
         if "price" in kwargs and "current_price" not in kwargs:

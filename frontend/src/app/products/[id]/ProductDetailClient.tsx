@@ -12,6 +12,7 @@ import { StoreVersusComparator } from "@/components/StoreVersusComparator";
 import { ListingProvenanceModal } from "@/components/ListingProvenanceModal";
 import { DeleteProductModal } from "@/components/DeleteProductModal";
 import { IntelligenceSuite } from "@/components/IntelligenceSuite";
+import { EnterprisePdpSuite } from "@/components/EnterprisePdpSuite";
 import {
   ProductDetail,
   StoreListing,
@@ -285,6 +286,11 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
         {/* 3.5. Stitch AI Intelligence Suite & Multi-Market Radars */}
         <section className="mt-12">
           <IntelligenceSuite productId={id} />
+        </section>
+
+        {/* 3.8. Institutional Multi-Variant SKU Combinatorics & Hyper-Local Fulfillment */}
+        <section className="mt-8">
+          <EnterprisePdpSuite listings={sortedListings} defaultUrl={sortedListings[0]?.url} />
         </section>
 
         {/* 4. Modular Telemetry & Provenance Modal */}

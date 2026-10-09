@@ -22,7 +22,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   category,
   className = "max-h-full max-w-full object-contain",
   containerClassName = "w-full h-full flex items-center justify-center p-3 relative",
-  transparent = true,
+  transparent = false,
 }) => {
   const [hasError, setHasError] = useState(false);
   const [triedFallback, setTriedFallback] = useState(false);

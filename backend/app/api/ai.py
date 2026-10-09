@@ -4,16 +4,18 @@ Provides AI-powered deal reasoning, markdown authenticity analysis, and natural-
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from app.api.auth import get_current_user
 from app.services.ai_studio import google_ai_studio
 
-router = APIRouter(prefix="/ai", tags=["AI Studio Intelligence"])
+# Every route proxies a paid third-party model call, so callers must be authenticated.
+router = APIRouter(prefix="/ai", tags=["AI Studio Intelligence"], dependencies=[Depends(get_current_user)])
 
 
 class DealAnalysisRequest(BaseModel):
-    title: str = Field(..., min_length=2)
+    title: str = Field(..., min_length=2, max_length=300)
     current_price: float = Field(..., gt=0)
     original_price: Optional[float] = None
     lowest_price: Optional[float] = None
@@ -25,7 +27,7 @@ class DealAnalysisRequest(BaseModel):
 
 
 class SmartSearchRequest(BaseModel):
-    query: str = Field(..., min_length=2)
+    query: str = Field(..., min_length=2, max_length=300)
 
 
 @router.get("/status")

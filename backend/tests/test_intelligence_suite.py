@@ -18,7 +18,17 @@ def test_ghost_pricing_analysis():
     assert "personas" in res
     assert len(res["personas"]) == 4
     assert res["lowest_price"] <= res["base_price"] or res["lowest_price"] > 0
-    assert any(p["is_lowest"] for p in res["personas"])
+    assert any(p["is_lowest"] for p in res["personas"]) or res["tested"] is False
+
+
+def test_ghost_pricing_without_a_live_comparison_claims_nothing():
+    """Regression: with no device comparison the card said 'Authentic parity verified across all tested desktop, mobile, and incognito channels'."""
+    res = analyze_ghost_pricing(product_title="Widget", base_price=100.0, currency="USD", store_name="Shop", pdp_url="https://shop.example.com/p")
+    assert res["tested"] is False and res["has_discrimination"] is False
+    assert "Not tested" in res["actionable_tip"] and "verified" not in res["actionable_tip"].lower()
+    assert all(p["status"] in ("Store price", "Not tested") and not p["is_live_probed"] for p in res["personas"])
+    live = analyze_ghost_pricing(product_title="Widget", base_price=100.0, currency="USD", store_name="Shop", pdp_url="https://shop.example.com/p", live_persona_prices={"desktop_clean": 100.0, "mobile_ios": 90.0, "incognito_new": 100.0})
+    assert live["tested"] is True and live["has_discrimination"] is True and live["lowest_price"] == 90.0
 
 
 def test_price_match_dossier_generation():

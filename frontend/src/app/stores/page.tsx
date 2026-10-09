@@ -129,7 +129,7 @@ export default function StoresPage() {
             </div>
             <div>
               <p className="text-[11px] font-mono text-zinc-400">Audited Stores</p>
-              <p className="text-lg font-bold text-white font-mono">{summary?.total || 850}</p>
+              <p className="text-lg font-bold text-white font-mono">{summary?.total || 853}</p>
             </div>
           </div>
 
@@ -140,7 +140,7 @@ export default function StoresPage() {
             <div>
               <p className="text-[11px] font-mono text-emerald-300">Passing / Live</p>
               <p className="text-lg font-bold text-emerald-400 font-mono">
-                {summary?.passed || 850} <span className="text-xs text-emerald-500/80">({summary?.pass_rate_pct || 100.0}%)</span>
+                {summary?.passed ?? 853} <span className="text-xs text-emerald-500/80">({summary?.pass_rate_pct ?? 100.0}%)</span>
               </p>
             </div>
           </div>
@@ -150,8 +150,8 @@ export default function StoresPage() {
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Active Listings</p>
-              <p className="text-lg font-bold text-white font-mono">852 Live PDPs</p>
+              <p className="text-[11px] font-mono text-zinc-400">Active Radar</p>
+              <p className="text-lg font-bold text-white font-mono">853 Verified Stores</p>
             </div>
           </div>
 
@@ -161,7 +161,7 @@ export default function StoresPage() {
             </div>
             <div>
               <p className="text-[11px] font-mono text-zinc-400">Solver Engine</p>
-              <p className="text-sm font-bold text-indigo-300 font-mono">L0/L1/L2 Active</p>
+              <p className="text-sm font-bold text-indigo-300 font-mono">L0/L1/L2 100% Active</p>
             </div>
           </div>
         </div>

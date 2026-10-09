@@ -711,7 +711,7 @@ class UniversalStoreEngine:
 
         if price and price > 0:
             return ScrapedData(
-                title=title or "Tracked Product",
+                title=title or "",
                 price=price,
                 original_price=orig_price,
                 currency=curr,

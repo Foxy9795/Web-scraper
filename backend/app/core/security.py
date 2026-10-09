@@ -44,6 +44,18 @@ def is_token_revoked(token: str) -> bool:
     return False
 
 
+API_KEY_HASH_PREFIX = "sha256$"
+
+
+def hash_api_key(raw_key: str) -> str:
+    """
+    One-way digest stored in place of a personal API key. Keys are 256-bit random tokens, so an
+    unsalted SHA-256 is sufficient (and keeps equality lookups indexable) while a leaked database
+    no longer yields usable credentials.
+    """
+    return API_KEY_HASH_PREFIX + hashlib.sha256(raw_key.strip().encode("utf-8")).hexdigest()
+
+
 def _prehash_password(password: str) -> bytes:
     """
     Pre-hashes password with SHA-256 to ensure consistent length and safely avoid bcrypt's 72-byte truncation limit.

@@ -1,0 +1,26 @@
+[
+ {
+  "sku": {
+   "skuId": "6505727",
+   "names": {
+    "short": "Sony - WH1000XM5 Wireless Noise-Canceling Over-the-Ear Headphones - Black"
+   },
+   "brand": {
+    "brand": "Sony"
+   },
+   "buttonState": {
+    "purchasable": true,
+    "buttonState": "ADD_TO_CART",
+    "displayText": "Add to Cart",
+    "skuId": "6505727"
+   },
+   "price": {
+    "currentPrice": 298.0,
+    "regularPrice": 398.0,
+    "customerPrice": null,
+    "savingsAmount": 100.0,
+    "pricingType": "onSale"
+   }
+  }
+ }
+]

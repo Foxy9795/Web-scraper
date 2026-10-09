@@ -1,0 +1,78 @@
+"""
+Text-based out-of-stock evidence that does not trust hidden markup.
+
+Many stores ship a hidden "This product is currently unavailable, sign up to be notified" template (and "Sold out" badges for
+other variants) on every product page. Matching those phrases against `soup.get_text()` marks a purchasable product as sold out
+and, worse, used to delete its price. A phrase counts only when it is in visible text AND the page offers no active
+add-to-cart control.
+"""
+import re
+from typing import Iterable
+
+from bs4 import BeautifulSoup, NavigableString, Tag
+
+_ADD_TO_CART_RE = re.compile(r"add[\s_-]*to[\s_-]*(?:cart|bag|basket|trolley)|buy[\s_-]*now", re.I)
+_HIDDEN_CLASSES = frozenset({"hidden", "d-none", "hide", "is-hidden", "invisible", "display-none", "u-hidden", "visually-hidden-input"})
+_HIDDEN_STYLE_RE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.I)
+_SKIP_TAGS = frozenset({"script", "style", "template", "noscript", "head", "title"})
+_MAX_ANCESTORS = 8
+
+
+def _is_hidden(el: Tag) -> bool:
+    attrs = el.attrs or {}
+    if "hidden" in attrs or str(attrs.get("aria-hidden", "")).lower() == "true":
+        return True
+    if _HIDDEN_STYLE_RE.search(str(attrs.get("style", ""))):
+        return True
+    classes = attrs.get("class") or []
+    if isinstance(classes, str):
+        classes = classes.split()
+    return any(c.lower() in _HIDDEN_CLASSES for c in classes)
+
+
+def _hidden_in_ancestry(node) -> bool:
+    depth = 0
+    parent = node.parent
+    while parent is not None and depth < _MAX_ANCESTORS:
+        if getattr(parent, "name", None) in _SKIP_TAGS or (isinstance(parent, Tag) and _is_hidden(parent)):
+            return True
+        parent = parent.parent
+        depth += 1
+    return False
+
+
+def has_active_purchase_control(soup: BeautifulSoup) -> bool:
+    """True when a visible, enabled add-to-cart / buy-now button exists."""
+    for el in soup.find_all(["button", "input", "a"]):
+        label = " ".join(filter(None, [el.get_text(" ", strip=True), str(el.get("value", "")), str(el.get("aria-label", ""))]))
+        if not _ADD_TO_CART_RE.search(label):
+            continue
+        attrs = el.attrs or {}
+        if "disabled" in attrs or str(attrs.get("aria-disabled", "")).lower() == "true":
+            continue
+        if _is_hidden(el) or _hidden_in_ancestry(el):
+            continue
+        return True
+    return False
+
+
+def visible_text_contains(soup: BeautifulSoup, phrases: Iterable[str]) -> bool:
+    """True when any phrase appears in a text node that is not inside a hidden element, script, style or template."""
+    needles = [p.lower() for p in phrases]
+    for node in soup.find_all(string=True):
+        if not isinstance(node, NavigableString):
+            continue
+        text = str(node).lower()
+        if not any(n in text for n in needles):
+            continue
+        if not _hidden_in_ancestry(node):
+            return True
+    return False
+
+
+def page_says_unavailable(soup: BeautifulSoup, phrases: Iterable[str]) -> bool:
+    """Out-of-stock wording is visible AND nothing on the page can be added to a cart."""
+    phrases = list(phrases)
+    if not visible_text_contains(soup, phrases):
+        return False
+    return not has_active_purchase_control(soup)

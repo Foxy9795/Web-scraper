@@ -91,3 +91,9 @@ Conversation_History_And_Transcripts/*.jsonl
 .cache/
 backend/.cache/
 *.tsbuildinfo
+
+# Runtime state (image cache, session vault, learned strategies, integration settings, dev secret)
+backend/data/
+.dev_secret_key
+backend/.ruff_cache/
+extension/dist/

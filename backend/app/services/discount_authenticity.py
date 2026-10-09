@@ -11,6 +11,7 @@ Analyzes genuine 90-day recorded price histories against retailer-advertised "Wa
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta, timezone
 from app.services.currency import convert_currency
+from app.services.price_sanity import trusted_histories
 
 
 def analyze_discount_authenticity(
@@ -33,7 +34,8 @@ def analyze_discount_authenticity(
     cutoff_90d = now - timedelta(days=90)
 
     valid_hist_prices = []
-    for h in price_histories:
+    stamps = []
+    for h in trusted_histories(price_histories):
         p = getattr(h, "price", None)
         curr = getattr(h, "currency", currency)
         rec_time = getattr(h, "recorded_at", None)
@@ -56,8 +58,14 @@ def analyze_discount_authenticity(
                     rec_time_aware = rec_time.astimezone(timezone.utc)
                 if rec_time_aware >= cutoff_90d:
                     valid_hist_prices.append(norm_p)
+                    stamps.append(rec_time_aware)
             else:
                 valid_hist_prices.append(norm_p)
+
+    # Evidence rule: a verdict about the list price or the "all-time" low needs real history, not a few readings taken within hours.
+    history_readings = len(valid_hist_prices)
+    history_days = round((max(stamps) - min(stamps)).total_seconds() / 86400, 1) if len(stamps) > 1 else 0.0
+    enough_history = history_readings >= 3 and history_days >= 7
 
     valid_hist_prices.append(norm_current)
 
@@ -76,7 +84,7 @@ def analyze_discount_authenticity(
         # Fake discount detection:
         # If the advertised "Was" price is > 15% higher than the maximum historical price ever recorded in 90 days,
         # the retailer artificially jacked up the list price to make the discount look bigger.
-        if len(valid_hist_prices) >= 3 and norm_original > (hist_max * 1.15):
+        if enough_history and norm_original > (hist_max * 1.15):
             is_fake_discount = True
             inflation_gap = round(norm_original - hist_max, 2)
 
@@ -104,13 +112,22 @@ def analyze_discount_authenticity(
 
 
     # Status verdict
-    if is_fake_discount:
+    if not enough_history:
+        verdict = "INSUFFICIENT_HISTORY"
+        verdict_label = "Not Enough History Yet"
+        badge_color = "slate"
+        claim = f"The store advertises {advertised_discount_pct}% off its list price, which cannot be checked yet. " if advertised_discount_pct else ""
+        explanation = (
+            f"{claim}Only {history_readings} earlier price reading(s) over {history_days:.0f} day(s) are on record; PriceHound needs at least 3 readings "
+            f"spread over 7 days before it will call a discount real, inflated or an all-time low."
+        )
+    elif is_fake_discount:
         verdict = "INFLATED_WAS_PRICE"
         verdict_label = "Inflated List Price Detected"
         badge_color = "red"
         explanation = (
             f"Retailer advertised a {advertised_discount_pct}% discount from {target_currency} {norm_original:.2f}, "
-            f"but this item was never recorded above {target_currency} {hist_max:.2f} in the past 90 days. "
+            f"but this item was never recorded above {target_currency} {hist_max:.2f} in the {history_days:.0f} days it has been tracked. "
             f"True savings vs historical average is {authentic_discount_vs_avg}%."
         )
     elif advertised_discount_pct >= 20.0 and authentic_discount_vs_avg >= 15.0:
@@ -148,5 +165,7 @@ def analyze_discount_authenticity(
         "explanation": explanation,
         "stacking_tips": stacking_tips,
         "currency": target_currency,
-        "data_points_analyzed": len(valid_hist_prices)
+        "data_points_analyzed": len(valid_hist_prices),
+        "history_days": history_days,
+        "enough_history": enough_history,
     }

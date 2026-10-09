@@ -20,7 +20,10 @@ class SamsClubParser(BaseStoreParser):
 
         if not data.price:
             price_el = (
-                soup.select_one(".sc-price")
+                soup.select_one('[data-fs-element="price"]')
+                or soup.select_one('[data-seo-id="hero-price"]')
+                or soup.select_one('[itemprop="price"]')
+                or soup.select_one(".sc-price")
                 or soup.select_one(".Price-characteristic")
                 or soup.select_one("span.price")
                 or soup.select_one("span[data-automation-id='product-price']")

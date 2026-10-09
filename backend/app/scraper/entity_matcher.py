@@ -89,6 +89,9 @@ VRAM_REGEX = re.compile(r"\b(\d{1,2})\s*(?:gb|g)\s*(?:gddr\d[x]?)?\b", re.IGNORE
 ROMAN_NUMS = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6", "vii": "7"}
 
 
+from app.scraper.entity_invariants import conflict as _invariant_conflict  # noqa: E402
+
+
 def are_model_codes_conflicting(codes1: Set[str], codes2: Set[str]) -> bool:
     """
     Detects if two sets of alphanumeric model codes represent conflicting model variants or generations.
@@ -102,6 +105,12 @@ def are_model_codes_conflicting(codes1: Set[str], codes2: Set[str]) -> bool:
       - c3 vs c4 -> True (Conflict)
       - 5800xt vs 5800xt -> False (Exact match)
     """
+    if not codes1 or not codes2:
+        return False
+
+    # Codes present in both titles agree by definition. Comparing a title's codes with each other ("4ever" vs "4in1" from the same
+    # Graco title) rejected a product against its own listing; only the codes unique to each side can conflict.
+    codes1, codes2 = codes1 - codes2, codes2 - codes1
     if not codes1 or not codes2:
         return False
 
@@ -251,6 +260,11 @@ class EntitySignature:
         if "ryzen" in t or ("amd" in t and any(k in t for k in ["5800", "5700", "5600", "7800", "7700", "7600", "7900", "7950", "9800", "9700", "9600", "9900", "9950", "3600", "3700", "3800", "3900"])):
             has_3d_vcache = bool(re.search(r"\b(?:3d\s*v-cache|v-cache|3d\s*cache)\b", t))
             m = re.search(r"\b([1-9]\d{3})(?:[- ]*(x3d|x[ -]?3d|xt|x[ -]?t|x|g|ge|f))?\b", t)
+            ryzen_m = re.search(r"\bryzen\s*(?:ai\s*)?[3579]\s*(?:pro\s*)?", t)
+            if ryzen_m:
+                # laptop titles say "Ryzen 9, RTX 4060, 2023": only a number directly after the tier is a CPU model
+                after = re.match(r"([1-9]\d{3})", t[ryzen_m.end():ryzen_m.end() + 5])
+                m = re.search(r"\b([1-9]\d{3})(?:[- ]*(x3d|x[ -]?3d|xt|x[ -]?t|x|g|ge|f))?\b", t[ryzen_m.end():]) if after else None
             if m:
                 num = m.group(1)
                 raw_suf = (m.group(2) or "").replace("-", "").replace(" ", "")
@@ -377,15 +391,17 @@ class EntitySignature:
 
     def _detect_phone_tier(self) -> Optional[str]:
         t = self.title_lower
-        if "pro max" in t:
+        # Whole-word tests: the old substring tests matched "protein", "professional", "coffee", "feature", "ultraviolet" and
+        # the "+" in "Fitness + Health", assigning phone tiers to products that are not phones.
+        if re.search(r"\bpro\s*max\b", t):
             return "pro_max"
-        if "pro" in t and "max" not in t:
+        if re.search(r"\bpro\b", t) and not re.search(r"\bmax\b", t):
             return "pro"
-        if "plus" in t or "+" in t:
+        if re.search(r"\bplus\b", t) or re.search(r"(?<=[0-9a-z])\+(?=\s|$|[),/-])", t) and re.search(r"\d\+", t):
             return "plus"
-        if "ultra" in t:
+        if re.search(r"\bultra\b", t):
             return "ultra"
-        if "fe" in t or "fan edition" in t:
+        if re.search(r"\bfe\b", t) or "fan edition" in t:
             return "fe"
         if re.search(r"\bpixel\s*\d+a\b", t):
             return "pixel_a"
@@ -425,6 +441,12 @@ class EntitySignature:
             suffix = match.group(3)
             if num in ["evo", "tv", "uhd", "hdr", "4k", "8k"]:
                 continue
+            # "plus ssd" / "plus 1tb" / "pro series" are not model codes: for the variant words the next token must carry a
+            # digit and must not be a capacity/unit (otherwise "970 EVO Plus 1TB" and "970 EVO Plus SSD" looked like conflicting models).
+            if prefix in ("ultra", "pro", "plus", "max", "mini", "lite") and (
+                not re.search(r"\d", num) or re.match(r"^\d+(?:gb|tb|mb|g|hz|w|v|mah|mm|cm|k|inch|in)$", num)
+            ):
+                continue
             if prefix == "quietcomfort":
                 prefix = "qc"
             if suffix and suffix in ROMAN_NUMS:
@@ -444,6 +466,8 @@ class EntitySignature:
     def _detect_is_accessory(self) -> bool:
         for kw in ACCESSORY_KEYWORDS:
             pattern = rf"\b{re.escape(kw)}\b"
+            if kw == "case" and re.search(r"\b(?:bezel|body|housing)\s+(?:and\s+)?case\b", self.title_lower):
+                continue  # a watch's own "Bezel and Case" colour, not a case accessory
             if re.search(pattern, self.title_lower):
                 if "console" in self.title_lower or "gaming system" in self.title_lower:
                     if re.search(r"\b(?:includes?|with|bundle\s*with)\b.*controller", self.title_lower):
@@ -565,6 +589,10 @@ def is_exact_entity_match(
 
     t_sig = EntitySignature(target_title, target_brand)
     c_sig = EntitySignature(candidate_title, candidate_brand)
+
+    # 0. General "different product" evidence the category rules below cannot see (other generation, audience, accessory, wired/wireless, ...)
+    if _invariant_conflict(target_title, candidate_title, target_brand):
+        return 0.0, False
 
     # 1. Invariant: Condition Invariance (New vs Refurbished/Renewed)
     if t_sig.condition != c_sig.condition:

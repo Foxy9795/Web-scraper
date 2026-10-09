@@ -8,6 +8,7 @@ Enables tracking arbitrary websites by user-defined:
   - Regex Extraction Patterns (e.g. r"\$([0-9,]+\.[0-9]{2})")
 """
 
+import asyncio
 import re
 import logging
 from typing import Dict, Any, Optional
@@ -17,6 +18,27 @@ from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.scraper.cascade import ScraperCascade
 
 logger = logging.getLogger("pricehound.custom_extractor")
+
+
+MAX_REGEX_LENGTH = 200
+MAX_REGEX_SUBJECT_CHARS = 400_000
+# Nested/overlapping quantifiers such as (a+)+ , (.*)* , (\d+)*  are the classic catastrophic-backtracking shapes.
+_NESTED_QUANTIFIER_RE = re.compile(r"\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*[+*{]")
+
+
+def _safe_regex_search(pattern: str, text: str) -> Optional["re.Match[str]"]:
+    """
+    Runs a user-supplied regex with guard rails (ReDoS defence): bounded pattern length, a rejection of
+    nested-quantifier shapes, and a bounded subject size. Invalid or unsafe patterns simply don't match.
+    """
+    if not pattern or len(pattern) > MAX_REGEX_LENGTH or _NESTED_QUANTIFIER_RE.search(pattern):
+        logger.warning("Rejected unsafe or oversized custom price_regex")
+        return None
+    try:
+        return re.search(pattern, text[:MAX_REGEX_SUBJECT_CHARS])
+    except re.error as exc:
+        logger.debug(f"Invalid custom price_regex: {exc}")
+        return None
 
 
 def extract_field_by_rule(soup: BeautifulSoup, tree: Any, rule: str) -> Optional[str]:
@@ -122,10 +144,10 @@ def execute_custom_rules_on_html(
                 elif "€" in raw_price_str or "eur" in raw_price_str.lower():
                     extracted["currency"] = "EUR"
 
-    # Optional Regex price override
+    # Optional Regex price override (user-supplied pattern -> bounded to keep it from hanging the server)
     price_regex = rules.get("price_regex")
     if price_regex and extracted["price"] is None:
-        match = re.search(price_regex, html_content)
+        match = _safe_regex_search(price_regex, html_content)
         if match:
             raw_matched = match.group(1) if match.groups() else match.group(0)
             clean_p = UniversalPriceSanitizer.parse_numeric_price(raw_matched)
@@ -175,11 +197,13 @@ async def test_live_custom_rule(url: str, rules: Dict[str, str]) -> Dict[str, An
     Fetches live HTML using the anti-bot cascade and evaluates custom user rules.
     """
     cascade = ScraperCascade()
-    scraped_data, raw_html = await cascade.scrape(url)
-    if not raw_html and not scraped_data:
+    # Custom rules run on the raw page HTML (not on parsed product data), so fetch the document itself.
+    raw_html, _layer = await cascade.fetch_html(url)
+    if not raw_html:
         return {
             "ok": False,
-            "error": "Failed to fetch live URL through anti-bot cascade."
+            "error": "Failed to fetch live URL (blocked, unreachable, or not a public http(s) address)."
         }
 
-    return execute_custom_rules_on_html(raw_html or "", rules, url=url)
+    # Parsing + selector evaluation is CPU bound; keep it off the event loop.
+    return await asyncio.to_thread(execute_custom_rules_on_html, raw_html, rules, url)

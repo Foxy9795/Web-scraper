@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.auth import require_admin_user
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.services.audit import audit_engine
 from app.services.scrape_health import compute_scrape_health_report
 
-router = APIRouter(tags=["Self-Audit Health Engine"])
+# Operational telemetry (error samples, URLs, store health) is for administrators only.
+router = APIRouter(tags=["Self-Audit Health Engine"], dependencies=[Depends(require_admin_user)])
 
 
 @router.get("/audit/health")

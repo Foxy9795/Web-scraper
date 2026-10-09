@@ -142,9 +142,49 @@ export function ListingProvenanceModal({
                 <div className="text-[11px] font-mono text-zinc-400">
                   Store: {selectedListing.store_domain}
                 </div>
-                <div className="text-[10px] text-emerald-400 mt-0.5">
-                  Status: {selectedListing.in_stock ? "In Stock & Verified" : "Out of Stock"}
+                <div className={`text-[10px] mt-0.5 ${selectedListing.stock_status === "unknown" ? "text-amber-400" : selectedListing.in_stock ? "text-emerald-400" : "text-rose-400"}`}>
+                  Status:{" "}
+                  {selectedListing.stock_status === "unknown"
+                    ? "Stock not stated by the store (last known: " + (selectedListing.in_stock ? "in stock" : "out of stock") + ")"
+                    : selectedListing.in_stock
+                      ? "In stock"
+                      : "Out of stock"}
                 </div>
+                {(selectedListing.condition && selectedListing.condition !== "new") && (
+                  <div className="text-[10px] text-amber-300 mt-0.5 uppercase font-semibold">{selectedListing.condition}</div>
+                )}
+                {selectedListing.seller_name && (
+                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                    Sold by {selectedListing.seller_name}
+                    {selectedListing.seller_type === "marketplace" && " (marketplace seller)"}
+                    {selectedListing.seller_type === "first_party" && " (the store itself)"}
+                  </div>
+                )}
+                {selectedListing.shipping_cost != null && (
+                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                    {selectedListing.shipping_cost === 0 ? "Free shipping" : `Shipping ${selectedListing.native_currency} ${selectedListing.shipping_cost.toFixed(2)}`}
+                    {selectedListing.landed_price != null && selectedListing.shipping_cost > 0 && ` · total ${selectedListing.native_currency} ${selectedListing.landed_price.toFixed(2)}`}
+                  </div>
+                )}
+                {selectedListing.shipping_cost == null && selectedListing.free_shipping_threshold != null && (
+                  <div className="text-[10px] text-zinc-400 mt-0.5">Free shipping over {selectedListing.native_currency} {selectedListing.free_shipping_threshold.toFixed(2)}</div>
+                )}
+                {selectedListing.coupon_text && (
+                  <div className="text-[10px] text-emerald-300 mt-0.5" title={selectedListing.coupon_text}>
+                    Coupon{selectedListing.coupon_code ? ` ${selectedListing.coupon_code}` : ""}
+                    {selectedListing.coupon_price != null && `: ${selectedListing.native_currency} ${selectedListing.coupon_price.toFixed(2)} if it applies`}
+                  </div>
+                )}
+                {selectedListing.price_offer_expired && (
+                  <div className="text-[10px] text-rose-300 mt-0.5">The store&apos;s price offer has expired ({selectedListing.price_valid_until})</div>
+                )}
+                {(selectedListing.price_source || selectedListing.price_corroboration) && (
+                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                    Price source: {selectedListing.price_source ?? "n/a"}
+                    {selectedListing.price_corroboration === "agree" && " · confirmed by page meta"}
+                    {selectedListing.price_corroboration === "conflict" && " · page meta disagrees"}
+                  </div>
+                )}
               </div>
             </div>
 

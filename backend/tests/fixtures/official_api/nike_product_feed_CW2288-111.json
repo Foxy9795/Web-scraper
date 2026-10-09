@@ -1,0 +1,54 @@
+{
+ "objects": [
+  {
+   "id": "fecf1975-b4ba-307c-8747-8aa654924118",
+   "marketplace": "US",
+   "productInfo": [
+    {
+     "merchProduct": {
+      "styleColor": "CW2288-111",
+      "status": "ACTIVE",
+      "productType": "FOOTWEAR"
+     },
+     "merchPrice": {
+      "id": "f9c5a63d-e4ea-5d26-977d-f0e397cb7f21",
+      "snapshotId": "a24a6ea4-ce75-4665-a070-001791051466",
+      "productId": "30694dee-8fb4-5e23-a8be-02dc261bc7b0",
+      "parentId": "30694dee-8fb4-5e23-a8be-02dc261bc7b0",
+      "parentType": "merchProduct",
+      "modificationDate": "2026-10-03T18:17:46.791Z",
+      "country": "US",
+      "msrp": 115,
+      "fullPrice": 115,
+      "currentPrice": 115,
+      "currency": "USD",
+      "discounted": false,
+      "promoInclusions": [],
+      "promoExclusions": [
+       "FALSE"
+      ],
+      "resourceType": "merchPrice",
+      "links": {
+       "self": {
+        "ref": "/merch/prices/v2/f9c5a63d-e4ea-5d26-977d-f0e397cb7f21"
+       }
+      }
+     },
+     "availability": {
+      "id": "30694dee-8fb4-5e23-a8be-02dc261bc7b0",
+      "productId": "30694dee-8fb4-5e23-a8be-02dc261bc7b0",
+      "resourceType": "availableProducts",
+      "available": true
+     },
+     "productContent": {
+      "title": "Nike Air Force 1 '07",
+      "subtitle": "Men's Shoes"
+     },
+     "imageUrls": {
+      "productImageUrl": "https://secure-images.nike.com/is/image/DotCom/CW2288_111"
+     }
+    }
+   ]
+  }
+ ]
+}

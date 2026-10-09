@@ -277,6 +277,17 @@ async def handle_telegram_bot_webhook(
     """
     from app.services.telegram_bot import handle_telegram_command, send_telegram_message
     from app.core.config import settings
+    import hmac
+
+    # Anyone on the internet can POST here, so the caller must prove it is Telegram. When a secret is configured it
+    # must match; with no secret configured the endpoint is only open in non-production (local testing).
+    configured_secret = settings.TELEGRAM_WEBHOOK_SECRET
+    supplied_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if configured_secret:
+        if not hmac.compare_digest(supplied_secret.encode("utf-8"), configured_secret.encode("utf-8")):
+            raise HTTPException(status_code=403, detail="Invalid Telegram webhook secret.")
+    elif settings.is_production:
+        raise HTTPException(status_code=403, detail="Telegram webhook is disabled until TELEGRAM_WEBHOOK_SECRET is configured.")
 
     message = req.get("message") or req.get("edited_message") or {}
     chat = message.get("chat") or {}

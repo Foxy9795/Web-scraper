@@ -1,0 +1,1604 @@
+[
+ {
+  "domain": "americantourister.in",
+  "group": "IN",
+  "url": "https://americantourister.in/products/segno4-0-sp5009004",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 6.8,
+  "image_url": "https://americantourister.in/cdn/shop/files/AMTSEGNO2.02WAYLP04BLACKLEFT453659_1920x.jpg?v=1789560960",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 139762,
+   "fetch_s": 1.63
+  }
+ },
+ {
+  "domain": "vip.in",
+  "group": "IN",
+  "url": "https://vip.in/products/x-drip-micro-modal-trunks-for-men",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 10.0,
+  "image_url": "https://vip.in/cdn/shop/files/UntitledCatalog1552copy.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 173056,
+   "fetch_s": 0.92
+  }
+ },
+ {
+  "domain": "decathlon.in",
+  "group": "IN",
+  "url": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 4.4,
+  "image_url": "https://contents.mediadecathlon.com/p1802278/0f82a36badf87424b2848c40f45a1f0a/p1802278.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg;charset=UTF-8",
+   "bytes": 185600,
+   "fetch_s": 0.11
+  }
+ },
+ {
+  "domain": "enamor.co.in",
+  "group": "IN",
+  "url": "https://enamor.co.in/products/enamor-medium-compression-seamless-breathable-saree-shaper-sh01-waist-sculpting-anti-roll-waistband-seamless-comfort-honey-beige",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 12.9,
+  "image_url": "https://www.enamor.co.in/cdn/shop/files/1_83ff7495-43ad-4f44-ab9a-a1fe7f647806.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 85596,
+   "fetch_s": 0.37
+  }
+ },
+ {
+  "domain": "biba.in",
+  "group": "IN",
+  "url": "https://www.biba.in/assorted-cotton-hand-block-print-unstitched-suit-set/8905641278998.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 7.7,
+  "image_url": "https://images.biba.in/dw/image/v2/BKQK_PRD/on/demandware.static/-/Sites-biba-product-catalog/default/dwdb65dc88/images/aw22/rtshk10005aw22ass_1.jpg?sw=900&sh=1350&q=100&strip=false",
+  "n_candidates": 9,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 1643519,
+   "fetch_s": 2.89
+  }
+ },
+ {
+  "domain": "fabindia.com",
+  "group": "IN",
+  "url": "https://www.fabindia.com/silk-tussar-spun-long-kurta-10658961",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 5.2,
+  "image_url": "https://apisap.fabindia.com/medias/10658960-1.jpg?context=bWFzdGVyfGltYWdlc3wzOTcxN3xpbWFnZS9qcGVnfGFHSTFMMmd5TXk4ek1qWXlNVFV6TmpFME9UVXpOQzh4TURZMU9EazJNRjh4TG1wd1p3fDdlNzNjMzk1YmQ2ZDdiOTJiM2FjOGYxYmQ0NTI0NDhhMjU0NDliNzU0ZTM1MjRhMTZlZWQ4MWNiZDZjMDBiYTA",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 39717,
+   "fetch_s": 0.04
+  }
+ },
+ {
+  "domain": "humblebundle.com",
+  "group": "WORLD",
+  "url": "https://www.humblebundle.com/store/kingdom-hearts-integrum-masterpiece",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 3.9,
+  "image_url": "https://hb.imgix.net/2f18c76bea6590683fa9565ebbb304bdc62cc099.jpg?auto=compress,format&fit=crop&h=353&w=616&s=d9dbd6ba0179f5bc75d28c4a81be2198",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 34006,
+   "fetch_s": 1.62
+  }
+ },
+ {
+  "domain": "bose.com",
+  "group": "US",
+  "url": "https://www.bose.com/p/product-sets/SET-PHS-CC.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 10.5,
+  "image_url": "https://assets.bosecreative.com/transform/4cacf4e9-37af-45bb-aec0-d5569a8be378/PHS_Black_009_RGB?io=width:816,height:667,transform:fit",
+  "n_candidates": 6,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 14971,
+   "fetch_s": 0.12
+  }
+ },
+ {
+  "domain": "themancompany.com",
+  "group": "IN",
+  "url": "https://themancompany.com/products/curated-for-him-gift-box",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 15.7,
+  "image_url": "https://www.themancompany.com/cdn/shop/files/1_6_e265443d-0975-43dd-ad3a-1ab8987f7fd3.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 29208,
+   "fetch_s": 1.16
+  }
+ },
+ {
+  "domain": "dotandkey.com",
+  "group": "IN",
+  "url": "https://dotandkey.com/products/high-on-hydration-combo",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 9.1,
+  "image_url": "https://www.dotandkey.com/cdn/shop/files/po_829e2356-4eca-4c76-8e21-1f46469ef5ce.jpg?v=1788343357",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 59204,
+   "fetch_s": 1.0
+  }
+ },
+ {
+  "domain": "juicychemistry.com",
+  "group": "IN",
+  "url": "https://juicychemistry.com/products/100-natural-hair-growth-oil-with-chilli-rosemary-100-ml",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 6.5,
+  "image_url": "https://juicychemistry.com/cdn/shop/files/ChilliHairOil_1500x1500px_100ml_27.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 148406,
+   "fetch_s": 0.42
+  }
+ },
+ {
+  "domain": "johnlewis.com",
+  "group": "WORLD",
+  "url": "https://www.johnlewis.com/sage-barista-touch-impress-bean-to-cup-coffee-machine-with-cold-extraction/brushed-stainless-steel/p113381222",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 3.5,
+  "image_url": "https://media.johnlewiscontent.com/i/JohnLewis/113359298",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 142852,
+   "fetch_s": 1.76
+  }
+ },
+ {
+  "domain": "helioswatchstore.com",
+  "group": "IN",
+  "url": "https://www.helioswatchstore.com/tommy-hilfiger-men-bank-round-white-watches-th1792167w.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 7.0,
+  "image_url": "https://www.helioswatchstore.com/dw/image/v2/BKDD_PRD/on/demandware.static/-/Sites-titan-master-catalog/default/dwf6e9befc/images/Helios_Website_Main/Catalog/tommy-hilfiger/TH1792167W_1.jpg?sw=800&sh=800",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 99903,
+   "fetch_s": 0.07
+  }
+ },
+ {
+  "domain": "spykar.com",
+  "group": "IN",
+  "url": "https://spykar.com/products/spybg01bj02olive",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 6.7,
+  "image_url": "https://spykar.com/cdn/shop/files/MCK6B9BmP2-1.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 45598,
+   "fetch_s": 2.44
+  }
+ },
+ {
+  "domain": "killerjeans.com",
+  "group": "IN",
+  "url": "https://www.killerjeans.com/products/killer-men-beige-solid-shorts",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.4,
+  "image_url": "http://www.killerjeans.com/cdn/shop/files/1772790532234-da0416522bc84d31-52EAA75D91F045F9C10BC5C93DCBA560.jpg?v=1772880843",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 277800,
+   "fetch_s": 7.65
+  }
+ },
+ {
+  "domain": "paris.cl",
+  "group": "WORLD",
+  "url": "https://www.paris.cl/cubrecama-quilt-con-sherpa-king-blanco-250-x-270-cm-j20-MK59OCRCB6.html",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 11.4,
+  "image_url": "https://cl-cenco-pim-resizer.ecomm.cencosud.com/unsafe/adaptive-fit-in/792x1068/prd-cl/product-medias/f49e3c70-b98b-4815-8567-74816bbf90be/MK59OCRCB6/MK59OCRCB6-1/1756748565441-MK59OCRCB6-1-1.jpg",
+  "n_candidates": 4,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 82604,
+   "fetch_s": 1.67
+  }
+ },
+ {
+  "domain": "amazon.ca",
+  "group": "WORLD",
+  "url": "https://www.amazon.ca/Stanley-Quencher-ProTour-Tumbler-Quartz/dp/B0DCDZP98B/?_encoding=UTF8&amp;pd_rd_w=SPOuZ&amp;content-id=amzn1.sym.c3cc8de9-b874-4965-a313-76510d540cfa&amp;pf_rd_p=c3cc8de9-b874-4965-a313-76510d540cfa&amp;pf_rd_r=T627ZA96KWY96RGG5GS9&amp;pd_rd_wg=0tpCK&amp;pd_rd_r=26c4f519-090c-4e72-ad2e-524b626f38da&amp;ref_=pd_hp_d_r_atf_CA_APB2026_WD",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_CA",
+  "scrape_s": 8.7,
+  "image_url": "https://m.media-amazon.com/images/I/51L-q8h+bwL.jpg",
+  "n_candidates": 0,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 41683,
+   "fetch_s": 0.47
+  }
+ },
+ {
+  "domain": "shoppersdrugmart.ca",
+  "group": "WORLD",
+  "url": "https://www.shoppersdrugmart.ca/authentic-beauty-concept-hydrate-conditioner/p/BB_0000042392590?variantCode=0000042392590",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 8.8,
+  "image_url": "https://assets.beauty.shoppersdrugmart.ca/bb-prod-marketing-image/site-media/spinner.gif",
+  "n_candidates": 2,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/gif",
+   "bytes": 17649,
+   "fetch_s": 1.46
+  }
+ },
+ {
+  "domain": "mothercare.in",
+  "group": "IN",
+  "url": "https://mothercare.in/product/girls-short-sleeves-casual-dress-navy-heart-jersey-dress--navy-jnztawfttuh",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 13.5,
+  "image_url": "https://cdn.fynd.com/v2/falling-surf-7c8bb8/fyprod/wrkr/products/pictures/item/free/original/mothercare/EA437/0/UUg6RnBvGt-410266496001_1.jpg",
+  "n_candidates": 3,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 58660,
+   "fetch_s": 0.1
+  }
+ },
+ {
+  "domain": "flipkart.com",
+  "group": "IN",
+  "url": "https://www.flipkart.com/flights-travel-uhp-at-store?marketplace=FKT",
+  "scrape": "none",
+  "scrape_s": 4.7
+ },
+ {
+  "domain": "myprotein.co.in",
+  "group": "IN",
+  "url": "https://www.myprotein.co.in/p/sports-nutrition/100-citrulline-malate-powder/11654596/",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 7.7,
+  "image_url": "https://main.thgimages.com?url=https://static.thcdn.com/productimg/original/11654597-9635233930660701.jpg&format=webp&width=1500&height=1500&fit=cover",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 68878,
+   "fetch_s": 1.66
+  }
+ },
+ {
+  "domain": "costco.ca",
+  "group": "WORLD",
+  "url": "https://www.costco.ca/p/-/uber-2-x-50-e-gift-cards/4000298407?langId=-24",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 4.2,
+  "image_url": "https://gdx-assets.costco.com/adobe/assets/urn:aaid:aem:c175d60f-4446-4ec5-a934-22fc592a7573/as/4000298407-894__1.avif",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 53445,
+   "fetch_s": 6.02
+  }
+ },
+ {
+  "domain": "woodenstreet.com",
+  "group": "IN",
+  "url": "https://www.woodenstreet.com/product/hanton-folding-chair-and-round-table-walnut-finish",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.3,
+  "image_url": "https://images.woodenstreet.de/image/data/balcony-set/hanton-revised/walnut/updated/1.jpg",
+  "n_candidates": 9,
+  "image": {
+   "status": "broken",
+   "http": 200,
+   "ctype": "application/octet-stream",
+   "bytes": 2018935,
+   "fetch_s": 5.0
+  }
+ },
+ {
+  "domain": "zappos.com",
+  "group": "US",
+  "url": "https://www.zappos.com/p/camper-right-nina-21735/product/8267701",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 10.3,
+  "image_url": "https://m.media-amazon.com/images/I/71dM3PtT3GL.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 150609,
+   "fetch_s": 3.0
+  }
+ },
+ {
+  "domain": "samsonite.in",
+  "group": "IN",
+  "url": "https://www.samsonite.in/backpacks/pro-dlx-6-15-6.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 5.0,
+  "image_url": "https://www.samsonite.in/dw/image/v2/AAWQ_PRD/on/demandware.static/-/Sites-Samsonite/default/dw86862f8f/images/pro-dlx-6-15-6/hi-res/158776-1773_hi-res_FRONT34_1.jpg?sw=500&sh=750",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 29502,
+   "fetch_s": 2.83
+  }
+ },
+ {
+  "domain": "amazon.nl",
+  "group": "WORLD",
+  "url": "https://www.amazon.nl/-/en/Amazon-generation-release-Bluetooth-Charcoal/dp/B09B8X9RGM/?_encoding=UTF8&amp;pd_rd_w=Wx51u&amp;content-id=amzn1.sym.726a281f-94f7-4487-8127-0fcdfc134c5b&amp;pf_rd_p=726a281f-94f7-4487-8127-0fcdfc134c5b&amp;pf_rd_r=M8GQG4S1C5G0SFE5W8H5&amp;pd_rd_wg=cKQMy&amp;pd_rd_r=73a69294-bbae-409a-835a-c3b0409050d8&amp;ref_=pd_hp_d_r_atf_ods_gw_WDNLEN_XPL_4PACK_PB_TO_RO",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_NL",
+  "scrape_s": 8.8,
+  "image_url": "https://m.media-amazon.com/images/I/714DG-pdqZL.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 137518,
+   "fetch_s": 0.79
+  }
+ },
+ {
+  "domain": "hometown.in",
+  "group": "IN",
+  "url": "https://hometown.in/products/utsav-stainless-steel-silk-cutlery-set-of-24-pieces-with-stand-in-silver-colour",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 8.1,
+  "image_url": "https://www.hometown.in/cdn/shop/files/1_8e26e960-6512-44b5-8346-fd0f614bd254.jpg?v=1&width=1600",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 203316,
+   "fetch_s": 1.13
+  }
+ },
+ {
+  "domain": "getketch.com",
+  "group": "IN",
+  "url": "https://getketch.com/products/highlander-men-pink-self-design-polo-collar-t-shirt-hlts008035",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 5.4,
+  "image_url": "https://www.getketch.com/cdn/shop/files/HLTS008035_1.jpg?v=1&width=1600",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 595676,
+   "fetch_s": 2.73
+  }
+ },
+ {
+  "domain": "lenskart.com",
+  "group": "IN",
+  "url": "https://www.lenskart.com/john-jacobs-jj-e11686-c6-eyeglasses.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 2.5,
+  "image_url": "https://static5.lenskart.com/media/catalog/product/pro/1/thumbnail/1080x1080/9df78eab33525d08d6e5fb8d27136e95//j/i/black-full-rim-aviator-john-jacobs-supreme-steel-jj-e11686-eyeglasses_dsc0948_28_11_2024.jpg",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 22828,
+   "fetch_s": 3.0
+  }
+ },
+ {
+  "domain": "amazon.fr",
+  "group": "WORLD",
+  "url": "https://www.amazon.fr/-/en/Manfrotto-Video-Monopod-Stabilizer-Camera/dp/B01M1M4S5Q/?_encoding=UTF8&amp;pd_rd_w=y17r4&amp;content-id=amzn1.sym.97b1bd62-e63d-4dec-92c6-fe950b00d464&amp;pf_rd_p=97b1bd62-e63d-4dec-92c6-fe950b00d464&amp;pf_rd_r=Z6KNWN579GW64JMAXC91&amp;pd_rd_wg=z6th9&amp;pd_rd_r=9d814911-c1fe-4347-8b24-a51e3492aa4a&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_FR",
+  "scrape_s": 8.1,
+  "image_url": "https://m.media-amazon.com/images/I/419qTKLaG+L.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 19395,
+   "fetch_s": 0.32
+  }
+ },
+ {
+  "domain": "gear.xbox.com",
+  "group": "US",
+  "url": "https://gear.xbox.com/products/throwback-sphere-bucket-hat",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 5.3,
+  "image_url": "https://gear.xbox.com/cdn/shop/files/XBOX_Ecom_OGSphereBucketHat_TB_01.png?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 57734,
+   "fetch_s": 1.52
+  }
+ },
+ {
+  "domain": "purplle.com",
+  "group": "IN",
+  "url": "https://www.purplle.com/product/max-soft-care-hair-removal-razor-for-men-and-women-pack-of-12",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 5.4,
+  "image_url": "https://media6.ppl-media.com/tr:h-150,w-150,c-at_max,dpr-2/static/img/product/196590/max-soft-care-hair-removal-razor-for-men-and-women-pack-of-12_1_display_1697538748_8ee77a40.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 6332,
+   "fetch_s": 0.12
+  }
+ },
+ {
+  "domain": "ssg.com",
+  "group": "WORLD",
+  "url": "https://www.ssg.com/item/itemView.ssg?itemId=1000043901189",
+  "scrape": "none",
+  "scrape_s": 5.5
+ },
+ {
+  "domain": "westside.com",
+  "group": "IN",
+  "url": "https://westside.com/products/nuon-dark-olive-pleated-high-rise-skirt-with-belt-301083579?Color=Green&amp;Size=26",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 6.5,
+  "image_url": "https://cdn.shopify.com/s/files/1/0266/6276/4597/files/301083579DKBLUE_1.jpg?v=1789020218",
+  "n_candidates": 4,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 38244,
+   "fetch_s": 0.09
+  }
+ },
+ {
+  "domain": "ddecor.com",
+  "group": "IN",
+  "url": "https://www.ddecor.com/wallpaper-dwp0011-133694.html",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 4.0,
+  "image_url": "https://cdn.ddecor.com/media/catalog/product/1/3/133694_picariobig.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 311998,
+   "fetch_s": 0.36
+  }
+ },
+ {
+  "domain": "boat-lifestyle.com",
+  "group": "IN",
+  "url": "https://boat-lifestyle.com/products/boat-airdopes-clip",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 34.7,
+  "image_url": "https://www.boat-lifestyle.com/cdn/shop/files/AD-Clip-FI-Black_01_1024x.png?v=1787162984",
+  "n_candidates": 22,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 29186,
+   "fetch_s": 1.04
+  }
+ },
+ {
+  "domain": "namshi.com",
+  "group": "WORLD",
+  "url": "https://www.namshi.com/uae-en/skin1004/",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 24.7,
+  "image_url": "https://f.nooncdn.com/s/app/com/namshi/images/namshi_og_en-2.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 73045,
+   "fetch_s": 0.37
+  }
+ },
+ {
+  "domain": "patanjaliayurved.net",
+  "group": "IN",
+  "url": "https://www.patanjaliayurved.net/product/natural-food-products/candy/patanjali-amla-candy/603",
+  "scrape": "none",
+  "scrape_s": 4.3
+ },
+ {
+  "domain": "foxtale.in",
+  "group": "IN",
+  "url": "https://foxtale.in/products/lip-up-plumping-lip-serum",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 27.0,
+  "image_url": "https://cdn.shopify.com/s/files/1/0609/6096/4855/files/FXN-LCCC3.5-01.jpg?v=1790775948",
+  "n_candidates": 3,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 438182,
+   "fetch_s": 0.09
+  }
+ },
+ {
+  "domain": "justherbs.in",
+  "group": "IN",
+  "url": "https://justherbs.in/products/diva-drama-queen-x-boss-babe-eau-de-parfum",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 40.7,
+  "image_url": "https://www.justherbs.in/cdn/shop/files/WhatsApp_Image_2026-09-16_at_2.42.39_PM.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 135748,
+   "fetch_s": 0.35
+  }
+ },
+ {
+  "domain": "andindia.com",
+  "group": "IN",
+  "url": "https://www.andindia.com/night-garden-embroidered-linen-top-F25R99TLV.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 33.9,
+  "image_url": "https://www.andindia.com/dw/image/v2/BGCX_PRD/on/demandware.static/-/Sites-masterCatalog_ANDIndia/default/dwdfefa27a/images/hires/SS22/F25R99TLV_BLACK%20(3).jpg?sw=1400&sh=2100&sm=fit&strip=false",
+  "n_candidates": 2,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 136634,
+   "fetch_s": 4.89
+  }
+ },
+ {
+  "domain": "arcteryx.com",
+  "group": "US",
+  "url": "https://arcteryx.com/at/en/shop/nu-durable-water-repellent",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 28.7,
+  "image_url": "https://images.arcteryx.com/F22/1350x1710/Nu-Durable-Water-Repellent-(EMEA).jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpg",
+   "bytes": 77479,
+   "fetch_s": 0.38
+  }
+ },
+ {
+  "domain": "manyavar.com",
+  "group": "IN",
+  "url": "https://www.manyavar.com/en-in/brooch/ruby-red-stone-and-diamante-studded-chain-brooch/UC100002.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 9.8,
+  "image_url": "https://www.manyavar.com/on/demandware.static/-/Library-Sites-ManyavarSharedLibrary/default/dwa157747d/images/feeds/UC100002.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 229723,
+   "fetch_s": 0.09
+  }
+ },
+ {
+  "domain": "jockey.in",
+  "group": "IN",
+  "url": "https://jockey.in/products/super-combed-cotton-blend-graphic-printed-round-neck-half-sleeve-t-shirt-with-stay-fresh-treatment-green-glow-mv02",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 20.1,
+  "image_url": "https://www.jockey.in/cdn/shop/products/MV02_GGLOW_0103_S123_JKY_1.webp?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 71098,
+   "fetch_s": 4.97
+  }
+ },
+ {
+  "domain": "havells.com",
+  "group": "IN",
+  "url": "https://havells.com/home-electricals/flexible-cables/life-guard-fr-lsh.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 3.0,
+  "image_url": "https://havells.com/media/catalog/product/cache/bebb556ccaa04236261d8ba5676ddf4d/import/flexible_cables/life_guard/90m/black.jpg",
+  "n_candidates": 6,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 16202,
+   "fetch_s": 1.48
+  }
+ },
+ {
+  "domain": "amazon.de",
+  "group": "WORLD",
+  "url": "https://www.amazon.de/-/en/Logitech-Lightspeed-Wireless-Headset-Station-black/dp/B0DBJ5PBLT/?_encoding=UTF8&amp;pd_rd_w=rcYLR&amp;content-id=amzn1.sym.cf209b92-f4ab-4360-900a-98d2d6e9d918&amp;pf_rd_p=cf209b92-f4ab-4360-900a-98d2d6e9d918&amp;pf_rd_r=8F42WVETEB2D0KVAG06R&amp;pd_rd_wg=XFnr5&amp;pd_rd_r=dd1e327f-594a-4401-b350-9c30c9c889ac&amp;ref_=pd_hp_d_r_stg_hp-wd-th",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_DE",
+  "scrape_s": 12.0,
+  "image_url": "https://m.media-amazon.com/images/I/71UGadI3LoL.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 157273,
+   "fetch_s": 8.11
+  }
+ },
+ {
+  "domain": "mamaearth.in",
+  "group": "IN",
+  "url": "https://mamaearth.in/products/rice-water-cleanse-protect-combo-100ml-50g",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 22.5,
+  "image_url": "https://mamaearth.in/cdn/shop/files/fop_2__white_bg_1.jpg?v=1&width=1600",
+  "n_candidates": 3,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 45238,
+   "fetch_s": 1.82
+  }
+ },
+ {
+  "domain": "redtape.com",
+  "group": "IN",
+  "url": "https://redtape.com/products/red-tape-sweatshirts-for-men-innavy-colour-block-stand-up-collar-full-sleeve-sweatshirt-rws0659",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 6.9,
+  "image_url": "https://redtape.com/cdn/shop/files/RWS0659_1.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 82602,
+   "fetch_s": 4.0
+  }
+ },
+ {
+  "domain": "uk.gymshark.com",
+  "group": "WORLD",
+  "url": "https://uk.gymshark.com/products/gift-card",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 16.0,
+  "image_url": "https://cdn.shopify.com/s/files/1/0098/8822/files/Gift_001_Rescale1.png?v=1787226128",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 49032,
+   "fetch_s": 0.9
+  }
+ },
+ {
+  "domain": "orbitkey.com",
+  "group": "WORLD",
+  "url": "https://orbitkey.com/products/disney-orbitkey-travel-sling-3l-winnie-the-pooh",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 19.2,
+  "image_url": "http://www.orbitkey.com/cdn/shop/files/Orbitkey-DisneyPOOH100Anniversary-TravelSling-1_1200x1200.jpg?v=1790575691",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 27116,
+   "fetch_s": 2.17
+  }
+ },
+ {
+  "domain": "vijaysales.com",
+  "group": "IN",
+  "url": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.9,
+  "image_url": "https://vsprod.vijaysales.com/media/catalog/product/2/0/200261_1_.jpg?optimize=medium&fit=bounds&height=500&width=500",
+  "n_candidates": 15,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 8726,
+   "fetch_s": 0.45
+  }
+ },
+ {
+  "domain": "amazon.com",
+  "group": "US",
+  "url": "https://www.amazon.com/dp/B0CHTVMXZJ?th=1?ref_=footer_reload_us",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_COM",
+  "scrape_s": 8.8,
+  "image_url": "https://m.media-amazon.com/images/I/71bnrYNtI6L.jpg",
+  "n_candidates": 0,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 134187,
+   "fetch_s": 0.04
+  }
+ },
+ {
+  "domain": "lidl.de",
+  "group": "WORLD",
+  "url": "https://www.lidl.de/h/gesundheit-schoenheit/h10096275",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 9.8,
+  "image_url": "https://www.lidl.de/static/assets/15_Health_And_Beauty_WON_Header_Sub_Level_Emotional_Image_XS_MD_LG_MD_LG_Emotional_Image_-2300540.jpg",
+  "n_candidates": 5,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 92604,
+   "fetch_s": 6.45
+  }
+ },
+ {
+  "domain": "nykaafashion.com",
+  "group": "IN",
+  "url": "https://www.nykaafashion.com/parx-medium-grey-shirt/p/10011687",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 10.1,
+  "image_url": "https://adn-static1.nykaa.com/nykdesignstudio-images/pub/media/catalog/product/1/8/188ade0XMSS12016-G4_1.jpg?rnd=20200526195200",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 182553,
+   "fetch_s": 0.14
+  }
+ },
+ {
+  "domain": "igp.com",
+  "group": "IN",
+  "url": "https://www.igp.com/p-silver-plated-puja-accessories-3370",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 11.6,
+  "image_url": "https://cdnnew.igp.com/f_auto,q_auto,t_prodl/products/p-silver-plated-puja-accessories-3370-m.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 38856,
+   "fetch_s": 1.77
+  }
+ },
+ {
+  "domain": "xxxlutz.de",
+  "group": "WORLD",
+  "url": "https://www.xxxlutz.de/aufbewahrungsboxen-mit-deckel-C26C2C3?pa_material=Kunststoff",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 10.4,
+  "image_url": "https://media.xxxlutz.com/i/xxxlutz/NCKzSnVs5auQoIw8AmElofCw/?fmt=auto&%24dq%24=&w=1200&h=630",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 49412,
+   "fetch_s": 3.27
+  }
+ },
+ {
+  "domain": "store.ubisoft.com",
+  "group": "WORLD",
+  "url": "https://store.ubisoft.com/ie/avatar--frontiers-of-pandora-tm-/60c30ca40d253c1914049e93.html?lang=en-ZW",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.2,
+  "image_url": "https://store.ubisoft.com/on/demandware.static/-/Sites-masterCatalog/default/dwbb2f61c9/images/pdpbanner/60c30ca40d253c1914049e93-bg.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 243288,
+   "fetch_s": 5.85
+  }
+ },
+ {
+  "domain": "sonatawatches.in",
+  "group": "IN",
+  "url": "https://www.sonatawatches.in/product/poze-by-sonata-quartz-analog-mother-of-pearl-dial-rose-gold-metal-strap-watch-for-women-sp80149wm01w.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 7.9,
+  "image_url": "https://www.sonatawatches.in/dw/image/v2/BKDD_PRD/on/demandware.static/-/Sites-titan-master-catalog/default/dwe936d693/images/Sonata/Catalog/SP80149WM01W_1.jpg?sw=800&sh=800",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 27446,
+   "fetch_s": 0.95
+  }
+ },
+ {
+  "domain": "bombayshavingcompany.com",
+  "group": "IN",
+  "url": "https://bombayshavingcompany.com/products/aqua-musk-150ml-deo-combo-pack-of-4",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 12.1,
+  "image_url": "https://www.bombayshavingcompany.com/cdn/shop/files/Artboard2copy5.webp?v=1790691903",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 192426,
+   "fetch_s": 10.85
+  }
+ },
+ {
+  "domain": "relaxofootwear.com",
+  "group": "IN",
+  "url": "https://relaxofootwear.com/products/atheisure-shoes-for-men-sm-1175-sx1175g-fgwh",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 5.2,
+  "image_url": "https://relaxofootwear.com/cdn/shop/files/SX1175G-FGWH-1.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 82022,
+   "fetch_s": 3.31
+  }
+ },
+ {
+  "domain": "simons.ca",
+  "group": "WORLD",
+  "url": "https://www.simons.ca/en/men-accessories/belts-suspenders/dressy/supple-italian-leather-belt--330-1310108",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.6,
+  "image_url": "https://imagescdn.simons.ca/images/330-1310108-24-A1_2/supple-italian-leather-belt.jpg?__=3",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 107238,
+   "fetch_s": 1.27
+  }
+ },
+ {
+  "domain": "samsung.com",
+  "group": "US",
+  "url": "https://www.samsung.com/ae/care-pack/galaxy-expert-care/galaxy-fold-5-p-gt-lcxos1bw/",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 9.8,
+  "image_url": "https://images.samsung.com/is/image/samsung/p6pim/ae/p-gt-lcxos1bw/gallery/ae-screen-replacement-for-galaxy-fold-p-gt-lcxos1bw-thumb-554383997",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 8820,
+   "fetch_s": 5.35
+  }
+ },
+ {
+  "domain": "homedepot.ca",
+  "group": "WORLD",
+  "url": "https://www.homedepot.ca/product/masonite-6-ft-full-15-lite-internal-grille-low-e-argon-right-hand-outswing-patio-door/1000100073",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 5.3,
+  "image_url": "https://images.homedepot.ca/productimages/p_1000100073.jpg?product-images=l",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 5392,
+   "fetch_s": 10.23
+  }
+ },
+ {
+  "domain": "harrods.com",
+  "group": "WORLD",
+  "url": "https://www.harrods.com/en-in/jewellery-watches-new-in",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 14.1,
+  "image_url": "https://hrd-live.cdn.scayle.cloud/images//095f0b35c964288001d59a6b2a7e9639.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 158578,
+   "fetch_s": 1.01
+  }
+ },
+ {
+  "domain": "libas.in",
+  "group": "IN",
+  "url": "https://libas.in/products/libas-plum-purple-yoke-embroidered-silk-blend-anarkali-suit-set-56158",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 22.8,
+  "image_url": "https://www.libas.in/cdn/shop/files/Libas-Plum-Purple-Yoke-Embroidered-Silk-Blend-Anarkali-Suit-Set-56158_b354383e-644f-4e3a-8af8-856578cc9e7d_1024x1024.jpg?v=1787568095",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 97344,
+   "fetch_s": 1.64
+  }
+ },
+ {
+  "domain": "skechers.in",
+  "group": "IN",
+  "url": "https://www.skechers.in/d-lux-walker---meerno/232364-NVY.html",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 11.6,
+  "image_url": "https://images.skechers.com/image;width=1120,format=auto/232364_NVY_HERO_LG",
+  "n_candidates": 5,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 98437,
+   "fetch_s": 3.22
+  }
+ },
+ {
+  "domain": "mochishoes.com",
+  "group": "IN",
+  "url": "https://www.mochishoes.com/product/mochi-20-8014-grey-mens-socks-ankle-length",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 4.4,
+  "image_url": "https://image.mochishoes.com/product/20-8014/660/20-8014M14.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 48926,
+   "fetch_s": 1.6
+  }
+ },
+ {
+  "domain": "realme.com/in",
+  "group": "IN",
+  "url": "https://www.realme.com/in/realme-16-pro-plus-5g",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 5.5,
+  "image_url": "https://image01.realme.net/general/20251222/1766386521800e828336b183c42cbbd39288beac680e0.jpg.webp",
+  "n_candidates": 2,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 31932,
+   "fetch_s": 0.75
+  }
+ },
+ {
+  "domain": "fastandup.in",
+  "group": "IN",
+  "url": "https://fastandup.in/products/yeast-protein-coffee-500g",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 16.1,
+  "image_url": "https://in.fastandup.com/cdn/shop/files/1_7c3e962e-33a1-4b9f-8886-e727744bfa74.png?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 101042,
+   "fetch_s": 0.51
+  }
+ },
+ {
+  "domain": "beminimalist.co",
+  "group": "IN",
+  "url": "https://beminimalist.co/products/kojic-mandelic-body-lotion",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 7.1,
+  "image_url": "https://beminimalist.co/cdn/shop/files/Copyof1100x1600_01.jpg?v=1790330061",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 26142,
+   "fetch_s": 0.12
+  }
+ },
+ {
+  "domain": "obi.de",
+  "group": "WORLD",
+  "url": "https://www.obi.de/p/2191094788337/karat-schwerlastregal-lakota-2er-set-traglast-bis-875-kg-blau-150-x-75-x-30-cm",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 8.9,
+  "image_url": "https://bilder.obi.de/582cb2f5-d9fb-48c6-949f-72ae6a50d172/prZZK/o4rXSKB6vi___4a696515b7b6a50429c9322b3c722fed.jpeg",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 188045,
+   "fetch_s": 2.23
+  }
+ },
+ {
+  "domain": "elcorteingles.es",
+  "group": "WORLD",
+  "url": "https://www.elcorteingles.es/bebes/MP_0464156_51CAROQUE-natural-pr-saco-de-capazo-uzturre-ca-roque/",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 4.2,
+  "image_url": "https://dam.elcorteingles.es/producto/www-8433976369826-00.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 91339,
+   "fetch_s": 4.7
+  }
+ },
+ {
+  "domain": "amazon.com.br",
+  "group": "WORLD",
+  "url": "https://www.amazon.com.br/gp/aw/d/B0G4SMGD8C/ref=ods_gw_WD_BR_PT_EINK_VESPER_ANNOUNCE_BR_TAKEOVER_WD3/?ie=UTF8&amp;pd_rd_w=6H9Bu&amp;content-id=amzn1.sym.815bc311-ecee-46d4-ad31-e0d98f6b6e39&amp;pf_rd_p=815bc311-ecee-46d4-ad31-e0d98f6b6e39&amp;pf_rd_r=74KJV3G3R5CKBMY8Q5C6&amp;pd_rd_wg=G2OnO&amp;pd_rd_r=f59cc8c0-26bb-4ed2-aae4-be29c10a0cb9&amp;ref_=pd_hp_d_r_atf_unk",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 30.7,
+  "image_url": "https://m.media-amazon.com/images/I/71WrUCe6G1L.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 254725,
+   "fetch_s": 0.77
+  }
+ },
+ {
+  "domain": "simple.ripley.cl",
+  "group": "WORLD",
+  "url": "https://simple.ripley.cl/control-ps5-dualsense-sony-blanco-2000380632868p",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 11.5,
+  "image_url": "https://rimage.ripley.cl/home.ripley/Attachment/WOP/1/2000380632868/full_image-2000380632868",
+  "n_candidates": 9,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 46128,
+   "fetch_s": 4.15
+  }
+ },
+ {
+  "domain": "thesleepcompany.in",
+  "group": "IN",
+  "url": "https://thesleepcompany.in/products/brooklyn-recliner-sofa",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 9.2,
+  "image_url": "https://thesleepcompany.in/cdn/shop/files/01_f1c26d2c-a99b-45a0-837b-5d4573835310.webp?v=1&width=1600",
+  "n_candidates": 80,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 55850,
+   "fetch_s": 3.7
+  }
+ },
+ {
+  "domain": "dafiti.com.br",
+  "group": "WORLD",
+  "url": "https://www.dafiti.com.br/CAMISETA-AD-FASHION-ROSE-15239430.html",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 11.9,
+  "image_url": "https://static.dafiti.com.br/p/AD-Life-Style-CAMISETA-AD-FASHION-ROSE-8751-03493251-1-product.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 9220,
+   "fetch_s": 3.96
+  }
+ },
+ {
+  "domain": "drsheths.com",
+  "group": "IN",
+  "url": "https://drsheths.com/products/bright-skin-duo",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 13.4,
+  "image_url": "https://www.drsheths.com/cdn/shop/files/fop_189c373c-7887-4fdf-bbb6-e8562b997bf4.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 66462,
+   "fetch_s": 6.86
+  }
+ },
+ {
+  "domain": "mcaffeine.com",
+  "group": "IN",
+  "url": "https://mcaffeine.com/products/magnetic-perfume-for-men-aquatic-100ml",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 27.3,
+  "image_url": "https://www.mcaffeine.com/cdn/shop/files/Magnetic-Primary.jpg?v=1&width=1600",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 76004,
+   "fetch_s": 2.32
+  }
+ },
+ {
+  "domain": "bata.com/in",
+  "group": "IN",
+  "url": "https://www.bata.com/cl/hombre/calzado/zapatos-de-seguridad/bot%C3%ADn-industrial-hombre--701M_2012_8044111.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 16.2,
+  "image_url": "https://www.bata.com/dw/image/v2/BCLG_PRD/on/demandware.static/-/Sites-bata-cl-master-catalog/default/dwa2dadda1/images/large/8044111_1.jpg?sw=800&sh=800",
+  "n_candidates": 7,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/avif",
+   "bytes": 28446,
+   "fetch_s": 6.49
+  }
+ },
+ {
+  "domain": "debijenkorf.nl",
+  "group": "WORLD",
+  "url": "https://www.debijenkorf.nl/d/trudon-spiritus-sancti-geurkaars-0008090013-000809001300000",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 3.6,
+  "image_url": "https://cdn-1.debijenkorf.nl/default/trudon-spiritus-sancti-geurkaars/?reference=000/080/0000809001300000_pro_flt_frt_01_1108_1528_7052742.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 7896,
+   "fetch_s": 5.99
+  }
+ },
+ {
+  "domain": "urbanladder.com",
+  "group": "IN",
+  "url": "https://www.urbanladder.com/product/apollo-sofa-set-colour-cream-sofa-material-leatherette-sofa-size-regular-cushion-type-hard-sofa-type-sectional-sofa-component-l3-back-type-regular-back-height-high-back-10076606",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 15.5,
+  "image_url": "https://cdn.swadeshonline.com/v2/patient-paper-41f385/swad-p/wrkr/products/pictures/item/free/original/PTlfUd7rD-Apollo-Sofa-Set-(Colour-cream;-Sofa-Material-leatherette;-Sofa-Size-regular;-Cushion-Type-hard;-Sofa-Type-sectional;-Sofa-Component-L3;-Back-Type-regular;-Back-Height-high-back).jpeg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 3609,
+   "fetch_s": 2.72
+  }
+ },
+ {
+  "domain": "ptron.in",
+  "group": "IN",
+  "url": "https://ptron.in/products/ptron-sonor-bluetooth-speaker-new-fashionable-wireless-speaker-for-all-smartphones-silver",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 3.9,
+  "image_url": "http://ptron.in/cdn/shop/products/140317397-71_1024x1024.jpg?v=1528380620",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 26766,
+   "fetch_s": 6.27
+  }
+ },
+ {
+  "domain": "fressnapf.de",
+  "group": "WORLD",
+  "url": "https://www.fressnapf.de/p/savic-vogelkaefig-primo-60-1241351/",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 14.5,
+  "image_url": "https://media.os.fressnapf.com/products-v2/a/d/c/d/adcddbe9d964eb3c2ad65411e2fc988cf559e82a_18ea1d743c7f338e991c5c2897c7d7e1ec16f50d.jpg?t=prod_l",
+  "n_candidates": 2,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/JPG",
+   "bytes": 119426,
+   "fetch_s": 1.77
+  }
+ },
+ {
+  "domain": "amazon.es",
+  "group": "WORLD",
+  "url": "https://www.amazon.es/-/en/HELLA-2PS-009-226-021-delimitation/dp/B00G27XUCA/?_encoding=UTF8&amp;pd_rd_w=mw61s&amp;content-id=amzn1.sym.d5f72ba8-5bef-47d0-836a-353ba0dc091e&amp;pf_rd_p=d5f72ba8-5bef-47d0-836a-353ba0dc091e&amp;pf_rd_r=VDMW7SMS12H7KXHZV3NN&amp;pd_rd_wg=K80hK&amp;pd_rd_r=2618821e-7efa-495b-93dd-19dbaada5874&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_ES",
+  "scrape_s": 15.2,
+  "image_url": "https://m.media-amazon.com/images/I/71PQ9YYJl2L.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 228233,
+   "fetch_s": 0.36
+  }
+ },
+ {
+  "domain": "pharmeasy.in",
+  "group": "IN",
+  "url": "https://pharmeasy.in/health-care/products/avene-cleanance-cleansing-gel-200ml-648",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 2.7,
+  "image_url": "https://cdn01.pharmeasy.in/dam/products_otc/I01298/avene-cleanance-cleansing-gel-200ml-2-1776089524.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 24672,
+   "fetch_s": 3.75
+  }
+ },
+ {
+  "domain": "woodlandworldwide.com",
+  "group": "IN",
+  "url": "https://www.woodlandworldwide.com/product/black-cross-body-bag-for-men",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 5.6,
+  "image_url": "https://assets.woodland.social/product/images/AGBG1540881A/BLACK/AGBG1540881A_004_0.webp",
+  "n_candidates": 5,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 520200,
+   "fetch_s": 0.95
+  }
+ },
+ {
+  "domain": "titaneyeplus.com",
+  "group": "IN",
+  "url": "https://www.titaneyeplus.com/product/black-rectangle-rimmed-eyeglasses-from-titan-e1396b1a1",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 0.7,
+  "image_url": "https://api.titaneyeplus.com/media/catalog/product/e/1/e1396b1a1_1_lar_1.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 33780,
+   "fetch_s": 1.28
+  }
+ },
+ {
+  "domain": "forestessentialsindia.com",
+  "group": "IN",
+  "url": "https://www.forestessentialsindia.com/bath-and-body-care.html",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 9.6,
+  "image_url": "https://img.forestessentialsindia.com/pub/media/catalog/category/Body_Care_Desktop.jpg",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 1026501,
+   "fetch_s": 4.82
+  }
+ },
+ {
+  "domain": "otto.de",
+  "group": "WORLD",
+  "url": "https://www.otto.de/haushalt/kuehlschraenke/side-by-side-kuehlschraenke/",
+  "scrape": "ok",
+  "layer": "L1_HTTPX",
+  "scrape_s": 14.4,
+  "image_url": "https://i.otto.de/i/otto/1d692c70-1a09-4613-985f-6134a1c3ebc5?$responsive_ft2$",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 9869,
+   "fetch_s": 0.6
+  }
+ },
+ {
+  "domain": "campusshoes.com",
+  "group": "IN",
+  "url": "https://campusshoes.com/products/mens-white-solid-round-neck-t-shirt-3",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 8.5,
+  "image_url": "https://www.campusshoes.com/cdn/shop/files/APMT1T1015-WHITE-EBO_01_1024x.jpg?v=1790665718",
+  "n_candidates": 1,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/webp",
+   "bytes": 70856,
+   "fetch_s": 2.7
+  }
+ },
+ {
+  "domain": "amazon.co.uk",
+  "group": "WORLD",
+  "url": "https://www.amazon.co.uk/Hey-Dude-Wendy-Crochet-Loafers/dp/B0CN338THW/?_encoding=UTF8&amp;pd_rd_w=yXJAT&amp;content-id=amzn1.sym.cb5e8cad-675d-47f0-b759-3d7e2d67f357&amp;pf_rd_p=cb5e8cad-675d-47f0-b759-3d7e2d67f357&amp;pf_rd_r=8KY3MNM9RJ9NWZC68R7C&amp;pd_rd_wg=ohihq&amp;pd_rd_r=5f902ead-241f-4f37-922d-25452310db63&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L2_CURL_CFFI",
+  "scrape_s": 19.0,
+  "image_url": "https://m.media-amazon.com/images/I/71nGX3vJWfL.jpg",
+  "n_candidates": 2,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 166285,
+   "fetch_s": 0.73
+  }
+ },
+ {
+  "domain": "amazon.it",
+  "group": "WORLD",
+  "url": "https://www.amazon.it/-/en/Baseus-EP10-NC-Bluetooth-Headphones/dp/B0FQHT2ZLZ/?_encoding=UTF8&amp;pd_rd_w=2S0fD&amp;content-id=amzn1.sym.c288963a-a938-419c-a291-76f3da018537&amp;pf_rd_p=c288963a-a938-419c-a291-76f3da018537&amp;pf_rd_r=JRW4HDWSCCA0VCFNWTB2&amp;pd_rd_wg=Osnvk&amp;pd_rd_r=c134a000-77ef-4076-aeda-f342e6ca24c1&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_IT",
+  "scrape_s": 12.3,
+  "image_url": "https://m.media-amazon.com/images/I/41LverpZydL.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 25629,
+   "fetch_s": 0.56
+  }
+ },
+ {
+  "domain": "amazon.co.jp",
+  "group": "WORLD",
+  "url": "https://www.amazon.co.jp/-/en/iPhone-Military-Aircraft-Material-Creative/dp/B0FPMQ6YLY/?_encoding=UTF8&amp;pd_rd_w=rZcSt&amp;content-id=amzn1.sym.3e5fb751-95ea-4415-9e9c-3ab031dfb18e&amp;pf_rd_p=3e5fb751-95ea-4415-9e9c-3ab031dfb18e&amp;pf_rd_r=FFNVP4T618GT41WT8SZ7&amp;pd_rd_wg=Zcins&amp;pd_rd_r=b3b20a9b-2ed0-48ee-bbbe-2c078e1a525e&amp;ref_=pd_hp_d_atf_unk",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_CO_JP",
+  "scrape_s": 12.8,
+  "image_url": "https://m.media-amazon.com/images/I/71xRJjdWgVL.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 194314,
+   "fetch_s": 6.76
+  }
+ },
+ {
+  "domain": "amazon.com.mx",
+  "group": "WORLD",
+  "url": "https://www.amazon.com.mx/FUNKO-Pop-Deluxe-Exclusivo-Coleccionable/dp/B0DP7BWBF9/?_encoding=UTF8&amp;pd_rd_w=lOgee&amp;content-id=amzn1.sym.4a7032cc-941c-4976-8b30-66b9cc00c03e&amp;pf_rd_p=4a7032cc-941c-4976-8b30-66b9cc00c03e&amp;pf_rd_r=A5QK2SHJZZQ992B8GJ8V&amp;pd_rd_wg=IHQG3&amp;pd_rd_r=fc3da301-203a-49a6-a6b3-0bd9d43d3d94&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_COM_MX",
+  "scrape_s": 9.6,
+  "image_url": "https://m.media-amazon.com/images/I/71qrNIw14lL.jpg",
+  "n_candidates": 0,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 235897,
+   "fetch_s": 0.05
+  }
+ },
+ {
+  "domain": "amazon.ae",
+  "group": "WORLD",
+  "url": "https://www.amazon.ae/medicube-Niacinamide-Hydrating-Moisturizing-Plumping/dp/B0DBF65JYY/?_encoding=UTF8&amp;pd_rd_w=OZVk1&amp;content-id=amzn1.sym.23f2295f-d78b-491f-9c6a-11b28b9a0ac4&amp;pf_rd_p=23f2295f-d78b-491f-9c6a-11b28b9a0ac4&amp;pf_rd_r=HHSR5V1V4JDG4Y9RJBGR&amp;pd_rd_wg=xO0qU&amp;pd_rd_r=4a17c3b3-e492-48a9-bbc6-1fdc74d50b8e&amp;ref_=pd_hp_d_r_atf_unk",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_AE",
+  "scrape_s": 11.4,
+  "image_url": "https://m.media-amazon.com/images/I/615DOoCI6xL.jpg",
+  "n_candidates": 24,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 89424,
+   "fetch_s": 0.01
+  }
+ },
+ {
+  "domain": "amazon.sa",
+  "group": "WORLD",
+  "url": "https://www.amazon.sa/-/en/HMROPE-Premium-Plastic-Strength-Self-Locking/dp/B085DZMDKH/?_encoding=UTF8&amp;pd_rd_w=d0ekE&amp;content-id=amzn1.sym.b1b2d7c9-c468-4707-885f-5350a77bd899&amp;pf_rd_p=b1b2d7c9-c468-4707-885f-5350a77bd899&amp;pf_rd_r=0R837A3PDWRWMY5X837P&amp;pd_rd_wg=Ym7c6&amp;pd_rd_r=db09a7cd-8476-4f53-88fd-f54f98f610ec&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+  "scrape": "ok",
+  "layer": "L0_AMAZON_SA",
+  "scrape_s": 10.6,
+  "image_url": "https://m.media-amazon.com/images/I/51GwhnGjfZL.jpg",
+  "n_candidates": 14,
+  "image": {
+   "status": "ok",
+   "http": 200,
+   "ctype": "image/jpeg",
+   "bytes": 59294,
+   "fetch_s": 0.1
+  }
+ }
+]

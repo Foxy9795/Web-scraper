@@ -39,6 +39,18 @@ async def init_database():
                     cursor.execute("ALTER TABLE store_products ADD COLUMN winning_selector VARCHAR(200);")
                 if cols and "last_html_snapshot" not in cols:
                     cursor.execute("ALTER TABLE store_products ADD COLUMN last_html_snapshot VARCHAR(4000);")
+                if cols and "discount_percent" not in cols:
+                    cursor.execute("ALTER TABLE store_products ADD COLUMN discount_percent FLOAT;")
+                if cols and "price_source" not in cols:
+                    cursor.execute("ALTER TABLE store_products ADD COLUMN price_source VARCHAR(32);")
+                if cols and "price_corroboration" not in cols:
+                    cursor.execute("ALTER TABLE store_products ADD COLUMN price_corroboration VARCHAR(16);")
+                if cols and "stock_status" not in cols:
+                    cursor.execute("ALTER TABLE store_products ADD COLUMN stock_status VARCHAR(16);")
+                from app.scraper.offer_details import OFFER_DETAIL_COLUMNS
+                for _col, _type in OFFER_DETAIL_COLUMNS:
+                    if cols and _col not in cols:
+                        cursor.execute(f"ALTER TABLE store_products ADD COLUMN {_col} {_type};")
                 cursor.execute("PRAGMA table_info(products);")
                 prod_cols = {row[1] for row in cursor.fetchall()}
                 if prod_cols and "images" not in prod_cols:
@@ -175,6 +187,9 @@ from app.services.scheduler import get_scheduler_status
 @app.get("/health")
 @app.get(f"{settings.API_V1_PREFIX}/health")
 async def health_check():
+    if settings.is_production:
+        # Liveness only: scraper/scheduler internals are not for anonymous callers (see /audit/* for admins).
+        return {"status": "healthy", "version": settings.VERSION}
     cb_metrics = circuit_breaker.get_metrics()
     sched_status = get_scheduler_status()
     return {

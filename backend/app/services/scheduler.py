@@ -15,11 +15,19 @@ Provides:
 import asyncio
 import logging
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+from app.scraper import offer_details
 from typing import Optional, Dict, Any, List
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+
+
+def _as_utc(dt: datetime) -> datetime:
+    """SQLite hands back naive datetimes for DateTime(timezone=True) columns; they were stored as UTC."""
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +43,50 @@ def _job_id(product_id: int) -> str:
     return f"product_check_{product_id}"
 
 
+BROWSER_OWNED_HOURS = 24
+
+
+def _owned_by_browser(listing, now: datetime) -> bool:
+    """
+    A listing whose latest reading came from the user's own browser (the store refuses the server) and is under a day old is kept fresh by the
+    browser extension. A server scrape of it would only be blocked again, so the scheduler leaves it alone until the browser reading is a day old.
+    """
+    if getattr(listing, "scrape_layer_used", None) != "BROWSER_EXTENSION" or not listing.last_scraped_at:
+        return False
+    return (now - _as_utc(listing.last_scraped_at)).total_seconds() < BROWSER_OWNED_HOURS * 3600
+
+
+async def _required_interval_for(session, listing, product_id: int, now: datetime) -> int:
+    """Loads the cadence inputs for one listing (30 days of trusted history, active alert targets, recent attempts)."""
+    from sqlalchemy import select
+    from app.models.alert import PriceAlert
+    from app.models.enums import DataSource
+    from app.models.price_history import PriceHistory
+    from app.models.scrape_attempt import ScrapeAttempt
+    from app.services.scrape_cadence import consecutive_failures, required_interval_seconds
+
+    hist_rows = (await session.execute(
+        select(PriceHistory.recorded_at, PriceHistory.price, PriceHistory.data_source)
+        .where(PriceHistory.store_product_id == listing.id, PriceHistory.recorded_at >= now - timedelta(days=30))
+    )).all()
+    history = [(r.recorded_at, r.price) for r in hist_rows if r.data_source != DataSource.FLAGGED_ANOMALY]
+    alerts = (await session.execute(
+        select(PriceAlert.target_price, PriceAlert.currency).where(PriceAlert.product_id == product_id, PriceAlert.is_active == True)  # noqa: E712
+    )).all()
+    attempts = (await session.execute(
+        select(ScrapeAttempt.success).where(ScrapeAttempt.store_product_id == listing.id).order_by(ScrapeAttempt.attempted_at.desc()).limit(8)
+    )).scalars().all()
+    return required_interval_seconds(
+        tier=listing.store.tier if listing.store else None,
+        history=history,
+        now=now,
+        current_price=listing.current_price,
+        currency=listing.currency,
+        alert_targets=[(t, c) for t, c in alerts],
+        consecutive_failures=consecutive_failures(list(attempts)),
+    )
+
+
 async def check_single_product(product_id: int):
     """
     Scheduled background task to re-scrape a specific product's listings using the 8-layer cascade.
@@ -48,6 +100,7 @@ async def check_single_product(product_id: int):
         from app.models.price_history import PriceHistory
         from app.models.alert import PriceAlert
         from app.models.enums import DataSource
+        from app.services.price_sanity import is_price_anomalous, is_confirmed_by_previous_reading
         from app.scraper.cascade import scraper_cascade
         from app.services.notifications import (
             trigger_price_alert,
@@ -75,23 +128,18 @@ async def check_single_product(product_id: int):
                 if not listing.in_stock and listing.data_source == DataSource.UNAVAILABLE:
                     continue
 
-                # Intelligent Re-scrape Cadence by Store Tier:
-                # Tier A (Flagships e.g. Amazon, Walmart): 1-2 hours (3,600s)
-                # Tier B (Specialty e.g. Best Buy, B&H): 6 hours (21,600s)
-                # Tier C (Long-tail / Catalog): 24 hours (86,400s)
+                if _owned_by_browser(listing, datetime.now(timezone.utc)):
+                    logger.debug(f"[Scheduler] Skipping {listing.url}: read by the browser extension in the last {BROWSER_OWNED_HOURS} h")
+                    continue
+
+                # Adaptive re-scrape cadence (services/scrape_cadence.py): store tier, price volatility, closeness to an alert
+                # target and consecutive failures decide when THIS listing is due again.
                 if listing.last_scraped_at:
-                    elapsed_seconds = (datetime.now(timezone.utc) - listing.last_scraped_at).total_seconds()
-                    store_tier = listing.store.tier if listing.store else None
-                    tier_val = store_tier.value if hasattr(store_tier, "value") else str(store_tier or "").lower()
-                    
-                    required_interval = 21600  # Default 6h
-                    if "tier_a" in tier_val or tier_val == "a":
-                        required_interval = 3600  # 1h for major flagships
-                    elif "tier_c" in tier_val or tier_val == "c":
-                        required_interval = 86400  # 24h for long-tail catalog
-                    
+                    now_utc = datetime.now(timezone.utc)
+                    required_interval = await _required_interval_for(session, listing, product.id, now_utc)
+                    elapsed_seconds = (now_utc - _as_utc(listing.last_scraped_at)).total_seconds()
                     if elapsed_seconds < required_interval:
-                        logger.debug(f"[Scheduler] Skipping {listing.url} - recently scraped ({int(elapsed_seconds)}s ago, tier interval {required_interval}s)")
+                        logger.debug(f"[Scheduler] Skipping {listing.url} - not due ({int(elapsed_seconds)}s since last scrape, adaptive interval {required_interval}s)")
                         continue
 
                 from urllib.parse import urlparse
@@ -101,7 +149,14 @@ async def check_single_product(product_id: int):
 
                 logger.info(f"[Scheduler] Re-checking #{product.id} ({product.title[:30]}) at {listing.url} (domain: {domain})")
                 start_time = datetime.now(timezone.utc)
-                scrape_res = await scraper_cascade.scrape(listing.url)
+                from app.scraper.cascade import FORCE_FRESH, SELECTOR_HINT
+                hint_token = SELECTOR_HINT.set(listing.winning_selector)  # task-local: lets the cascade replay last time's selector
+                fresh_token = FORCE_FRESH.set(True)                         # a scheduled check must see the live page, not the dedupe cache
+                try:
+                    scrape_res = await scraper_cascade.scrape(listing.url)
+                finally:
+                    FORCE_FRESH.reset(fresh_token)
+                    SELECTOR_HINT.reset(hint_token)
                 duration_ms = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
 
                 scrape_data = None
@@ -128,6 +183,26 @@ async def check_single_product(product_id: int):
                 listing.last_scraped_at = datetime.now(timezone.utc)
                 listing.scrape_attempt_count = (listing.scrape_attempt_count or 0) + 1
 
+                # Identity check: a redirect, a search fallback or a re-used URL can hand back a *different* product.
+                # Never let that overwrite this listing's price.
+                if scrape_data and scrape_data.title and product.title:
+                    from app.scraper.dedup import calculate_token_similarity
+                    if calculate_token_similarity(product.title, scrape_data.title) < 0.15:
+                        logger.warning(
+                            f"[Scheduler Identity] Listing {listing.id}: scraped title {scrape_data.title[:50]!r} does not match "
+                            f"tracked product {product.title[:50]!r}; reading discarded."
+                        )
+                        scrape_data = None
+                        layer_used = "IDENTITY_MISMATCH"
+
+                # Condition guard: a "new" listing must never be repriced from a used / refurbished offer (or the reverse).
+                if scrape_data and scrape_data.condition and listing.condition and scrape_data.condition != listing.condition:
+                    logger.warning(
+                        f"[Scheduler Condition] Listing {listing.id}: tracked as {listing.condition!r} but the page now offers {scrape_data.condition!r}; reading discarded."
+                    )
+                    scrape_data = None
+                    layer_used = "CONDITION_MISMATCH"
+
                 # If scrape failed entirely (no data, or in-stock but price extraction failed)
                 if not scrape_data or (scrape_data.in_stock and (not scrape_data.price or scrape_data.price <= 0)):
                     err_msg = f"Failed to extract valid price via {layer_used}"
@@ -152,15 +227,52 @@ async def check_single_product(product_id: int):
 
                 old_price = listing.current_price
                 old_in_stock = bool(listing.in_stock)
-                new_in_stock = bool(scrape_data.in_stock)
+                # Stock is only updated when the page actually said something: a default True is not "back in stock".
+                stock_known = bool(getattr(scrape_data, "in_stock_known", True))
+                new_in_stock = bool(scrape_data.in_stock) if stock_known else old_in_stock
                 new_price = float(scrape_data.price) if scrape_data.price and scrape_data.price > 0 else old_price
                 mrp = float(scrape_data.original_price) if scrape_data.original_price else None
                 discount_pct = round(((mrp - new_price) / mrp * 100), 1) if mrp and new_price and mrp > new_price else None
 
+                # Price sanity gate: an implausible jump is held back until a second, consistent reading
+                # confirms it, so a parsing slip never overwrites the price, triggers alerts, or becomes the
+                # permanent "all-time low".
+                # A reading that the page's own meta/microdata contradict is treated like an anomaly *when it changes the price*.
+                corroboration_conflict = (
+                    getattr(scrape_data, "price_corroboration", None) == "conflict"
+                    and old_price and new_price and abs(new_price - old_price) / old_price > 0.01
+                )
+                if is_price_anomalous(old_price, new_price) or corroboration_conflict:
+                    stmt_prev = (
+                        select(PriceHistory)
+                        .where(PriceHistory.store_product_id == listing.id)
+                        .order_by(PriceHistory.recorded_at.desc())
+                        .limit(1)
+                    )
+                    previous_reading = (await session.execute(stmt_prev)).scalar_one_or_none()
+                    if not is_confirmed_by_previous_reading(previous_reading, new_price):
+                        logger.warning(
+                            f"[Scheduler PriceSanity] Listing {listing.id}: {old_price} -> {new_price} held for confirmation "
+                            f"(no alert, listing price unchanged)."
+                        )
+                        session.add(PriceHistory(
+                            store_product_id=listing.id,
+                            price=new_price,
+                            currency=listing.currency or "USD",
+                            data_source=DataSource.FLAGGED_ANOMALY,
+                            scrape_layer=layer_used,
+                            recorded_at=datetime.now(timezone.utc)
+                        ))
+                        listing.scrape_error = "Price change held for confirmation (implausible jump)"
+                        listing.scrape_layer_used = layer_used
+                        await session.commit()
+                        continue
+
                 # Check restock transition
                 if not old_in_stock and new_in_stock and new_price:
                     store_name = listing.store.name if listing.store else "Store"
-                    trigger_restock_alert(
+                    await asyncio.to_thread(
+                        trigger_restock_alert,
                         product_title=product.title,
                         store_name=store_name,
                         price=new_price,
@@ -168,15 +280,8 @@ async def check_single_product(product_id: int):
                         product_url=listing.url,
                         image_url=product.image_url or ""
                     )
-                # Evaluate price anomaly vs historic price
-                is_anomalous = False
-                if old_price and old_price > 0 and new_price and new_price > 0:
-                    ratio = new_price / old_price
-                    if ratio < 0.15 or ratio > 6.0:
-                        is_anomalous = True
-                        logger.warning(f"[Scheduler PriceSanity] Listing {listing.id} price change from {old_price} to {new_price} (ratio: {ratio:.2f}) flagged as FLAGGED_ANOMALY.")
-
-                item_data_source = DataSource.FLAGGED_ANOMALY if is_anomalous else DataSource.SCRAPED_LIVE
+                # Anything reaching this point passed the sanity gate above (normal move or confirmed change).
+                item_data_source = DataSource.SCRAPED_LIVE
 
                 # Update listing on success
                 if new_price and new_price > 0:
@@ -186,8 +291,19 @@ async def check_single_product(product_id: int):
                 if discount_pct is not None:
                     listing.discount_percent = discount_pct
                 listing.in_stock = new_in_stock
+                listing.stock_status = ("in_stock" if new_in_stock else "out_of_stock") if stock_known else "unknown"
+                # Persist what the page actually reported (previously these were extracted and then dropped).
+                if scrape_data.currency and scrape_data.currency != listing.currency:
+                    listing.currency = scrape_data.currency
+                if scrape_data.rating is not None:
+                    listing.rating = scrape_data.rating
+                if scrape_data.review_count is not None:
+                    listing.review_count = scrape_data.review_count
                 listing.data_source = item_data_source
                 listing.scrape_layer_used = layer_used
+                listing.price_source = getattr(scrape_data, "price_source", None)
+                listing.price_corroboration = getattr(scrape_data, "price_corroboration", None)
+                offer_details.copy_to_listing(listing, scrape_data)
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
                 if scrape_data.winning_selector:
@@ -204,7 +320,9 @@ async def check_single_product(product_id: int):
                     layer_used=layer_used,
                     winning_selector=scrape_data.winning_selector,
                     html_snapshot=scrape_data.html_snapshot,
-                    extracted_price=new_price,
+                    error_category="SELECTOR_" + scrape_data.selector_status.upper() if getattr(scrape_data, "selector_status", None) in ("drifted", "conflict") else None,
+                    error_message=f"remembered selector {listing.winning_selector!r} is {scrape_data.selector_status}" if getattr(scrape_data, "selector_status", None) in ("drifted", "conflict") else None,
+                    extracted_price=float(scrape_data.price) if scrape_data.price and scrape_data.price > 0 else None,
                     duration_ms=duration_ms,
                     attempted_at=datetime.now(timezone.utc)
                 )
@@ -225,7 +343,7 @@ async def check_single_product(product_id: int):
                         should_record = True
                     elif abs((new_price or 0) - (last_ph.price or 0)) > 0.001:
                         should_record = True
-                    elif (datetime.now(timezone.utc) - last_ph.recorded_at).total_seconds() >= 86400:
+                    elif (datetime.now(timezone.utc) - _as_utc(last_ph.recorded_at)).total_seconds() >= 86400:
                         should_record = True
 
                     if should_record:
@@ -304,6 +422,25 @@ async def check_single_product(product_id: int):
                                     url=listing.url,
                                     event_type="restock" if is_restock_alert else "price_drop"
                                 )
+                            elif (getattr(alert.user, "notification_channel", None) or "email").lower() in ("telegram", "webhook") and (
+                                alert.user.telegram_chat_id or alert.user.webhook_url
+                            ):
+                                # The user chose Telegram or a webhook in Settings: deliver there (these channels were never wired to the scheduler before).
+                                from app.services.notify import dispatch_alert
+                                delivered = await dispatch_alert(
+                                    channel=alert.user.notification_channel,
+                                    product_title=("Back in stock: " if is_restock_alert else "") + product.title,
+                                    target_price=alert.target_price or new_price,
+                                    current_price=new_price,
+                                    store_name=store_name,
+                                    url=listing.url,
+                                    currency=listing.currency or "USD",
+                                    user_email=alert.user.email,
+                                    telegram_chat_id=alert.user.telegram_chat_id,
+                                    webhook_url=alert.user.webhook_url,
+                                )
+                                if not delivered:
+                                    logger.warning(f"[Scheduler] Alert #{alert.id}: delivery via {alert.user.notification_channel} failed")
                             elif alert.user.email:
                                 user_display = getattr(alert.user, "full_name", None) or (alert.user.email.split("@")[0] if alert.user.email else "Shopper")
                                 if is_restock_alert:
@@ -339,7 +476,8 @@ async def check_single_product(product_id: int):
                     if a.target_price is not None
                 ]
                 lowest_target = min(norm_targets, default=None)
-                trigger_price_alert(
+                await asyncio.to_thread(
+                    trigger_price_alert,
                     product_title=product.title,
                     current_price=new_price,
                     target_price=lowest_target,
@@ -360,7 +498,7 @@ async def check_single_product(product_id: int):
                     user_currency="USD"
                 )
                 if arb and arb.get("has_arbitrage"):
-                    trigger_cross_store_arbitrage_alert(arb)
+                    await asyncio.to_thread(trigger_cross_store_arbitrage_alert, arb)
 
             await session.commit()
 
@@ -392,6 +530,42 @@ async def scrape_all_active_catalog():
 
     except Exception as e:
         logger.error(f"[Scheduler] Error in periodic catalog scrape run: {e}")
+
+
+DISPATCH_JOB_ID = "due_listing_dispatcher"
+DISPATCH_INTERVAL_SECONDS = 900   # look for due listings every 15 minutes (the tier-A cadence is 1 h)
+DISPATCH_CONCURRENCY = 4          # products checked at once; per-domain pacing is enforced by polite_scraper.rate_limiter
+
+
+async def dispatch_due_listings():
+    """
+    Cheap periodic tick: finds products with at least one listing that is never-scraped or older than the shortest possible
+    interval, and runs `check_single_product` for them with bounded concurrency (which applies the exact per-listing cadence).
+    This is what makes the 1-hour tier-A cadence real; the 6-hour global job alone could never run hourly.
+    """
+    try:
+        from sqlalchemy import or_, select
+        from app.core.database import AsyncSessionLocal
+        from app.models.store_product import StoreProduct
+
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=900)
+        async with AsyncSessionLocal() as session:
+            ids = (await session.execute(
+                select(StoreProduct.product_id)
+                .where(or_(StoreProduct.last_scraped_at.is_(None), StoreProduct.last_scraped_at < cutoff))
+                .distinct()
+            )).scalars().all()
+        if not ids:
+            return
+        sem = asyncio.Semaphore(DISPATCH_CONCURRENCY)
+
+        async def _one(pid: int):
+            async with sem:
+                await check_single_product(pid)
+
+        await asyncio.gather(*(_one(pid) for pid in ids), return_exceptions=True)
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"[Scheduler] Dispatcher error: {e}")
 
 
 def set_global_interval(seconds: int):
@@ -463,7 +637,16 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
             id=GLOBAL_CATALOG_JOB_ID,
             replace_existing=True
         )
-        logger.info(f"[Scheduler] APScheduler started (global 6h interval: {_global_interval}s)")
+        _scheduler.add_job(
+            dispatch_due_listings,
+            trigger="interval",
+            seconds=DISPATCH_INTERVAL_SECONDS,
+            id=DISPATCH_JOB_ID,
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+        )
+        logger.info(f"[Scheduler] APScheduler started (global interval: {_global_interval}s, due-listing dispatcher every {DISPATCH_INTERVAL_SECONDS}s)")
 
 
 def stop_scheduler():

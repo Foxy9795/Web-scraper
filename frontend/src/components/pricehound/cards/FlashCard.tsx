@@ -70,7 +70,7 @@ export const FlashCard: React.FC<{
             src={product.image}
             alt={product.title}
             category={product.category}
-            transparent={true}
+            transparent={false}
             className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-105"
             containerClassName="w-full h-full flex items-center justify-center relative z-10"
           />

@@ -103,7 +103,8 @@ async def test_scraper_gateway_endpoints(client):
     )
 
     with patch("app.scraper.cascade.ScraperCascade.scrape", new_callable=AsyncMock) as mock_scrape:
-        mock_scrape.return_value = mock_scraped
+        # The real contract of ScraperCascade.scrape() is a (ScrapedData | None, layer_name) tuple.
+        mock_scrape.return_value = (mock_scraped, "L2_TLS_CURL_CFFI")
 
         # 1. Test /extract
         resp = await client.post("/api/v1/scraper/extract", json={
