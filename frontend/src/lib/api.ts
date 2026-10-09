@@ -1048,7 +1048,7 @@ export async function fetchProductIntelligence(
 
 /** The only call that sends a product to Google Gemini: made when the user presses "Ask Gemini". Cached and capped per day by the server. */
 export async function askGeminiForDossier(productId: number, currency: string = "USD"): Promise<AIDossierData> {
-  const res = await fetch(`${API_BASE}/intelligence/${productId}/ai-dossier?currency=${encodeURIComponent(currency)}`, { method: "POST" });
+  const res = await fetch(`${API_BASE}/intelligence/${productId}/ai-dossier?currency=${encodeURIComponent(currency)}`, { method: "POST", headers: getAuthHeaders() });
   if (!res.ok) {
     let detail = res.statusText;
     try {

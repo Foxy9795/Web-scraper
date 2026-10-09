@@ -5,8 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.auth import get_current_user
 from app.core.database import get_db
 from app.core.rate_limit import limiter
+from app.models.user import User
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
@@ -287,6 +289,7 @@ async def ask_gemini_for_dossier(
     product_id: int,
     currency: Optional[str] = Query(None, description="Preferred display currency"),
     db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),  # spends Gemini quota: never anonymous (guest only in development)
 ) -> Dict[str, Any]:
     """
     The ONLY place the product page's dossier calls Gemini, and only when the user presses "Ask Gemini". Cached per question, capped per day,
