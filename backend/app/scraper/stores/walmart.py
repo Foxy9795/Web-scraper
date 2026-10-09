@@ -2,6 +2,8 @@ import json
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+import logging
+logger = logging.getLogger(__name__)
 
 
 class WalmartParser(BaseStoreParser):
@@ -55,7 +57,7 @@ class WalmartParser(BaseStoreParser):
                     if data.price:
                         return
             except Exception:
-                pass
+                logger.debug("walmart._parse_embedded_js: ignored error", exc_info=True)
 
         super()._parse_embedded_js(html, data)
 

@@ -2,6 +2,8 @@ import json
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+import logging
+logger = logging.getLogger(__name__)
 
 
 class RelianceDigitalParser(BaseStoreParser):
@@ -37,7 +39,7 @@ class RelianceDigitalParser(BaseStoreParser):
                             elif isinstance(im, str):
                                 data.image_candidates.append(im)
             except Exception:
-                pass
+                logger.debug("reliancedigital._parse_embedded_js: ignored error", exc_info=True)
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         if not data.title:

@@ -14,6 +14,8 @@ from app.core.security import (
 )
 from app.core.rate_limit import limiter
 from app.models.user import User
+import logging
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -120,7 +122,7 @@ async def _user_from_token(token: Optional[str], db: AsyncSession) -> Optional[U
             if user and user.is_active:
                 return user
     except Exception:
-        pass
+        logger.debug("auth._user_from_token: ignored error", exc_info=True)
     return None
 
 

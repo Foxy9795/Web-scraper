@@ -135,7 +135,7 @@ class ApiReplayEngine:
                                 resolution_layer="L3_DIRECT_API_REPLAY"
                             )
                     except Exception:
-                        pass
+                        logger.debug("api_replay._try_shopify_json_replay: ignored error", exc_info=True)
         except Exception as e:
             logger.debug(f"Shopify json replay error for {url}: {e}")
         return None

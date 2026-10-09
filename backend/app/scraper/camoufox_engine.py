@@ -106,9 +106,9 @@ class CamoufoxScraperEngine:
                                 intercepted_api_data = p_data
                                 logger.info(f"Successfully intercepted product data via API call: {response.url[:60]}")
                     except Exception:
-                        pass
+                        logger.debug("camoufox_engine.handle_response: ignored error", exc_info=True)
             except Exception:
-                pass
+                logger.debug("camoufox_engine.handle_response: ignored error", exc_info=True)
 
         page.on("response", handle_response)
 
@@ -132,7 +132,7 @@ class CamoufoxScraperEngine:
                             if checkbox:
                                 await checkbox.click()
                         except Exception:
-                            pass
+                            logger.debug("camoufox_engine._execute_page_session: ignored error", exc_info=True)
                 await asyncio.sleep(1.0)
 
             # Humanized interaction & popup dismissal
@@ -141,14 +141,14 @@ class CamoufoxScraperEngine:
             await PopupDismisser.humanized_scroll(page)
             await asyncio.sleep(0.5)
         except Exception:
-            pass
+            logger.debug("camoufox_engine._execute_page_session: ignored error", exc_info=True)
 
         # 4. Shadow DOM piercing and post-hydration snapshot
         hydrated_html = ""
         try:
             hydrated_html = await page.content()
         except Exception:
-            pass
+            logger.debug("camoufox_engine._execute_page_session: ignored error", exc_info=True)
 
         return hydrated_html, intercepted_api_data, intercepted_calls
 

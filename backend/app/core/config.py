@@ -100,7 +100,7 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
     )
-    ENABLE_BROWSER_FALLBACK: bool = False
+    ENABLE_BROWSER_FALLBACK: bool = True   # browser layers L4A/L4B; each is skipped (one warning) if its browser is not installed, see scraper/browser_setup.py
     # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action
     # (the "Ask Gemini" button, a smart-search query): nothing is sent to Google while a page is merely viewed. Calls are cached and capped per day.
     ENABLE_GEMINI: bool = True
@@ -170,7 +170,7 @@ class Settings(BaseSettings):
                     if isinstance(parsed, list):
                         return [str(item).strip() for item in parsed if str(item).strip()]
                 except Exception:
-                    pass
+                    logger.debug("config.assemble_cors_origins: ignored error", exc_info=True)
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         elif isinstance(v, (list, tuple)):
             return [str(origin).strip() for origin in v if str(origin).strip()]

@@ -12,7 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && python -m playwright install-deps chromium firefox
 
 COPY . .
 
@@ -21,6 +22,10 @@ RUN useradd --system --create-home --uid 10001 pricehound \
     && mkdir -p /app/data \
     && chown -R pricehound:pricehound /app/data
 USER pricehound
+
+# Browsers for the scraper's browser layers (Camoufox Firefox + Playwright Chromium), installed for the runtime user.
+# Failure here is not fatal: the cascade skips a browser layer whose browser is missing.
+RUN python scripts/install_browsers.py || true
 
 EXPOSE 8000
 

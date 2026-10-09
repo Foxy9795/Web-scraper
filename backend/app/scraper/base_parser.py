@@ -323,7 +323,7 @@ class BaseStoreParser:
                             try:
                                 data.html_snapshot = json.dumps(off, default=str)[:1500]
                             except Exception:
-                                pass
+                                logger.debug("base_parser._extract_product_from_json: ignored error", exc_info=True)
 
                         if "availability" in off:
                             avail = str(off["availability"]).lower()

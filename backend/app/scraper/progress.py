@@ -7,6 +7,8 @@ installed (every other caller) `report` does nothing.
 """
 from contextvars import ContextVar
 from typing import Callable, Optional
+import logging
+logger = logging.getLogger(__name__)
 
 SCRAPE_PROGRESS: ContextVar[Optional[Callable[[str, str], None]]] = ContextVar("scrape_progress", default=None)
 
@@ -18,4 +20,4 @@ def report(stage: str, label: str) -> None:
     try:
         callback(stage, label)
     except Exception:
-        pass   # progress is cosmetic: it must never break a scrape
+        logger.debug("progress.report: ignored error", exc_info=True)   # progress is cosmetic: it must never break a scrape

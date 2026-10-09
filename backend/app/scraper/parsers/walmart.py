@@ -4,6 +4,8 @@ from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+import logging
+logger = logging.getLogger(__name__)
 
 
 class WalmartParser(StoreParser):
@@ -61,7 +63,7 @@ class WalmartParser(StoreParser):
                             resolution_layer="layer2_walmart_nextdata"
                         )
             except Exception:
-                pass
+                logger.debug("walmart.parse: ignored error", exc_info=True)
 
         # 2. Schema.org JSON-LD Extraction
         data = extract_schema_jsonld(html, url)

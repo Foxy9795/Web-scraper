@@ -13,6 +13,8 @@ from app.models.store_product import StoreProduct
 from app.models.user import User
 from app.services.deal_metrics import compute_listing_deal_metrics
 from app.services.currency import convert_currency, format_price
+import logging
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -43,7 +45,7 @@ async def _get_user_preferred_currency(user_id: Optional[int], db: AsyncSession)
             if u and getattr(u, "preferred_currency", None):
                 return u.preferred_currency
         except Exception:
-            pass
+            logger.debug("search._get_user_preferred_currency: ignored error", exc_info=True)
     return "USD"
 
 

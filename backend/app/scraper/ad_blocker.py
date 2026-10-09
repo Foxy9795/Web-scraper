@@ -105,11 +105,11 @@ class ScraperAdBlocker:
                     await route.abort()
                     return
                 except Exception:
-                    pass
+                    logger.debug("ad_blocker.route_handler: ignored error", exc_info=True)
             try:
                 await route.continue_()
             except Exception:
-                pass
+                logger.debug("ad_blocker.route_handler: ignored error", exc_info=True)
 
         try:
             await page.route("**/*", route_handler)

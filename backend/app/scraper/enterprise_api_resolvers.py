@@ -619,7 +619,7 @@ class EnterpriseApiResolvers:
                                 )
                                 return data_out
                         except Exception:
-                            pass
+                            logger.debug("enterprise_api_resolvers.resolve_flipkart: ignored error", exc_info=True)
         except Exception as e:
             logger.debug(f"[Flipkart Resolver Error] {url}: {e}")
         return None
@@ -669,7 +669,7 @@ class EnterpriseApiResolvers:
                                     resolution_layer="L0_SAMSCLUB_RESOLVER"
                                 )
                         except Exception:
-                            pass
+                            logger.debug("enterprise_api_resolvers.resolve_samsclub: ignored error", exc_info=True)
         except Exception as e:
             logger.debug(f"[Sam's Club Resolver Error] {url}: {e}")
         return None
@@ -761,7 +761,7 @@ class EnterpriseApiResolvers:
                                     resolution_layer="L0_TARGET_RESOLVER"
                                 )
                         except Exception:
-                            pass
+                            logger.debug("enterprise_api_resolvers.resolve_target: ignored error", exc_info=True)
         except Exception as e:
             logger.debug(f"[Target Resolver Error] {url}: {e}")
         return None

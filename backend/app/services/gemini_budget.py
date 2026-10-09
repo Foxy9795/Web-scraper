@@ -28,7 +28,7 @@ class DailyBudget:
             if data.get("date") == date.today().isoformat():
                 return data
         except Exception:
-            pass
+            logger.debug("gemini_budget._read: ignored error", exc_info=True)
         return {"date": date.today().isoformat(), "count": 0}
 
     def used(self) -> int:
@@ -60,7 +60,7 @@ class DailyBudget:
             try:
                 Path(self._path_factory()).write_text(json.dumps(data), encoding="utf-8")
             except Exception:
-                pass
+                logger.debug("gemini_budget.refund: ignored error", exc_info=True)
 
 
 class ResultCache:

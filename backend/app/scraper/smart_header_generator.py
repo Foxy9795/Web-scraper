@@ -6,6 +6,8 @@ tailored to the specific User-Agent and target domain.
 
 import random
 from typing import Dict, Optional
+import logging
+logger = logging.getLogger(__name__)
 
 try:
     from browserforge.headers import HeaderGenerator
@@ -63,7 +65,7 @@ class SmartHeaderGenerator:
                         headers["ect"] = "4g"
                     return headers
             except Exception:
-                pass
+                logger.debug("smart_header_generator.get_browser_headers: ignored error", exc_info=True)
 
         ua = user_agent or (
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"

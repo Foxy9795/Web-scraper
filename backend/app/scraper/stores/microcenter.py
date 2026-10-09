@@ -2,6 +2,8 @@ import json
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+import logging
+logger = logging.getLogger(__name__)
 
 
 class MicroCenterParser(BaseStoreParser):
@@ -39,7 +41,7 @@ class MicroCenterParser(BaseStoreParser):
                         im = payload["image"]
                         data.image_url = im if isinstance(im, str) else (im[0] if isinstance(im, list) else None)
             except Exception:
-                pass
+                logger.debug("microcenter._parse_embedded_js: ignored error", exc_info=True)
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         if not data.title:

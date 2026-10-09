@@ -2,6 +2,8 @@ import json
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GameStopParser(BaseStoreParser):
@@ -34,7 +36,7 @@ class GameStopParser(BaseStoreParser):
                         if isinstance(im, str) and im.startswith("http"):
                             data.image_candidates.append(im)
             except Exception:
-                pass
+                logger.debug("gamestop._parse_embedded_js: ignored error", exc_info=True)
 
         # 2. Check JSON-LD in HTML for GameStop
         m_jsonld = re.findall(r'<script[^>]*type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', html, re.DOTALL | re.IGNORECASE)
@@ -60,7 +62,7 @@ class GameStopParser(BaseStoreParser):
                         im = payload["image"]
                         data.image_url = im if isinstance(im, str) else (im[0] if isinstance(im, list) else None)
             except Exception:
-                pass
+                logger.debug("gamestop._parse_embedded_js: ignored error", exc_info=True)
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         # 1. Product Title

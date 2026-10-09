@@ -313,7 +313,7 @@ def infer_currency_from_domain_or_text(domain: str, raw_text: str = "") -> str:
         if store and str(getattr(store.get("country"), "value", store.get("country"))) == "IN":
             return "INR"
     except Exception:
-        pass
+        logger.debug("currency.infer_currency_from_domain_or_text: ignored error", exc_info=True)
 
     return "USD"
 

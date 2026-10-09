@@ -616,7 +616,7 @@ def remove_product_job(product_id: int):
         try:
             _scheduler.remove_job(_job_id(product_id))
         except Exception:
-            pass
+            logger.debug("scheduler.remove_product_job: ignored error", exc_info=True)
 
 
 def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):

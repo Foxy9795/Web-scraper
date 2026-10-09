@@ -45,6 +45,8 @@ source .venv/bin/activate
 pip install -q --upgrade pip
 pip install -q -r requirements.txt
 echo "   Backend packages verified!"
+echo "   Downloading the scraper browsers (Camoufox + Chromium, one-time, a few hundred MB)..."
+python scripts/install_browsers.py || echo "   Browser download skipped: the scraper still works, it just skips its browser layers. Retry: python scripts/install_browsers.py"
 
 # 4. Setup Frontend
 echo ""

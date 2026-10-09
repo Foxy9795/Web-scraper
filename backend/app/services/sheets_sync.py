@@ -35,7 +35,7 @@ def get_sheets_settings() -> Dict[str, Any]:
             with open(_SETTINGS_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            logger.debug("sheets_sync.get_sheets_settings: ignored error", exc_info=True)
     return {"enabled": False, "spreadsheet_url": "", "last_sync": None}
 
 

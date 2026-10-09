@@ -91,7 +91,7 @@ def _loads_jsonld(raw_text: Optional[str]) -> Any:
         try:
             return json.loads(candidate, strict=False)
         except Exception:
-            pass
+            logger.debug("jsonld_extractor._loads_jsonld: ignored error", exc_info=True)
     m = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", text)
     if not m:
         return None
@@ -367,7 +367,7 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
             if c_val is not None:
                 review_count = int(c_val)
         except Exception:
-            pass
+            logger.debug("jsonld_extractor._parse_product_node: ignored error", exc_info=True)
 
     data = ScrapedData(
         title=title.strip(),

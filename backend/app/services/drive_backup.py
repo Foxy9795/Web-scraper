@@ -36,7 +36,7 @@ def get_drive_settings() -> Dict[str, Any]:
             with open(_SETTINGS_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            logger.debug("drive_backup.get_drive_settings: ignored error", exc_info=True)
     return {"enabled": False, "folder_id": "", "last_backup": None}
 
 

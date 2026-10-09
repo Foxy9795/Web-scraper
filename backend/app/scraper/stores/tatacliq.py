@@ -2,6 +2,8 @@ import json
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TataCliqParser(BaseStoreParser):
@@ -36,7 +38,7 @@ class TataCliqParser(BaseStoreParser):
                             if isinstance(im, dict) and "galleryUrl" in im:
                                 data.image_candidates.append(im["galleryUrl"])
             except Exception:
-                pass
+                logger.debug("tatacliq._parse_embedded_js: ignored error", exc_info=True)
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         if not data.title:

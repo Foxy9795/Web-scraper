@@ -178,7 +178,7 @@ class NopeCHASolver:
                                 await page.wait_for_timeout(2000)
                                 return True
                     except Exception:
-                        pass
+                        logger.debug("nopecha_solver.solve_playwright_page: ignored error", exc_info=True)
 
             # 4. Slide / Puzzle CAPTCHA detection (GeeTest / DataDome slider)
             # (inspired by vsmutok/PuzzleCaptchaSolver)

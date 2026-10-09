@@ -111,7 +111,7 @@ class ScrapeCache:
                     logger.debug(f"[Cache Hit - Redis] {url}")
                     return ScrapedData(**data_dict)
             except Exception:
-                pass
+                logger.debug("polite_scraper.get: ignored error", exc_info=True)
 
         # 2. Try In-Memory Fallback
         entry = self._memory_cache.get(url)
@@ -137,7 +137,7 @@ class ScrapeCache:
                     json.dumps(data_dict)
                 )
             except Exception:
-                pass
+                logger.debug("polite_scraper.set: ignored error", exc_info=True)
 
         # 2. Store in Memory Fallback
         self._memory_cache[url] = {

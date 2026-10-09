@@ -572,7 +572,7 @@ async def validate_image_head(url: str) -> bool:
 
                 return False
     except Exception:
-        pass
+        logger.debug("image_resolver.validate_image_head: ignored error", exc_info=True)
     return False
 
 

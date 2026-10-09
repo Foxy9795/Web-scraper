@@ -139,6 +139,11 @@ from app.services.scheduler import start_scheduler, stop_scheduler
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    try:
+        from app.scraper.browser_setup import log_startup_status
+        log_startup_status()
+    except Exception as e:
+        logger.warning(f"Browser readiness check failed: {e}")
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION}...")
     settings.validate_security()
     await init_database()

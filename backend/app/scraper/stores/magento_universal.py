@@ -6,6 +6,8 @@ from app.scraper.base_parser import BaseStoreParser, ScrapedData
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
+import logging
+logger = logging.getLogger(__name__)
 
 
 class MagentoUniversalParser(BaseStoreParser):
@@ -40,7 +42,7 @@ class MagentoUniversalParser(BaseStoreParser):
                             if op is not None and not data.original_price:
                                 data.original_price = UniversalPriceSanitizer.parse_numeric_price(op, currency=currency, domain=self.domain, source_type="embedded_state")
                 except Exception:
-                    pass
+                    logger.debug("magento_universal._parse_embedded_js: ignored error", exc_info=True)
 
         # Check JSON-LD
         from app.scraper.jsonld_extractor import extract_schema_jsonld

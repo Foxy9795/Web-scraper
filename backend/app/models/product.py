@@ -2,6 +2,8 @@ from typing import List, Optional
 from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class Product(Base, TimestampMixin):
@@ -34,7 +36,7 @@ class Product(Base, TimestampMixin):
                 if isinstance(parsed, list) and parsed:
                     return [str(u) for u in parsed if u]
             except Exception:
-                pass
+                logger.debug("product.images_list: ignored error", exc_info=True)
         return [self.image_url] if self.image_url else []
 
     @images_list.setter

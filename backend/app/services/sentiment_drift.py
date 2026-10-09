@@ -7,6 +7,8 @@ or manufacturing quality drops before they appear in product spec sheets.
 
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta, timezone
+import logging
+logger = logging.getLogger(__name__)
 
 
 def analyze_review_sentiment_drift(
@@ -74,7 +76,7 @@ def analyze_review_sentiment_drift(
                 if dt >= cutoff_recent:
                     is_recent = True
             except Exception:
-                pass
+                logger.debug("sentiment_drift.analyze_review_sentiment_drift: ignored error", exc_info=True)
 
         if is_recent:
             recent_ratings.append(score_f)

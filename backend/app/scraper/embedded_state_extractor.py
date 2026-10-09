@@ -176,7 +176,7 @@ class EmbeddedStateExtractor:
                 if res:
                     return res
             except Exception:
-                pass
+                logger.debug("embedded_state_extractor._extract_window_state: ignored error", exc_info=True)
 
         # Remix
         remix_m = re.search(r'window\.__remixContext\s*=\s*(\{.*?\});', html, re.DOTALL)
@@ -188,7 +188,7 @@ class EmbeddedStateExtractor:
                 if res:
                     return res
             except Exception:
-                pass
+                logger.debug("embedded_state_extractor._extract_window_state: ignored error", exc_info=True)
 
         return None
 
@@ -266,7 +266,7 @@ class EmbeddedStateExtractor:
                                         resolution_layer="L3_EMBEDDED_MAGENTO"
                                     )
                 except Exception:
-                    pass
+                    logger.debug("embedded_state_extractor._extract_platform_dom_data: ignored error", exc_info=True)
 
         return None
 

@@ -29,7 +29,7 @@ _CACHE_DIR = os.path.join(os.path.abspath(settings.DATA_DIR), "image_cache")
 try:
     os.makedirs(_CACHE_DIR, exist_ok=True)
 except Exception:
-    pass
+    logger.debug("image_proxy.module: ignored error", exc_info=True)
 _MAX_DISK_CACHE_FILES = 2000
 _PRUNE_EVERY_N_WRITES = 50
 _disk_writes_since_prune = 0

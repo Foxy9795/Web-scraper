@@ -14,6 +14,8 @@ from app.models.review import Review
 from app.models.user import User
 from app.scraper.cascade import ScraperCascade
 from app.scraper.reviews.review_scraper import extract_reviews_from_html
+import logging
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/reviews", tags=["Reviews"])
 
@@ -103,7 +105,7 @@ async def trigger_review_scrape(request: Request, product_id: int, _user: User =
                     db.add(rev)
                     new_reviews_count += 1
         except Exception:
-            pass
+            logger.debug("reviews.trigger_review_scrape: ignored error", exc_info=True)
 
     await db.commit()
 

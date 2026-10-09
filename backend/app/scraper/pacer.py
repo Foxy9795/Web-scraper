@@ -260,7 +260,7 @@ async def wait_for_interstitial_and_transition(page, domain: str, max_wait_secon
                     await modal_btn.click()
                     await asyncio.sleep(0.2)
             except Exception:
-                pass
+                logger.debug("pacer.wait_for_interstitial_and_transition: ignored error", exc_info=True)
 
             # 3. Active PerimeterX / Human Press & Hold Solver
             if "areyouahuman" in current_url or any(k in title for k in ["captcha", "human", "security check"]):
@@ -334,7 +334,7 @@ async def wait_for_interstitial_and_transition(page, domain: str, max_wait_secon
                         await simulate_human_mouse_movement(page, steps=10)
                         return True
                 except Exception:
-                    pass
+                    logger.debug("pacer.wait_for_interstitial_and_transition: ignored error", exc_info=True)
 
             # 6. Humanized mouse drift while waiting
             try:
@@ -342,7 +342,7 @@ async def wait_for_interstitial_and_transition(page, domain: str, max_wait_secon
                 ry = 250 + int((cur_time * 30) % 300)
                 await page.mouse.move(rx, ry)
             except Exception:
-                pass
+                logger.debug("pacer.wait_for_interstitial_and_transition: ignored error", exc_info=True)
 
             await asyncio.sleep(0.8)
         except Exception as e:

@@ -16,7 +16,6 @@ APP_DIR = BACKEND / "app"
 # distribution name (normalised) -> top-level import name(s) when they differ
 DIST_TO_IMPORTS = {
     "beautifulsoup4": {"bs4"},
-    "python-jose": {"jose"},
     "python-multipart": {"multipart"},
     "pillow": {"PIL"},
     "pyjwt": {"jwt"},

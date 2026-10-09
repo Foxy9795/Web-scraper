@@ -3,7 +3,8 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
 import bcrypt
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError
 
 from app.core.config import settings
 
@@ -94,6 +95,6 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         return payload
-    except JWTError:
+    except PyJWTError:
         return None
 

@@ -84,7 +84,7 @@ def send_desktop_toast(title: str, message: str) -> bool:
         )
         return True
     except Exception:
-        pass
+        logger.debug("notifications.send_desktop_toast: ignored error", exc_info=True)
 
     return False
 

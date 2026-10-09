@@ -170,7 +170,7 @@ class ResilientSchemaExtractor:
                             resolution_layer="resilient_schema_next_data"
                         )
             except Exception:
-                pass
+                logger.debug("resilient_schema_extractor.extract_embedded_state: ignored error", exc_info=True)
         return None
 
     @staticmethod

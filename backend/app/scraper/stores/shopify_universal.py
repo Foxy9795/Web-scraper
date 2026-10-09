@@ -6,6 +6,8 @@ from app.scraper.base_parser import BaseStoreParser, ScrapedData
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
+import logging
+logger = logging.getLogger(__name__)
 
 
 class ShopifyUniversalParser(BaseStoreParser):
@@ -72,7 +74,7 @@ class ShopifyUniversalParser(BaseStoreParser):
                         if data.image_candidates and not data.image_url:
                             data.image_url = data.image_candidates[0]
                 except Exception:
-                    pass
+                    logger.debug("shopify_universal._parse_embedded_js: ignored error", exc_info=True)
 
         if not data.price:
             super()._parse_embedded_js(html, data)

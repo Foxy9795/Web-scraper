@@ -1,4 +1,5 @@
 import asyncio
+import os
 import contextvars
 import logging
 import random
@@ -42,6 +43,7 @@ from app.scraper.autoscaled_pool import autoscaled_pool
 from app.scraper.html_product_engine import extract_from_html
 from app.scraper import offer_details, selector_memory
 from app.scraper.corroboration import assess as assess_corroboration, CONFLICT as CORROBORATION_CONFLICT
+from app.scraper import browser_setup
 from app.scraper.fetch_policy import get_with_retry, parse_retry_after, retry_optional, redirect_is_suspicious, retry_after_registry, retry_fetch
 from app.scraper.trust import (
     validate_scraped, detect_page_currency, PAGE_STRUCTURED, PAGE_DOM, OFFICIAL_API, SEARCH_CARD, THIRD_PARTY_READER,
@@ -63,11 +65,24 @@ def _response_text(resp) -> str:
             from app.scraper.html_decoding import decode_html
             return decode_html(bytes(content), (getattr(resp, "headers", None) or {}).get("content-type"))
         except Exception:
-            pass
+            logger.debug("cascade._response_text: ignored error", exc_info=True)
     return resp.text
 
 
 logger = logging.getLogger("pricehound.cascade")
+
+
+_LAYER_ERRORS_SEEN: set = set()
+
+
+def _log_layer_error(layer: str, where: str, exc: BaseException) -> None:
+    """First occurrence of each (layer, exception type) is a WARNING so a broken layer is visible; repeats stay at DEBUG to keep logs quiet."""
+    key = (layer, type(exc).__name__)
+    if key in _LAYER_ERRORS_SEEN:
+        logger.debug("[%s] %s: %s", layer, where, exc)
+    else:
+        _LAYER_ERRORS_SEEN.add(key)
+        logger.warning("[%s] %s failed (%s: %s). Further identical errors are logged at DEBUG.", layer, where, type(exc).__name__, exc)
 
 
 async def _block_unsafe_request(request: httpx.Request) -> None:
@@ -635,7 +650,7 @@ class ScraperCascade:
                     if candidate not in data.image_candidates:
                         data.image_candidates.append(candidate)
             except Exception:
-                pass
+                logger.debug("cascade._finalize_images_locally: ignored error", exc_info=True)
         data.image_candidates = rank_image_candidates(data.image_candidates, url)
         if not data.image_url and data.image_candidates:
             data.image_url = data.image_candidates[0]
@@ -863,7 +878,7 @@ class ScraperCascade:
                                 if data.image_url:
                                     return
                 except Exception:
-                    pass
+                    logger.debug("cascade._enrich_image_if_missing: ignored error", exc_info=True)
 
             # 2. Fast DOM / gallery / OpenGraph GET (relative, lazy-loaded and srcset images are resolved)
             try:
@@ -874,7 +889,7 @@ class ScraperCascade:
                         if data.image_url:
                             return
             except Exception:
-                pass   # plain httpx is often refused by stores that expect a browser-like TLS fingerprint: fall through to the impersonating fetch
+                logger.debug("cascade._enrich_image_if_missing: ignored error", exc_info=True)   # plain httpx is often refused by stores that expect a browser-like TLS fingerprint: fall through to the impersonating fetch
             # 2B. The same page through the TLS-impersonating layer (what L2 uses), when the plain fetch failed or showed no product image
             html_b, status_b = await self._layer_2_curl_cffi(url, None)
             if html_b and status_b < 400:
@@ -882,7 +897,7 @@ class ScraperCascade:
                 if data.image_url:
                     return
         except Exception:
-            pass
+            logger.debug("cascade._enrich_image_if_missing: ignored error", exc_info=True)
         # 3. Third-party edge reader fallback for authentic product imagery (privacy: opt-out via settings)
         if not data.image_url and settings.ALLOW_THIRD_PARTY_READERS:
             try:
@@ -930,7 +945,7 @@ class ScraperCascade:
                             if upgraded not in data.image_candidates:
                                 data.image_candidates.append(upgraded)
             except Exception:
-                pass
+                logger.debug("cascade._enrich_image_if_missing: ignored error", exc_info=True)
 
 
     async def _finalize_scraped_data(self, data: Optional[ScrapedData], url: str, domain: str) -> Optional[ScrapedData]:
@@ -1222,7 +1237,7 @@ class ScraperCascade:
                     logger.info(f"[Cascade NeweggSolver SUCCESS] {domain} -> {newegg_data.title[:40]} (${newegg_data.price})")
                     return newegg_data, "L1_NEWEGG_SOLVER"
             except Exception as e:
-                logger.debug(f"[Cascade NeweggSolver FastPath Error]: {e}")
+                _log_layer_error("NeweggSolver", f"layer for {domain}", e)
 
         active_parser = self.parser or get_parser_for_url(url)
         proxy = None
@@ -1251,7 +1266,7 @@ class ScraperCascade:
                 logger.info(f"[Cascade {api_data.resolution_layer} SUCCESS] {domain} -> {api_data.title[:40]} ({api_data.currency} {api_data.price})")
                 return api_data, api_data.resolution_layer
         except Exception as e:
-            logger.debug(f"[Cascade L0A Official API Error] {domain}: {e}")
+            _log_layer_error("L0A", f"layer for {domain}", e)
 
         # ── LAYER 0: Enterprise Public Direct APIs (Target, IKEA, REI, Home Depot, eBay) ──
         try:
@@ -1270,13 +1285,13 @@ class ScraperCascade:
                     logger.info(f"[Cascade {ent_layer} SUCCESS] {domain} -> {ent_data.title[:40]} ({ent_data.currency} {ent_data.price})")
                     return ent_data, ent_layer
         except Exception as e:
-            logger.debug(f"[Cascade L0 Enterprise API Error] {domain}: {e}")
+            _log_layer_error("L0", f"layer for {domain}", e)
 
         # Check if domain has a known successful fast-path layer
         fast_path = _DOMAIN_FAST_PATH_LAYER.get(domain) or session_manager.get_preferred_layer(domain)
 
         # Skip Layer 1 for hard anti-bot targets (e.g. Amazon, Walmart, Nike, Flipkart)
-        start_layer = 2 if (domain in HARD_ANTI_BOT_DOMAINS or fast_path in ["L2_CURL_CFFI", "L4_CAMOUFOX", "L4_PLAYWRIGHT"]) else 1
+        start_layer = 2 if (domain in HARD_ANTI_BOT_DOMAINS or fast_path in ["L2_CURL_CFFI", "L4_CAMOUFOX", "L4_PLAYWRIGHT", "L4_ZENDRIVER"]) else 1
 
         # ── LAYER 1: Async httpx (HTTP/2 Fast Path) ──────────────────────────
         if start_layer <= 1:
@@ -1294,7 +1309,7 @@ class ScraperCascade:
                         logger.info(f"[Cascade L1 SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
                         return data, "L1_HTTPX"
             except Exception as e:
-                logger.debug(f"[Cascade L1 Error] {domain}: {e}")
+                _log_layer_error("L1", f"layer for {domain}", e)
 
         # ── LAYER 2: curl_cffi (TLS Impersonation & JA3 Spoofing) ─────────────
         try:
@@ -1311,7 +1326,7 @@ class ScraperCascade:
                     logger.info(f"[Cascade L2 SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
                     return data, "L2_CURL_CFFI"
         except Exception as e:
-            logger.debug(f"[Cascade L2 Error] {domain}: {e}")
+            _log_layer_error("L2", f"layer for {domain}", e)
 
         # ── LAYER 2B: the platform's own product JSON (Shopify /products/<handle>.js), only after the HTML layers failed ──
         try:
@@ -1323,7 +1338,7 @@ class ScraperCascade:
                 logger.info(f"[Cascade L2B SUCCESS] {domain} -> {platform_data.title[:40]} ({platform_data.currency} {platform_data.price})")
                 return platform_data, platform_data.resolution_layer
         except Exception as e:
-            logger.debug(f"[Cascade L2B Platform API Error] {domain}: {e}")
+            _log_layer_error("L2B", f"layer for {domain}", e)
 
         # ── LAYER 3: Amazon Live Search Card Resolver ────────────────────────
         if "amazon" in domain and is_genuine_product_pdp_url(url):
@@ -1335,7 +1350,7 @@ class ScraperCascade:
                     logger.info(f"[Cascade L3 SUCCESS] {domain} -> {data.title[:40]} ({data.currency} {data.price})")
                     return data, "L3_SEARCH_RESOLVER"
             except Exception as e:
-                logger.debug(f"[Cascade L3 Error] {domain}: {e}")
+                _log_layer_error("L3", f"layer for {domain}", e)
 
         # ── LAYER 3B: Universal Store Search Resolver ────────────────────────
         # For non-Amazon enterprise stores: query the store's own search page
@@ -1348,7 +1363,7 @@ class ScraperCascade:
                     logger.info(f"[Cascade L3B SUCCESS] {domain} -> {data.title[:40]} ({data.currency} {data.price})")
                     return data, "L3B_STORE_SEARCH"
             except Exception as e:
-                logger.debug(f"[Cascade L3B Error] {domain}: {e}")
+                _log_layer_error("L3B", f"layer for {domain}", e)
 
         # ── LAYER 3C: Edge Anti-Bot Reader (Direct PDP Markdown Extraction) ──
         try:
@@ -1363,7 +1378,7 @@ class ScraperCascade:
                 logger.info(f"[Cascade L3C SUCCESS: Edge Reader] {domain} -> {data.title[:40]} (${data.price})")
                 return data, "L5_EDGE_READER"
         except Exception as e:
-            logger.debug(f"[Cascade L3C Edge Reader Error] {domain}: {e}")
+            _log_layer_error("L3C", f"layer for {domain}", e)
 
         # ── LAYER 3D: Local Anti-Detect Sidecar Solver (CloakBrowser / waguriagentic) ─
         if captcha_sidecar.is_enabled:
@@ -1379,13 +1394,16 @@ class ScraperCascade:
                         logger.info(f"[Cascade L3D SUCCESS: Sidecar] {domain} -> {data.title[:40]} (${data.price})")
                         return data, "L3D_SIDECAR"
             except Exception as e:
-                logger.debug(f"[Cascade L3D Error] {domain}: {e}")
+                _log_layer_error("L3D", f"layer for {domain}", e)
 
         # ── LAYER 4: Heavy Browser Escalation (Camoufox C++ Stealth -> Playwright) ───
         if settings.ENABLE_BROWSER_FALLBACK:
             rendered_by_camoufox = False
             # 1. Primary Browser Tier: Camoufox (C++ Engine-Level Firefox Anti-Detect)
             try:
+                if not browser_setup.camoufox_ready():
+                    browser_setup.warn_once("camoufox")
+                    raise _SkipLayer()
                 logger.info(f"[Cascade L4A: Camoufox C++ Stealth] Launching Firefox engine for {domain}...")
                 html = await retry_optional(lambda: self._layer_4_camoufox(url, proxy), retries=1, label="L4A")
                 remember_block(html, 200 if html else 0)
@@ -1395,13 +1413,18 @@ class ScraperCascade:
                     if data:
                         logger.info(f"[Cascade L4A SUCCESS: Camoufox] {domain} -> {data.title[:40]} (${data.price})")
                         return data, "L4_CAMOUFOX"
+            except _SkipLayer:
+                pass
             except Exception as e:
-                logger.debug(f"[Cascade L4A Camoufox Error] {domain}: {e}")
+                _log_layer_error("L4A", f"Camoufox for {domain}", e)
 
             # 2. Secondary Browser Tier: Playwright Stealth Chromium. Only when Camoufox did not render the page: a second engine rendering the
             #    same page yields the same markup and only costs ~20 s.
             try:
                 if rendered_by_camoufox:
+                    raise _SkipLayer()
+                if not browser_setup.playwright_ready():
+                    browser_setup.warn_once("playwright")
                     raise _SkipLayer()
                 logger.info(f"[Cascade L4B: Playwright Stealth] Launching Chromium engine for {domain}...")
                 html = await retry_optional(lambda: self._layer_4_playwright(url, proxy), retries=1, label="L4B")
@@ -1413,7 +1436,23 @@ class ScraperCascade:
             except _SkipLayer:
                 pass
             except Exception as e:
-                logger.debug(f"[Cascade L4B Playwright Error] {domain}: {e}")
+                _log_layer_error("L4B", f"Playwright for {domain}", e)
+
+            # 3. Third browser tier: zendriver (undetected Chromium over CDP). Optional: skipped silently when not installed.
+            try:
+                if not browser_setup.zendriver_ready():
+                    raise _SkipLayer()
+                logger.info(f"[Cascade L4C: zendriver] Launching undetected Chromium for {domain}...")
+                html = await retry_optional(lambda: self._layer_4_zendriver(url, proxy), retries=1, label="L4C")
+                if html and not is_challenge_page(html):
+                    data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_ZENDRIVER")
+                    if data:
+                        logger.info(f"[Cascade L4C SUCCESS: zendriver] {domain} -> {data.title[:40]} (${data.price})")
+                        return data, "L4_ZENDRIVER"
+            except _SkipLayer:
+                pass
+            except Exception as e:
+                _log_layer_error("L4C", f"zendriver for {domain}", e)
 
 
         # (The former layer 5, search-engine snippet prices, was removed: scraper/trust.py never accepts a snippet as a price.)
@@ -1427,7 +1466,7 @@ class ScraperCascade:
                     logger.info(f"[Cascade L6 SUCCESS: Managed API] {domain} -> {data.title[:40]} (${data.price})")
                     return data, "L6_MANAGED_API"
             except Exception as e:
-                logger.debug(f"[Cascade L6 Managed API Error] {domain}: {e}")
+                _log_layer_error("L6", f"layer for {domain}", e)
 
 
         if observed_failure:
@@ -1763,7 +1802,7 @@ class ScraperCascade:
                         self._last_html = fb_text
                         return fb_text, resp_fallback.status_code
             except Exception:
-                pass
+                logger.debug("cascade._layer_2_curl_cffi_once: ignored error", exc_info=True)
         if resp is not None:
             # curl_cffi follows redirects itself, so verify where we ended up: never hand back a body
             # that came from a non-public host reached through a redirect chain.
@@ -2144,7 +2183,7 @@ class ScraperCascade:
                                     price_num = float(d_el.get_text(strip=True).replace("$", "").replace(",", "") + "." + c_el.get_text(strip=True))
                                     price_raw = str(price_num)
                                 except Exception:
-                                    pass
+                                    logger.debug("cascade._resolve_via_store_search: ignored error", exc_info=True)
 
                         if not price_num:
                             p_el = card.select_one("span[data-selenium='uppedDecimalPriceString'], span[data-selenium='price'], span.price_1Cpn_, div[data-testid='unified-global-product-price'], [data-testid='ugpp-main-price'], div[data-automation-id='product-price'] span, span[data-test='current-price'], span[data-test='product-price'], li.price-current, div.price-current, .priceView-customer-price span[aria-hidden='true'], div.priceView-hero-price span[aria-hidden='true'], [data-testid='customer-price'] span, span.a-price:not(.a-text-price) span.a-offscreen, div.Nx9bqj, div._30jeq3, span[itemprop='price'], [class*='pricesContainer'], [class*='sizePrice1'], span[data-selenium='pricingPrice'], .product-price")
@@ -2638,7 +2677,7 @@ class ScraperCascade:
                         if len(pending) < 15 and "json" in ctype and (host == site or host.endswith("." + site)):
                             pending.append(asyncio.ensure_future(response.text()))
                     except Exception:
-                        pass
+                        logger.debug("cascade._on_response: ignored error", exc_info=True)
 
                 page.on("response", _on_response)
                 await page.goto(url, timeout=35000)
@@ -2646,7 +2685,7 @@ class ScraperCascade:
                     # JavaScript storefronts fetch the price after load: wait for the network to settle (bounded), then a short render pause
                     await page.wait_for_load_state("networkidle", timeout=8000)
                 except Exception:
-                    pass
+                    logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 await asyncio.sleep(2.0)
                 content = await page.content()
                 bodies = []
@@ -2656,7 +2695,7 @@ class ScraperCascade:
                         if body and len(body) < 400_000:
                             bodies.append(body.replace("</script", "<\\/script"))
                     except Exception:
-                        pass
+                        logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 if bodies and content:
                     content += "".join(f'<script type="application/x-pricehound-network">{b}</script>' for b in bodies)
                 # NOTE: when the product page shows no price this layer used to navigate to the store's SEARCH page and return that HTML
@@ -2668,10 +2707,10 @@ class ScraperCascade:
                         c_dict = {c["name"]: c["value"] for c in cookies_list if "name" in c and "value" in c}
                         session_manager.store_cookies(domain_netloc, c_dict)
                 except Exception:
-                    pass
+                    logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 return content
         except Exception as e:
-            logger.debug(f"[Camoufox Launch/Execution Error] {url}: {e}")
+            _log_layer_error("L4A", f"Camoufox launch/run for {url}", e)
             return None
 
 
@@ -2681,7 +2720,13 @@ class ScraperCascade:
         deep hardware fingerprint cloaking, Botasaurus persistent profile dirs,
         and human mouse simulation.
         """
-        from playwright.async_api import async_playwright
+        # patchright (stealth-patched drop-in, same API) when installed, stock Playwright otherwise. patchright needs an explicit Chromium path.
+        if browser_setup.patchright_available():
+            from patchright.async_api import async_playwright
+            chromium_path = browser_setup.chromium_executable()
+        else:
+            from playwright.async_api import async_playwright
+            chromium_path = browser_setup.playwright_executable_path()
         from app.scraper.pacer import PERIMETERX_STEALTH_INIT_SCRIPT, simulate_human_mouse_movement, simulate_human_scroll, wait_for_interstitial_and_transition
         from app.scraper.nopecha_solver import nopecha_solver
         from urllib.parse import urlparse
@@ -2714,6 +2759,7 @@ class ScraperCascade:
                             else:
                                 context = await p.chromium.launch_persistent_context(
                                     user_data_dir=profile_dir,
+                                    executable_path=chromium_path,   # None = the engine's own build; else a compatible installed Chromium
                                     headless=True,
                                     args=launch_args,
                                     proxy=proxy_dict,
@@ -2795,7 +2841,50 @@ class ScraperCascade:
                                     )
 
         except Exception as e:
-            logger.debug(f"[Playwright Launch/Execution Error] {url}: {e}")
+            _log_layer_error("L4B", f"Chromium launch/run for {url}", e)
+            return None
+
+    async def _layer_4_zendriver(self, url: str, proxy: Optional[str]) -> Optional[str]:
+        """
+        Third browser tier: zendriver, an undetected Chromium driven straight over CDP (no webdriver, no Playwright injection).
+        It reuses an installed Chromium and keeps a per-domain profile, then waits (bounded) for an automatic JavaScript challenge to resolve.
+        """
+        import zendriver as zd
+        from urllib.parse import urlparse
+
+        domain_netloc = urlparse(url).netloc.lower().removeprefix("www.")
+        profile_dir = os.path.join(browser_profile_storage.get_profile_dir(domain_netloc), "zendriver")
+        try:
+            async with _BROWSER_PROCESS_LOCK:
+                async with autoscaled_pool:
+                    args = [f"--proxy-server={proxy}"] if proxy else []
+                    browser = await zd.start(
+                        browser_executable_path=browser_setup.chromium_executable(),
+                        user_data_dir=profile_dir,
+                        headless=True,
+                        sandbox=not (hasattr(os, "geteuid") and os.geteuid() == 0),
+                        browser_args=args,
+                    )
+                    try:
+                        page = await asyncio.wait_for(browser.get(url), 40)
+                        await asyncio.sleep(2.5)
+                        content = await page.get_content()
+                        for _ in range(8):   # an automatic "checking your browser" interstitial usually clears within ~10 s
+                            if not is_challenge_page(content):
+                                break
+                            await asyncio.sleep(2.0)
+                            content = await page.get_content()
+                        try:
+                            cookies = await browser.cookies.get_all()
+                            if cookies:
+                                session_manager.store_cookies(domain_netloc, {c.name: c.value for c in cookies})
+                        except Exception:
+                            logger.debug("zendriver cookie sync failed", exc_info=True)
+                        return content
+                    finally:
+                        await browser.stop()
+        except Exception as e:
+            _log_layer_error("L4C", f"zendriver for {url}", e)
             return None
 
 
