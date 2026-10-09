@@ -51,6 +51,8 @@ yarn-error.log*
 *.sqlite3
 *.db-shm
 *.db-wal
+*.bak
+*.db.bak
 pricehound.db
 
 # Environment & Secrets (NEVER COMMIT REAL SECRETS)
@@ -86,8 +88,7 @@ backend/app/services/vault_cookies.json
 backend/app/services/*_settings.json
 PriceHound_Zip_Packages/
 *.zip
-Conversation_History_And_Transcripts/ALL_SUBAGENT_TRANSCRIPTS/
-Conversation_History_And_Transcripts/*.jsonl
+Conversation_History_And_Transcripts/
 .cache/
 backend/.cache/
 *.tsbuildinfo
