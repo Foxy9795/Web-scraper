@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 836 tests, all passing
+cd backend && pytest tests/            # 989 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build
@@ -49,8 +49,7 @@ cd frontend && npx tsc --noEmit && npm run build
   currency contradicts the platform's own analytics amount. A page's explicit `priceCurrency` still wins unless the platform amount proves it wrong.
 * **First-party store APIs** — `scraper/official_api_resolvers.py` (Target RedSky, Best Buy priceBlocks; layer L0A) and `scraper/platform_apis.py` (Shopify `/products/<handle>.js`, layer L2B,
   only after the HTML layers failed) call a store's OWN product endpoint with a normal request. Each checks identity (response id == URL id), reports stock only when the response states it
-  (Target's endpoint carries none, so stock stays unknown), takes currency from the response, and returns None when refused. Never add CAPTCHA solving, fingerprint spoofing or WAF evasion;
-  a blocked store is covered by the extension. Tests use RECORDED responses (`tests/fixtures/official_api/`).
+  (Target's endpoint carries none, so stock stays unknown), takes currency from the response, and returns None when refused. These two modules call the store's own endpoint and add nothing evasive; the browser/CAPTCHA tooling lives in the layers listed under **Browser layers** below, and a store that still blocks us is covered by the extension. Tests use RECORDED responses (`tests/fixtures/official_api/`).
 * **No invented values** — `tests/test_no_fabricated_values.py` fails on `price/shipping = parsed if x else 4.99`, `rating=4.5` and placeholder titles ("Tracked Product", "Marketplace Merchant").
   Unknown stays `None`. Do not weaken the scan; allow-list only a blocklist or policy constant with a reason.
 * **Extension ingest** — `POST /extension/ingest` goes through `ScraperCascade.extract_from_rendered_html` (same pipeline and trust gate as a server scrape) and
@@ -87,6 +86,16 @@ cd frontend && npx tsc --noEmit && npm run build
   from `datetime.now(timezone.utc)` (a `TypeError` here is swallowed by the scheduler's broad `except` and silently stops re-scrapes).
 * **Never swallow `NameError`** — the cascade wraps layers in broad `except Exception`; a missing import silently
   disables a layer (this happened to Playwright). `ruff check .` (F821) is the guard.
+* **Browser layers** — L4A Camoufox, L4B Chromium (patchright when installed, else Playwright) and L4C zendriver run only when `ENABLE_BROWSER_FALLBACK` (default true) AND the browser exists:
+  `scraper/browser_setup.py` checks the exact build, falls back to any installed Chromium, and logs ONE warning with the fix (`python scripts/install_browsers.py`, which the installers and the
+  Dockerfile run). Layer failures go through `cascade._log_layer_error` (first occurrence of each error type is a WARNING). Never log a layer failure at DEBUG only, and never catch a
+  broad `Exception` without logging: that is how a version-mismatched browser used to return nothing for weeks. Tests: `tests/test_browser_layers.py`, `tests/test_cascade_end_to_end.py`
+  (a real local server, a real browser, no mocks in the fetch path).
+* **Browser identity** — the TLS target, User-Agent and `sec-ch-ua` of one request must describe the same Chrome. Take them from `scraper/browser_identity.py` (`CHROME_TARGET`,
+  `CHROME_WIN_UA`, `CHROME_SEC_CH_UA`, ...). Never hardcode `"chrome124"` or `Chrome/128.0.0.0` (`tests/test_browser_identity.py` fails on it).
+* **Migrations** — schema changes are Alembic revisions in `backend/migrations/versions` (idempotent, dialect-agnostic: no `PRAGMA`), applied by `init_database()` at startup, which fails loudly.
+  Never add `ALTER TABLE` to `main.py`. A new column needs the model change AND a revision (`tests/test_migrations.py` checks they agree).
+* **Dependencies** — `pip-audit` gates CI. `curl-cffi` must stay >= 0.15 (older versions are vulnerable and only impersonate 2024 browsers). JWTs use PyJWT, not python-jose.
 * **Frontend** — `next build` ignores TypeScript errors (`next.config.mjs`); run `npx tsc --noEmit` yourself.
 * **Extension** — never interpolate backend data into `innerHTML` without `escapeHtml`; backend calls from
   retailer pages go through the service worker relay.

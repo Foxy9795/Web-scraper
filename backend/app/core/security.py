@@ -1,5 +1,8 @@
-import time
 import hashlib
+import json
+import logging
+import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
 import bcrypt
@@ -8,8 +11,45 @@ from jwt import PyJWTError
 
 from app.core.config import settings
 
-# In-memory revocation registry for invalidated JWTs (token_sha256 -> expiry_timestamp)
+logger = logging.getLogger(__name__)
+
+# Revocation registry for invalidated JWTs (token_sha256 -> expiry_timestamp). Kept in memory for the hot path and mirrored to a file in the
+# runtime data directory, so a restart does not make logged-out tokens valid again. (One process; a multi-worker deployment needs a shared store.)
 _REVOKED_TOKENS: Dict[str, float] = {}
+_revocations_loaded = False
+
+
+def _revocations_path() -> str:
+    return settings.data_path("revoked_tokens.json")
+
+
+def _load_revocations_once() -> None:
+    global _revocations_loaded
+    if _revocations_loaded:
+        return
+    _revocations_loaded = True
+    try:
+        with open(_revocations_path(), "r", encoding="utf-8") as fh:
+            stored = json.load(fh)
+        now = time.time()
+        for token_hash, exp in stored.items():
+            if isinstance(exp, (int, float)) and exp >= now:
+                _REVOKED_TOKENS.setdefault(token_hash, float(exp))
+    except FileNotFoundError:
+        pass
+    except Exception:
+        logger.warning("Could not read the token revocation file; logged-out tokens from before this start may be accepted again.", exc_info=True)
+
+
+def _persist_revocations() -> None:
+    try:
+        path = _revocations_path()
+        tmp = f"{path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(_REVOKED_TOKENS, fh)
+        os.replace(tmp, path)
+    except Exception:
+        logger.warning("Could not persist the token revocation list; the logout holds until the server restarts.", exc_info=True)
 
 
 def _clean_expired_revocations():
@@ -24,17 +64,20 @@ def revoke_token(token: str, expires_at: Optional[float] = None) -> None:
     """Adds a JWT to the server-side revocation blocklist."""
     if not token:
         return
+    _load_revocations_once()
     _clean_expired_revocations()
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     # If no expiry provided, revoke for maximum default lifetime (7 days)
     exp = expires_at or (time.time() + settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60)
     _REVOKED_TOKENS[token_hash] = exp
+    _persist_revocations()
 
 
 def is_token_revoked(token: str) -> bool:
     """Checks whether a JWT has been explicitly revoked."""
     if not token:
         return False
+    _load_revocations_once()
     _clean_expired_revocations()
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
     if token_hash in _REVOKED_TOKENS:

@@ -1,0 +1,122 @@
+"""
+ScraperCascade.scrape() end to end against a real local web server: no mocked fetchers, no recorded fixtures for the fetch itself.
+
+It answers "does the pipeline really turn a product page into a price?" for the page shapes retailers use, including the escalation from a
+plain fetch to a real browser when the price only exists after JavaScript runs, and "does it refuse to invent a price?" for pages that are not
+products or that are bot challenges. Only the SSRF guard is swapped (loopback is its whole job to block) so it admits the test server alone.
+"""
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+from app.scraper import browser_setup
+from app.scraper import cascade as cascade_module
+from app.scraper.cascade import ScraperCascade
+
+JSONLD_PAGE = b"""<!doctype html><html><head><title>Acme Trail Shoe</title>
+<meta property="og:type" content="product">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Acme Trail Shoe","sku":"ACME-1",
+"image":"https://img.example.test/acme-shoe.jpg","offers":{"@type":"Offer","price":"79.00","priceCurrency":"USD","availability":"https://schema.org/InStock"}}</script>
+</head><body><h1>Acme Trail Shoe</h1><button>Add to cart</button></body></html>"""
+
+JS_PAGE = b"""<!doctype html><html><head><title>Zed Widget Pro</title><meta property="og:type" content="product"></head>
+<body><h1 itemprop="name">Zed Widget Pro</h1>
+<div class="product-price" id="p">Loading price...</div>
+<button id="add-to-cart" class="add-to-cart">Add to cart</button>
+<script>setTimeout(function(){document.getElementById('p').innerHTML='<span class="price">$49.99</span>';}, 300);</script>
+</body></html>"""
+
+CHALLENGE_PAGE = b"""<!doctype html><html><head><title>Just a moment...</title></head><body>
+<h1>Checking your browser before accessing the site</h1><p>Enable JavaScript and cookies to continue. cf-browser-verification</p></body></html>"""
+
+ARTICLE_PAGE = b"""<!doctype html><html><head><title>Ten best running shoes of the year</title><meta property="og:type" content="article"></head>
+<body><article><h1>Ten best running shoes of the year</h1><p>Our favourite costs just $129.99 and the runner-up is $89.00 at most stores.</p></article></body></html>"""
+
+SHOPIFY_SHELL = b"""<!doctype html><html><head><title>Blue Mug - Corner Shop</title><meta property="og:type" content="product">
+<link rel="canonical" href="/products/blue-mug"></head><body><div id="app">Loading...</div></body></html>"""
+
+SHOPIFY_JS = (b'{"id":99,"title":"Blue Mug","handle":"blue-mug","available":true,"vendor":"Corner Shop","type":"Mugs",'
+              b'"variants":[{"id":11,"title":"Default Title","price":2940,"available":true,"sku":"MUG-1"}],'
+              b'"featured_image":"//cdn.example.test/blue-mug.jpg"}')
+
+PAGES = {
+    "/products/blue-mug": (200, SHOPIFY_SHELL),
+    "/products/blue-mug.js": (200, SHOPIFY_JS),
+    "/cart.js": (200, b'{"token":"t","item_count":0,"items":[],"currency":"USD"}'),   # the store's currency: the resolver never guesses one
+    "/products/blue-mug.json": (200, b'{"product":{"id":99,"title":"Blue Mug","variants":[{"id":11,"price":"29.40"}]}}'),
+    "/product/acme-trail-shoe": (200, JSONLD_PAGE),
+    "/product/zed-widget-pro": (200, JS_PAGE),
+    "/product/protected-thing": (403, CHALLENGE_PAGE),
+    "/blog/best-running-shoes": (200, ARTICLE_PAGE),
+}
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        status, body = PAGES.get(self.path, (404, b"not found"))
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def shop(monkeypatch):
+    server = HTTPServer(("127.0.0.1", 0), _Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_port
+
+    async def guard(url):
+        return f"127.0.0.1:{port}" in url
+
+    monkeypatch.setattr(cascade_module, "is_safe_url_host_async", guard)
+    yield lambda path: f"http://127.0.0.1:{port}{path}"
+    server.shutdown()
+
+
+async def _scrape(url):
+    import asyncio
+    return await asyncio.wait_for(ScraperCascade().scrape(url), 150)
+
+
+@pytest.mark.asyncio
+async def test_structured_data_page_yields_the_real_price(shop):
+    data, layer = await _scrape(shop("/product/acme-trail-shoe"))
+    assert data is not None, f"no data (layer={layer})"
+    assert data.price == 79.0 and data.currency == "USD"
+    assert "Acme" in data.title
+
+
+@pytest.mark.skipif(not browser_setup.playwright_ready(), reason="no Chromium installed: python scripts/install_browsers.py playwright")
+@pytest.mark.asyncio
+async def test_javascript_rendered_price_is_found_by_escalating_to_a_browser(shop):
+    data, layer = await _scrape(shop("/product/zed-widget-pro"))
+    assert data is not None, f"no data (layer={layer})"
+    assert data.price == 49.99, f"price={data.price} via {layer}"
+    assert layer.startswith("L4"), f"a plain fetch cannot see this price, so a browser layer must have produced it (got {layer})"
+
+
+@pytest.mark.asyncio
+async def test_shopify_store_api_supplies_the_price_in_the_right_unit(shop):
+    """The page is an empty shell; Shopify's own /products/<handle>.js is in minor units (2940 == 29.40)."""
+    data, layer = await _scrape(shop("/products/blue-mug"))
+    assert data is not None, f"no data (layer={layer})"
+    assert data.price == 29.40, f"price={data.price} via {layer} (cents must be converted, not shown as 2940)"
+    assert "Blue Mug" in data.title
+
+
+@pytest.mark.asyncio
+async def test_bot_challenge_page_is_not_turned_into_a_product(shop):
+    data, layer = await _scrape(shop("/product/protected-thing"))
+    assert data is None or not data.price, f"invented a price from a challenge page: {data} via {layer}"
+
+
+@pytest.mark.asyncio
+async def test_article_mentioning_prices_is_not_a_product(shop):
+    data, layer = await _scrape(shop("/blog/best-running-shoes"))
+    assert data is None or not data.price, f"read a price out of an article: {data.price} via {layer}"

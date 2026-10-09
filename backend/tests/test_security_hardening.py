@@ -338,3 +338,24 @@ def test_allowed_origins_accepts_plain_comma_separated_and_json(raw, expected, m
     """docker-compose passes ALLOWED_ORIGINS as a plain string; it must not crash settings parsing."""
     monkeypatch.setenv("ALLOWED_ORIGINS", raw)
     assert Settings().ALLOWED_ORIGINS == expected
+
+
+
+def test_logout_survives_a_server_restart(tmp_path, monkeypatch):
+    """A revoked token must stay revoked after the process restarts (the registry used to live only in memory)."""
+    from app.core import security
+    monkeypatch.setattr(security.settings, "DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(security, "_REVOKED_TOKENS", {})
+    monkeypatch.setattr(security, "_revocations_loaded", False)
+    token = security.create_access_token({"sub": "42"})
+    assert security.decode_access_token(token) is not None
+    security.revoke_token(token)
+    assert security.decode_access_token(token) is None
+
+    # simulate a restart: empty memory, nothing loaded yet
+    monkeypatch.setattr(security, "_REVOKED_TOKENS", {})
+    monkeypatch.setattr(security, "_revocations_loaded", False)
+    assert security.is_token_revoked(token) is True
+    assert security.decode_access_token(token) is None
+    other = security.create_access_token({"sub": "43"})
+    assert security.decode_access_token(other) is not None

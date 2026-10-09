@@ -54,7 +54,7 @@ Browser extension: `chrome://extensions` → Developer mode → *Load unpacked* 
 
 ```bash
 cd backend
-pytest tests/                       # 727 tests, all passing
+pytest tests/                       # 989 tests, all passing
 ruff check .                        # defect rules only (see ruff.toml)
 python verify_rule1_deps.py         # every import in app/ is declared in requirements.txt
 
@@ -81,7 +81,7 @@ docs/       history notes
 
 `L0` public retailer APIs → `L1` httpx (skipped for hard targets) → `L2` curl_cffi TLS impersonation →
 `L3` Amazon search-card resolver / `L3B` store-search resolver → `L3C` edge reader (**third-party**, `r.jina.ai`, opt-in) →
-`L3D` local sidecar → `L4A` Camoufox / `L4B` Playwright (only with `ENABLE_BROWSER_FALLBACK=true`; the browser layers return the product page, never a search page) →
+`L3D` local sidecar → `L4A` Camoufox / `L4B` Chromium (patchright or Playwright) / `L4C` zendriver (on by default, `ENABLE_BROWSER_FALLBACK=false` turns them off; each is skipped with one warning if its browser is not installed — run `python backend/scripts/install_browsers.py`; the browser layers return the product page, never a search page) →
 `L6` managed API (if a key is configured). (The old `L5` search-engine-snippet layer was deleted: snippet prices are never accepted.)
 
 ### What counts as a trustworthy price

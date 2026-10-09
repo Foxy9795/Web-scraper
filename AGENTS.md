@@ -44,8 +44,10 @@ Any AI assistant or contributor modifying PriceHound must follow these rules.
   (`... else 4.99`, `price = parsed or 49.99`, `rating=4.5`) or to placeholder text ("Marketplace Merchant", "Tracked Product", "Standard Delivery (2-4 days)").
 - `backend/tests/test_no_fabricated_values.py` scans `app/scraper`, `app/services` and `app/api` and fails on these patterns. Fix the code; only add to its `ALLOW`
   list for a policy constant or a blocklist, with a written reason.
-- Out of scope, always: CAPTCHA solving, fingerprint spoofing, WAF / bot-detection evasion. A store that blocks plain requests is "blocked" in the coverage report;
-  the routes for it are the browser extension (the user's own browser) or an explicit, user-approved managed API.
+- Scraper tooling (owner's decision, Oct 2026): browser-grade fetching for **public product pages** is in scope and is used on purpose: TLS impersonation (curl_cffi),
+  stealth browsers (Camoufox, patchright, zendriver), the NopeCHA free tier, FlareSolverr. Keep the boundary: never log in to a store, never get around a paywall or
+  member-only content, never collect personal data, keep the per-domain pacing and circuit breaker, and keep every result behind the trust gate. A store that still blocks
+  us is "blocked" in the coverage report; the fallbacks are the browser extension (the user's own browser) or an explicit, user-approved managed API.
 
 ## 9. 🤝 Handover to another AI (read this first if you are not the AI that wrote this tree)
 - Start a **fresh session** and read, in order: `CLAUDE.md` (the traps), `FINDINGS.md` (what was measured and why), this file. Long chats degrade; this repo is the memory.
