@@ -18,8 +18,42 @@ AUTH_DEPENDENCIES = {
     auth_module.require_current_user_id,
 }
 
-# (METHOD, path) -> reason it is deliberately reachable without a login.
-PUBLIC_ROUTES: dict = {}
+_P = "/api/v1"
+_CATALOG = "public catalogue/price data, read-only"
+_TOKEN = "protected by an unguessable share token in the URL (capability link), not by a login"
+_AUTH = "must be reachable before a session exists"
+
+# (METHOD, path) -> reason it is deliberately reachable without a login. Adding a route here is a security decision: say why.
+PUBLIC_ROUTES: dict = {
+    ("GET", "/health"): "liveness probe",
+    ("GET", f"{_P}/health"): "liveness probe",
+    ("POST", f"{_P}/auth/login"): _AUTH,
+    ("POST", f"{_P}/auth/login-json"): _AUTH,
+    ("POST", f"{_P}/auth/register"): _AUTH,
+    ("POST", f"{_P}/auth/logout"): "revokes the caller's own token if one is sent; harmless without one",
+    ("POST", f"{_P}/integrations/telegram/webhook"): "verifies X-Telegram-Bot-Api-Secret-Token itself and refuses to run in production without a configured secret",
+    ("GET", f"{_P}/images/proxy"): "serves product photos to <img> tags; SSRF-checked, size-capped, rate-limited",
+    ("GET", f"{_P}/products/"): _CATALOG,
+    ("GET", f"{_P}/products/{{product_id}}"): _CATALOG,
+    ("GET", f"{_P}/products/{{product_id}}/variants"): _CATALOG,
+    ("GET", f"{_P}/stores/"): _CATALOG,
+    ("GET", f"{_P}/stores/{{store_id}}"): _CATALOG,
+    ("GET", f"{_P}/compare/"): _CATALOG,
+    ("GET", f"{_P}/compare/discover"): _CATALOG,
+    ("GET", f"{_P}/deals/"): _CATALOG,
+    ("GET", f"{_P}/deals/feed"): _CATALOG,
+    ("GET", f"{_P}/deals/feed.json"): _CATALOG,
+    ("GET", f"{_P}/deals/feed.xml"): "public RSS feed",
+    ("GET", f"{_P}/groups/suggestions"): "product clusters from the public catalogue (optional user only personalises)",
+    ("GET", f"{_P}/intelligence/{{product_id}}/suite"): "computed from public price history; never calls Gemini",
+    ("GET", f"{_P}/intelligence/{{product_id}}/forecast"): "computed from public price history",
+    ("GET", f"{_P}/intelligence/{{product_id}}/variants"): "reads the store page on request; same data as the public product page",
+    ("GET", f"{_P}/reviews/product/{{product_id}}"): _CATALOG,
+    ("GET", f"{_P}/deal-notes/listing/{{store_product_id}}"): "community notes; exposes only the author's display name",
+    ("GET", f"{_P}/wishlist/shared/{{share_token}}"): _TOKEN,
+    ("POST", f"{_P}/wishlist/shared/{{share_token}}/claim/{{product_id}}"): _TOKEN,
+    ("POST", f"{_P}/wishlist/shared/{{share_token}}/unclaim/{{product_id}}"): _TOKEN,
+}
 
 
 def _requires_login(dependant) -> bool:
@@ -29,10 +63,22 @@ def _requires_login(dependant) -> bool:
 
 
 def _api_routes():
+    """(METHOD, full path, object with .dependant) for every API route, including those behind include_router()."""
     for route in app.routes:
         if isinstance(route, APIRoute):
-            for method in sorted(route.methods - {"HEAD", "OPTIONS"}):
-                yield method, route.path, route
+            candidates = [route]
+        elif hasattr(route, "effective_route_contexts"):   # FastAPI >= 0.14x keeps included routers nested, not flattened
+            candidates = list(route.effective_route_contexts())
+        else:
+            continue
+        for item in candidates:
+            for method in sorted(item.methods - {"HEAD", "OPTIONS"}):
+                yield method, item.path, item
+
+
+def test_sweep_actually_sees_the_api():
+    """Guard: if a FastAPI upgrade changes how routes are exposed, fail here instead of passing on an empty list."""
+    assert len(list(_api_routes())) > 80
 
 
 def test_every_route_requires_login_or_is_listed_as_public():
