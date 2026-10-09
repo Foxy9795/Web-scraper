@@ -40,3 +40,26 @@ async def test_rate_limiter_enforcement_on_sensitive_route(client: AsyncClient):
     finally:
         limiter.enabled = False
 
+
+@pytest.mark.asyncio
+async def test_rate_limiter_enforcement_on_login(client: AsyncClient):
+    """
+    Verifies that calling /auth/login beyond its 5/minute threshold triggers HTTP 429.
+    """
+    from app.core.rate_limit import limiter
+    limiter.enabled = True
+
+    try:
+        hit_429 = False
+        for _ in range(8):
+            resp = await client.post(
+                "/api/v1/auth/login",
+                data={"username": "nobody@example.com", "password": "wrongpassword"}
+            )
+            if resp.status_code == 429:
+                hit_429 = True
+                break
+        assert hit_429, "Rate limiter did not throttle login requests beyond 5/minute limit"
+    finally:
+        limiter.enabled = False
+
