@@ -11,13 +11,30 @@ from datetime import datetime, timedelta, timezone
 
 def analyze_review_sentiment_drift(
     product_title: str,
-    overall_rating: float = 4.5,
-    review_count: int = 150,
+    overall_rating: Optional[float] = None,
+    review_count: int = 0,
     reviews: Optional[List[Dict[str, Any]]] = None
 ) -> Dict[str, Any]:
     """
     Evaluates temporal drift in customer satisfaction and review ratings.
+    Returns an explicit NO_DATA result when no real rating was scraped (it never assumes a default rating).
     """
+    if overall_rating is None and not reviews:
+        return {
+            "product_title": product_title,
+            "overall_rating": None,
+            "review_count": 0,
+            "recent_30d_rating": None,
+            "rating_delta": 0.0,
+            "drift_status": "NO_DATA",
+            "drift_label": "No review data",
+            "badge_color": "slate",
+            "warning_flag": False,
+            "recent_reviews_count": 0,
+            "summary": "No rating or review data has been scraped for this product yet.",
+        }
+    if overall_rating is None:
+        overall_rating = 0.0
     if not reviews:
         # If no granular reviews are stored yet, return stable baseline
         return {

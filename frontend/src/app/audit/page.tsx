@@ -319,6 +319,14 @@ export default function AuditPage() {
                                 <Globe className="w-3 h-3 text-zinc-600" />
                                 <span>{store.domain}</span>
                               </div>
+                              {(store.selector_drift_events ?? 0) > 0 && (
+                                <div className="text-[10px] text-amber-300 mt-1" title="Scrapes succeeded, but the selector that read the price last time no longer matched">
+                                  Selector drift: {store.selector_drift_events} event{store.selector_drift_events === 1 ? "" : "s"} ({store.selector_drift_rate_pct}% of successes)
+                                </div>
+                              )}
+                              {store.needs_attention && (
+                                <div className="text-[10px] text-rose-300 mt-0.5">Needs attention</div>
+                              )}
                             </td>
 
                             <td className="py-4 px-6">

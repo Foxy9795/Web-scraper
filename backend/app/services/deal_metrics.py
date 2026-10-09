@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Dict, Any, Optional
 from app.services.currency import convert_currency
 from app.models.enums import DataSource
+from app.services.price_sanity import trusted_histories
 
 
 def compute_listing_deal_metrics(
@@ -44,7 +45,7 @@ def compute_listing_deal_metrics(
     verified_scrapes = 0
     provenance_weights = []
 
-    for h in price_histories:
+    for h in trusted_histories(price_histories):
         rec_time = getattr(h, "recorded_at", None)
         p = getattr(h, "price", None)
         curr = getattr(h, "currency", currency)

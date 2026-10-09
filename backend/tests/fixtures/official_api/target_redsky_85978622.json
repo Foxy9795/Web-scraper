@@ -1,0 +1,105 @@
+{
+ "data": {
+  "product": {
+   "tcin": "85978622",
+   "price": {
+    "current_retail": 249.99,
+    "display_was_now": false,
+    "formatted_current_price": "$249.99",
+    "formatted_current_price_type": "reg",
+    "reg_retail": 249.99,
+    "location_id": 3991,
+    "external_system_id": "85978622-3991-249.99-2023091302"
+   },
+   "free_shipping": {
+    "enabled": true
+   },
+   "item": {
+    "product_description": {
+     "title": "Apple AirPods Pro 2 Wireless Earbuds with Active Noise Cancellation"
+    },
+    "primary_brand": {
+     "canonical_url": "/b/apple/-/N-5y3ej",
+     "linking_id": "5y3ej",
+     "name": "Apple"
+    },
+    "fulfillment": {
+     "purchase_limit": 2
+    },
+    "enrichment": {
+     "image_info": {
+      "base_url": "//target.scene7.com/is/image/Target/",
+      "primary_image": {
+       "alt_text": "White colored wireless earbuds with silicone ear tips and visible speaker grilles.",
+       "image_name": "GUEST_8e20860c-a6bb-4351-8ce8-78cbbb0e6051",
+       "url": "https://target.scene7.com/is/image/Target/GUEST_8e20860c-a6bb-4351-8ce8-78cbbb0e6051"
+      },
+      "content_labels": [
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_d45e3004-cfa6-4472-982a-e2fb7c31f522"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_8e20860c-a6bb-4351-8ce8-78cbbb0e6051"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_3f3d3796-6631-4455-8de2-378da73c35f2"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_525b47b8-10fb-4d99-bdab-270bdb10b321"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_639c4a49-d0df-4ddf-a621-af6585a6c1ab"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_10c2a4cb-7abd-4d8f-8c75-4204cecd7041"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_1f4094b4-df78-4f06-8e52-3f4cfcef04d3"
+       },
+       {
+        "image_url": "https://target.scene7.com/is/image/Target/GUEST_894432fa-d656-47cf-be60-843c9f83d0a4"
+       }
+      ],
+      "alternate_images": [
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_10c2a4cb-7abd-4d8f-8c75-4204cecd7041",
+        "image_name": "GUEST_10c2a4cb-7abd-4d8f-8c75-4204cecd7041",
+        "alt_text": "White colored wireless earbuds placed in an open charging case with \"L\" and \"R\" labels visible."
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_1f4094b4-df78-4f06-8e52-3f4cfcef04d3",
+        "image_name": "GUEST_1f4094b4-df78-4f06-8e52-3f4cfcef04d3",
+        "alt_text": "Two white colored earbuds with \"Pro-level Active Noise Cancellation\" text below, set against a dark, speckled background."
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_525b47b8-10fb-4d99-bdab-270bdb10b321",
+        "image_name": "GUEST_525b47b8-10fb-4d99-bdab-270bdb10b321",
+        "alt_text": "A person wearing white colored earbuds with a glowing blue circular pattern around the ear and the text \"The world's first all-in-one hearing health experience\" below."
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_d45e3004-cfa6-4472-982a-e2fb7c31f522",
+        "image_name": "GUEST_d45e3004-cfa6-4472-982a-e2fb7c31f522",
+        "alt_text": "White colored earbud with a black mesh detail, accompanied by the text \"Clearer calls with Voice Isolation\" on a black background."
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_639c4a49-d0df-4ddf-a621-af6585a6c1ab",
+        "image_name": "GUEST_639c4a49-d0df-4ddf-a621-af6585a6c1ab",
+        "alt_text": "A person wearing white colored earbuds stands in front of a swirling pattern of white dots on a black background, with the text \"Personalized Spatial Audio\" below."
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_3f3d3796-6631-4455-8de2-378da73c35f2",
+        "image_name": "GUEST_3f3d3796-6631-4455-8de2-378da73c35f2"
+       },
+       {
+        "url": "https://target.scene7.com/is/image/Target/GUEST_894432fa-d656-47cf-be60-843c9f83d0a4",
+        "image_name": "GUEST_894432fa-d656-47cf-be60-843c9f83d0a4",
+        "alt_text": "White earbuds in a charging case with silicone ear tips in sizes XS, S, M, L, and a USB-C charge cable, labeled \"AirPods Pro 2 with MagSafe Charging Case.\""
+       }
+      ],
+      "swatch_image": {}
+     }
+    }
+   }
+  }
+ }
+}

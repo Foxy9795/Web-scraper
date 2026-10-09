@@ -19,9 +19,9 @@ from app.core.config import settings
 
 logger = logging.getLogger("pricehound.session_vault")
 
-VAULT_FILE_PATH = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "vault_cookies.json"
+VAULT_FILE_PATH = settings.data_file(
+    "vault_cookies.json",
+    legacy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "vault_cookies.json"),
 )
 
 

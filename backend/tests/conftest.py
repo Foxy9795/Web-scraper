@@ -1,7 +1,29 @@
 import asyncio
+import atexit
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
+
+# ── Test isolation ───────────────────────────────────────────────────────────
+# Must run BEFORE the "app" package is imported: point every piece of mutable runtime state (SQLite file, image cache,
+# session vault, learned strategies, integration settings, browser profiles) at a throw-away directory so the
+# suite can never read or modify a developer's real data or leave artifacts inside the source tree.
+_TEST_DATA_DIR = tempfile.mkdtemp(prefix="pricehound-tests-")
+atexit.register(shutil.rmtree, _TEST_DATA_DIR, ignore_errors=True)
+os.environ["PRICEHOUND_DATA_DIR"] = _TEST_DATA_DIR
+os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + Path(_TEST_DATA_DIR, "test.db").as_posix()
+os.environ["PRICEHOUND_ENV"] = "development"
+os.environ["PRICEHOUND_ALLOW_GUEST"] = "true"
+os.environ["SECRET_KEY"] = "pytest-only-secret-key-0123456789abcdef0123456789abcdef"
+# Tests must never talk to real third-party services with a developer's real credentials (cost, flakiness, leaks).
+for _name in (
+    "GEMINI_API_KEY", "GEMINI_MODEL", "MANAGED_SCRAPER_API_KEY", "NOPECHA_API_KEY", "CAPTCHA_SOLVER_SIDECAR_URL",
+    "REMOTE_BROWSER_WS_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "SMTP_HOST", "SMTP_USER",
+    "SMTP_PASSWORD", "REDIS_URL", "PRICEHOUND_CUSTOM_PROXIES", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+):
+    os.environ.pop(_name, None)
 
 # Ensure backend root is always on sys.path across all platforms, CI runners, and test executors
 backend_root = str(Path(__file__).resolve().parent.parent)
@@ -38,6 +60,25 @@ def reset_rate_limiter_state():
     limiter.enabled = False
     yield
     limiter.enabled = False
+
+@pytest.fixture(autouse=True)
+def reset_scraper_process_state():
+    """The scraper keeps process-wide memory (dedupe cache, Retry-After, circuit breaker, pacing floors); never let it leak between tests."""
+    from app.scraper import polite_scraper
+    from app.scraper.fetch_policy import retry_after_registry
+
+    def _clear():
+        polite_scraper.scrape_cache._memory_cache.clear()
+        retry_after_registry._until.clear()
+        cb = polite_scraper.circuit_breaker
+        for d in (cb._states, cb._failure_counts, cb._cooldown_expiry, cb._cooldown_duration, cb._probe_started, cb._success_counts):
+            d.clear()
+        polite_scraper.rate_limiter._min_delay.clear()
+
+    _clear()
+    yield
+    _clear()
+
 
 TEST_DB_URL = "sqlite+aiosqlite:///:memory:"
 

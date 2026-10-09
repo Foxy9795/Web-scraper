@@ -12,12 +12,11 @@ import shutil
 import logging
 from typing import Optional
 
+from app.core.config import settings
+
 logger = logging.getLogger("pricehound.browser_profile_storage")
 
-BASE_PROFILES_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    ".browser_profiles"
-)
+BASE_PROFILES_DIR = os.path.join(os.path.abspath(settings.DATA_DIR), "browser_profiles")
 
 
 class BrowserProfileStorage:

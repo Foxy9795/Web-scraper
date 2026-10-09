@@ -72,8 +72,8 @@ async def send_telegram_alert(
     """Dispatches Telegram alert via Telegram Bot API."""
     bot_token = settings.TELEGRAM_BOT_TOKEN
     if not bot_token or not chat_id:
-        logger.info(f"[Mock Telegram] Chat ID: {chat_id} | '{product_title}' dropped to {currency} {current_price} on {store_name}")
-        return True
+        logger.warning(f"Telegram alert NOT sent (no TELEGRAM_BOT_TOKEN or chat id) for '{product_title}' at {currency} {current_price} on {store_name}")
+        return False
 
     text = (
         f"🐕 *PriceHound Price Drop Alert*\n\n"

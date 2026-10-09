@@ -19,6 +19,15 @@ from bs4 import BeautifulSoup, Tag, NavigableString
 
 logger = logging.getLogger("pricehound.price_sanitizer")
 
+
+_EXPLICIT_CURRENCY_RE = re.compile(r"[$₹€£¥]|\b(?:USD|EUR|GBP|CAD|AUD|INR|CHF|SEK|NOK|DKK|AED|SAR|BRL|MXN|JPY|CNY|SGD|NZD|PLN|TRY|ZAR|Rs\.?|kr|R\$|US\$)(?![A-Za-z])", re.I)
+_REJECT_CONTEXT_RE = re.compile(
+    r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b|\b(?:from|as\s+low\s+as)\b|^\s*(?:save|coupon|up\s+to|discount|cashback|off)\b|%\s*off|\bx\s*\d",
+    re.I,
+)
+_INSTALLMENT_RE = re.compile(r"\b\d{1,2}\s*(?:x|×)\s*[$₹€£¥]?\s*\d", re.I)
+_RANGE_RE = re.compile(r"[\d.,]\s*(?:-|–|—|\bto\b)\s*[$₹€£¥]?\s*\d", re.I)
+
 # Zero-decimal currencies where 1 unit = 1 minor unit (never divide by 100)
 ZERO_DECIMAL_CURRENCIES = {
     "JPY", "KRW", "VND", "CLP", "HUF", "IDR", "PYG", "RWF", "UGX", "BIF", "DJF", "GNF", "KMF"
@@ -29,6 +38,8 @@ KNOWN_SHOPIFY_CENTS_INDICATORS = [
     "myshopify.com", "cdn.shopify.com", "shopify", "allbirds.com", "gymshark.com",
     "alphaleteathletics.com", "kyliecosmetics.com"
 ]
+
+MINOR_UNIT_SOURCES = frozenset({"shopify_variant", "shopify_analytics", "shopify_window"})
 
 # Strikethrough / Outdated regular price HTML tags
 STRIKETHROUGH_TAGS = {"del", "strike", "s"}
@@ -64,6 +75,60 @@ BUYBOX_CONTAINER_SELECTORS = [
 ]
 
 
+
+# Class/id/data-testid fragments of containers that show OTHER products' prices (or non-price money text).
+RELATED_CONTAINER_KEYWORDS = (
+                    "carousel", "fbt", "frequently-bought", "recommended", "recommendation",
+                    "recommendations", "upsell", "related", "sponsored", "accessory",
+                    "accessories", "bundle-component", "warranty", "protection-plan",
+                    "similar-items", "similarities", "sims", "dp-ads", "feed-carousel",
+                    "financing", "installment", "unit-price", "reviews", "rhf",
+                    # other products' prices that sit earlier in the DOM than the main buybox
+                    "also-viewed", "alsoviewed", "also-bought", "also-like", "alsolike", "you-may", "youmay", "you-might",
+                    "product-recs", "product-rec", "-recs", "_recs", "cross-sell", "crosssell", "recently-viewed", "recentlyviewed",
+                    "customers-also", "people-also", "more-like", "more-from", "complete-the-look", "shop-the-look",
+                    "similar-product", "similar-item", "similaritems", "other-products", "swiper-slide", "product-slider",
+)
+
+
+def strip_related_containers(soup: BeautifulSoup) -> BeautifulSoup:
+    """Returns a copy of `soup` with header/footer/nav and every related-products / carousel / financing container removed."""
+    clean = BeautifulSoup(str(soup), "lxml")
+    for tag in clean.find_all(["header", "footer", "nav"]):
+        tag.decompose()
+    for tag in list(clean.find_all(True)):
+        if tag.name in ("html", "body", "main", "head") or (hasattr(tag, "decomposed") and tag.decomposed):
+            continue  # never strip a page-level wrapper because of a body/theme class
+        attrs = " ".join([" ".join(tag.get("class", []) if isinstance(tag.get("class"), list) else [str(tag.get("class", ""))]), str(tag.get("id", "")), str(tag.get("data-testid", ""))]).lower()
+        if attrs.strip() and any(kw in attrs for kw in RELATED_CONTAINER_KEYWORDS):
+            tag.decompose()
+    return clean
+
+_HIDDEN_STYLE_RE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?:px|pt|em|rem)?(?![.\d])|(?:left|top|text-indent)\s*:\s*-\d{4,}", re.I)
+# Visually hidden on purpose, for screen readers: real content (Amazon's `a-offscreen` holds the actual price), so these are never removed.
+_SCREEN_READER_CLASSES = frozenset({"a-offscreen", "sr-only", "visually-hidden", "visuallyhidden", "screen-reader-text", "screenreader-only", "screen-reader-only", "hidden-accessibly", "u-hidden-visually"})
+
+
+def strip_hidden_nodes(soup: BeautifulSoup) -> BeautifulSoup:
+    """
+    Returns a copy of `soup` without elements the visitor cannot see: the `hidden` attribute, inline display:none / visibility:hidden / font-size:0 /
+    far off-screen positions, and <template> / <noscript>. Hidden elements carry other variants' prices, decoys and stale values.
+    Deliberately NOT removed: aria-hidden (sites mark the visible price that way), opacity (used for fade-ins), and screen-reader classes.
+    """
+    clean = BeautifulSoup(str(soup), "lxml")
+    for tag in clean.find_all(["template", "noscript"]):
+        tag.decompose()
+    for tag in list(clean.find_all(True)):
+        if tag.name in ("html", "body", "head", "script", "style") or (hasattr(tag, "decomposed") and tag.decomposed):
+            continue
+        classes = {str(c).lower() for c in (tag.get("class") or [])}
+        if classes & _SCREEN_READER_CLASSES:
+            continue
+        if tag.has_attr("hidden") or _HIDDEN_STYLE_RE.search(str(tag.get("style") or "")):
+            tag.decompose()
+    return clean
+
+
 class UniversalPriceSanitizer:
     """
     State-of-the-art price extraction and sanitization engine with multi-layer verification.
@@ -85,12 +150,13 @@ class UniversalPriceSanitizer:
         el_id = str(element.get("id", "")).lower()
         data_testid = str(element.get("data-testid", "")).lower()
 
-        # Check for financing / installment / unit-price / trade-in keywords
-        for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit", "trade-in", "trade_in", "tradein", "footnote", "subheading", "disclaimer"]:
+        # Check for financing / installment / unit-price / trade-in / shipping fee keywords
+        for k in ["financing", "monthly", "installment", "affirm", "klarna", "afterpay", "emi", "unit-price", "price-per-unit", "trade-in", "trade_in", "tradein", "footnote", "subheading", "disclaimer",
+                  "ribbon", "promo-banner", "bank-offer", "cashback", "delivery-fee", "delivery_fee", "shipping-fee", "shipping_fee", "shipping-cost", "delivery-cost", "freight"]:
             if k in classes or k in el_id or k in data_testid:
                 return True
 
-        # 2. Check text content for installment / unit pricing / trade-in indicators
+        # 2. Check text content for installment / unit pricing / trade-in / shipping fee indicators
         text = element.get_text(strip=True).lower()
         if re.search(r"(?:/|\bper\s+)\s*(?:mo|month|pm|week|bi-weekly|oz|fl\.?\s*oz|lb|count|ct|ea)\b", text, re.I):
             return True
@@ -98,7 +164,13 @@ class UniversalPriceSanitizer:
         if re.search(r"\b(?:trade-in|trade\s+in|with\s+trade|after\s+trade|footnote|est\.?\s*payment)\b", text, re.I):
             return True
 
+        if re.search(r"\b(?:delivery\s+fee|shipping\s+fee|shipping\s+cost|delivery\s+cost|standard\s+delivery|express\s+delivery|postage)\b", text, re.I):
+            return True
+
         if re.search(r"\b(?:save\s+[\$₹€£]|coupon|up\s+to\s+[\$₹€£]|cashback)\b", text, re.I) and not re.search(r"\b(?:now|price|pay)\b", text, re.I):
+            return True
+        # bank / card promotions name an amount that is never the selling price ("Get ₹4000 instant cashback on ... with eligible cards")
+        if re.search(r"\b(?:cash\s*back|instant\s+(?:savings|discount)|bank\s+offer|with\s+eligible\s+(?:cards?|banks?))\b", text, re.I):
             return True
 
         # 3. Check ancestor hierarchy for disqualified containers
@@ -114,13 +186,7 @@ class UniversalPriceSanitizer:
                 if p_tag in ["header", "footer", "nav"]:
                     return True
 
-                for kw in [
-                    "carousel", "fbt", "frequently-bought", "recommended", "recommendation",
-                    "recommendations", "upsell", "related", "sponsored", "accessory",
-                    "accessories", "bundle-component", "warranty", "protection-plan",
-                    "similar-items", "similarities", "sims", "dp-ads", "feed-carousel",
-                    "financing", "installment", "unit-price", "reviews", "rhf"
-                ]:
+                for kw in RELATED_CONTAINER_KEYWORDS:
                     if kw in p_classes or kw in p_id or kw in p_testid:
                         return True
 
@@ -161,6 +227,47 @@ class UniversalPriceSanitizer:
     @staticmethod
     def parse_numeric_price(raw_val: Any, currency: str = "USD", domain: str = "", source_type: str = "generic") -> Optional[float]:
         """
+        Parses a price. The hand-written rules below (`_parse_numeric_price_rules`) understand context words, ranges and
+        installment text; the `price-parser` library understands locale number formats. The two are combined:
+
+        * rules say "no price"  -> only accepted from price-parser when the text has an explicit currency marker;
+        * the two disagree      -> price-parser wins for pure number formatting (e.g. "R$ 1.299,90" was read as 1.29 and
+                                   "1.299" as 1.299 by the rules, a 1000x error).
+        Non-string inputs (already numeric) keep the cents-normalisation path unchanged.
+        """
+        if isinstance(raw_val, str) and _INSTALLMENT_RE.search(raw_val):
+            return None  # "12 x $9.99" is a payment plan, not the price
+        rules = UniversalPriceSanitizer._parse_numeric_price_rules(raw_val, currency, domain, source_type)
+        if raw_val is None or isinstance(raw_val, (int, float)):
+            return rules
+        if source_type in MINOR_UNIT_SOURCES:
+            return rules  # the source is declared to be in minor units; a number-format arbiter must not undo the /100
+        text = str(raw_val).strip()
+        if not text or len(text) > 80:
+            return rules
+        text = text.replace('’', "'").replace('ʻ', "'").replace('`', "'")
+        # Text that the rules deliberately reject (installments, "save $X", unit prices, fused model numbers) must stay rejected.
+        if rules is None and not _EXPLICIT_CURRENCY_RE.search(text):
+            return None
+        if rules is None and _REJECT_CONTEXT_RE.search(text):
+            return None
+        try:
+            from price_parser import Price
+            lib = Price.fromstring(text, decimal_separator=None).amount_float
+        except Exception:
+            return rules
+        if lib is None or lib <= 0:
+            return rules
+        if rules is None:
+            return float(lib)
+        if abs(lib - rules) > 0.005 and not _REJECT_CONTEXT_RE.search(text) and not _RANGE_RE.search(text):
+            logger.debug(f"[PriceSanitizer] {text!r}: rules={rules} price-parser={lib}; using price-parser")
+            return float(lib)
+        return rules
+
+    @staticmethod
+    def _parse_numeric_price_rules(raw_val: Any, currency: str = "USD", domain: str = "", source_type: str = "generic") -> Optional[float]:
+        """
         Parses numeric prices with strict protection against unwarranted cents division.
         """
         if raw_val is None:
@@ -175,6 +282,7 @@ class UniversalPriceSanitizer:
         s = str(raw_val).strip()
         if not s:
             return None
+        s = re.sub(r"(\d)['’](\d{3})", r"\1\2", s)
 
         s_lower = s.lower()
 
@@ -341,7 +449,8 @@ class UniversalPriceSanitizer:
         custom_price_selectors: Optional[List[str]] = None,
         custom_strike_selectors: Optional[List[str]] = None,
         currency: str = "USD",
-        domain: str = ""
+        domain: str = "",
+        trace: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Optional[float], Optional[float]]:
         """
         Extracts (selling_price, original_price) scoped strictly to the primary buybox container,
@@ -404,6 +513,8 @@ class UniversalPriceSanitizer:
                 p = UniversalPriceSanitizer.parse_numeric_price(raw_text, currency=currency, domain=domain)
                 if p and p > 0:
                     selling_price = p
+                    if trace is not None:
+                        trace["selector"] = sel  # replayable later (scraper/selector_memory.py)
                     break
             if selling_price:
                 break
@@ -495,17 +606,17 @@ class UniversalPriceSanitizer:
     def validate_price_mrp_pair(price: Optional[float], original_price: Optional[float]) -> Tuple[Optional[float], Optional[float]]:
         """
         Enforces invariant: original_price (MSRP) MUST be >= selling price.
-        If reversed, swaps them; if equal or missing, sets original_price = price so MRP is always present.
+        If the pair is inverted the *selling price is kept as read* and the implausible list price is discarded
+        (never swapped: swapping silently turns an unrelated lower number into the selling price). A list price more
+        than 10x the selling price is a scale/parse error and is discarded too. Missing/equal means "no markdown",
+        recorded as original_price == price.
         """
         if not price or price <= 0:
             return None, None
 
         if original_price is not None:
-            if original_price <= 0:
+            if original_price <= 0 or original_price < price or original_price > price * 10:
                 original_price = price
-            elif original_price < price:
-                # Inversion: retailer had list price lower or swapped
-                price, original_price = original_price, price
         else:
             original_price = price
 

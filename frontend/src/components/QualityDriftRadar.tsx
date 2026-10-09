@@ -6,9 +6,9 @@ import { Star, AlertTriangle, CheckCircle, TrendingUp, TrendingDown, Activity } 
 interface QualityDriftRadarProps {
   data?: {
     product_title?: string;
-    overall_rating?: number;
+    overall_rating?: number | null;
     review_count?: number;
-    recent_30d_rating?: number;
+    recent_30d_rating?: number | null;
     rating_delta?: number;
     drift_status?: string;
     drift_label?: string;
@@ -58,16 +58,16 @@ export default function QualityDriftRadar({ data }: QualityDriftRadarProps) {
         <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800">
           <span className="text-[10px] text-zinc-400 font-semibold block mb-1">Lifetime Rating</span>
           <div className="text-sm font-bold text-white flex items-center gap-1">
-            <span>{data.overall_rating?.toFixed(1) || "4.5"}</span>
+            <span>{data.overall_rating != null ? data.overall_rating.toFixed(1) : "—"}</span>
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
           </div>
-          <span className="text-[10px] text-zinc-400">{data.review_count || 100}+ reviews</span>
+          <span className="text-[10px] text-zinc-400">{data.review_count ? `${data.review_count} reviews` : "no review data"}</span>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-zinc-950/60 border border-zinc-800">
           <span className="text-[10px] text-zinc-400 font-semibold block mb-1">Recent 60-Day Score</span>
           <div className="text-sm font-bold text-white flex items-center gap-1">
-            <span>{data.recent_30d_rating?.toFixed(1) || "4.5"}</span>
+            <span>{data.recent_30d_rating != null ? data.recent_30d_rating.toFixed(1) : "—"}</span>
             <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
           </div>
           <span className="text-[10px] text-zinc-400">Recent Batch Velocity</span>

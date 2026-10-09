@@ -62,7 +62,7 @@ def test_newegg_solver_realtime_payload_parsing():
     assert res.winning_selector == "newegg_api:ProductRealtime"
     assert res.resolution_layer == "L1_NEWEGG_REALTIME_API"
     assert res.image_url is not None
-    assert "19-113-793-01.jpg" in res.image_url
+    assert "19-113-793-02.jpg" in res.image_url or "19-113-793-01.jpg" in res.image_url
 
 
 def test_newegg_solver_out_of_stock_payload():

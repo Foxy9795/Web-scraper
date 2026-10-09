@@ -1,0 +1,93 @@
+{
+ "status": "ok",
+ "result": {
+  "items": [
+   {
+    "productId": "E486614-000",
+    "name": "イージーケアソフトシャツ",
+    "prices": {
+     "base": {
+      "currency": {
+       "code": "JPY",
+       "symbol": "¥"
+      },
+      "value": 3990
+     },
+     "promo": null,
+     "isDualPrice": false
+    },
+    "l1Id": "486614",
+    "representative": {
+     "color": {
+      "code": "COL57",
+      "displayCode": "57",
+      "name": "OLIVE",
+      "display": {
+       "showFlag": true,
+       "chipType": 0
+      },
+      "filterCode": "GREEN"
+     },
+     "flags": {
+      "priceFlags": [],
+      "productFlags": [
+       {
+        "code": "unisex",
+        "name": "男女兼用",
+        "id": 135,
+        "rank": 103,
+        "type": "product_flag",
+        "isRepresentativeL2Flag": true,
+        "effectiveTime": {},
+        "flagColor": "normal"
+       },
+       {
+        "code": "extraLargeStoreOnly",
+        "name": "リサイクル素材",
+        "id": 1,
+        "rank": 18,
+        "type": "product_flag",
+        "isRepresentativeL2Flag": true,
+        "effectiveTime": {},
+        "flagColor": "normal"
+       }
+      ]
+     },
+     "l2Id": "09474390",
+     "pld": {
+      "code": "PTB000",
+      "displayCode": "000",
+      "name": "-",
+      "display": {
+       "showFlag": false,
+       "chipType": 0
+      }
+     },
+     "sales": true,
+     "size": {
+      "code": "SMA002",
+      "displayCode": "002",
+      "name": "XS",
+      "display": {
+       "showFlag": true,
+       "chipType": 0
+      }
+     },
+     "communicationCode": "486614-57-002-000"
+    },
+    "images": {
+     "main": {
+      "33": {
+       "image": "https://image.uniqlo.com/UQ/ST3/jp/imagesgoods/486614/item/jpgoods_33_486614_3x4.jpg",
+       "model": [
+        {
+         "modelGender": "Men"
+        }
+       ]
+      }
+     }
+    }
+   }
+  ]
+ }
+}

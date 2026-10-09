@@ -10,10 +10,12 @@ from app.models.store import Store
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
+from app.scraper import offer_details
 from app.scraper.cascade import ScraperCascade
 from app.services.matching import resolve_or_create_product
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
-from app.services.image_resolver import resolve_best_product_image
+from app.services.image_resolver import resolve_best_product_image, is_safe_url_host_async
+from app.services.price_sanity import is_price_anomalous
 
 logger = logging.getLogger("pricehound.service.ingestion")
 
@@ -77,17 +79,41 @@ class ProductIngestionService:
     @classmethod
     async def ingest_url(cls, db: AsyncSession, url: str) -> Tuple[Product, StoreProduct, str]:
         url = url.strip()
+        if len(url) > 2048:
+            raise ValueError("URL is too long.")
         domain = extract_domain_from_url(url)
         if not domain:
             raise ValueError("Could not parse valid store domain from URL.")
+        # SSRF guard: only public http(s) hosts may be fetched (no localhost / private networks / cloud metadata).
+        if not await is_safe_url_host_async(url):
+            raise ValueError("URL must be a public http(s) product page; private or internal addresses are not allowed.")
 
-        store = await cls.get_or_create_store(db, domain)
         cascade = ScraperCascade()
         scraped_data, layer_used = await cascade.scrape(url)
+        if scraped_data:
+            from app.scraper.progress import report
+            report("saving", "Saving the first reading")
+        return await cls.persist_scraped(db, url, domain, scraped_data, layer_used)
 
-        has_valid_price = (scraped_data.price and scraped_data.price > 0) or (scraped_data.original_price and scraped_data.original_price > 0)
+    @classmethod
+    async def persist_scraped(cls, db: AsyncSession, url: str, domain: str, scraped_data, layer_used: str) -> Tuple[Product, StoreProduct, str]:
+        """
+        Validates a scrape result and writes product / listing / history. Shared by every source (server scrape, browser extension), so they all get the
+        same rules: no title or price -> nothing is stored; an implausible jump is flagged and never replaces the price; offer details and stock are
+        stored only when the page stated them.
+        """
+        has_valid_price = bool(
+            scraped_data
+            and (
+                (scraped_data.price and scraped_data.price > 0)
+                or (scraped_data.original_price and scraped_data.original_price > 0)
+            )
+        )
         if not scraped_data or not scraped_data.title or len(scraped_data.title) < 3 or not has_valid_price:
             raise ValueError(f"Scraper was blocked or unable to extract authentic price/title from {domain}.")
+
+        # Only create the Store row once we hold real data (a blocked scrape must not leave an orphan store).
+        store = await cls.get_or_create_store(db, domain)
 
         # Resolve authentic image
         image_url = await resolve_best_product_image(
@@ -102,7 +128,8 @@ class ProductIngestionService:
             scraped_title=scraped_data.title,
             category=cat_inferred,
             brand=brand_inferred,
-            image_url=image_url or scraped_data.image_url
+            image_url=image_url or scraped_data.image_url,
+            image_candidates=scraped_data.image_candidates
         )
 
         # Check for existing StoreProduct listing (by URL or store_id + product_id pair)
@@ -120,11 +147,9 @@ class ProductIngestionService:
 
         # Evaluate price anomaly vs historic listing price
         is_anomalous = False
-        if listing and listing.current_price and listing.current_price > 0 and effective_price and effective_price > 0:
-            ratio = effective_price / listing.current_price
-            if ratio < 0.15 or ratio > 6.0:
-                is_anomalous = True
-                logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} (ratio: {ratio:.2f}) flagged as FLAGGED_ANOMALY.")
+        if listing and is_price_anomalous(listing.current_price, effective_price):
+            is_anomalous = True
+            logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} flagged as FLAGGED_ANOMALY.")
 
         item_data_source = DataSource.FLAGGED_ANOMALY if is_anomalous else DataSource.SCRAPED_LIVE
 
@@ -137,8 +162,12 @@ class ProductIngestionService:
                 original_price=scraped_data.original_price,
                 currency=scraped_data.currency or "USD",
                 in_stock=scraped_data.in_stock,
+                stock_status=getattr(scraped_data, "stock_status", None),
                 data_source=item_data_source,
                 scrape_layer_used=layer_used,
+                price_source=getattr(scraped_data, "price_source", None),
+                **{k: getattr(scraped_data, k, None) for k in offer_details.OFFER_DETAIL_FIELDS},
+                price_corroboration=getattr(scraped_data, "price_corroboration", None),
                 last_scraped_at=datetime.now(timezone.utc),
                 rating=scraped_data.rating,
                 review_count=scraped_data.review_count
@@ -147,13 +176,21 @@ class ProductIngestionService:
             await db.commit()
             await db.refresh(listing)
         else:
-            if effective_price and effective_price > 0:
+            # An implausible jump is recorded (flagged) in the history but never replaces the listing's price.
+            if effective_price and effective_price > 0 and not is_anomalous:
                 listing.current_price = effective_price
             if scraped_data.original_price:
                 listing.original_price = scraped_data.original_price
-            listing.in_stock = scraped_data.in_stock
-            listing.data_source = item_data_source
+            if getattr(scraped_data, "in_stock_known", True):
+                listing.in_stock = scraped_data.in_stock
+            listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
+            if not is_anomalous:
+                listing.data_source = item_data_source
             listing.scrape_layer_used = layer_used
+            if not is_anomalous:
+                offer_details.copy_to_listing(listing, scraped_data)
+                listing.price_source = getattr(scraped_data, "price_source", None)
+                listing.price_corroboration = getattr(scraped_data, "price_corroboration", None)
             listing.last_scraped_at = datetime.now(timezone.utc)
             if scraped_data.rating:
                 listing.rating = scraped_data.rating
@@ -175,3 +212,14 @@ class ProductIngestionService:
             await db.commit()
 
         return product, listing, layer_used
+
+    @classmethod
+    async def ingest_scraped_data(
+        cls,
+        db: AsyncSession,
+        domain: str,
+        url: str,
+        scraped_data,
+        layer_used: str
+    ) -> Tuple[Product, StoreProduct, str]:
+        return await cls.persist_scraped(db=db, url=url, domain=domain, scraped_data=scraped_data, layer_used=layer_used)

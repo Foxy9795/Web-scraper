@@ -103,15 +103,33 @@ class ResilientSchemaExtractor:
                         continue
 
                     avail = "InStock" in str(offers.get("availability", "")) or "https://schema.org/InStock" in str(offers.get("availability", ""))
-                    images = item.get("image", [])
-                    img_url = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else None)
+                    raw_images = item.get("image", [])
+                    extracted_candidates = []
+                    if isinstance(raw_images, str):
+                        extracted_candidates.append(raw_images)
+                    elif isinstance(raw_images, dict):
+                        cand_url = raw_images.get("url") or raw_images.get("contentUrl")
+                        if cand_url:
+                            extracted_candidates.append(cand_url)
+                    elif isinstance(raw_images, list):
+                        for img_elem in raw_images:
+                            if isinstance(img_elem, str):
+                                extracted_candidates.append(img_elem)
+                            elif isinstance(img_elem, dict):
+                                cand_url = img_elem.get("url") or img_elem.get("contentUrl")
+                                if cand_url:
+                                    extracted_candidates.append(cand_url)
+
+                    upgraded_candidates = [upgrade_cdn_image_url(c) for c in extracted_candidates if c]
+                    primary_img = upgraded_candidates[0] if upgraded_candidates else None
 
                     return ScrapedData(
                         title=title,
                         price=price,
                         original_price=orig_price,
                         currency=curr,
-                        image_url=upgrade_cdn_image_url(img_url) if img_url else None,
+                        image_url=primary_img,
+                        image_candidates=upgraded_candidates,
                         in_stock=avail,
                         url=url,
                         store_domain=domain or "",
@@ -170,7 +188,7 @@ class ResilientSchemaExtractor:
                 title = title_tag.get_text(strip=True) if title_tag else ""
                 img = img_tag.get("src") or img_tag.get("content") if img_tag else None
                 return ScrapedData(
-                    title=title or "Tracked Product",
+                    title=title or "",
                     price=price,
                     currency=curr,
                     image_url=upgrade_cdn_image_url(img) if img else None,
@@ -184,30 +202,58 @@ class ResilientSchemaExtractor:
     @staticmethod
     def extract_opengraph_twitter(soup: BeautifulSoup, url: str, domain: str = "") -> Optional[ScrapedData]:
         p_tag = (
-            soup.find("meta", property="og:price:amount")
-            or soup.find("meta", property="product:price:amount")
-            or soup.find("meta", attrs={"name": "twitter:data1"})
+            soup.find("meta", property=re.compile(r"^(?:og:price:amount|product:price:amount|product:sale_price:amount)$", re.I))
+            or soup.find("meta", attrs={"name": re.compile(r"^(?:og:price:amount|product:price:amount|product:sale_price:amount|price|product_price|product:price|twitter:data1)$", re.I)})
+            or soup.find("meta", property=re.compile(r"^(?:twitter:data1|price)$", re.I))
         )
         if not p_tag:
             return None
 
-        curr = infer_currency_from_domain_or_text(domain)
+        curr_tag = (
+            soup.find("meta", property=re.compile(r"^(?:og:price:currency|product:price:currency)$", re.I))
+            or soup.find("meta", attrs={"name": re.compile(r"^(?:og:price:currency|product:price:currency|currency|price_currency)$", re.I)})
+        )
+        curr = curr_tag.get("content", "").strip().upper() if curr_tag else infer_currency_from_domain_or_text(domain)
+
         price = UniversalPriceSanitizer.parse_numeric_price(p_tag.get("content", ""), currency=curr, domain=domain, source_type="opengraph")
         if not price or price <= 0:
             return None
 
-        title_tag = soup.find("meta", property="og:title") or soup.find("meta", attrs={"name": "twitter:title"})
-        img_tag = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
+        title_tag = (
+            soup.find("meta", property=re.compile(r"^(?:og:title|product:title)$", re.I))
+            or soup.find("meta", attrs={"name": re.compile(r"^(?:og:title|product:title|twitter:title)$", re.I)})
+        )
+        title = title_tag.get("content", "").strip() if title_tag else ""
+        if not title:
+            h1 = soup.find("h1")
+            title = h1.get_text(strip=True) if h1 else ""
+        if not title and soup.title:
+            title = soup.title.get_text(strip=True)
+            title = re.sub(r"\s+[|\-–—]\s+.*$", "", title).strip()
 
-        title = title_tag.get("content", "") if title_tag else ""
+        img_tag = (
+            soup.find("meta", property=re.compile(r"^(?:og:image|og:image:secure_url|product:image)$", re.I))
+            or soup.find("meta", attrs={"name": re.compile(r"^(?:og:image|product:image|twitter:image)$", re.I)})
+        )
         img = img_tag.get("content", "") if img_tag else None
 
+        in_stock = True
+        avail_tag = (
+            soup.find("meta", property=re.compile(r"^(?:product:availability|og:availability)$", re.I))
+            or soup.find("meta", attrs={"name": re.compile(r"^(?:product:availability|og:availability|availability)$", re.I)})
+        )
+        if avail_tag:
+            avail_str = avail_tag.get("content", "").strip().lower()
+            if any(term in avail_str for term in ("out of stock", "outofstock", "discontinued", "sold out", "unavailable")):
+                in_stock = False
+
         return ScrapedData(
-            title=title or "Tracked Product",
+            title=title or "",
             price=price,
+            original_price=price,
             currency=curr,
             image_url=upgrade_cdn_image_url(img) if img else None,
-            in_stock=True,
+            in_stock=in_stock,
             url=url,
             store_domain=domain,
             resolution_layer="resilient_schema_opengraph"

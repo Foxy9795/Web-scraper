@@ -1,4 +1,6 @@
+import asyncio
 import logging
+import re
 from typing import List, Dict, Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -9,11 +11,49 @@ from app.models.store_product import StoreProduct
 from app.models.store import Store
 from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
+from app.scraper import offer_details
 from app.scraper.search_scrapers import discover_cross_store_listings
 from app.services.currency import convert_currency
 from app.services.store_registry import clean_canonical_product_url, is_genuine_product_pdp_url
 
 logger = logging.getLogger("pricehound.discovery")
+
+
+_MISMATCH = object()
+
+
+async def _verify_candidates(urls: List[str], product: Product, limit: int = 4, timeout: float = 75.0) -> Dict[str, Any]:
+    """
+    Reads each candidate's own product page through the normal scraper (same trust gate as a pasted link) so the stored listing carries a verified
+    price, currency, stock and offer details instead of a search-card guess. Result per url: ScrapedData (verified), _MISMATCH (the page is a
+    different product: drop it) or absent (page could not be read: the search-card values are kept, labelled as such).
+    """
+    from app.scraper.cascade import ScraperCascade
+    from app.scraper.entity_matcher import is_exact_entity_match
+
+    gate = asyncio.Semaphore(limit)
+    out: Dict[str, Any] = {}
+
+    async def one(url: str):
+        async with gate:
+            try:
+                data, layer = await asyncio.wait_for(ScraperCascade().scrape(url), timeout)
+            except Exception as exc:
+                logger.debug(f"[Discovery verify] {url}: {exc}")
+                return
+        if not data or not data.price or data.price <= 0:
+            return
+        if data.title:
+            _, same = is_exact_entity_match(product.title, data.title, product.brand)
+            if not same:
+                logger.info(f"[Discovery verify] page is a different product: '{data.title}' vs '{product.title}'")
+                out[url] = _MISMATCH
+                return
+        data.resolution_layer = layer or getattr(data, "resolution_layer", None)
+        out[url] = data
+
+    await asyncio.gather(*(one(u) for u in urls))
+    return out
 
 
 async def auto_discover_competitors_for_product(db: AsyncSession, product_id: int) -> Dict[str, Any]:
@@ -60,6 +100,7 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         category=product.category or "",
         min_similarity=0.55,
         return_telemetry=True,
+        known_asins={m.group(1) for sp in existing_store_products for m in [re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", sp.url or "")] if m},
     )
 
     # Canonicalize candidate URLs and purge search/tracking provenance parameters
@@ -75,6 +116,14 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         existing_urls = {u.lower().strip() for u in (await db.execute(stmt_existing)).scalars().all()}
 
     new_discoveries = []
+
+    pending_urls = []
+    for item in candidates:
+        u = clean_canonical_product_url((item.get("url") or "").strip())
+        d = (item.get("domain") or "").lower().strip()
+        if u and d and is_genuine_product_pdp_url(u) and u.lower() not in existing_urls and d not in existing_domains:
+            pending_urls.append(u)
+    verified = await _verify_candidates(pending_urls, product) if pending_urls else {}
 
     for item in candidates:
         domain = item.get("domain", "").lower().strip()
@@ -94,6 +143,19 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         cand_title = item.get("title", "")
         rating = item.get("rating")
         review_count = item.get("review_count")
+
+        ver = verified.get(pdp_url)
+        if ver is _MISMATCH:
+            continue
+        if ver is not None:
+            # The product page itself answered: its figures replace the search card's.
+            price = ver.price
+            orig_price = ver.original_price if ver.original_price and ver.original_price > price else None
+            currency = ver.currency or currency
+            rating = ver.rating or rating
+            review_count = ver.review_count or review_count
+            item["in_stock"] = ver.in_stock if getattr(ver, "in_stock_known", True) else item.get("in_stock", True)
+            cand_title = ver.title or cand_title
 
         if not price or price <= 0 or not item.get("in_stock", True):
             continue
@@ -160,11 +222,16 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
             currency=currency,
             in_stock=item.get("in_stock", True),
             data_source=DataSource.SCRAPED_LIVE,
-            scrape_layer_used="cross_store_discovery",
+            scrape_layer_used=(getattr(ver, "resolution_layer", None) if ver is not None else None) or "cross_store_discovery",
+            price_source=(getattr(ver, "price_source", None) or "PAGE_DOM") if ver is not None else "SEARCH_CARD",
+            stock_status=getattr(ver, "stock_status", None) if ver is not None else None,
+            price_corroboration=getattr(ver, "price_corroboration", None) if ver is not None else None,
             rating=rating,
             review_count=review_count,
             last_scraped_at=datetime.now(timezone.utc),
         )
+        if ver is not None:
+            offer_details.copy_to_listing(store_product, ver)
         db.add(store_product)
         await db.flush()
 
@@ -174,7 +241,7 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
             price=price,
             currency=currency,
             data_source=DataSource.SCRAPED_LIVE,
-            scrape_layer="cross_store_discovery",
+            scrape_layer=store_product.scrape_layer_used,
             recorded_at=datetime.now(timezone.utc),
         )
         db.add(price_history)
@@ -190,6 +257,7 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
             "currency": currency,
             "url": pdp_url,
             "title": cand_title,
+            "verified_on_product_page": ver is not None,
             "similarity_score": item.get("similarity_score", 0.0),
             "rating": rating,
             "review_count": review_count,

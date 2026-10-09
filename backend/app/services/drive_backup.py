@@ -8,6 +8,8 @@ import json
 import os
 import io
 import logging
+
+from app.core.config import settings as app_settings
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any
 
@@ -16,7 +18,7 @@ logger = logging.getLogger(__name__)
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _CREDS_FILE = os.path.join(_BASE_DIR, "credentials.json")
 _DB_FILE = os.path.join(_BASE_DIR, "pricehound.db")
-_SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "drive_settings.json")
+_SETTINGS_FILE = app_settings.data_file("drive_settings.json", legacy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "drive_settings.json"))
 _BACKUP_NAME = "pricehound-database-backup.sqlite3"
 
 _drive_service = None

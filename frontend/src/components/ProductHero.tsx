@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
+import { ProductDetail, StoreListing, getOptimizedImageUrl, API_BASE, getAuthHeaders } from "@/lib/api";
 import { ProvenanceBadge } from "@/components/ProvenanceBadge";
 import { ProductImage } from "@/components/ProductImage";
+import { AddToGroupModal } from "@/components/AddToGroupModal";
 import { ImageZoomModal } from "@/components/ImageZoomModal";
-import { Sparkles, Flame, Info, ExternalLink, Share2, Check, ShieldCheck, ChevronLeft, ChevronRight, ZoomIn, AlertCircle } from "lucide-react";
+import { Sparkles, Flame, Info, ExternalLink, Share2, Check, ShieldCheck, FolderPlus, Heart, ChevronLeft, ChevronRight, ZoomIn, AlertCircle } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cleanStoreUrl } from "@/lib/urlUtils";
@@ -38,7 +39,10 @@ export function ProductHero({
   const { imageStagingStyle, playClickSound } = useSettings();
   const isWhiteStaging = imageStagingStyle === "scraped-white";
   const [copiedShare, setCopiedShare] = useState(false);
+  const [isAddToGroupOpen, setIsAddToGroupOpen] = useState(false);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [inWishlist, setInWishlist] = useState(false);
+  const [wishlistLoading, setWishlistLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const images = React.useMemo(() => {
@@ -96,6 +100,30 @@ export function ProductHero({
         return "transparent";
       default:
         return themeConfig.imageBackdropGradient;
+    }
+  };
+
+  const handleToggleWishlist = async () => {
+    setWishlistLoading(true);
+    try {
+      if (inWishlist) {
+        const res = await fetch(`${API_BASE}/wishlist/${product.id}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        });
+        if (res.ok) setInWishlist(false);
+      } else {
+        const res = await fetch(`${API_BASE}/wishlist`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+          body: JSON.stringify({ product_id: product.id }),
+        });
+        if (res.ok) setInWishlist(true);
+      }
+    } catch (e) {
+      console.warn("Wishlist toggle error", e);
+    } finally {
+      setWishlistLoading(false);
     }
   };
 
@@ -183,7 +211,7 @@ export function ProductHero({
                 src={activeImageUrl}
                 alt={`${product.title} - image ${activeImageIndex + 1}`}
                 category={product.category}
-                transparent={!isWhiteStaging}
+                transparent={false}
                 className={`max-h-[420px] sm:max-h-[460px] max-w-full object-contain relative z-10 group-hover:scale-105 transition-transform duration-500 ease-out ${
                   isWhiteStaging ? "filter-none" : "filter drop-shadow-2xl"
                 }`}
@@ -245,7 +273,7 @@ export function ProductHero({
                   src={imgUrl}
                   alt={`${product.title} thumb ${idx + 1}`}
                   category={product.category}
-                  transparent={!isWhiteStaging}
+                  transparent={false}
                   className="w-full h-full object-contain"
                 />
               </button>
@@ -427,6 +455,29 @@ export function ProductHero({
                 />
                 <button
                   type="button"
+                  aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
+                  disabled={wishlistLoading}
+                  onClick={handleToggleWishlist}
+                  className={`apple-button apple-glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all ${
+                    inWishlist
+                      ? "text-rose-400 bg-rose-500/10 border border-rose-500/30"
+                      : "text-zinc-300 hover:text-rose-400 hover:bg-rose-500/10 border border-white/10"
+                  }`}
+                >
+                  <Heart className={`w-3.5 h-3.5 ${inWishlist ? "fill-rose-500 text-rose-500" : ""}`} />
+                  <span>{inWishlist ? "In Wishlist" : "Wishlist"}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Add product to a project bundle"
+                  onClick={() => setIsAddToGroupOpen(true)}
+                  className="apple-button apple-glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 border border-emerald-500/30"
+                >
+                  <FolderPlus className="w-3.5 h-3.5" />
+                  <span>Add to Bundle</span>
+                </button>
+                <button
+                  type="button"
                   aria-label="Inspect data provenance and scraping telemetry"
                   onClick={() => onInspectListing(bestListing)}
                   className="apple-button apple-glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-zinc-200 hover:text-white"
@@ -466,6 +517,16 @@ export function ProductHero({
         </div>
       </div>
 
+      <AddToGroupModal
+        isOpen={isAddToGroupOpen}
+        onClose={() => setIsAddToGroupOpen(false)}
+        product={{
+          id: product.id,
+          title: product.title,
+          price: bestListing?.converted_price ?? product.listings?.[0]?.converted_price,
+          image_url: product.image_url,
+        }}
+      />
 
       <ImageZoomModal
         isOpen={isZoomOpen}

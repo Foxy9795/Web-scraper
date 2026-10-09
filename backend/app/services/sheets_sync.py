@@ -9,6 +9,8 @@ import json
 import os
 import re
 import logging
+
+from app.core.config import settings as app_settings
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 
@@ -16,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 _BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _CREDS_FILE = os.path.join(_BASE_DIR, "credentials.json")
-_SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sheets_settings.json")
+_SETTINGS_FILE = app_settings.data_file("sheets_settings.json", legacy_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "sheets_settings.json"))
 
 _sheets_service = None
 

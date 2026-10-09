@@ -1,30 +1,38 @@
 import asyncio
+import json
 import logging
 import re
+import time
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from pydantic import BaseModel, HttpUrl
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.database import get_db
+from app.core.database import get_db, async_session_factory
 from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store import Store
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
-from app.scraper.cascade import ScraperCascade
+from app.scraper import offer_details
+from app.scraper.cascade import FORCE_FRESH, ScraperCascade
 from app.scraper.dedup import calculate_token_similarity
+from app.scraper.variant_matrix import extract_variant_matrix
+from app.scraper.offer_extras import extract_offer_extras
+from app.scraper.entity_invariants import conflict as product_conflict
 from app.services.deal_metrics import compute_listing_deal_metrics
 from app.services.currency import convert_currency, format_price
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
-from app.services.image_resolver import resolve_best_product_image, is_valid_product_image_url
+from app.services.image_resolver import resolve_best_product_image, is_valid_product_image_url, is_safe_url_host_async
 from app.services.product_ingestion import ProductIngestionService
-from app.api.auth import get_current_user, get_optional_current_user
+from app.services.price_sanity import is_price_anomalous
+from app.api.auth import get_current_user, get_optional_current_user, require_admin_user
 from app.models.user import User
 
 logger = logging.getLogger("pricehound.api.products")
@@ -97,11 +105,11 @@ def infer_category_and_brand(title: str, domain: str = "") -> tuple[str, Optiona
 
 # Schemas
 class BulkImportRequestSchema(BaseModel):
-    urls: List[str]
+    urls: List[str] = Field(..., min_length=1, max_length=25)
 
 
 class AddProductByUrlSchema(BaseModel):
-    url: str
+    url: str = Field(..., min_length=8, max_length=2048)
 
 
 async def _get_or_create_store(db: AsyncSession, domain: str) -> Store:
@@ -286,6 +294,14 @@ async def get_product_detail(
             "is_primary": is_primary,
             "data_source": l.data_source.value,  # PROVENANCE INVARIANT
             "scrape_layer_used": l.scrape_layer_used,
+            "price_source": l.price_source,
+            "price_corroboration": l.price_corroboration,
+            "stock_status": l.stock_status or ("in_stock" if l.in_stock else "out_of_stock"),
+            **{k: getattr(l, k) for k in offer_details.OFFER_DETAIL_FIELDS},
+            # shipping is only added when the page stated it; coupons are shown as "if the coupon applies", never folded into the price
+            "landed_price": offer_details.landed_price(l.current_price, l.shipping_cost),
+            "coupon_price": offer_details.coupon_price(l.current_price, l.coupon_discount_pct, l.coupon_discount_amount),
+            "price_offer_expired": offer_details.is_expired(l.price_valid_until),
             "last_scraped_at": format_utc_iso(l.last_scraped_at),
             "rating": l.rating,
             "review_count": l.review_count,
@@ -337,6 +353,196 @@ async def get_product_detail(
 
 
 
+@router.post("/scrape/stream")
+@limiter.limit("20/minute")
+async def scrape_product_stream(
+    request: Request,
+    req: AddProductByUrlSchema,
+    _current_user: User = Depends(get_current_user),
+):
+    """
+    Same as POST /scrape, but as a Server-Sent Events stream so the Track dialog can show what is really happening:
+    `stage` events (a step started, emitted by the scraper itself), then exactly one `done` (the tracked product) or `error`.
+    """
+    url = req.url.strip()
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Invalid URL protocol. Must be HTTP/HTTPS.")
+
+    async def events():
+        from app.scraper.progress import SCRAPE_PROGRESS
+        queue: asyncio.Queue = asyncio.Queue()
+        started = time.monotonic()
+
+        def push(kind: str, **data: Any) -> None:
+            queue.put_nowait({"event": kind, "elapsed_ms": int((time.monotonic() - started) * 1000), **data})
+
+        async def work() -> None:
+            SCRAPE_PROGRESS.set(lambda stage, label: push("stage", stage=stage, label=label))   # set inside this task: it only affects this scrape
+            try:
+                push("stage", stage="started", label="Checking the link")
+                async with async_session_factory() as db:
+                    product, listing, layer_used = await ProductIngestionService.ingest_url(db, url)
+                invalidate_products_cache()
+                push("done", product_id=product.id, listing_id=listing.id, title=product.title, price=listing.current_price, currency=listing.currency,
+                     image_url=product.image_url, in_stock=listing.in_stock, layer_used=layer_used)
+            except ValueError as exc:
+                push("error", status=422, message=_scrape_failure_message(exc))
+            except Exception:
+                logger.exception("[Scrape stream] unexpected failure")
+                push("error", status=500, message="Something went wrong while reading the page. Nothing was saved.")
+            finally:
+                queue.put_nowait(None)
+
+        task = asyncio.create_task(work())
+        try:
+            while True:
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=15)
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+                    continue
+                if item is None:
+                    break
+                yield f"data: {json.dumps(item)}\n\n"
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+class CompareLinksSchema(BaseModel):
+    urls: List[str] = Field(..., min_length=2, max_length=6)
+    currency: str = Field("USD", max_length=10)
+
+
+@router.post("/compare")
+@limiter.limit("6/minute")
+async def compare_store_links(request: Request, req: CompareLinksSchema, _current_user: User = Depends(get_current_user)):
+    """
+    Paste 2-6 store links for what should be the same product: each page is read with the normal verified pipeline, the matcher says whether the others are the
+    same product as the first (and why not), and the cheapest same-product price is reported. A landed price (price + shipping) is given only for rows whose
+    page states shipping. Nothing is saved.
+    """
+    urls: List[str] = []
+    for raw in req.urls:
+        clean = (raw or "").strip()
+        if not clean.lower().startswith(("http://", "https://")):
+            raise HTTPException(status_code=400, detail=f"Not a web link: {clean[:80]}")
+        if not await is_safe_url_host_async(clean):
+            raise HTTPException(status_code=400, detail="Links must point to public websites.")
+        if clean not in urls:
+            urls.append(clean)
+    if len(urls) < 2:
+        raise HTTPException(status_code=400, detail="Give at least two different links to compare.")
+    target = (req.currency or "USD").upper().strip()
+    gate = asyncio.Semaphore(3)
+
+    async def read(url: str) -> Dict[str, Any]:
+        async with gate:
+            try:
+                data, layer = await asyncio.wait_for(ScraperCascade().scrape(url), 120)
+            except Exception:
+                data, layer = None, "FAILED"
+        row: Dict[str, Any] = {"url": url, "store_domain": extract_domain_from_url(url)}
+        if not data or not data.price or data.price <= 0:
+            return {**row, "ok": False, "error": "A verified price could not be read from this page."}
+        shipping = data.shipping_cost
+        row.update({
+            "ok": True, "title": data.title, "currency": data.currency, "price": data.price, "image_url": data.image_url, "layer_used": layer,
+            "price_converted": round(convert_currency(data.price, data.currency, target), 2),
+            "in_stock": data.in_stock if data.in_stock_known else None,
+            "shipping_stated": shipping is not None,
+            "shipping_converted": round(convert_currency(shipping, data.currency, target), 2) if shipping is not None else None,
+        })
+        row["landed_converted"] = round(row["price_converted"] + row["shipping_converted"], 2) if shipping is not None else None
+        return row
+
+    rows = list(await asyncio.gather(*(read(u) for u in urls)))
+    good = [r for r in rows if r["ok"]]
+    reference = good[0] if good else None
+    for r in good:
+        if r is reference:
+            r["same_product"], r["difference"] = True, None
+        else:
+            reason = product_conflict(reference["title"] or "", r["title"] or "")
+            r["same_product"], r["difference"] = reason is None, reason
+    comparable = [r for r in good if r["same_product"]]
+    summary: Dict[str, Any] = {"display_currency": target, "read": len(good), "failed": len(rows) - len(good), "comparable": len(comparable), "cheapest_url": None}
+    if len(comparable) >= 2:
+        cheapest = min(comparable, key=lambda r: r["price_converted"])
+        priciest = max(comparable, key=lambda r: r["price_converted"])
+        summary.update({
+            "cheapest_url": cheapest["url"], "cheapest_price": cheapest["price_converted"], "spread_amount": round(priciest["price_converted"] - cheapest["price_converted"], 2),
+            "spread_percent": round((priciest["price_converted"] - cheapest["price_converted"]) / priciest["price_converted"] * 100, 1),
+            "shipping_unstated_for": sum(1 for r in comparable if not r["shipping_stated"]),
+        })
+        landed = [r for r in comparable if r["landed_converted"] is not None]
+        if len(landed) == len(comparable):
+            summary["cheapest_landed_url"] = min(landed, key=lambda r: r["landed_converted"])["url"]
+    return {"rows": rows, "summary": summary}
+
+
+_VARIANT_CACHE: Dict[tuple, tuple] = {}
+_VARIANT_CACHE_SECONDS = 600
+
+
+@router.get("/{product_id}/variants")
+@limiter.limit("20/minute")
+async def get_live_variants(
+    request: Request,
+    product_id: int,
+    currency: str = Query("USD", description="Display currency"),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    The variants (sizes, colours, ...) and offer extras (volume-discount tiers, minimum order, price-shown-only-in-cart) the store's own page declares, with per-variant price and stock where it states them.
+    Fetches the tracked listing's page once (cached for 10 minutes). `has_variants` is false for a single-variant product or a page that declares none.
+    """
+    import time as _time
+    target = (currency or "USD").upper().strip()
+    hit = _VARIANT_CACHE.get((product_id, target))
+    if hit and _time.time() - hit[0] < _VARIANT_CACHE_SECONDS:
+        return hit[1]
+
+    res = await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))
+    product = res.scalar_one_or_none()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    listing = next((l for l in product.listings if l.url and l.scrape_layer_used != "cross_store_discovery"), None) or next((l for l in product.listings if l.url), None)
+    if not listing:
+        raise HTTPException(status_code=409, detail="This product has no store link to read variants from.")
+
+    html, _layer = await ScraperCascade().fetch_html(listing.url)
+    if not html:
+        raise HTTPException(status_code=502, detail="Could not read the store page right now. Try again in a moment.")
+
+    matrix = extract_variant_matrix(html, listing.url)
+    payload: Dict[str, Any] = {"product_id": product_id, "url": listing.url, "checked_at": datetime.now(timezone.utc).isoformat(), "display_currency": target, "has_variants": False}
+    if matrix:
+        summary = matrix.summary()
+        source_currency = summary["currency"] or listing.currency
+        for variant in summary["variants"]:
+            for field in ("price", "original_price"):
+                value = variant.get(field)
+                variant[f"{field}_converted"] = round(convert_currency(value, variant.get("currency") or source_currency, target), 2) if value is not None and (variant.get("currency") or source_currency) else None
+        for key in ("min_price", "max_price"):
+            summary[f"{key}_converted"] = round(convert_currency(summary[key], source_currency, target), 2) if summary[key] is not None and source_currency else None
+        summary["currency"] = source_currency
+        summary["currency_from_listing"] = bool(not matrix.currency)
+        payload.update(summary)
+        payload["has_variants"] = True
+    extras = extract_offer_extras(html)
+    for tier in extras["volume_tiers"]:
+        tier["unit_price_converted"] = round(convert_currency(tier["unit_price"], listing.currency, target), 2) if listing.currency else None
+    payload["extras"] = extras
+    payload["listing_currency"] = listing.currency
+    if len(_VARIANT_CACHE) > 200:
+        _VARIANT_CACHE.pop(min(_VARIANT_CACHE, key=lambda k: _VARIANT_CACHE[k][0]), None)
+    _VARIANT_CACHE[(product_id, target)] = (_time.time(), payload)
+    return payload
+
+
 @router.post("/{product_id}/discover")
 @limiter.limit("15/minute")
 async def discover_competitor_stores(
@@ -366,7 +572,7 @@ async def discover_competitor_stores(
 @router.delete("/{product_id}")
 async def delete_product(
     product_id: int,
-    _current_user: Optional[User] = Depends(get_optional_current_user),
+    _admin: User = Depends(require_admin_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -374,8 +580,6 @@ async def delete_product(
     """
     from app.models.alert import PriceAlert, WatchlistItem
     from app.models.review import Review
-    from app.models.price_history import PriceHistory
-    from app.models.store_product import StoreProduct
     from app.models.product_group import ProductGroupItem
     from app.models.wishlist import Wishlist
 
@@ -432,6 +636,10 @@ async def delete_product(
     }
 
 
+def _scrape_failure_message(error: Exception) -> str:
+    return f"{str(error).rstrip('.')}. Nothing was saved. Check that the link opens a single product page (not a search, category or help page); some stores block automated reads, and PriceHound will not guess a price."
+
+
 @router.post("/scrape")
 @limiter.limit("20/minute")
 async def scrape_product_by_url(
@@ -445,7 +653,7 @@ async def scrape_product_by_url(
     Enforces honest error reporting: if blocked or unextractable, returns explicit error.
     """
     url = req.url.strip()
-    if not url.startswith("http"):
+    if not url.startswith(("http://", "https://")):
         raise HTTPException(status_code=400, detail="Invalid URL protocol. Must be HTTP/HTTPS.")
 
     try:
@@ -453,7 +661,7 @@ async def scrape_product_by_url(
     except ValueError as e:
         raise HTTPException(
             status_code=422,
-            detail=f"{str(e)} (Zero-Fabrication Policy: No synthetic placeholder created)."
+            detail=_scrape_failure_message(e)
         )
 
     invalidate_products_cache()
@@ -477,7 +685,7 @@ async def scrape_product_by_url(
 async def rescrape_product_all_stores(
     request: Request,
     product_id: int,
-    _current_user: Optional[User] = Depends(get_optional_current_user),
+    _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -485,10 +693,6 @@ async def rescrape_product_all_stores(
     Scrapes each store listing concurrently via ScraperCascade, updates prices/stock/MRP,
     appends new PriceHistory telemetry points, and returns immediate refreshed product state.
     """
-    from datetime import datetime, timezone
-    from app.models.price_history import PriceHistory
-    from app.scraper.cascade import ScraperCascade
-
 
     stmt = select(Product).options(
         selectinload(Product.listings).selectinload(StoreProduct.store),
@@ -513,7 +717,11 @@ async def rescrape_product_all_stores(
 
     async def scrape_single_listing(listing_obj):
         try:
-            scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=25.0)
+            _fresh = FORCE_FRESH.set(True)   # the rescrape button wants the live page, not a cached copy
+            try:
+                scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=25.0)
+            finally:
+                FORCE_FRESH.reset(_fresh)
             return listing_obj, scraped, layer, None
         except Exception as err_exc:
             return listing_obj, None, "FAILED", str(err_exc)
@@ -549,11 +757,34 @@ async def rescrape_product_all_stores(
                     if not product.images_list:
                         product.images_list = [scraped_data.image_url]
 
+            if scraped_data.price and scraped_data.price > 0 and is_price_anomalous(listing.current_price, scraped_data.price):
+                # Implausible jump (likely a parsing slip): keep the trusted price, record the reading as flagged.
+                db.add(PriceHistory(
+                    store_product_id=listing.id,
+                    price=scraped_data.price,
+                    currency=scraped_data.currency or listing.currency or "USD",
+                    data_source=DataSource.FLAGGED_ANOMALY,
+                    scrape_layer=layer_used,
+                    recorded_at=datetime.now(timezone.utc)
+                ))
+                listing.scrape_error = "Price change held for confirmation (implausible jump)"
+                failed_count += 1
+                results_detail.append({
+                    "store": listing.store.name if listing.store else "Store",
+                    "status": "failed",
+                    "reason": "Scraped price differs implausibly from the last known price and was held for confirmation"
+                })
+                continue
+
             if scraped_data.price and scraped_data.price > 0:
                 listing.current_price = scraped_data.price
                 listing.currency = scraped_data.currency or listing.currency
-                listing.original_price = scraped_data.original_price or listing.original_price or scraped_data.price
-                listing.in_stock = scraped_data.in_stock
+                # A stale list price must not outlive the sale it belonged to: take the page's current one (or "no markdown").
+                listing.original_price = scraped_data.original_price or scraped_data.price
+                if getattr(scraped_data, "in_stock_known", True):
+                    listing.in_stock = scraped_data.in_stock
+                listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
+                offer_details.copy_to_listing(listing, scraped_data)
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
 
@@ -568,6 +799,7 @@ async def rescrape_product_all_stores(
                 db.add(new_history)
             else:
                 listing.in_stock = False
+                listing.stock_status = "out_of_stock"
                 listing.scrape_error = None
 
             refreshed_count += 1
@@ -601,8 +833,9 @@ async def rescrape_product_all_stores(
 
 
 @router.post("/bulk-import")
-
+@limiter.limit("5/minute")
 async def bulk_import_urls(
+    request: Request,
     req: BulkImportRequestSchema,
     _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -616,11 +849,9 @@ async def bulk_import_urls(
     failed = 0
     results = []
 
-    cascade = ScraperCascade()
-
     for url in req.urls:
-        url_clean = url.strip()
-        if not url_clean.startswith("http"):
+        url_clean = url.strip()[:2048]
+        if not url_clean.startswith(("http://", "https://")):
             failed += 1
             results.append({"url": url_clean, "status": "failed", "reason": "Invalid URL protocol"})
             continue

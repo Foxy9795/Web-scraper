@@ -798,7 +798,7 @@ async def scrape_dedicated_store_pdp(
             if parsed_data:
                 if not parsed_data.in_stock:
                     return ScrapedData(
-                        title=parsed_data.title or target_title or "Verified Product",
+                        title=parsed_data.title or target_title or "",
                         price=None,
                         original_price=None,
                         currency=parsed_data.currency or cfg.currency,
@@ -817,7 +817,6 @@ async def scrape_dedicated_store_pdp(
                                     parsed_data.original_price = op
                                     break
                     if target_title:
-                        from app.scraper.entity_matcher import is_exact_entity_match
                         _, is_valid = is_exact_entity_match(target_title, parsed_data.title or "", target_brand)
                         if not is_valid:
                             return None
@@ -973,11 +972,15 @@ async def scrape_dedicated_store_pdp(
                         is_out_of_stock = True
 
                     images = item.get("image", [])
-                    img_url = images[0] if isinstance(images, list) and images else (images if isinstance(images, str) else None)
+                    img_url = images[0] if isinstance(images, list) and images else images
+                    if isinstance(img_url, dict):   # schema.org ImageObject
+                        img_url = img_url.get("url") or img_url.get("contentUrl")
+                    if not isinstance(img_url, str):
+                        img_url = None
 
                     if is_out_of_stock:
                         return ScrapedData(
-                            title=name or target_title or "Verified Product",
+                            title=name or target_title or "",
                             price=None,
                             original_price=None,
                             currency=curr,
@@ -1035,7 +1038,7 @@ async def scrape_dedicated_store_pdp(
     # If already identified as out of stock, do NOT attempt generic price extraction!
     if is_out_of_stock:
         return ScrapedData(
-            title=title or target_title or "Verified Product",
+            title=title or target_title or "",
             price=None,
             original_price=None,
             currency=cfg.currency,
@@ -1091,7 +1094,7 @@ async def scrape_dedicated_store_pdp(
                 return None
 
         return ScrapedData(
-            title=title or target_title or "Verified Product",
+            title=title or target_title or "",
             price=price,
             original_price=orig_price,
             currency=cfg.currency,

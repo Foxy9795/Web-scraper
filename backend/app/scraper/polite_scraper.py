@@ -27,6 +27,13 @@ class DomainRateLimiter:
         self._domain_locks: Dict[str, asyncio.Lock] = {}
         self._last_request_time: Dict[str, float] = {}
         self._domain_latencies_ewma: Dict[str, float] = {}
+        self._min_delay: Dict[str, float] = {}
+
+    def set_min_delay(self, domain: str, seconds: float) -> None:
+        """Raises the pacing floor for a domain (robots.txt Crawl-delay). Capped at 30 s so one odd file cannot stall a domain."""
+        clean_d = domain.lower().removeprefix("www.").strip()
+        if seconds and seconds > 0:
+            self._min_delay[clean_d] = min(float(seconds), 30.0)
 
     def _get_lock(self, domain: str) -> asyncio.Lock:
         clean_d = domain.lower().removeprefix("www.").strip()
@@ -51,7 +58,8 @@ class DomainRateLimiter:
         ewma_lat = self._domain_latencies_ewma.get(clean_d, 0.5)
         # Dynamic multiplier if server takes > 1.5s to respond
         multiplier = 1.0 + max(0.0, (ewma_lat - 1.5) * 0.5)
-        return min(self.base_delay_seconds * multiplier, 8.0)
+        adaptive = min(self.base_delay_seconds * multiplier, 8.0)
+        return max(adaptive, self._min_delay.get(clean_d, 0.0))
 
     async def acquire_slot(self, domain: str) -> None:
         clean_d = domain.lower().removeprefix("www.").strip()
@@ -159,9 +167,14 @@ class DomainCircuitBreaker:
     Implements 3-state circuit breaker with exponential cooldown backoff.
     """
 
-    def __init__(self, failure_threshold: int = 5, initial_cooldown_seconds: float = 300.0):
+    def __init__(self, failure_threshold: int = 5, initial_cooldown_seconds: float = 300.0,
+                 clock=time.time, probe_timeout: float = 120.0):
         self.failure_threshold = failure_threshold
         self.initial_cooldown_seconds = initial_cooldown_seconds
+        self._clock = clock
+        self.probe_timeout = probe_timeout
+        self._probe_started: Dict[str, float] = {}
+        self._success_counts: Dict[str, int] = {}
         self._states: Dict[str, str] = {}
         self._failure_counts: Dict[str, int] = {}
         self._cooldown_expiry: Dict[str, float] = {}
@@ -172,15 +185,28 @@ class DomainCircuitBreaker:
         domain = domain.lower().removeprefix("www.").strip()
         state = self._states.get(domain, CircuitState.CLOSED)
         if state == CircuitState.OPEN:
-            if time.time() >= self._cooldown_expiry.get(domain, 0.0):
+            if self._clock() >= self._cooldown_expiry.get(domain, 0.0):
                 self._states[domain] = CircuitState.HALF_OPEN
                 return CircuitState.HALF_OPEN
         return state
 
     def can_request(self, domain: str) -> bool:
-        """Returns True if requests are allowed to this domain."""
+        """
+        True if a request may go to this domain. CLOSED: yes. OPEN: no. HALF_OPEN: exactly ONE probe at a time (the old behaviour
+        let every concurrent caller through after the cooldown, so a still-blocked domain was hit by a burst); a probe that never
+        reports back is considered lost after `probe_timeout` seconds so the domain cannot stay half-open forever.
+        """
+        domain = domain.lower().removeprefix("www.").strip()
         state = self.get_state(domain)
-        return state in (CircuitState.CLOSED, CircuitState.HALF_OPEN)
+        if state == CircuitState.CLOSED:
+            return True
+        if state == CircuitState.OPEN:
+            return False
+        started = self._probe_started.get(domain)
+        if started is not None and self._clock() - started < self.probe_timeout:
+            return False
+        self._probe_started[domain] = self._clock()
+        return True
 
     def record_success(self, domain: str) -> None:
         """Resets the circuit breaker upon a successful scrape."""
@@ -188,6 +214,8 @@ class DomainCircuitBreaker:
         self._states[domain] = CircuitState.CLOSED
         self._failure_counts[domain] = 0
         self._cooldown_duration[domain] = self.initial_cooldown_seconds
+        self._probe_started.pop(domain, None)
+        self._success_counts[domain] = self._success_counts.get(domain, 0) + 1
         logger.debug(f"[Circuit Breaker] {domain} reset to CLOSED.")
 
     def record_failure(self, domain: str, reason: str = "blocked/error") -> None:
@@ -195,17 +223,30 @@ class DomainCircuitBreaker:
         domain = domain.lower().removeprefix("www.").strip()
         count = self._failure_counts.get(domain, 0) + 1
         self._failure_counts[domain] = count
+        probe_failed = domain in self._probe_started
+        self._probe_started.pop(domain, None)
 
-        if count >= self.failure_threshold:
+        if count >= self.failure_threshold or probe_failed:
+            # a failed half-open probe re-opens immediately (it does not get another `threshold` free failures)
             current_duration = self._cooldown_duration.get(domain, self.initial_cooldown_seconds)
             self._states[domain] = CircuitState.OPEN
-            self._cooldown_expiry[domain] = time.time() + current_duration
+            self._cooldown_expiry[domain] = self._clock() + current_duration
             # Exponential backoff for next trip (max 2 hours)
             self._cooldown_duration[domain] = min(current_duration * 2, 7200.0)
             logger.warning(
                 f"[Circuit Breaker TRIPPED] Domain '{domain}' reached {count} consecutive failures ({reason}). "
                 f"Cooling off for {current_duration:.0f}s until {time.strftime('%H:%M:%S', time.localtime(self._cooldown_expiry[domain]))}."
             )
+
+    def get_status(self, domain: str) -> Dict[str, Any]:
+        domain = domain.lower().removeprefix("www.").strip()
+        return {
+            "domain": domain,
+            "state": self.get_state(domain),
+            "failure_count": self._failure_counts.get(domain, 0),
+            "success_count": self._success_counts.get(domain, 0),
+            "cooldown_remaining_seconds": max(0.0, self._cooldown_expiry.get(domain, 0.0) - self._clock()) if self._states.get(domain) == CircuitState.OPEN else 0.0,
+        }
 
     def get_metrics(self) -> Dict[str, Any]:
         """Returns live circuit breaker health telemetry for system observability."""
@@ -235,6 +276,19 @@ class RobotsPolicyManager:
         self._parsers: Dict[str, Any] = {}
         self._expiry: Dict[str, float] = {}
         self._lock = asyncio.Lock()
+
+    def crawl_delay_for(self, url: str, user_agent: str = "*") -> Optional[float]:
+        """Crawl-delay (seconds) from the cached robots.txt for this URL's domain, if one was fetched and states it."""
+        import urllib.parse
+        domain = urllib.parse.urlparse(url).netloc.lower().removeprefix("www.").strip()
+        rp = self._parsers.get(domain)
+        if rp is None:
+            return None
+        try:
+            delay = rp.crawl_delay(user_agent)
+        except Exception:
+            return None
+        return float(delay) if delay else None
 
     async def is_allowed(self, url: str, user_agent: str = "*") -> bool:
         """Checks if the URL is allowed by the domain's robots.txt."""

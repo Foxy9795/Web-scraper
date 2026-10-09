@@ -25,6 +25,8 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
     healthy_count = 0
     degraded_count = 0
     never_attempted_count = 0
+    drifting_stores = 0
+    attention_count = 0
 
     for store in stores:
         listings = store.listings or []
@@ -72,6 +74,15 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
             if l.scrape_error and l.scrape_error not in failure_reasons:
                 failure_reasons[l.scrape_error] = failure_reasons.get(l.scrape_error, 0) + 1
 
+        # Selector drift: scrapes that succeeded, but the selector that read the price last time no longer matched / disagreed.
+        drift_events = sum(1 for a in attempts if a.success and (a.error_category or "") in ("SELECTOR_DRIFTED", "SELECTOR_CONFLICT"))
+        drift_rate = round(drift_events / successes * 100, 1) if successes else 0.0
+        failure_categories: Dict[str, int] = {}
+        for a in attempts:
+            if not a.success:
+                key = a.error_category or "UNCATEGORIZED"
+                failure_categories[key] = failure_categories.get(key, 0) + 1
+
         most_common_failure = max(failure_reasons.items(), key=lambda x: x[1])[0] if failure_reasons else None
         last_error = next((a.error_message for a in attempts if not a.success and a.error_message), None)
         if not last_error:
@@ -90,7 +101,7 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
         if total_attempts == 0:
             status = "NEVER_ATTEMPTED"
             never_attempted_count += 1
-        elif success_rate >= 70.0:
+        elif (attempts and attempts[0].success) or success_rate >= 70.0:
             status = "HEALTHY"
             healthy_count += 1
         elif success_rate > 0:
@@ -100,6 +111,11 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
             status = "CRITICAL_FAIL"
             degraded_count += 1
 
+        needs_attention = status in ("DEGRADED", "CRITICAL_FAIL") or (successes >= 3 and drift_rate >= 30.0)
+        if drift_events:
+            drifting_stores += 1
+        if needs_attention:
+            attention_count += 1
         global_total_attempts += total_attempts
         global_total_success += successes
         global_total_failures += failures
@@ -130,7 +146,11 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
             "most_common_failure_reason": most_common_failure,
             "last_error_sample": last_error,
             "winning_selectors": selector_counts,
-            "failure_reasons": failure_reasons
+            "failure_reasons": failure_reasons,
+            "failure_categories": failure_categories,
+            "selector_drift_events": drift_events,
+            "selector_drift_rate_pct": drift_rate,
+            "needs_attention": needs_attention,
         })
 
     global_rate = round((global_total_success / global_total_attempts * 100), 1) if global_total_attempts > 0 else 0.0
@@ -151,6 +171,8 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
         "healthy_stores_count": healthy_count,
         "degraded_stores_count": degraded_count,
         "never_attempted_stores_count": never_attempted_count,
+        "stores_with_selector_drift": drifting_stores,
+        "stores_needing_attention": attention_count,
         "generated_at": datetime.now(timezone.utc).isoformat()
     }
 

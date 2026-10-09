@@ -159,9 +159,13 @@ def test_validate_price_mrp_pair():
     s, o = UniversalPriceSanitizer.validate_price_mrp_pair(369.99, 449.00)
     assert s == 369.99 and o == 449.00
 
-    # Inverted case (retailer reversed values)
+    # Inverted case: the selling price is kept as read, the impossible list price is dropped (never swapped)
     s_inv, o_inv = UniversalPriceSanitizer.validate_price_mrp_pair(449.00, 369.99)
-    assert s_inv == 369.99 and o_inv == 449.00
+    assert s_inv == 449.00 and o_inv == 449.00
+
+    # A list price 100x the selling price is a scale error, not a discount
+    s_big, o_big = UniversalPriceSanitizer.validate_price_mrp_pair(69.99, 6999.0)
+    assert s_big == 69.99 and o_big == 69.99
 
     # Equal case (no discount: retains MRP equal to selling price)
     s_eq, o_eq = UniversalPriceSanitizer.validate_price_mrp_pair(369.99, 369.99)

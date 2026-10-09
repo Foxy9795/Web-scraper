@@ -163,9 +163,8 @@ class NeweggSolver:
             else main_item.get("Title") or main_item.get("WebDescription") or main_item.get("ItemDescription")
         )
         if not title or len(str(title).strip()) < 3:
-            title = f"Newegg Product {item_id}"
-        else:
-            title = str(title).strip()
+            return None   # no real title: we cannot name this product, so there is no result (never "Newegg Product <id>")
+        title = str(title).strip()
 
         # Clean title suffix
         title = re.sub(r"\s*[-|–]\s*Newegg.*$", "", title, flags=re.IGNORECASE).strip()

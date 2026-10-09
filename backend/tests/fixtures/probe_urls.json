@@ -1,0 +1,155 @@
+{
+ "description": "Live probe for scripts/run_probe.py. 'no_price' = a non-product page must never be given a price. 'currency' = the price must carry this currency. 'feed_price' = must equal the store's own /products/<handle>.json price (or its list price when on sale). 'known_gap' entries document limits and are reported, not failed. 'priced_with_image' = the scraper must return a price AND an image_url that really serves an image (checked by magic bytes).",
+ "no_price": [
+  {
+   "url": "https://www.eightsleep.com/app-terms-conditions/",
+   "why": "terms page"
+  },
+  {
+   "url": "https://www.apollopharmacy.in/blogs/article/what-happens-to-weight-loss-after-stopping-glp",
+   "why": "blog article"
+  },
+  {
+   "url": "https://www.asos.com/customer-care/engagement/how-do-i-know-im-talking-to-asos/",
+   "why": "help page"
+  },
+  {
+   "url": "https://in.puma.com/in/en/bls/bls-asset-fav1",
+   "why": "collection landing page"
+  },
+  {
+   "url": "https://www.jossandmain.com/bedding/cat/bedding-essentials-c1875410.html",
+   "why": "category page"
+  },
+  {
+   "url": "https://www.birchlane.com/wall-decor-mirrors/cat/wall-decor-c1870917.html",
+   "why": "category page"
+  },
+  {
+   "url": "https://vans.com/en-us/c/new-arrivals-5250",
+   "why": "category page"
+  },
+  {
+   "url": "https://us-store.msi.com/2026-Gaming-PC-Offer",
+   "why": "promo landing page"
+  },
+  {
+   "url": "https://amerisleep.com/labor-day-mattress-sale/",
+   "why": "sale landing page"
+  }
+ ],
+ "currency": [
+  {
+   "url": "https://www.amazon.sa/-/en/Bottled-Striking-Lavender-Parfum-100ml/dp/B0GGJ2LBBT/",
+   "currency": "SAR"
+  },
+  {
+   "url": "https://uae.sharafdg.com/product/aukey-sw-4pro-smartwatch-black/",
+   "currency": "AED"
+  },
+  {
+   "url": "https://fentybeauty.com/products/fenty-beauty-bucket-hat",
+   "currency": "INR"
+  },
+  {
+   "url": "https://glossier.com/products/balm-dotcom-trio",
+   "currency": "INR"
+  }
+ ],
+ "feed_price": [
+  {
+   "url": "https://fellowproducts.com/products/colombia-el-paraiso-cardamom-cloud"
+  },
+  {
+   "url": "https://www.kith.com/products/onr3wg30586231"
+  },
+  {
+   "url": "https://www.rothys.com/products/kids-mary-jane-shoes-revelvet-metallic-twinkleberry"
+  },
+  {
+   "url": "https://colourpop.com/products/stuck-on-u"
+  },
+  {
+   "url": "https://www.huel.com/products/black-edition-ready-to-drink-mixed-berry"
+  },
+  {
+   "url": "https://mcaffeine.com/products/magnetic-perfume-for-men-aquatic-100ml"
+  },
+  {
+   "url": "https://www.boat-lifestyle.com/products/boat-airdopes-clip"
+  },
+  {
+   "url": "https://www.nobero.com/products/nobero-vacuum-compression-travel-backpack-1"
+  },
+  {
+   "url": "https://www.bluetokaicoffee.com/products/terroir-culture-by-ratnagiri-estate"
+  },
+  {
+   "url": "https://www.sleepyowl.co/products/hazelnut-protein-cold-coffee-powder-pack-of-2"
+  },
+  {
+   "url": "https://www.fastandup.in/products/yeast-protein-coffee-500g"
+  },
+  {
+   "url": "https://www.stanley1913.com/products/halloween-quencher-h2-0-flowstate-tumbler-40-oz-tts"
+  },
+  {
+   "url": "https://www.manitobah.ca/products/mikwendam-mitt"
+  },
+  {
+   "url": "https://www.taylorstitch.com/products/division-shirt-in-black-cherry-2610"
+  },
+  {
+   "url": "https://www.jeffreestarcosmetics.com/products/mini-velour-liquid-lipstick-duo"
+  },
+  {
+   "url": "https://www.untuckit.com/products/valois"
+  },
+  {
+   "url": "https://www.thursdayboots.com/products/mens-mechanic-point-collar-jacket-army-green"
+  },
+  {
+   "url": "https://www.beardbrand.com/products/fox-hunt-mens-cologne"
+  },
+  {
+   "url": "https://www.ridgewallet.com/products/personalization-charge-uv-icon"
+  },
+  {
+   "url": "https://www.cuyana.com/products/deco-bracelet-7-5-inch"
+  },
+  {
+   "url": "https://www.magicspoon.com/products/strawberry-cheesecake-cereal"
+  }
+ ],
+ "known_gap": [],
+ "priced_with_image": [
+  {
+   "url": "https://www.amazon.in/dp/B098NS6PVG",
+   "why": "Amazon India product: price and a loadable image (Amazon works through the ASIN resolver)"
+  },
+  {
+   "url": "https://www.amazon.in/gp/product/B098NS6PVG",
+   "why": "Amazon India /gp/product/ URL variant"
+  },
+  {
+   "url": "https://www.amazon.in/dp/B098NS6PVG?th=1&psc=1&ref_=ppx_yo2ov_dt_b_product_details",
+   "why": "Amazon India URL with tracking tail"
+  },
+  {
+   "url": "https://www.amazon.com/dp/B01I0IGFKC",
+   "why": "Amazon US product"
+  },
+  {
+   "url": "https://www.amazon.com/Amazon-Official-Charger-Adapter-eReaders/dp/B01I0IGFKC/ref=sr_1_1?keywords=kindle+charger&qid=1&sr=8-1",
+   "why": "Amazon US long URL with ref/qid tail"
+  },
+  {
+   "url": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+   "why": "image must be the product photo (id 200261 in the file name), not a banner or the page URL"
+  },
+  {
+   "url": "https://fellowproducts.com/products/cc-moonrise",
+   "why": "Shopify product"
+  }
+ ]
+}

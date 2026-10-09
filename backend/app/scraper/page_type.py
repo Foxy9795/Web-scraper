@@ -1,0 +1,153 @@
+"""
+Does this page prove it is a single-product page?
+
+A price read from visible markup (not from a Product's structured data) is only trustworthy on a product page. Terms-of-service pages,
+blog articles and promo landing pages contain prices too. Evidence accepted, any one of:
+  * schema.org Product / ProductGroup type in JSON-LD or microdata
+  * og:type = product / og:product / product.item
+  * an `itemprop="price"` element
+  * a cart-add mechanism that does not depend on wording or language (a /cart/add form, data-add-to-cart, an add-to-cart id/class)
+  * a visible, enabled add-to-cart / buy-now control, in English or one of the common store languages
+"""
+import json
+import re
+
+from bs4 import BeautifulSoup
+
+from app.scraper.stock_signals import _ADD_TO_CART_RE, has_active_purchase_control
+
+_JSONLD_PRODUCT_RE = re.compile(r'"@type"\s*:\s*(?:"(?:Product|ProductGroup|IndividualProduct)"|\[[^\]]*"(?:Product|ProductGroup)"[^\]]*\])', re.I)
+_MICRODATA_PRODUCT_RE = re.compile(r'itemtype\s*=\s*["\']https?://schema\.org/(?:Product|ProductGroup|IndividualProduct)["\']', re.I)
+_OG_PRODUCT_RE = re.compile(r'<meta[^>]+property\s*=\s*["\']og:type["\'][^>]+content\s*=\s*["\'](?:og:)?product(?:\.item|\.group)?["\']', re.I)
+_OG_PRODUCT_RE_REVERSED = re.compile(r'<meta[^>]+content\s*=\s*["\'](?:og:)?product(?:\.item|\.group)?["\'][^>]+property\s*=\s*["\']og:type["\']', re.I)
+_ITEMPROP_PRICE_RE = re.compile(r'itemprop\s*=\s*["\']price["\']', re.I)
+_CART_MECHANISM_RE = re.compile(
+    r'(?:<form[^>]+action\s*=\s*["\'][^"\']*/cart/add'
+    r'|<(?:button|input|a)\b[^>]*\bdata-(?:add-to-cart|addtocart)\b'
+    r'|<(?:button|input)\b[^>]*\bname\s*=\s*["\']add-to-cart["\']'
+    r'|<(?:button|input|a)\b[^>]*\bid\s*=\s*["\'](?:add-to-cart|addtocart|add_to_cart|product-addtocart-button)["\']'
+    r'|<(?:button|input|a)\b[^>]*\bclass\s*=\s*["\'][^"\']*(?:add-to-cart|addtocart|btn-add-to|buy-now)[^"\']*["\'])',
+    re.I,
+)
+_PLATFORM_PRODUCT_RE = re.compile(
+    r'"variants"\s*:\s*\[\s*\{\s*"id"\s*:\s*\d+|ShopifyAnalytics\.meta|"productVariants"\s*:|Shopify\.product\b|"@type"\s*:\s*"ProductModel"',
+    re.I,
+)
+_LOCALISED_BUY_RE = re.compile(
+    r"in den warenkorb|ajouter au panier|a[nñ]adir al carrito|agregar al carrito|aggiungi al carrello|in winkelwagen|l[aä]gg i (?:varukorg|kundvagn)"
+    r"|adicionar ao carrinho|dodaj do koszyka|カートに入れる|加入购物车|加入購物車|장바구니|kup teraz|jetzt kaufen|acheter maintenant|buy it now|order now|add to basket|add to trolley",
+    re.I,
+)
+
+
+def has_product_evidence(html: str) -> bool:
+    if not html:
+        return False
+    head = html[:900_000]
+    if _JSONLD_PRODUCT_RE.search(head) or _MICRODATA_PRODUCT_RE.search(head):
+        return True
+    if _OG_PRODUCT_RE.search(head) or _OG_PRODUCT_RE_REVERSED.search(head) or _ITEMPROP_PRICE_RE.search(head):
+        return True
+    if _CART_MECHANISM_RE.search(head) or _PLATFORM_PRODUCT_RE.search(head):
+        return True
+    try:
+        soup = BeautifulSoup(head, "lxml")
+        if has_active_purchase_control(soup):
+            return True
+        return any(_LOCALISED_BUY_RE.search(el.get_text(" ", strip=True) or str(el.get("value", ""))) for el in soup.find_all(["button", "input", "a"]))
+    except Exception:
+        return False
+
+
+LISTING_PURCHASE_CONTROLS = 5
+_URL_PRODUCT_MARKERS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "ip", "prod", "product-detail", "productdetail"})
+
+
+def url_declares_product(url: str) -> bool:
+    """
+    The URL itself names one product: a product marker segment immediately followed by a product id or slug
+    ("/products/15172/boys-sherwani", "/p/309676", "/product/oneplus-nord-buds-3-pro").
+    JavaScript storefronts often ship minimal product markup and render controls dynamically,
+    so the canonical URL structure is reliable primary evidence.
+    """
+    from urllib.parse import urlparse
+    segments = [seg for seg in (urlparse(url or "").path or "").lower().split("/") if seg]
+    if len(segments) >= 2:
+        for i, seg in enumerate(segments[:-1]):
+            if seg in _URL_PRODUCT_MARKERS:
+                target = segments[i + 1]
+                if target not in {"all", "category", "categories", "search", "index", "collection", "collections", "shop"} and len(target) >= 3:
+                    if any(c.isdigit() for c in target) or (i + 2 < len(segments) and any(c.isdigit() for c in segments[i + 2])):
+                        return True
+    return False
+
+
+def has_strong_product_evidence(html: str) -> bool:
+    """Markup that declares a single product (JSON-LD / microdata Product, og:type product, itemprop=price). Buttons alone are weak evidence."""
+    head = (html or "")[:900_000]
+    return bool(_JSONLD_PRODUCT_RE.search(head) or _MICRODATA_PRODUCT_RE.search(head) or _OG_PRODUCT_RE.search(head)
+                or _OG_PRODUCT_RE_REVERSED.search(head) or _ITEMPROP_PRICE_RE.search(head))
+
+
+def looks_like_listing(html: str) -> bool:
+    """
+    A category / series / editorial page whose only "product evidence" is add-to-cart buttons: it has one per tile. A product page with weak
+    evidence has one main buy control (plus perhaps a couple in a carousel). Five or more, with no markup declaring a product, is a listing.
+    """
+    if not html or has_strong_product_evidence(html):
+        return False
+    head = html[:900_000]
+    markup_controls = len(_CART_MECHANISM_RE.findall(head))
+    if markup_controls >= LISTING_PURCHASE_CONTROLS:
+        return True
+    try:
+        soup = BeautifulSoup(head, "lxml")
+        labelled = 0
+        for el in soup.find_all(["button", "input", "a"]):
+            label = " ".join(filter(None, [el.get_text(" ", strip=True), str(el.get("value", "")), str(el.get("aria-label", ""))]))
+            if _ADD_TO_CART_RE.search(label) or _LOCALISED_BUY_RE.search(label):
+                labelled += 1
+    except Exception:
+        return False
+    # the two counts see the same buttons through different signals: the larger one is the number of controls
+    return max(markup_controls, labelled) >= LISTING_PURCHASE_CONTROLS
+
+
+_NON_PRODUCT_TYPES = frozenset({"collectionpage", "searchresultspage", "article", "newsarticle", "blogposting", "faqpage", "aboutpage", "contactpage", "itemlist"})
+_STRONG_NON_PRODUCT_TYPES = frozenset({"collectionpage", "searchresultspage"})
+_PRODUCT_TYPES = frozenset({"product", "productgroup", "individualproduct", "productmodel"})
+
+
+def _types_of(node) -> set:
+    raw = node.get("@type") if isinstance(node, dict) else None
+    items = raw if isinstance(raw, list) else [raw]
+    return {str(t).rsplit("/", 1)[-1].lower() for t in items if t}
+
+
+def declares_non_product_page(html: str) -> bool:
+    """
+    The page's own JSON-LD says, at its TOP LEVEL (or in its @graph), that it is a collection / search result / article / FAQ and declares no
+    Product of its own. Products nested inside an ItemList belong to the listing, not to the page, so they do not make it a product page.
+    """
+    if not html:
+        return False
+    declared: set = set()
+    for block in re.findall(r'<script[^>]*ld\+json[^>]*>(.*?)</script>', html[:900_000], re.S | re.I):
+        try:
+            doc = json.loads(block.strip())
+        except Exception:
+            continue
+        nodes = doc if isinstance(doc, list) else [doc]
+        for node in nodes:
+            declared |= _types_of(node)
+            if isinstance(node, dict):
+                for member in node.get("@graph") or []:
+                    declared |= _types_of(member)
+    if declared & _PRODUCT_TYPES:
+        return False
+    if declared & _STRONG_NON_PRODUCT_TYPES:
+        return True   # the page says outright that it is a collection / search result, whatever products its list contains
+    # FAQ / article / list markup often sits next to a product (and a store's own Product block may be malformed JSON that only the lenient extractor can
+    # read), so these count only when no Product type appears anywhere in the page.
+    return bool(declared & _NON_PRODUCT_TYPES) and not _JSONLD_PRODUCT_RE.search(html[:900_000])
+

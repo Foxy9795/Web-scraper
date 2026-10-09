@@ -105,11 +105,11 @@ def calculate_geo_arbitrage(
     factoring in FX exchange rates, international shipping, customs duties, and VAT refunds.
     """
     if not base_price_usd or base_price_usd <= 0:
-        base_price_usd = 99.99
+        raise ValueError("A real scraped price is required (no placeholder price is assumed).")
 
-    seed_str = f"{product_title}_{base_price_usd}"
-    h = int(hashlib.sha256(seed_str.encode()).hexdigest()[:6], 16)
-    variance_factor = 0.96 + ((h % 9) * 0.01) # 0.96 to 1.04 micro variance
+    # These foreign-market prices are NOT scraped: they are a model (a per-country price factor applied to the
+    # real domestic price). No random/hash jitter is added, and the result is labelled as an estimate below.
+    variance_factor = 1.0
 
     # Baseline domestic price in user currency
     local_baseline_user_curr = convert_currency(base_price_usd, "USD", user_currency)
@@ -194,10 +194,13 @@ def calculate_geo_arbitrage(
         "max_global_savings": round(best_market["net_savings_amount"], 2),
         "max_global_savings_pct": best_market["net_savings_pct"],
         "actionable_insight": (
-            f"Importing from {best_market['flag']} {best_market['country_name']} ({best_market['retailer']}) saves "
+            f"Estimate: importing from {best_market['flag']} {best_market['country_name']} ({best_market['retailer']}) may save "
             f"{CURRENCY_SYMBOLS.get(user_currency, '$')}{best_market['net_savings_amount']:.2f} ({best_market['net_savings_pct']}%) "
-            f"even after international freight and customs!"
+            f"after freight and customs (modelled, not a live quote)."
         ) if has_arbitrage else "Domestic pricing is currently the most cost-effective option after global freight.",
         "markets": sorted_markets,
+        "is_estimate": True,
+        "disclaimer": "Foreign-market prices are modelled from the domestic price and typical country price factors, "
+                      "not scraped from those stores. Verify at the retailer before importing.",
         "calculated_at": datetime.now(timezone.utc).isoformat()
     }

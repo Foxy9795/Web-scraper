@@ -1,0 +1,23 @@
+{
+ "id": 8565224079460,
+ "handle": "cc-moonrise",
+ "title": "Moonrise",
+ "vendor": "CC",
+ "featured_image": "//cdn.shopify.com/s/files/1/0057/6235/1219/files/Camber_2025_Moonrise_Site-600x600-SeanBeszhak_111fe5a2-c0ce-4743-8302-4b8d5fdeeff5.png?v=1785267285",
+ "variants": [
+  {
+   "id": 48546340274276,
+   "sku": "sku-59637493923921",
+   "price": 2500,
+   "compare_at_price": null,
+   "available": true
+  },
+  {
+   "id": 48546340307044,
+   "sku": "sku-59637493956689",
+   "price": 2500,
+   "compare_at_price": null,
+   "available": true
+  }
+ ]
+}

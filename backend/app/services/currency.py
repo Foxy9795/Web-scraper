@@ -229,6 +229,17 @@ def format_currency_amount(amount: Optional[float], currency: str = "USD") -> st
 format_price_with_symbol = format_currency_amount
 
 
+_CCTLD_CURRENCY = {
+    **dict.fromkeys(("de", "fr", "es", "it", "nl", "be", "at", "ie", "fi", "pt", "gr", "lu", "sk", "si", "ee", "lv", "lt", "hr", "cy", "mt"), "EUR"),
+    "ae": "AED", "sa": "SAR", "qa": "QAR", "kw": "KWD", "bh": "BHD", "om": "OMR", "eg": "EGP", "pk": "PKR", "bd": "BDT", "lk": "LKR",
+    "ng": "NGN", "za": "ZAR", "ke": "KES", "tr": "TRY", "il": "ILS", "th": "THB", "vn": "VND", "id": "IDR", "my": "MYR", "ph": "PHP",
+    "sg": "SGD", "hk": "HKD", "tw": "TWD", "kr": "KRW", "cn": "CNY", "mx": "MXN", "br": "BRL", "ar": "ARS", "cl": "CLP", "pe": "PEN",
+    "pl": "PLN", "cz": "CZK", "hu": "HUF", "ro": "RON", "bg": "BGN", "dk": "DKK", "se": "SEK", "no": "NOK", "ch": "CHF", "uk": "GBP",
+    "nz": "NZD", "au": "AUD", "ca": "CAD", "in": "INR", "jp": "JPY",
+}
+_SUBDOMAIN_CURRENCY = {"uae": "AED", "ksa": "SAR", "sa": "SAR", "in": "INR", "uk": "GBP", "au": "AUD", "ca": "CAD", "eu": "EUR", "sg": "SGD", "hk": "HKD"}
+
+
 def infer_currency_from_domain_or_text(domain: str, raw_text: str = "") -> str:
     """
     Infers the correct currency based on top-level domain and DOM currency symbols/text.
@@ -273,15 +284,36 @@ def infer_currency_from_domain_or_text(domain: str, raw_text: str = "") -> str:
     if dom.endswith(".jp") or "amazon.co.jp" in dom or "yodobashi.com" in dom or "biccamera.com" in dom:
         return "JPY"
 
+    # Country-code domains and country subdomains (amazon.sa, uae.sharafdg.com, in.puma.com, shop.com.br ...) before any silent USD default.
+    labels = [part for part in dom.split(".") if part]
+    if len(labels) >= 2:
+        tld = labels[-1]
+        if tld in ("com", "co", "net", "org") and len(labels) >= 3 and len(labels[-2]) == 2:
+            tld = labels[-2]          # example.com.br / example.co.za
+        if tld in _CCTLD_CURRENCY:
+            return _CCTLD_CURRENCY[tld]
+        if len(labels) >= 3 and labels[0] in _SUBDOMAIN_CURRENCY:
+            return _SUBDOMAIN_CURRENCY[labels[0]]
+
     # Secondary text / symbol inspection
-    if "₹" in text or "RS." in text or "INR" in text:
+    # Codes are matched as whole words (a bare substring test matched "RS." in "RUNNERS." and "EUR" in "NEURO").
+    if "₹" in text or re.search(r"\b(?:RS\.|INR)(?![A-Z])", text):
         return "INR"
-    if "£" in text or "GBP" in text:
+    if "£" in text or re.search(r"\bGBP\b", text):
         return "GBP"
-    if "€" in text or "EUR" in text:
+    if "€" in text or re.search(r"\bEUR\b", text):
         return "EUR"
-    if "¥" in text or "JPY" in text or "RMB" in text or "CNY" in text:
+    if "¥" in text or re.search(r"\b(?:JPY|RMB|CNY)\b", text):
         return "JPY"
+
+    # A .com store the registry lists as Indian (bewakoof.com, theitdepot.com, havells.com ...) prices in rupees, not dollars.
+    try:
+        from app.services.store_registry import find_store_by_domain
+        store = find_store_by_domain(dom)
+        if store and str(getattr(store.get("country"), "value", store.get("country"))) == "IN":
+            return "INR"
+    except Exception:
+        pass
 
     return "USD"
 

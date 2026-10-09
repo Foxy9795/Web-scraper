@@ -2,10 +2,28 @@ document.addEventListener("DOMContentLoaded", () => {
   const pageTitleEl = document.getElementById("pageTitle");
   const pageUrlEl = document.getElementById("pageUrl");
   const targetPriceEl = document.getElementById("targetPrice");
+  const apiKeyEl = document.getElementById("apiKey");
   const trackBtn = document.getElementById("trackBtn");
   const statusBox = document.getElementById("statusBox");
 
   let currentTab = null;
+
+  // Remember the optional personal API key (stored locally in the browser profile only).
+  chrome.storage.local.get("ph_api_key", (stored) => {
+    if (stored && stored.ph_api_key) apiKeyEl.value = stored.ph_api_key;
+  });
+  apiKeyEl.addEventListener("change", () => {
+    chrome.storage.local.set({ ph_api_key: apiKeyEl.value.trim() });
+  });
+
+  // Opt-in: add product pages visited on supported stores (content.js reads this setting). Off unless the user switches it on.
+  const autoCaptureEl = document.getElementById("autoCapture");
+  chrome.storage.local.get("ph_auto_capture", (stored) => {
+    autoCaptureEl.checked = !!(stored && stored.ph_auto_capture);
+  });
+  autoCaptureEl.addEventListener("change", () => {
+    chrome.storage.local.set({ ph_auto_capture: autoCaptureEl.checked });
+  });
 
   // 1. Get current active tab
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -70,11 +88,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const targetPriceVal = targetPriceEl.value ? parseFloat(targetPriceEl.value) : null;
 
     try {
+      const headers = { "Content-Type": "application/json" };
+      const apiKey = apiKeyEl.value.trim();
+      if (apiKey) headers["X-API-Key"] = apiKey;
+
       const resp = await fetch("http://127.0.0.1:8000/api/v1/extension/ingest", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers,
         body: JSON.stringify({
           url: pageData.url,
           title: pageData.title,

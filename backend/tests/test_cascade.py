@@ -75,7 +75,6 @@ def test_expanded_store_search_endpoints_and_camoufox():
         STORE_SEARCH_PRICE_SELECTORS,
         STORE_SEARCH_TITLE_SELECTORS,
         STORE_SEARCH_IMAGE_SELECTORS,
-        ScraperCascade
     )
 
     # Global international stores registered

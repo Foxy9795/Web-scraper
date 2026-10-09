@@ -121,6 +121,14 @@ export const StorePricingTable: React.FC<StorePricingTableProps> = ({ prices }) 
                   {p.converted_formatted && p.converted_formatted !== p.formatted_price && (
                     <div className="text-[11px] text-zinc-500 font-mono">Orig: {p.formatted_price}</div>
                   )}
+                  {p.shipping_cost != null && (
+                    <div className="text-[11px] text-zinc-400 font-mono">
+                      {p.shipping_cost === 0 ? "Free shipping" : `+ ${p.native_currency} ${p.shipping_cost.toFixed(2)} shipping`}
+                    </div>
+                  )}
+                  {p.condition && p.condition !== "new" && (
+                    <div className="text-[11px] text-amber-300 font-mono uppercase">{p.condition}</div>
+                  )}
                 </td>
 
                 <td className="py-4 px-4 text-right">

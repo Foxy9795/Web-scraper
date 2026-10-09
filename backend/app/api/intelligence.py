@@ -11,6 +11,7 @@ from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
 from app.services.currency import convert_currency
+from app.services.price_sanity import trusted_histories
 from app.services.ghost_pricing import analyze_ghost_pricing
 from app.services.price_match import generate_price_match_dossier
 from app.services.geo_arbitrage import calculate_geo_arbitrage
@@ -22,6 +23,7 @@ from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
 from app.services.price_forecast import calculate_price_forecast
 from app.services.variant_matrix import compute_variant_matrix
 from app.services.ai_studio import google_ai_studio
+from app.services.price_velocity import analyze_price_movement
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 
@@ -47,6 +49,36 @@ async def _get_product_with_listings(product_id: int, db: AsyncSession) -> Produ
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     return product
+
+
+def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
+    """The inputs of the deal dossier, all in the display currency (a store's list price is converted like its current price)."""
+    best, best_original, priced, histories = 0.0, None, 0, []
+    for sp in getattr(product, "listings", []) or []:
+        if sp.current_price and sp.current_price > 0:
+            priced += 1
+            converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            histories.extend(sp.price_histories or [])
+            if best == 0.0 or converted < best:
+                best = converted
+                best_original = convert_currency(sp.original_price, sp.currency, user_curr) if sp.original_price else None
+    trusted = [h for h in trusted_histories(histories) if h.price]
+    readings = [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in trusted]
+    stamps = [h.recorded_at.replace(tzinfo=None) for h in trusted if getattr(h, "recorded_at", None)]
+    span_days = (max(stamps) - min(stamps)).total_seconds() / 86400 if len(stamps) > 1 else 0.0
+    return {
+        "title": product.title,
+        "current_price": best,
+        "original_price": best_original,
+        "lowest_price": min(readings) if readings else None,
+        "highest_price": max(readings) if readings else None,
+        "store_count": priced or 1,
+        "currency": user_curr,
+        "rating": getattr(product, "rating", None),
+        "review_count": getattr(product, "review_count", None),
+        "history_points": len(readings),
+        "history_days": round(span_days, 1),
+    }
 
 
 @router.get("/{product_id}/suite")
@@ -113,14 +145,14 @@ async def get_full_intelligence_suite(
 
             if best_price_user_curr == 0.0 or converted < best_price_user_curr:
                 best_price_user_curr = converted
-                best_original_price_user_curr = sp.original_price
+                best_original_price_user_curr = convert_currency(sp.original_price, sp.currency, user_curr) if sp.original_price else None
                 base_price_usd = usd_p
                 best_listing_url = sp.url
                 best_store_name = store_name
 
     if best_price_user_curr == 0.0:
-        best_price_user_curr = 99.99
-        base_price_usd = 99.99
+        # Never analyse an invented price: with no scraped listing there is nothing to report.
+        raise HTTPException(status_code=409, detail="No priced listing yet; intelligence needs at least one scraped price.")
 
     # 1. Ghost Pricing & Discrimination Detection
     ghost_data = analyze_ghost_pricing(
@@ -178,10 +210,15 @@ async def get_full_intelligence_suite(
     )
 
     # 7. Review Sentiment Delta & Quality Drift Radar
+    rated = [(sp.rating, sp.review_count or 0) for sp in product_listings if getattr(sp, "rating", None)]
+    total_reviews = sum(rc for _, rc in rated)
+    real_rating = (
+        sum(r * (rc or 1) for r, rc in rated) / sum((rc or 1) for _, rc in rated) if rated else None
+    )
     sentiment_drift_data = analyze_review_sentiment_drift(
         product_title=product.title,
-        overall_rating=4.6,
-        review_count=180
+        overall_rating=real_rating,
+        review_count=total_reviews,
     )
 
     # 9. Statistical Price Trend Forecasting & Buy/Wait Recommendation
@@ -206,22 +243,14 @@ async def get_full_intelligence_suite(
         user_currency=user_curr
     )
 
-    # 11. Google AI Studio (Gemini) Deep Buying Dossier
-    hist_prices = [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in all_price_histories if h.price]
-    lowest_hist_price = min(hist_prices) if hist_prices else best_price_user_curr
-    highest_hist_price = max(hist_prices) if hist_prices else (best_original_price_user_curr or best_price_user_curr)
+    # 11. Deal dossier: built-in rules, or a cached Gemini answer if the user already asked for one. This page view never calls Gemini.
+    facts = _deal_facts(product, user_curr)
+    ai_dossier = google_ai_studio.cached_or_heuristic(**facts)
 
-    ai_dossier = await google_ai_studio.analyze_deal(
-        title=product.title,
-        current_price=best_price_user_curr,
-        original_price=best_original_price_user_curr,
-        lowest_price=lowest_hist_price,
-        highest_price=highest_hist_price,
-        store_count=len(listings_data) or 1,
-        currency=user_curr,
-        rating=getattr(product, "rating", None),
-        review_count=getattr(product, "review_count", None)
-    )
+    # 12. Price movement: speed, volatility and unusual-price score, each only when the recorded history supports it
+    movement_points = [(h.recorded_at, convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr))
+                       for h in trusted_histories(all_price_histories) if h.price and getattr(h, "recorded_at", None)]
+    price_movement = analyze_price_movement(movement_points, best_price_user_curr)
 
     response_payload = {
         "product_id": product.id,
@@ -237,7 +266,8 @@ async def get_full_intelligence_suite(
         "cross_store_arbitrage": arbitrage_data,
         "price_forecast": forecast_data,
         "variant_matrix": variant_matrix_data,
-        "ai_dossier": ai_dossier
+        "ai_dossier": ai_dossier,
+        "price_movement": price_movement,
     }
 
     # Bounded cache write with LRU eviction
@@ -248,6 +278,30 @@ async def get_full_intelligence_suite(
     _INTELLIGENCE_CACHE[cache_key] = (now, response_payload)
 
     return response_payload
+
+
+@router.post("/{product_id}/ai-dossier")
+@limiter.limit("10/minute")
+async def ask_gemini_for_dossier(
+    request: Request,
+    product_id: int,
+    currency: Optional[str] = Query(None, description="Preferred display currency"),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """
+    The ONLY place the product page's dossier calls Gemini, and only when the user presses "Ask Gemini". Cached per question, capped per day,
+    cheap model (see services/gemini_budget.py). Sends the product title and its prices to Google.
+    """
+    if not google_ai_studio.is_configured():
+        raise HTTPException(status_code=409, detail="Gemini is not set up: add GEMINI_API_KEY to backend/.env (ENABLE_GEMINI must not be false).")
+    user_curr = (currency or "USD").upper().strip()
+    product = await _get_product_with_listings(product_id, db)
+    facts = _deal_facts(product, user_curr)
+    if facts["current_price"] <= 0:
+        raise HTTPException(status_code=409, detail="No priced listing yet; there is nothing to analyse.")
+    result = await google_ai_studio.analyze_deal(use_ai=True, **facts)
+    _INTELLIGENCE_CACHE.pop((product_id, user_curr), None)   # let the next suite load pick up the cached answer
+    return result
 
 
 @router.get("/{product_id}/forecast")
@@ -272,8 +326,10 @@ async def get_price_forecast_endpoint(
             if sp.price_histories:
                 all_histories.extend(sp.price_histories)
 
+    if not best_price:
+        raise HTTPException(status_code=409, detail="No priced listing yet; a forecast needs at least one scraped price.")
     return calculate_price_forecast(
-        current_price=best_price or 99.99,
+        current_price=best_price,
         currency=user_curr,
         price_histories=all_histories,
         target_currency=user_curr

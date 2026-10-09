@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timezone
 import urllib.parse
 
+from app.api.auth import get_current_user
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.services.custom_rule_extractor import execute_custom_rules_on_html, test_live_custom_rule
@@ -18,19 +19,20 @@ from app.models.store_product import StoreProduct
 from app.models.store import Store
 from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
+from app.models.user import User
 from sqlalchemy import select
 
 router = APIRouter(prefix="/scraper/custom-rule", tags=["Custom Rule Scraper"])
 
 
 class CustomRuleTestRequest(BaseModel):
-    url: str = Field(..., description="Target webpage URL")
-    title_selector: Optional[str] = Field(None, description="CSS selector or XPath for title")
-    price_selector: str = Field(..., description="CSS selector or XPath for current price")
-    original_price_selector: Optional[str] = Field(None, description="CSS selector or XPath for original price (MRP)")
-    in_stock_selector: Optional[str] = Field(None, description="CSS selector or XPath for in-stock indicator")
-    image_selector: Optional[str] = Field(None, description="CSS selector or XPath for image")
-    price_regex: Optional[str] = Field(None, description="Optional regex pattern to extract price digits")
+    url: str = Field(..., max_length=2048, description="Target webpage URL")
+    title_selector: Optional[str] = Field(None, max_length=500, description="CSS selector or XPath for title")
+    price_selector: str = Field(..., max_length=500, description="CSS selector or XPath for current price")
+    original_price_selector: Optional[str] = Field(None, max_length=500, description="CSS selector or XPath for original price (MRP)")
+    in_stock_selector: Optional[str] = Field(None, max_length=500, description="CSS selector or XPath for in-stock indicator")
+    image_selector: Optional[str] = Field(None, max_length=500, description="CSS selector or XPath for image")
+    price_regex: Optional[str] = Field(None, max_length=200, description="Optional regex pattern to extract price digits")
 
 
 class CustomRuleTrackRequest(CustomRuleTestRequest):
@@ -40,7 +42,7 @@ class CustomRuleTrackRequest(CustomRuleTestRequest):
 
 @router.post("/test")
 @limiter.limit("20/minute")
-async def test_custom_rules(request: Request, req: CustomRuleTestRequest):
+async def test_custom_rules(request: Request, req: CustomRuleTestRequest, _user: User = Depends(get_current_user)):
     """
     Tests custom extraction rules against a live URL without committing data to the catalog.
     """
@@ -61,6 +63,7 @@ async def test_custom_rules(request: Request, req: CustomRuleTestRequest):
 async def track_product_with_custom_rules(
     request: Request,
     req: CustomRuleTrackRequest,
+    _user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -90,7 +93,7 @@ async def track_product_with_custom_rules(
     in_stock = data.get("in_stock", True)
 
     parsed_url = urllib.parse.urlparse(req.url)
-    domain = parsed_url.netloc.lower().lstrip("www.")
+    domain = parsed_url.netloc.lower().removeprefix("www.")
 
     # 1. Resolve or create Store
     stmt_store = select(Store).where(Store.domain == domain)

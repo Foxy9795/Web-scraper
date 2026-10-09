@@ -164,9 +164,12 @@ async def handle_telegram_command(
         if not scrape_res or not scrape_res.price:
             return "⚠️ *Scraper unable to parse URL automatically.* Try using the Custom Visual Rule Extractor on the Web UI!"
 
+        if not scrape_res.title or len(scrape_res.title.strip()) < 3:
+            return "⚠️ *The page has a price but no readable product title, so I did not track it.* Try the Web UI to name it."
+
         prod, _ = await resolve_or_create_product(
             db=db,
-            scraped_title=scrape_res.title or "Tracked Product",
+            scraped_title=scrape_res.title,
             category="Electronics",
             brand=getattr(scrape_res, "brand", None),
             image_url=getattr(scrape_res, "image_url", None)

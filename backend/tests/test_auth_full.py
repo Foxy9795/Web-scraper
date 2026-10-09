@@ -23,7 +23,13 @@ async def test_auth_registration_and_json_login(client: AsyncClient):
     reg_data = reg_resp.json()
     assert "access_token" in reg_data
     assert reg_data["user"]["email"] == "fresh_shopper@example.com"
-    assert reg_data["user"]["is_admin"] is False
+    # Self-hosted convention: the first real account on a fresh install is the owner/administrator...
+    assert reg_data["user"]["is_admin"] is True
+
+    # ...and every later account is a regular user.
+    second = await client.post("/api/v1/auth/register", json={**reg_payload, "email": "second_shopper@example.com"})
+    assert second.status_code == 201
+    assert second.json()["user"]["is_admin"] is False
 
     # 2. Login via JSON endpoint
     login_payload = {
@@ -43,7 +49,7 @@ async def test_auth_registration_and_json_login(client: AsyncClient):
     me_data = me_resp.json()
     assert me_data["email"] == "fresh_shopper@example.com"
     assert me_data["full_name"] == "Fresh Shopper"
-    assert me_data["is_admin"] is False
+    assert me_data["is_admin"] is True
 
 
 @pytest.mark.asyncio

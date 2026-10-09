@@ -14,7 +14,7 @@ from bs4 import BeautifulSoup
 
 from app.scraper.browser_stealth_scripts import get_stealth_init_script
 from app.scraper.smart_header_generator import SmartHeaderGenerator
-from app.scraper.domain_circuit_breaker import DomainCircuitBreaker, CircuitState
+from app.scraper.polite_scraper import DomainCircuitBreaker, CircuitState
 from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
 from app.scraper.popup_dismisser import COMMON_DISMISS_SELECTORS
 
@@ -40,37 +40,24 @@ def test_smart_header_generator():
     assert "rtt" in headers_mac  # Amazon optimization
 
 
-@pytest.mark.asyncio
-async def test_domain_circuit_breaker_lifecycle():
-    """Verify CLOSED -> OPEN -> HALF_OPEN state transitions."""
-    cb = DomainCircuitBreaker(failure_threshold=2, cooldown_seconds=0.1)
+def test_domain_circuit_breaker_lifecycle():
+    """CLOSED -> OPEN -> HALF_OPEN -> CLOSED on the live breaker (the duplicate module that used to be tested here was deleted)."""
+    now = [1000.0]
+    cb = DomainCircuitBreaker(failure_threshold=2, initial_cooldown_seconds=10.0, clock=lambda: now[0])
     domain = "teststore.com"
 
-    # Initially CLOSED
-    assert await cb.can_execute(domain) is True
+    assert cb.can_request(domain) is True and cb.get_status(domain)["state"] == CircuitState.CLOSED
+    cb.record_failure(domain, "403 Forbidden")
+    assert cb.can_request(domain) is True                       # one failure: still closed
+    cb.record_failure(domain, "429 Rate Limited")
+    assert cb.can_request(domain) is False and cb.get_status(domain)["state"] == CircuitState.OPEN
+
+    now[0] += 11.0                                              # cooldown elapsed
+    assert cb.can_request(domain) is True                       # the single probe
+    assert cb.get_status(domain)["state"] == CircuitState.HALF_OPEN
+    cb.record_success(domain)
     status = cb.get_status(domain)
-    assert status["state"] == "CLOSED"
-
-    # 1 Failure -> Still CLOSED
-    await cb.record_failure(domain, "403 Forbidden")
-    assert await cb.can_execute(domain) is True
-
-    # 2 Failures -> Trips to OPEN
-    await cb.record_failure(domain, "429 Rate Limited")
-    assert await cb.can_execute(domain) is False
-    assert cb.get_status(domain)["state"] == "OPEN"
-
-    # Wait for cooldown
-    await asyncio.sleep(0.15)
-
-    # Cooldown elapsed -> Transitions to HALF_OPEN
-    assert await cb.can_execute(domain) is True
-    assert cb.get_status(domain)["state"] == "HALF_OPEN"
-
-    # Success records -> Transitions back to CLOSED
-    await cb.record_success(domain)
-    assert cb.get_status(domain)["state"] == "CLOSED"
-    assert cb.get_status(domain)["failure_count"] == 0
+    assert status["state"] == CircuitState.CLOSED and status["failure_count"] == 0 and status["success_count"] == 1
 
 
 def test_resilient_schema_extractor_jsonld_graph():

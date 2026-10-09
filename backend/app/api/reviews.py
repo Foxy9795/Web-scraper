@@ -4,12 +4,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.auth import get_current_user
 from app.core.database import get_db
 from app.core.datetime_utils import format_utc_iso
 from app.core.rate_limit import limiter
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.models.review import Review
+from app.models.user import User
 from app.scraper.cascade import ScraperCascade
 from app.scraper.reviews.review_scraper import extract_reviews_from_html
 
@@ -57,7 +59,7 @@ async def get_product_reviews(request: Request, product_id: int, db: AsyncSessio
 
 @router.post("/product/{product_id}/scrape")
 @limiter.limit("20/minute")
-async def trigger_review_scrape(request: Request, product_id: int, db: AsyncSession = Depends(get_db)):
+async def trigger_review_scrape(request: Request, product_id: int, _user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     """
     Triggers live review extraction for a product's store listings and saves real Review rows to the database.
     """
@@ -76,13 +78,19 @@ async def trigger_review_scrape(request: Request, product_id: int, db: AsyncSess
 
     for listing in product.listings:
         try:
-            html, layer = await cascade._layer_1_httpx(listing.url, None)
-            if not html or len(html) < 1000:
-                html, layer = await cascade._layer_2_curl_cffi(listing.url, None)
+            html, _layer = await cascade.fetch_html(listing.url)
 
             if html:
+                # Re-running the scrape must not duplicate reviews that are already stored.
+                existing = {
+                    (r.author or "", (r.body or "")[:200])
+                    for r in (await db.execute(select(Review).where(Review.store_product_id == listing.id))).scalars().all()
+                }
                 extracted = extract_reviews_from_html(html, domain=listing.store.domain if listing.store else "")
                 for r_data in extracted:
+                    if (r_data["author"] or "", (r_data["body"] or "")[:200]) in existing:
+                        continue
+                    existing.add((r_data["author"] or "", (r_data["body"] or "")[:200]))
                     rev = Review(
                         store_product_id=listing.id,
                         author=r_data["author"],

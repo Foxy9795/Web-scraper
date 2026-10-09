@@ -77,6 +77,7 @@ async def resolve_or_create_product(
     category: str = "Electronics",
     brand: Optional[str] = None,
     image_url: Optional[str] = None,
+    image_candidates: Optional[List[str]] = None,
     threshold: float = 0.80
 ) -> Tuple[Product, float]:
     """
@@ -96,6 +97,8 @@ async def resolve_or_create_product(
         matched_gtin_prod = (await db.execute(stmt)).scalars().first()
         if matched_gtin_prod:
             logger.info(f"[Entity Match] GTIN exact match found: {matched_gtin_prod.canonical_name} (GTIN: {clean_gtin})")
+            _update_product_imagery(matched_gtin_prod, image_url, image_candidates)
+            await db.commit()
             return matched_gtin_prod, 1.0
 
     # 2. Fuzzy Title Resolution with SQL Candidate Pre-Filtering (O(k) instead of O(N))
@@ -151,6 +154,8 @@ async def resolve_or_create_product(
         logger.info(
             f"[Entity Match] Invariant-verified match: '{clean_title}' -> '{best_candidate.canonical_name}' (Score: {best_score})"
         )
+        _update_product_imagery(best_candidate, image_url, image_candidates)
+        await db.commit()
         return best_candidate, best_score
 
     # 3. Create New Canonical Product
@@ -162,8 +167,33 @@ async def resolve_or_create_product(
         image_url=image_url,
         description=f"Auto-resolved catalog entity for {clean_title}"
     )
+    if image_candidates:
+        new_product.images_list = image_candidates
+    elif image_url:
+        new_product.images_list = [image_url]
+
     db.add(new_product)
     await db.commit()
     await db.refresh(new_product)
     logger.info(f"[Entity Match] Created new canonical Product ID {new_product.id}: {new_product.canonical_name}")
     return new_product, 1.0
+
+
+def _update_product_imagery(product: Product, new_image_url: Optional[str], new_candidates: Optional[List[str]]):
+    """Safely updates canonical image and multi-angle gallery with higher-fidelity authentic imagery."""
+    from app.services.image_resolver import is_valid_product_image_url
+    if new_image_url and is_valid_product_image_url(new_image_url):
+        # If product currently lacks an image, or has a generic/placeholder image, upgrade it
+        current_img = product.image_url or ""
+        is_bad_current = not current_img or any(k in current_img.lower() for k in ["og-image", "social-share", "logo", "blank", "placeholder", "-01.jpg"])
+        if is_bad_current:
+            product.image_url = new_image_url
+
+    if new_candidates:
+        existing = product.images_list
+        merged = list(existing)
+        for c in new_candidates:
+            if c and is_valid_product_image_url(c) and c not in merged:
+                merged.append(c)
+        if merged:
+            product.images_list = merged

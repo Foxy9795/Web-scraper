@@ -105,24 +105,59 @@ async def test_image_proxy_endpoint_ssrf_rejection(client):
 @pytest.mark.asyncio
 async def test_image_proxy_redirect_ssrf_protection(client, monkeypatch):
     """Verifies that an image URL that 302-redirects to internal metadata/loopback is blocked."""
-    import httpx
+    from app.api import image_proxy
 
-    class Mock302Response:
-        status_code = 302
-        headers = {"location": "http://169.254.169.254/latest/meta-data/credentials"}
+    async def fake_httpx_get(_client, url, _headers):
+        if "evil-redirect.com" in url:
+            return 302, {"location": "http://169.254.169.254/latest/meta-data/credentials"}, b""
+        raise AssertionError(f"internal URL must never be requested: {url}")
 
-    original_get = httpx.AsyncClient.get
+    async def fake_curl_get(url, _headers):
+        raise AssertionError(f"curl fallback must not be reached for a 302: {url}")
 
-    async def mock_get(self, url, *args, **kwargs):
-        if "evil-redirect.com" in str(url):
-            return Mock302Response()
-        return await original_get(self, url, *args, **kwargs)
-
-    monkeypatch.setattr(httpx.AsyncClient, "get", mock_get)
+    monkeypatch.setattr(image_proxy, "_httpx_get_capped", fake_httpx_get)
+    monkeypatch.setattr(image_proxy, "_curl_get_capped", fake_curl_get)
 
     resp = await client.get("/api/v1/images/proxy", params={"url": "https://evil-redirect.com/image.jpg"})
     assert resp.status_code == 400
     assert "prohibited or non-routable" in resp.json().get("detail", "")
+
+
+@pytest.mark.asyncio
+async def test_image_proxy_curl_fallback_redirect_is_revalidated(client, monkeypatch):
+    """The TLS-impersonation fallback used to follow redirects blindly (SSRF bypass); it must be re-checked."""
+    from app.api import image_proxy
+
+    async def fake_httpx_get(_client, url, _headers):
+        return 403, {}, b""  # CDN rejects plain HTTP -> triggers the curl_cffi fallback
+
+    seen_urls = []
+
+    async def fake_curl_get(url, _headers):
+        seen_urls.append(url)
+        if "evil-cdn.com" in url:
+            return 302, {"location": "http://127.0.0.1:8000/admin/secrets.jpg"}, b""
+        raise AssertionError(f"internal URL must never be requested: {url}")
+
+    monkeypatch.setattr(image_proxy, "_httpx_get_capped", fake_httpx_get)
+    monkeypatch.setattr(image_proxy, "_curl_get_capped", fake_curl_get)
+
+    resp = await client.get("/api/v1/images/proxy", params={"url": "https://evil-cdn.com/pic.jpg"})
+    assert resp.status_code == 400
+    assert seen_urls == ["https://evil-cdn.com/pic.jpg"]
+
+
+@pytest.mark.asyncio
+async def test_image_proxy_rejects_oversized_download(client, monkeypatch):
+    from fastapi import HTTPException
+    from app.api import image_proxy
+
+    async def fake_httpx_get(_client, url, _headers):
+        raise HTTPException(status_code=413, detail="Image too large")
+
+    monkeypatch.setattr(image_proxy, "_httpx_get_capped", fake_httpx_get)
+    resp = await client.get("/api/v1/images/proxy", params={"url": "https://huge-images.example.com/x.jpg"})
+    assert resp.status_code == 413
 
 
 @pytest.mark.asyncio

@@ -1,30 +1,51 @@
-# 🧩 PriceHound Gen 5 — Chrome/Edge Ingestion Extension
+# PriceHound — Chrome / Edge Companion Extension
 
-This browser extension allows you to track prices and sync products from **any of the 850 supported stores** (including high-security stores like Newegg, Home Depot, Sephora, Micro Center, PlayStation Direct, and login-gated stores like Costco) directly into your local PriceHound instance with a single click.
+Track prices from any store page straight into your local PriceHound instance, and see an inline deal-rating
+overlay on supported retailers.
 
----
+## Install (30 seconds): Chrome, Edge, Brave
 
-### 🚀 How to Install in 30 Seconds
+Chrome and Edge are both Chromium and take the same Manifest V3 package (version 6.3.0, Chrome/Edge 110 or newer).
 
-1. Open your browser (Google Chrome, Microsoft Edge, Brave, or Opera).
-2. Navigate to the extensions manager:
-   - **Chrome / Brave**: `chrome://extensions/`
-   - **Edge**: `edge://extensions/`
-3. Enable **Developer mode** (toggle switch in the top-right corner).
-4. Click **Load unpacked** (top-left).
-5. Select this folder:
-   ```
-   C:\Users\siddh\Desktop\Sid Project\Python\Antigravity\extension
-   ```
-6. The **PriceHound Ingest** icon will appear in your browser toolbar! Pin it for easy access.
+1. Open `chrome://extensions/` (Chrome / Brave) or `edge://extensions/` (Edge).
+2. Enable **Developer mode** (Edge: the "Developer mode" switch in the left column).
+3. Click **Load unpacked** and select this `extension/` folder (or unzip `dist/pricehound-extension-6.3.0.zip` and select that folder).
+4. Pin the **PriceHound** icon.
 
----
+Build the zip (also what the Chrome Web Store and Edge Add-ons accept): `python extension/tools/build_extension.py all`
+(regenerates the store list from `docs/TARGET_STORES.json`, the icons, and `extension/dist/`).
 
-### ⚡ How to Use
+## Use
 
-1. Make sure the PriceHound backend is running (`http://127.0.0.1:8000`).
-2. Open any product page on any store (e.g. Costco, Home Depot, Newegg, Nike, Amazon).
-3. Click the **PriceHound Ingest** extension icon.
-4. (Optional) Set a Target Price for drop alerts.
-5. Click **⚡ Track In PriceHound**.
-6. The live price, currency, and product details will be saved to your local database immediately!
+1. Make sure the backend is running (`http://127.0.0.1:8000`).
+2. Open a product page and click the extension icon, then **⚡ Track In PriceHound**.
+   - Works on any store through the popup (it reads the rendered page of the tab you click on).
+   - On the retailers listed in `manifest.json` (495 store patterns, the whole target list, including the bot-protected ones: Target, Best Buy, Walmart,
+     New Balance, REI, JD Sports, Dick's, StockX and Indian stores such as Flipkart and Myntra) an inline overlay also shows
+     the live deal rating. `manifest.json` is the only list of stores: add a store there.
+   - **Auto-add (off by default):** the popup has a switch "Add product pages I visit automatically". With it on, a product page you open on a
+     supported store is read from your browser and added (only pages whose markup declares one product; at most once per page every 6 hours).
+     This is how the stores that refuse the PriceHound server (Home Depot, REI, H&M, Wayfair, Etsy and about 150 others in `docs/TARGET_STORES.json`)
+     get covered. The server's scheduler leaves such a listing alone for 24 hours after the browser last read it.
+   - Stores that block the PriceHound server are tracked **from your own browser**: the page you are viewing is what gets read.
+     Their price is refreshed when you visit the page again; the overlay shows "Seen in your browser · N min ago".
+3. **API key** — in local development the backend accepts the extension without credentials. If your server
+   has guest access disabled (`ENVIRONMENT=production` or `PRICEHOUND_ALLOW_GUEST=false`), generate a personal
+   key in *Settings → Personal API* and paste it into the popup. It is stored only in your browser profile.
+
+## Testing
+
+`node --test extension/tests/content.test.js` runs the overlay and auto-capture logic in a simulated page.
+`python extension/tests/e2e_browser.py chromium msedge` loads the unpacked extension into a REAL Chromium and a REAL Microsoft Edge (Playwright) against a stub
+backend and checks overlay, off-by-default auto-capture, the popup switch, one-time capture of a product page and refusal of a category page.
+Branded Chrome 139+ refuses command-line extension loading, so for Chrome itself use the manual checklist: [TESTING.md](TESTING.md).
+
+## Security notes
+
+- Page HTML goes to **your own backend only** (`127.0.0.1:8000`), and only (a) when you click Track / the overlay's "1-Click Track", or
+  (b) when you visit a page you ALREADY track and the backend says a refresh helps (a listing it cannot refresh itself, or one older than 24 h);
+  (b) happens at most once per page every 30 minutes. A page you do not track is never sent.
+- The overlay otherwise sends only the page *URL* to your own backend to look up a rating.
+- All backend calls from retailer pages are relayed through the extension's background service worker and are
+  limited to two fixed paths (`/api/v1/extension/quick-price` and `/api/v1/extension/ingest`).
+- Everything the backend returns is HTML-escaped before it is shown inside a retailer page.

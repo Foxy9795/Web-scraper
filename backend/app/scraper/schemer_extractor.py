@@ -37,10 +37,16 @@ CURRENCY_MAP = {
 }
 
 # Regex for verbatim numeric price span detection
+# The number is taken whole ("₹4000" is 4000, "₹1,49,900" is 149900): the old "1-3 digits, then comma groups" form read "₹4000" as 400.
 PRICE_SPAN_PATTERN = re.compile(
-    r'(?:[\$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)'
+    r'(?:[\$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD)\s*)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9])'
     r'|'
-    r'([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]+(?:\.[0-9]{2})?)\s*(?:[\$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD))'
+    r'(?<![0-9.,])([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s*(?:[\$€£₹¥]|(?:USD|EUR|GBP|INR|CAD|AUD))'
+)
+_PROMO_CONTEXT_RE = re.compile(
+    r"\b(?:cash\s*back|instant\s+(?:savings|discount)|bank\s+offer|eligible\s+(?:cards?|banks?)|no[\s-]cost\s+emi|emi\b|minimum\s+transaction|"
+    r"save\s+(?:up\s+to\s+)?|off\b|coupon|voucher|gift\s+card|per\s+month|/mo\b)",
+    re.I,
 )
 
 OUT_OF_STOCK_PHRASES = [
@@ -181,10 +187,16 @@ class SchemerExtractor:
         """
         candidates: List[Tuple[float, float, str, str]] = []  # (priority_score, numeric_price, raw_matched_span, currency)
 
+        # Prices inside related-products / carousel / financing containers belong to other products.
+        from app.scraper.price_sanitizer import strip_related_containers
+        soup = strip_related_containers(soup)
+
         # 1. Target microdata / price containers first
         price_containers = soup.find_all(attrs={"class": re.compile(r"price|amount|offer|cost", re.I)})
         for container in price_containers[:15]:
             text = container.get_text(separator=" ").strip()
+            if _PROMO_CONTEXT_RE.search(text):
+                continue
             for match in PRICE_SPAN_PATTERN.finditer(text):
                 matched_span = match.group(0).strip()
                 if matched_span in raw_html:
@@ -197,6 +209,9 @@ class SchemerExtractor:
         body_text = soup.get_text(separator=" ")
         for match in PRICE_SPAN_PATTERN.finditer(body_text[:10000]):
             matched_span = match.group(0).strip()
+            context = body_text[max(0, match.start() - 60): match.end() + 60]
+            if _PROMO_CONTEXT_RE.search(context):
+                continue   # "Get ₹4000 instant cashback", "Minimum transaction value of ₹10001": promotion terms, not the selling price
             if matched_span in raw_html:
                 price_num = parse_numeric_price(matched_span)
                 if price_num and 0.50 <= price_num <= 100000.0:
@@ -229,12 +244,48 @@ class SchemerExtractor:
         return True
 
     def _extract_image_span(self, soup: BeautifulSoup, url: str) -> Optional[str]:
-        og_img = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "og:image"})
-        if og_img and og_img.get("content"):
-            return og_img["content"].strip()
-        img = soup.find("img", attrs={"src": re.compile(r"product|hero|main|large", re.I)})
-        if img and img.get("src"):
-            return img["src"].strip()
+        from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url
+
+        # 1. Look for high-priority product hero / gallery images first
+        gallery_selectors = [
+            ".product-gallery img", ".product-single__media img", ".product-media img",
+            ".gallery img", ".product-image img", "[data-testid*='gallery'] img",
+            "img[data-zoom-image]", "img[data-full-size-image-url]", "img[data-large-img]",
+            ".xzoom1", "img[xoriginal]", ".hero img", ".product-hero img", ".main-image img",
+            "img[src*='products-orphaned']", "img[src*='product_images/400x500']"
+        ]
+        for sel in gallery_selectors:
+            for el in soup.select(sel):
+                for attr in ["xoriginal", "data-zoom-image", "data-full-size-image-url", "data-large-img", "data-src", "src"]:
+                    val = el.get(attr)
+                    if val and is_valid_product_image_url(val) and not val.endswith("/"):
+                        return upgrade_cdn_image_url(val.strip())
+
+        # 2. Look for img tags with product/gallery/hero keywords in src or alt
+        for img in soup.find_all("img"):
+            for attr in ["xoriginal", "data-zoom-image", "data-src", "src"]:
+                src = img.get(attr)
+                if src and is_valid_product_image_url(src) and not src.endswith("/"):
+                    src_clean = src.strip()
+                    if re.search(r"product|gallery|hero|pdp|item|large|main|movinkpad|eyegrit", src_clean, re.I):
+                        return upgrade_cdn_image_url(src_clean)
+
+        # 3. Check OpenGraph / Twitter meta tag, but ensure it's not a generic fallback or trailing slash
+        for prop in ["og:image", "twitter:image"]:
+            meta_tag = soup.find("meta", property=prop) or soup.find("meta", attrs={"name": prop})
+            if meta_tag and meta_tag.get("content"):
+                c = meta_tag["content"].strip()
+                if c.endswith("/"):
+                    continue
+                if is_valid_product_image_url(c):
+                    return upgrade_cdn_image_url(c)
+
+        # 4. Fallback to any valid product image
+        for img in soup.find_all("img"):
+            src = img.get("data-src") or img.get("src")
+            if src and is_valid_product_image_url(src):
+                return upgrade_cdn_image_url(src.strip())
+
         return None
 
     def _detect_domain_currency(self, domain: str) -> str:

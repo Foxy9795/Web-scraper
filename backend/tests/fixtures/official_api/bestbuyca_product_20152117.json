@@ -1,0 +1,23 @@
+{
+ "sku": "20152117",
+ "name": "Apple AirPods 5 In-Ear Active Noise Cancelling True Wireless Earbuds with Wireless Charging Case",
+ "regularPrice": 209.99,
+ "salePrice": 209.99,
+ "isMarketplace": false,
+ "availability": {
+  "sku": "20152117",
+  "inStoreAvailability": "Available",
+  "inStoreAvailabilityText": "Available",
+  "inStoreAvailabilityUpdateDate": "2026-10-04T06:32:24",
+  "isAvailableOnline": true,
+  "onlineAvailability": "InStock",
+  "onlineAvailabilityText": "",
+  "onlineAvailabilityUpdateDate": "2026-10-04T06:32:24",
+  "onlineAvailabilityCount": 1523,
+  "onlineAvailabilityZoneCount": null,
+  "buttonState": "AddToCart"
+ },
+ "productUrl": "https://www.bestbuy.ca/en-ca/product/apple-airpods-5-in-ear-active-noise-cancelling-true-wireless-earbuds-with-wireless-charging-case/20152117",
+ "highResImage": null,
+ "thumbnailImage": "https://multimedia.bbycastatic.ca/multimedia/products/55x55/201/20152/20152117.jpg"
+}

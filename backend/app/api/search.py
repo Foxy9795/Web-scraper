@@ -66,7 +66,7 @@ async def search_products(
     pref_curr = await _get_user_preferred_currency(user_id, db)
 
     stmt = select(Product).options(
-        selectinload(Product.store_products).selectinload(StoreProduct.price_histories)
+        selectinload(Product.listings).selectinload(StoreProduct.price_histories)
     )
 
     if q and q.strip():
@@ -87,16 +87,20 @@ async def search_products(
     results: List[ProductSummaryOut] = []
 
     for p in products:
-        all_listings = p.store_products or []
+        all_listings = p.listings or []
         if in_stock_only:
             all_listings = [l for l in all_listings if l.in_stock]
 
-        all_prices = [l.current_price for l in all_listings if l.current_price and l.current_price > 0]
-        if not all_prices:
+        priced = [l for l in all_listings if l.current_price and l.current_price > 0]
+        if not priced:
             continue
 
-        best_price = min(all_prices)
-        base_curr = all_listings[0].currency if all_listings else "USD"
+        # "Best price" = the cheapest listing AFTER converting to one currency (INR 4,999 is not cheaper than USD 60), preferring new
+        # condition, and reported in that listing's own currency (the old code took min() of raw numbers and labelled it with listing #1's currency).
+        pool = [l for l in priced if (l.condition or "new") == "new"] or priced
+        best_listing = min(pool, key=lambda l: convert_currency(l.current_price, l.currency or "USD", "USD"))
+        best_price = best_listing.current_price
+        base_curr = best_listing.currency or "USD"
 
         # Apply price filters (converted to USD for fair comparison)
         best_price_usd = convert_currency(best_price, base_curr, "USD")
@@ -106,8 +110,9 @@ async def search_products(
             continue
 
         all_histories = []
-        for l in p.store_products or []:
-            all_histories.extend(l.price_histories or [])
+        for l in p.listings or []:
+            if (l.currency or "USD") == base_curr:        # histories of other currencies would mix INR and USD in one low/high
+                all_histories.extend(l.price_histories or [])
 
         metrics = compute_listing_deal_metrics(
             current_price=best_price,
@@ -125,7 +130,7 @@ async def search_products(
             brand=p.brand,
             image_url=p.image_url,
             created_at=p.created_at,
-            stores_count=len(p.store_products or []),
+            stores_count=len(p.listings or []),
             best_price=best_price,
             currency=base_curr,
             formatted_best_price=format_price(best_price, base_curr),
