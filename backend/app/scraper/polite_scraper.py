@@ -6,6 +6,7 @@ from typing import Optional, Dict, Any
 from dataclasses import asdict
 from app.core.config import settings
 from app.scraper.base_parser import ScrapedData, extract_domain
+from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.polite_scraper")
 
@@ -311,7 +312,7 @@ class RobotsPolicyManager:
         robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
         rp = urllib.robotparser.RobotFileParser()
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 r = await s.get(robots_url, timeout=5)
                 if r.status_code == 200 and r.text:
                     rp.parse(r.text.splitlines())

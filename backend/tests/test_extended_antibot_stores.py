@@ -1,3 +1,4 @@
+from app.scraper.browser_identity import CHROME_TARGET
 import asyncio
 import sys
 import os
@@ -42,7 +43,7 @@ async def probe_store(sys_name, store_name, url):
     headers = profile.get_headers()
     
     try:
-        async with AsyncSession(impersonate="chrome124") as session:
+        async with AsyncSession(impersonate=CHROME_TARGET) as session:
             resp = await session.get(url, headers=headers, timeout=8)
             cl = ResponseClassifier.classify(resp.status_code, resp.text, dict(resp.headers), len(resp.text), url)
             sig_name = cl.challenge_type if cl.challenge_type else "None"

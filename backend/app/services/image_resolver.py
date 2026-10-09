@@ -8,6 +8,7 @@ import urllib.parse
 from urllib.parse import urlparse
 from typing import Dict, List, Optional, Tuple
 import httpx
+from app.scraper.browser_identity import CHROME_WIN_UA
 
 logger = logging.getLogger("pricehound.image_resolver")
 
@@ -531,7 +532,7 @@ async def validate_image_head(url: str) -> bool:
         redirect_count = 0
         max_redirects = 3
         fetch_headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            "User-Agent": CHROME_WIN_UA
         }
 
         async with httpx.AsyncClient(timeout=4.0, follow_redirects=False) as client:

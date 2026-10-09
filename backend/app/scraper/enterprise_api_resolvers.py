@@ -25,6 +25,7 @@ from app.scraper.fetch_policy import get_with_retry
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url, is_valid_product_image_url
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_SEC_CH_UA
 
 logger = logging.getLogger("pricehound.enterprise_resolvers")
 
@@ -187,10 +188,10 @@ class EnterpriseApiResolvers:
         accept_lang, pref_curr = lang_map.get(domain, ("en-US,en;q=0.9", infer_currency_from_domain_or_text(domain)))
 
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": accept_lang,
-            "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+            "sec-ch-ua": CHROME_SEC_CH_UA,
             "sec-ch-ua-mobile": "?0",
             "sec-ch-ua-platform": '"Windows"',
             "upgrade-insecure-requests": "1",
@@ -205,7 +206,7 @@ class EnterpriseApiResolvers:
         if target_asin:
             pdp_url = f"https://www.{domain}/dp/{target_asin}"
             try:
-                async with AsyncSession(impersonate="chrome124") as s:
+                async with AsyncSession(impersonate=CHROME_TARGET) as s:
                     resp = await get_with_retry(s, pdp_url, headers=headers, cookies=cookies, timeout=10)
                     if resp.status_code == 200:
                         soup = BeautifulSoup(resp.text, "lxml")
@@ -244,7 +245,7 @@ class EnterpriseApiResolvers:
 
         # 2. Search Fallback (With Exact ASIN Alignment)
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, cookies=cookies, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -475,7 +476,7 @@ class EnterpriseApiResolvers:
     # ── B&H PHOTO RESOLVER ────────────────────────────────────────────────────
     async def _bhphoto_product_page(self, url: str) -> Optional[ScrapedData]:
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, url, headers={"Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"}, timeout=15)
                 if resp.status_code != 200 or not resp.text:
                     return None
@@ -512,11 +513,11 @@ class EnterpriseApiResolvers:
                 return pdp
         search_url = f"https://www.bhphotovideo.com/c/search?Ntt={urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -567,11 +568,11 @@ class EnterpriseApiResolvers:
         query = slug.group(1).replace("-", " ") if slug else extract_smart_query(url)
         search_url = f"https://www.flipkart.com/search?q={urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept-Language": "en-IN,en;q=0.9",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
@@ -629,10 +630,10 @@ class EnterpriseApiResolvers:
         query = extract_smart_query(url)
         search_url = f"https://www.samsclub.com/s/{urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
@@ -681,11 +682,11 @@ class EnterpriseApiResolvers:
         curr = "GBP" if "ebay.co.uk" in domain else ("EUR" if "ebay.de" in domain else "USD")
 
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept-Language": "en-US,en;q=0.9",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -718,10 +719,10 @@ class EnterpriseApiResolvers:
         query = extract_smart_query(url)
         search_url = f"https://www.target.com/s?searchTerm={urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     html = resp.text
@@ -771,10 +772,10 @@ class EnterpriseApiResolvers:
         query = extract_smart_query(url)
         search_url = f"https://www.ikea.com/us/en/search/?q={urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -803,10 +804,10 @@ class EnterpriseApiResolvers:
         query = extract_smart_query(url)
         search_url = f"https://www.sephora.com/search?keyword={urllib.parse.quote(query)}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
                 if resp.status_code == 200:
                     soup = BeautifulSoup(resp.text, "lxml")
@@ -842,12 +843,12 @@ class EnterpriseApiResolvers:
 
         api_url = f"https://www.adidas.com/api/search/product/{sku}?sitePath=us"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "application/json",
             "Accept-Language": "en-US,en;q=0.9",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)
@@ -898,12 +899,12 @@ class EnterpriseApiResolvers:
 
         api_url = f"https://www.uniqlo.com/us/api/commerce/v5/en/products/{product_id}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "application/json",
             "Accept-Language": "en-US,en;q=0.9",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)
@@ -964,12 +965,12 @@ class EnterpriseApiResolvers:
 
         api_url = f"https://www.zara.com/itxrest/2/catalog/store/11719/product/{product_id}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "application/json",
             "Accept-Language": "en-US,en;q=0.9",
         }
         try:
-            async with AsyncSession(impersonate="chrome124") as s:
+            async with AsyncSession(impersonate=CHROME_TARGET) as s:
                 resp = await get_with_retry(s, api_url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     payload = json.loads(resp.text)

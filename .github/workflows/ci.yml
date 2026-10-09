@@ -53,6 +53,16 @@ jobs:
       - name: Lint (defect rules only, see ruff.toml)
         run: ruff check .
 
+      # Fails the build on a known-vulnerable backend dependency.
+      - name: Dependency audit (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --progress-spinner off
+
+      # The browser-layer tests drive a real Chromium; without it they are skipped, which hides a broken layer.
+      - name: Install Chromium for the browser-layer tests
+        run: python -m playwright install --with-deps chromium
+
       # tests/conftest.py points the database, data dir and secrets at a throw-away temp directory,
       # so no environment configuration is needed here.
       - name: Run pytest suite
@@ -86,6 +96,12 @@ jobs:
       # This explicit step is the real gate.
       - name: Typecheck
         run: npx tsc --noEmit
+
+      # Informational for now: the remaining findings are in Next.js 14 (DoS / request-smuggling advisories fixed only in Next 15+)
+      # and in build-time tooling. Remove continue-on-error once the app is on Next 15+.
+      - name: Dependency audit (npm audit, production deps)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
 
       - name: Next.js production build
         run: npm run build

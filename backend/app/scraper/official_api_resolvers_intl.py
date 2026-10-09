@@ -15,6 +15,7 @@ from curl_cffi.requests import AsyncSession
 
 from app.scraper.base_parser import ScrapedData
 from app.scraper.fetch_policy import get_with_retry
+from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.official_api")
 OFFICIAL_API = "OFFICIAL_API"
@@ -134,7 +135,7 @@ async def try_resolve_intl(url: str) -> Optional[ScrapedData]:
     host = _host(url)
     headers = {"Accept": "application/json"}
     try:
-        async with AsyncSession(impersonate="chrome124") as session:
+        async with AsyncSession(impersonate=CHROME_TARGET) as session:
             if host == "bestbuy.ca":
                 sku = bestbuy_ca_sku(url)
                 if not sku:

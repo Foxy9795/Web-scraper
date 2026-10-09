@@ -11,6 +11,7 @@ from curl_cffi.requests import AsyncSession
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.base_parser import parse_numeric_price
 from app.services.currency import infer_currency_from_domain_or_text
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_MAC_UA
 
 logger = logging.getLogger("pricehound.search_scrapers")
 
@@ -54,8 +55,8 @@ APPAREL_KEYWORDS = {
 }
 
 DESKTOP_USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+    CHROME_WIN_UA,
+    CHROME_MAC_UA,
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0",
 ]
 
@@ -367,7 +368,7 @@ async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dic
     cookies = {"i18n-prefs": {"amazon.com": "USD", "amazon.in": "INR"}[domain], "lc-main": "en_US"} if domain in ("amazon.com", "amazon.in") else {}
 
     try:
-        async with AsyncSession(impersonate="chrome124", cookies=cookies) as s:
+        async with AsyncSession(impersonate=CHROME_TARGET, cookies=cookies) as s:
             r = await s.get(search_url, headers=headers, timeout=12, allow_redirects=True)
             if r.status_code != 200 or not r.text:
                 return []
@@ -495,7 +496,7 @@ async def search_flipkart_live(query: str) -> List[Dict[str, Any]]:
     }
 
     try:
-        async with AsyncSession(impersonate="chrome124") as s:
+        async with AsyncSession(impersonate=CHROME_TARGET) as s:
             r = await s.get(search_url, headers=headers, timeout=12, allow_redirects=True)
             if r.status_code != 200 or not r.text:
                 return []
@@ -590,7 +591,7 @@ async def search_nike_live(query: str, domain: str = "nike.com") -> List[Dict[st
     }
 
     try:
-        async with AsyncSession(impersonate="chrome124") as s:
+        async with AsyncSession(impersonate=CHROME_TARGET) as s:
             r = await s.get(search_url, headers=headers, timeout=12, allow_redirects=True)
             if r.status_code != 200 or not r.text:
                 return []
@@ -757,7 +758,7 @@ async def search_bhphoto_live(query: str) -> List[Dict[str, Any]]:
     }
 
     try:
-        async with AsyncSession(impersonate="chrome124") as s:
+        async with AsyncSession(impersonate=CHROME_TARGET) as s:
             r = await s.get(search_url, headers=headers, timeout=12, allow_redirects=True)
             if r.status_code != 200 or not r.text:
                 return []
@@ -877,7 +878,7 @@ async def search_platform_stores_live(query: str, domains: List[str], concurrenc
         return []
     gate = asyncio.Semaphore(concurrency)
     results: List[Dict[str, Any]] = []
-    async with AsyncSession(impersonate="chrome124") as session:
+    async with AsyncSession(impersonate=CHROME_TARGET) as session:
         async def one(domain: str):
             async with gate:
                 results.extend(await _platform_search_one(session, domain, query))
@@ -940,7 +941,7 @@ async def search_meta_stores_live(
         async with concurrency_sem:
             try:
                 ddg_url = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote_plus(q_str)}"
-                async with AsyncSession(impersonate="chrome124") as s:
+                async with AsyncSession(impersonate=CHROME_TARGET) as s:
                     r = await s.get(ddg_url, headers=headers, timeout=9)
                     if r.status_code == 200 and r.text:
                         soup = BeautifulSoup(r.text, "lxml")
@@ -1005,7 +1006,7 @@ async def search_meta_stores_live(
         async with concurrency_sem:
             try:
                 yah_url = f"https://search.yahoo.com/search?p={urllib.parse.quote_plus(q_str)}"
-                async with AsyncSession(impersonate="chrome124") as s:
+                async with AsyncSession(impersonate=CHROME_TARGET) as s:
                     r = await s.get(yah_url, headers=headers, timeout=9)
                     if r.status_code == 200 and r.text:
                         soup = BeautifulSoup(r.text, "lxml")
@@ -1069,7 +1070,7 @@ async def search_meta_stores_live(
         async with concurrency_sem:
             try:
                 bing_url = f"https://www.bing.com/search?q={urllib.parse.quote_plus(q_str)}"
-                async with AsyncSession(impersonate="chrome124") as s:
+                async with AsyncSession(impersonate=CHROME_TARGET) as s:
                     r = await s.get(bing_url, headers=headers, timeout=9)
                     if r.status_code == 200 and r.text:
                         soup = BeautifulSoup(r.text, "lxml")

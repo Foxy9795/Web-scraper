@@ -21,6 +21,7 @@ from curl_cffi.requests import AsyncSession
 from app.core.config import settings
 from app.scraper.base_parser import ScrapedData
 from app.scraper.fetch_policy import get_with_retry
+from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.official_api")
 
@@ -205,7 +206,7 @@ class OfficialApiResolvers:
         if not tcin:
             return None
         params = f"?key={settings.TARGET_REDSKY_KEY}&pricing_store_id={_TARGET_STORE_ID}&tcin={tcin}&has_financing_options=false"
-        async with AsyncSession(impersonate="chrome124") as session:
+        async with AsyncSession(impersonate=CHROME_TARGET) as session:
             resp = await get_with_retry(session, _TARGET_ENDPOINT + params, headers={"Accept": "application/json"}, timeout=12)
             if resp.status_code != 200 or not resp.text:
                 return None
@@ -216,7 +217,7 @@ class OfficialApiResolvers:
         sku = _bestbuy_sku_from(url)
         if not sku:
             return None  # Best Buy's current /product/<slug>/<code> URLs carry no numeric sku: this resolver cannot name the item, so it stays silent
-        async with AsyncSession(impersonate="chrome124") as session:
+        async with AsyncSession(impersonate=CHROME_TARGET) as session:
             resp = await get_with_retry(session, f"{_BESTBUY_ENDPOINT}?skus={sku}", headers={"Accept": "application/json"}, timeout=12)
             if resp.status_code != 200 or not resp.text:
                 return None
@@ -230,7 +231,7 @@ class OfficialApiResolvers:
         marketplace, language = locale
         query = (f"?filter=marketplace({marketplace})&filter=language({language})&filter=channelId({_NIKE_WEB_CHANNEL})"
                  f"&filter=productInfo.merchProduct.styleColor({style_color})")
-        async with AsyncSession(impersonate="chrome124") as session:
+        async with AsyncSession(impersonate=CHROME_TARGET) as session:
             resp = await get_with_retry(session, _NIKE_ENDPOINT + query, headers={"Accept": "application/json"}, timeout=12)
             if resp.status_code != 200 or not resp.text.lstrip().startswith("{"):
                 return None

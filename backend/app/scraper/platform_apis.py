@@ -20,6 +20,7 @@ from curl_cffi.requests import AsyncSession
 
 from app.scraper.base_parser import ScrapedData
 from app.scraper.fetch_policy import get_with_retry
+from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.platform_api")
 
@@ -165,7 +166,7 @@ class PlatformApis:
         parts = urlparse(url)
         origin = f"{parts.scheme}://{parts.netloc}"
         try:
-            async with AsyncSession(impersonate="chrome124") as session:
+            async with AsyncSession(impersonate=CHROME_TARGET) as session:
                 resp = await get_with_retry(session, f"{origin}/products/{handle}.js", headers={"Accept": "application/json"}, timeout=12)
                 if resp.status_code != 200 or not resp.text.lstrip().startswith("{"):
                     return None
@@ -188,7 +189,7 @@ class PlatformApis:
             return None
         try:
             from urllib.parse import quote
-            async with AsyncSession(impersonate="chrome124") as session:
+            async with AsyncSession(impersonate=CHROME_TARGET) as session:
                 resp = await get_with_retry(session, f"{parts.scheme}://{parts.netloc}/graphql?query={quote(_MAGENTO_QUERY % key)}",
                                             headers={"Accept": "application/json"}, timeout=12)
                 if resp.status_code != 200 or not resp.text.lstrip().startswith("{") or '"products"' not in resp.text:
@@ -209,7 +210,7 @@ class PlatformApis:
         if now - _woo_absent.get(parts.netloc, -1e9) < _WOO_ABSENT_TTL:
             return None
         try:
-            async with AsyncSession(impersonate="chrome124") as session:
+            async with AsyncSession(impersonate=CHROME_TARGET) as session:
                 resp = await get_with_retry(session, f"{parts.scheme}://{parts.netloc}/wp-json/wc/store/v1/products?slug={slug}", headers={"Accept": "application/json"}, timeout=12)
                 if resp.status_code != 200 or not resp.text.lstrip().startswith("["):
                     _woo_absent[parts.netloc] = now

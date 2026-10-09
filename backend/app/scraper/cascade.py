@@ -55,6 +55,7 @@ from app.services.image_resolver import (
 )
 
 from app.scraper.progress import report as _report  # noqa: E402
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_PREV_TARGET, CHROME_WIN_UA, CHROME_MAC_UA, EDGE_WIN_UA
 
 
 def _response_text(resp) -> str:
@@ -432,17 +433,17 @@ STORE_SEARCH_IMAGE_SELECTORS = {
 
 # Realistic desktop User-Agents for rotation
 DESKTOP_USER_AGENTS = [
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+    CHROME_WIN_UA,
+    CHROME_MAC_UA,
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:128.0) Gecko/20100101 Firefox/128.0",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:128.0) Gecko/20100101 Firefox/128.0",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0",
+    EDGE_WIN_UA,
 ]
 
 # TLS impersonation profile rotation pool for curl_cffi
 TLS_IMPERSONATE_PROFILES = [
-    "chrome124",
-    "chrome120",
+    CHROME_TARGET,
+    CHROME_PREV_TARGET,
     "safari17_0",
     "edge101",
 ]
@@ -969,7 +970,7 @@ class ScraperCascade:
             if not page_html and len(data.image_candidates or []) < 2:   # answered by a search-card resolver: no product page was read, fetch it once for the gallery
                 try:
                     from curl_cffi.requests import AsyncSession
-                    async with AsyncSession(impersonate="chrome124") as session:
+                    async with AsyncSession(impersonate=CHROME_TARGET) as session:
                         resp = await session.get(url, timeout=15, allow_redirects=False, headers={"Accept-Language": "en"})
                     page_html = resp.text if resp.status_code == 200 else None
                 except Exception:
@@ -1495,7 +1496,7 @@ class ScraperCascade:
         jina_url = f"https://r.jina.ai/{clean_url}"
         headers = {
             "Accept": "text/html,application/xhtml+xml,text/plain",
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
         }
         try:
             async with httpx.AsyncClient(timeout=25.0, follow_redirects=True) as client:
@@ -1734,7 +1735,7 @@ class ScraperCascade:
                 "Accept-Language": "en-US,en;q=0.9",
             }
         else:
-            profile = "chrome124"
+            profile = CHROME_TARGET
             headers = SmartHeaderGenerator.get_browser_headers(domain=domain, platform="windows")
 
         cookies = {}
@@ -1870,7 +1871,7 @@ class ScraperCascade:
 
         target_card = None
 
-        async with AsyncSession(impersonate="chrome124") as s:
+        async with AsyncSession(impersonate=CHROME_TARGET) as s:
             for term_type, term in search_terms:
                 search_url = f"https://www.{domain}/s?k={urllib.parse.quote_plus(term)}"
                 resp = await get_with_retry(s, search_url, headers=headers, cookies=cookies, timeout=15, allow_redirects=True)
@@ -2104,7 +2105,7 @@ class ScraperCascade:
 
         # Store-specific header/cookie overrides to prevent geo-redirects
         cookies = {}
-        profile = "chrome124"
+        profile = CHROME_TARGET
         if "bestbuy.com" in domain:
             cookies["intl_splash"] = "false"
         elif "bhphotovideo.com" in domain:

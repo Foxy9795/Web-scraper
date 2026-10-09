@@ -7,6 +7,7 @@ tailored to the specific User-Agent and target domain.
 import random
 from typing import Dict, Optional
 import logging
+from app.scraper.browser_identity import CHROME_WIN_UA, CHROME_MAC_UA, CHROME_SEC_CH_UA
 logger = logging.getLogger(__name__)
 
 try:
@@ -18,7 +19,7 @@ except Exception:
 
 CHROME_CLIENT_HINTS = {
     "windows": {
-        "sec-ch-ua": '"Chromium";v="131", "Google Chrome";v="131", "Not-A.Brand";v="99"',
+        "sec-ch-ua": CHROME_SEC_CH_UA,
         "sec-ch-ua-mobile": "?0",
         "sec-ch-ua-platform": '"Windows"',
         "sec-ch-ua-platform-version": '"15.0.0"',
@@ -26,7 +27,7 @@ CHROME_CLIENT_HINTS = {
         "sec-ch-ua-bitness": '"64"',
     },
     "macos": {
-        "sec-ch-ua": '"Chromium";v="131", "Google Chrome";v="131", "Not-A.Brand";v="99"',
+        "sec-ch-ua": CHROME_SEC_CH_UA,
         "sec-ch-ua-mobile": "?0",
         "sec-ch-ua-platform": '"macOS"',
         "sec-ch-ua-platform-version": '"14.4.1"',
@@ -68,9 +69,9 @@ class SmartHeaderGenerator:
                 logger.debug("smart_header_generator.get_browser_headers: ignored error", exc_info=True)
 
         ua = user_agent or (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            CHROME_WIN_UA
             if platform == "windows" else
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+            CHROME_MAC_UA
         )
 
 

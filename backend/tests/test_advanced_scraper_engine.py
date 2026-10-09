@@ -1,3 +1,4 @@
+from app.scraper.browser_identity import CHROME_TARGET
 import pytest
 from app.scraper.response_classifier import ResponseClassifier, ResponseCategory
 from app.scraper.browser_profiles import get_random_profile, get_profile_by_id, PROFILES
@@ -54,7 +55,7 @@ def test_response_classifier_categories():
 
 def test_browser_profiles_consistency():
     profile = get_profile_by_id("chrome_win11")
-    assert profile.impersonate_target == "chrome124"
+    assert profile.impersonate_target == CHROME_TARGET
     assert "Windows" in profile.sec_ch_ua_platform
     assert profile.sec_ch_ua_mobile == "?0"
     assert profile.viewport_width == 1920

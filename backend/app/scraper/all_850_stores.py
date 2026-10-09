@@ -23,6 +23,7 @@ from app.services.currency import infer_currency_from_domain_or_text
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.entity_matcher import is_exact_entity_match
 from app.services.store_registry import CANONICAL_STORES
+from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.all_850_stores")
 
@@ -55,7 +56,7 @@ class StoreScraperConfig:
     title_selectors: List[str] = field(default_factory=list)
     image_selectors: List[str] = field(default_factory=list)
     stock_selectors: List[str] = field(default_factory=list)
-    impersonate_profile: str = "chrome124"
+    impersonate_profile: str = CHROME_TARGET
     requires_browser: bool = False
 
 
@@ -89,7 +90,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "image_selectors": ["#landingImage", "#imgBlkFront", "img.a-dynamic-image", "#main-image"],
         "stock_selectors": ["#availability span", "div#outOfStock"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "amazon.in": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -115,7 +116,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "image_selectors": ["#landingImage", "#imgBlkFront", "img.a-dynamic-image"],
         "stock_selectors": ["#availability span"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "amazon.co.uk": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -140,7 +141,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["#productTitle"],
         "image_selectors": ["#landingImage"],
         "currency": "GBP",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "currys.co.uk": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -158,7 +159,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
             ".out-of-stock", ".stock-status"
         ],
         "currency": "GBP",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 2. Walmart
@@ -194,7 +195,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-name", "h1.product-title", "h1.pdp-title", ".product-name a"],
         "image_selectors": ["img.primary-image", "img.tile-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 5. Best Buy
@@ -206,7 +207,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.sku-title", "h4.sku-title a", "h1.heading-5"],
         "image_selectors": ["img.primary-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 6. Target
@@ -218,7 +219,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-test='product-title']", "h1#pdp-product-title-id"],
         "image_selectors": ["img[data-test='product-image']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 7. Microsoft Store
@@ -230,7 +231,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1#product-title", "h1.typography-hero", "h1"],
         "image_selectors": ["img#product-image", "img.product-hero-image", "img.picture-item-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 8. PlayStation Direct
@@ -242,7 +243,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-hero__title", "h1.product-title"],
         "image_selectors": ["img.product-hero__image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 9. Nike
@@ -254,7 +255,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1#pdp_product_title", "div.product-card__title", "h1[data-testid='product-title']"],
         "image_selectors": ["img.product-card__hero-image", "img[data-testid='hero-image']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "nike.in": {
         "platform": StorePlatform.NEXTJS_SPA,
@@ -263,7 +264,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1#pdp_product_title", "div.product-card__title"],
         "image_selectors": ["img.product-card__hero-image"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 10. Puma
@@ -274,7 +275,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-test-id='pdp-title']", "h1.product-name"],
         "image_selectors": ["img[data-test-id='pdp-image']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "in.puma.com": {
         "platform": StorePlatform.SALESFORCE_B2C,
@@ -283,7 +284,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-test-id='pdp-title']", "h1.product-name"],
         "image_selectors": ["img[data-test-id='pdp-image']"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 11. B&H Photo Video
@@ -306,7 +307,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         ],
         "image_selectors": ["img[data-selenium='mainImage']", "img[data-selenium='miniProductPageImg']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 12. Newegg
@@ -326,7 +327,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-title", "div.product-wrap h1", "h1"],
         "image_selectors": ["img.product-view-img-original", ".mainSlide img", "img.product-view-img", "img.item-img"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
 
@@ -338,7 +339,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1 span[data-name]", "h1.product-title", ".p-title"],
         "image_selectors": ["img.productImageZoom", "img.main-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 14. Croma
@@ -349,7 +350,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pd-title", "h1.product-title"],
         "image_selectors": ["img#pdp-img", "img.product-img"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 15. Reliance Digital
@@ -360,7 +361,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pdp__title", "h1.product-title"],
         "image_selectors": ["img.pdp__hero-image"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 16. eBay
@@ -372,7 +373,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.x-item-title__mainTitle span.ux-textspans", ".s-item__title", "h1#itemTitle", "h1"],
         "image_selectors": [".ux-image-filmstrip-carousel-item img", ".s-item__image-img", "img#icImg"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 17. Adorama
@@ -396,7 +397,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-title", "h1.pdp-title", "h1.title", ".vjs-product-title", "h1"],
         "image_selectors": ["img.product-image", "img.pdp-image", "img#product-image", "img.main-img"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 19. The Home Depot
@@ -408,7 +409,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-testid='product-header-title']", "h1.product-details__title", "h1"],
         "image_selectors": ["img.mediagallery__mainimage", "img[data-testid='product-image']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 20. Lowe's
@@ -420,7 +421,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-selector='pdp-product-title']", "h1.product-title", "h1"],
         "image_selectors": ["img[data-selector='pdp-main-image']", "img.primary-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 21. Sephora US
@@ -432,7 +433,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["span[data-at='product_name']", "h1.product-name", "h1"],
         "image_selectors": ["img[data-at='product_image']", "img.css-1rovcst"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 22. Ulta Beauty
@@ -444,7 +445,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.Text-ds--title-5", "h1.product-title", "h1"],
         "image_selectors": ["img.ProductMainImage__image", "img.primary-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 23. Myntra
@@ -468,7 +469,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.prod-title", "h1.product-title", "h1"],
         "image_selectors": ["img.prod-image", "img.primary-image"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 
     # 25. Tata CLiQ
@@ -480,7 +481,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.ProductDetailsMainCard__productName", "h1.ProductDetailsMainCard__brandName", "h1"],
         "image_selectors": ["img.ProductDetailsMainCard__productImage", "img.main-image"],
         "currency": "INR",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "macys.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -489,7 +490,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.p-name", "h1.product-title", "h1"],
         "image_selectors": ["img.main-image", "img.primary-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "kohls.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -498,7 +499,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pdp-product-title", "h1.product-title", "h1"],
         "image_selectors": ["img.pdp-hero-image", "img.primary-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "nordstrom.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -507,7 +508,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-element-id='product-title']", "h1.product-title", "h1"],
         "image_selectors": ["img.primary-image", "img[data-element-id='product-image']"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "sephora.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -516,7 +517,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["span[data-at='product_name']", "h1.css-11440d1", "h1"],
         "image_selectors": ["img[data-at='hero_image']", "img.css-1rovc9t"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "ulta.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -525,7 +526,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.Text-ds--title-5", "h1.product-title", "h1"],
         "image_selectors": ["img.Media__image", "img.ProductCard__image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "gamestop.com": {
         "platform": StorePlatform.SALESFORCE_B2C,
@@ -535,7 +536,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-name", "h1.title", "h1"],
         "image_selectors": ["img.primary-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "store.steampowered.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -544,7 +545,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": [".apphub_AppName", ".game_name", "h1"],
         "image_selectors": ["img.game_header_image_full", "img.package_header"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "wayfair.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -553,7 +554,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1[data-hb-id='ProductName']", "h1.product-title", "h1"],
         "image_selectors": ["img.StandardImage-image", "img.ProductImage"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "ikea.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -562,7 +563,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["span.pip-header-section__title--small", "h1.pip-header-section__title", "h1"],
         "image_selectors": ["img.pip-image", "img.pip-aspect-ratio-box__image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "zara.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -571,7 +572,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-detail-info__name", "h1.product-name", "h1"],
         "image_selectors": ["img.media-image__image", "img.product-media__image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "hm.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -580,7 +581,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-item-headline", "h1.product-name", "h1"],
         "image_selectors": ["img.product-detail-main-image", "img.primary-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "asos.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -589,7 +590,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-hero h1", "h1[data-testid='product-title']", "h1"],
         "image_selectors": ["img.gallery-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "uniqlo.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -598,7 +599,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pdp-title", "h1.product-title", "h1"],
         "image_selectors": ["img.pdp-hero-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "gap.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -607,7 +608,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pdp-mfe-16d7d6", "h1.product-title", "h1"],
         "image_selectors": ["img.pdp-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "oldnavy.gap.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -616,7 +617,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.pdp-mfe-16d7d6", "h1.product-title", "h1"],
         "image_selectors": ["img.pdp-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "rei.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -625,7 +626,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1#product-page-title", "h1.product-title", "h1"],
         "image_selectors": ["img#main-product-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "chewy.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -634,7 +635,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.kib-product-title", "h1.product-title", "h1"],
         "image_selectors": ["img.kib-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "petco.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -643,7 +644,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-name", "h1.product-title", "h1"],
         "image_selectors": ["img.primary-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "autozone.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -652,7 +653,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-name", "h1.title", "h1"],
         "image_selectors": ["img.primary-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
     "overstock.com": {
         "platform": StorePlatform.CUSTOM_ENTERPRISE,
@@ -661,7 +662,7 @@ MAJOR_STORE_OVERRIDES: Dict[str, Dict[str, Any]] = {
         "title_selectors": ["h1.product-title", "h1.title", "h1"],
         "image_selectors": ["img.primary-image", "img.product-image"],
         "currency": "USD",
-        "impersonate_profile": "chrome124",
+        "impersonate_profile": CHROME_TARGET,
     },
 }
 
@@ -723,7 +724,7 @@ def build_850_store_registry() -> Dict[str, StoreScraperConfig]:
             "img.product-card__hero-image", "img.primary-image", "img.main-image", "img.product-image"
         ])
         stock_sels = override.get("stock_selectors", ["#availability span", "span.in-stock", "div.stock-status"])
-        impersonate = override.get("impersonate_profile", "chrome124")
+        impersonate = override.get("impersonate_profile", CHROME_TARGET)
         requires_browser = override.get("requires_browser", False)
         curr = override.get("currency", default_curr)
 

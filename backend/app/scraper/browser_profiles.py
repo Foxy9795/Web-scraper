@@ -1,6 +1,7 @@
 import random
 from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_MAC_UA, EDGE_WIN_UA, CHROME_SEC_CH_UA, EDGE_SEC_CH_UA, CHROME_MAJOR
 
 
 @dataclass
@@ -52,10 +53,10 @@ PROFILES: List[BrowserProfile] = [
     # 1. Chrome 128 on Windows 11
     BrowserProfile(
         id="chrome_win11",
-        name="Chrome 128 / Windows 11",
-        impersonate_target="chrome124",
-        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        sec_ch_ua='"Chromium";v="128", "Not;A=Brand";v="24", "Google Chrome";v="128"',
+        name=f"Chrome {CHROME_MAJOR} / Windows 11",
+        impersonate_target=CHROME_TARGET,
+        user_agent=CHROME_WIN_UA,
+        sec_ch_ua=CHROME_SEC_CH_UA,
         sec_ch_ua_platform='"Windows"',
         sec_ch_ua_mobile="?0",
         platform="Win32",
@@ -69,10 +70,10 @@ PROFILES: List[BrowserProfile] = [
     # 2. Chrome on macOS Sonoma
     BrowserProfile(
         id="chrome_macos",
-        name="Chrome 128 / macOS Sonoma",
-        impersonate_target="chrome124",
-        user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        sec_ch_ua='"Chromium";v="128", "Not;A=Brand";v="24", "Google Chrome";v="128"',
+        name=f"Chrome {CHROME_MAJOR} / macOS Sonoma",
+        impersonate_target=CHROME_TARGET,
+        user_agent=CHROME_MAC_UA,
+        sec_ch_ua=CHROME_SEC_CH_UA,
         sec_ch_ua_platform='"macOS"',
         sec_ch_ua_mobile="?0",
         platform="MacIntel",
@@ -105,10 +106,10 @@ PROFILES: List[BrowserProfile] = [
     # 4. Edge on Windows 11
     BrowserProfile(
         id="edge_win11",
-        name="Edge 128 / Windows 11",
+        name=f"Edge {CHROME_MAJOR} / Windows 11",
         impersonate_target="edge120",
-        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 Edg/128.0.0.0",
-        sec_ch_ua='"Chromium";v="128", "Not;A=Brand";v="24", "Microsoft Edge";v="128"',
+        user_agent=EDGE_WIN_UA,
+        sec_ch_ua=EDGE_SEC_CH_UA,
         sec_ch_ua_platform='"Windows"',
         sec_ch_ua_mobile="?0",
         platform="Win32",

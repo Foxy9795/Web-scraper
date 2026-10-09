@@ -22,6 +22,7 @@ from curl_cffi.requests import AsyncSession
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_SEC_CH_UA
 
 logger = logging.getLogger("pricehound.newegg_solver")
 
@@ -77,14 +78,14 @@ class NeweggSolver:
         self._headers = {
             "accept": "application/json, text/plain, */*",
             "accept-language": "en-US,en;q=0.9",
-            "sec-ch-ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
+            "sec-ch-ua": CHROME_SEC_CH_UA,
             "sec-ch-ua-mobile": "?0",
             "sec-ch-ua-platform": '"Windows"',
             "sec-fetch-dest": "empty",
             "sec-fetch-mode": "cors",
             "sec-fetch-site": "same-origin",
             "x-requested-with": "XMLHttpRequest",
-            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            "user-agent": CHROME_WIN_UA
         }
 
     async def solve_via_realtime_api(self, url: str) -> Optional[ScrapedData]:
@@ -102,7 +103,7 @@ class NeweggSolver:
         headers["referer"] = url
 
         try:
-            async with AsyncSession(impersonate="chrome124", timeout=8) as session:
+            async with AsyncSession(impersonate=CHROME_TARGET, timeout=8) as session:
                 resp = await session.get(api_url, headers=headers)
                 if resp.status_code == 200:
                     data = resp.json()
@@ -224,7 +225,7 @@ class NeweggSolver:
         results: List[Dict[str, Any]] = []
 
         try:
-            async with AsyncSession(impersonate="chrome124", timeout=10) as session:
+            async with AsyncSession(impersonate=CHROME_TARGET, timeout=10) as session:
                 resp = await session.get(search_url, headers=headers)
                 if resp.status_code != 200 or not resp.text:
                     return []

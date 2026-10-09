@@ -137,7 +137,7 @@ async def test_scheduler_persists_price_provenance(seeded_listing, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_existing_sqlite_databases_get_the_new_columns(tmp_path, monkeypatch):
-    """init_database must ALTER an old store_products table (no Alembic in this project)."""
+    """init_database must ALTER an old store_products table (via the Alembic migrations in backend/migrations)."""
     import sqlite3
     from sqlalchemy.ext.asyncio import create_async_engine
     import app.main as main_module

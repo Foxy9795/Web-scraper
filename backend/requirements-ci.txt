@@ -8,6 +8,7 @@ pydantic-settings>=2.4.0
 email-validator>=2.2.0
 sqlalchemy[asyncio]>=2.0.32
 aiosqlite>=0.20.0
+alembic>=1.13.0       # schema migrations (backend/migrations), applied at startup
 asyncpg>=0.29.0
 PyJWT>=2.9.0
 cryptography>=42.0.0
@@ -25,7 +26,7 @@ plyer>=2.1.0
 
 # Scraping & Anti-Bot
 httpx[http2]>=0.27.0
-curl-cffi>=0.7.0,<0.8.0
+curl-cffi>=0.15.0   # 0.7.x has a known vulnerability (PYSEC-2026-2431) and only impersonates browsers from 2024
 beautifulsoup4>=4.12.3
 lxml>=5.3.0
 fake-useragent>=1.5.1

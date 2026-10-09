@@ -1,6 +1,7 @@
 import logging
 from typing import Dict, Any, List, Optional
 from datetime import datetime, timezone
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA
 
 logger = logging.getLogger("pricehound.ghost_pricing")
 
@@ -35,11 +36,11 @@ async def probe_multi_persona_live(
 
         # 1. Desktop Persona
         headers_desktop = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
         }
-        async with AsyncSession(impersonate="chrome124", headers=headers_desktop, timeout=timeout) as s:
+        async with AsyncSession(impersonate=CHROME_TARGET, headers=headers_desktop, timeout=timeout) as s:
             r = await s.get(url)
             if r.status_code == 200:
                 data = parser.parse(r.text, url)

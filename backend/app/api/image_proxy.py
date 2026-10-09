@@ -14,8 +14,10 @@ import httpx
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from app.core.config import settings
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA
 from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url, is_safe_url_host_async
 from app.core.rate_limit import limiter
+from app.scraper.browser_identity import CHROME_PREV_TARGET
 
 logger = logging.getLogger("pricehound.api.image_proxy")
 router = APIRouter(prefix="/images", tags=["Image Proxy"])
@@ -38,10 +40,7 @@ _disk_writes_since_prune = 0
 _MAX_IMAGE_BYTES = 12 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 50_000_000  # Pillow raises DecompressionBombError above 2x this
 _REDIRECT_STATUSES = (301, 302, 303, 307, 308)
-_FETCH_USER_AGENT = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-    "Chrome/124.0.0.0 Safari/537.36"
-)
+_FETCH_USER_AGENT = CHROME_WIN_UA
 _RESPONSE_HEADERS = {
     "Cache-Control": "public, max-age=604800, immutable",
     "X-Content-Type-Options": "nosniff",
@@ -389,7 +388,7 @@ async def _curl_get_capped(target: str, headers: dict):
 
         def _curl_fetch():
             return c_requests.get(
-                target, impersonate="chrome120", headers=headers, timeout=10.0, allow_redirects=False
+                target, impersonate=CHROME_TARGET, headers=headers, timeout=10.0, allow_redirects=False
             )
 
         resp = await asyncio.to_thread(_curl_fetch)
