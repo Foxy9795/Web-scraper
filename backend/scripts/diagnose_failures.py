@@ -52,6 +52,27 @@ PRICE_TOKEN = re.compile(r"(?:₹|Rs\.?|INR|\$|£|€|USD|GBP|EUR)\s?\d[\d,]*(?:
 STATE_PRICE = re.compile(r'"(?:price|salePrice|sellingPrice|offerPrice|currentPrice|finalPrice|discountedPrice|lowPrice)"\s*:\s*"?\d')
 
 
+PLATFORM_MARKERS = {
+    "shopify": ("cdn.shopify.com", "Shopify.theme", "shopify-section"),
+    "woocommerce": ("wp-content/plugins/woocommerce", "woocommerce-", "wc-block"),
+    "magento": ("Magento_", "mage/cookies", "data-mage-init", "/static/version"),
+    "vtex": ("vtex.render-runtime", "vteximg", "vtexassets", "io.vtex"),
+    "bigcommerce": ("cdn11.bigcommerce.com", "bigcommerce.com/s-", "BCData"),
+    "salesforce-commerce": ("demandware.static", "/on/demandware.store", "dwanalytics", "dwac_"),
+    "shopware": ("shopware", "sw-plugin", "/bundles/storefront"),
+    "prestashop": ("prestashop", "/modules/ps_"),
+    "sap-hybris": ("hybris", "yCmsContentSlot", "/_ui/responsive"),
+    "next.js": ("__NEXT_DATA__", "/_next/static"),
+    "nuxt": ("__NUXT__", "/_nuxt/"),
+}
+
+
+def detect_platform(html: str) -> list:
+    """Storefront platform(s) the markup names. Tells which platform's own public product API to try next; a hint, never evidence of a price."""
+    head = html[:400_000]
+    return [name for name, markers in PLATFORM_MARKERS.items() if any(m in head for m in markers)]
+
+
 def wall_vendor(html: str) -> str:
     low = html[:200_000].lower()
     for vendor, markers in WALL_MARKERS.items():
@@ -85,6 +106,7 @@ def features(url: str, html: str) -> dict:
         "state_price_keys": len(STATE_PRICE.findall(html)),
         "price_tokens_in_text": len(PRICE_TOKEN.findall(text)),
         "listing_url": bool(is_listing_url(url)),
+        "platforms": detect_platform(html),
     }
 
 
@@ -151,15 +173,17 @@ async def main() -> int:
         results.append(await task)
         if n % 10 == 0:
             print(f"  {n}/{len(todo)} done")
+    platforms = Counter(p for r in results if not r["verdict"].startswith("WALL") for page in r["pages"][:1] for p in page.get("platforms", []))
     counts = Counter(r["verdict"].split(":")[0] if r["verdict"].startswith("WALL") else r["verdict"] for r in results)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.out).write_text(json.dumps({"counts": dict(counts), "stores": sorted(results, key=lambda r: (r["verdict"], r["domain"]))}, indent=1), encoding="utf-8")
+    Path(args.out).write_text(json.dumps({"counts": dict(counts), "platforms_of_non_wall_failures": dict(platforms), "stores": sorted(results, key=lambda r: (r["verdict"], r["domain"]))}, indent=1), encoding="utf-8")
     with zipfile.ZipFile(args.bundle, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, html in bundle.items():
             z.writestr(name, html)
     print("verdicts:")
     for k, v in counts.most_common():
         print(f"  {k:22s} {v}")
+    print("storefront platforms among the non-walled failures:", dict(platforms.most_common()))
     print(f"wrote {args.out} and {args.bundle} ({len(bundle)} pages)")
     return 0
 
