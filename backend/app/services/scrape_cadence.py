@@ -9,6 +9,9 @@ Pure functions (no DB, no clock) so the policy is unit-testable. The scheduler l
     x 0.5          within 10 % of (or already below) an active alert's target price in the listing's currency
     x 2            stable listing: >= 5 observations over >= 14 days and no change at all in the last 30 days
     x 2^failures   consecutive failed scrapes (most recent first), so a dead listing stops costing a request every cycle
+                   - a TRANSIENT failure (timeout, network, empty body, unclassified) retries from 1 h (1 h, 2 h, 4 h ...), never later than the plain rule
+                   - a WALL failure (CAPTCHA, WAF challenge, login gate) keeps the plain backoff and waits at least 12 h: asking a wall again soon only makes it stricter;
+                     the listing is handed to the browser extension (GET /extension/due lists every listing whose last attempt failed)
     jitter         +-10 % (spreads load); floor 15 minutes; ceiling 7 days
 
 Floors/ceilings are applied last. A listing at the failure ceiling is still probed once a week so it can recover.
@@ -27,6 +30,20 @@ VOLATILE_CHANGES_14D = 3
 STABLE_MIN_OBSERVATIONS = 5
 TARGET_PROXIMITY = 0.10
 PRICE_EPSILON = 0.005
+TRANSIENT_RETRY_SECONDS = 3600
+WALL_MIN_SECONDS = 12 * 3600
+WALL_CATEGORIES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED", "LOGIN_WALL_GATED"})
+TRANSIENT_CATEGORIES = frozenset({"TIMEOUT", "DNS_OR_NETWORK_ERROR", "EMPTY_RESPONSE_BODY", "UNKNOWN"})
+
+
+def failure_kind(error_category: Optional[str]) -> Optional[str]:
+    """'wall' | 'transient' | None (an ordinary failure: the page was read but no price came out)."""
+    category = (error_category or "").upper()
+    if category in WALL_CATEGORIES:
+        return "wall"
+    if category in TRANSIENT_CATEGORIES:
+        return "transient"
+    return None
 
 
 def tier_base_seconds(tier: object) -> int:
@@ -91,6 +108,7 @@ def required_interval_seconds(
     currency: Optional[str] = None,
     alert_targets: Iterable[Tuple[float, str]] = (),
     consecutive_failures: int = 0,
+    failure_kind: Optional[str] = None,
     rng: Callable[[], float] = random.random,
 ) -> int:
     seconds = float(tier_base_seconds(tier))
@@ -102,7 +120,13 @@ def required_interval_seconds(
     if near_alert_target(current_price, currency, alert_targets):
         seconds *= 0.5
     if consecutive_failures > 0:
-        seconds *= 2 ** min(consecutive_failures, 8)
+        plain = seconds * 2 ** min(consecutive_failures, 8)
+        if failure_kind == "transient":
+            seconds = min(plain, TRANSIENT_RETRY_SECONDS * 2 ** min(consecutive_failures - 1, 8))
+        elif failure_kind == "wall":
+            seconds = max(plain, WALL_MIN_SECONDS)
+        else:
+            seconds = plain
     seconds *= 0.9 + 0.2 * rng()
     return int(max(FLOOR_SECONDS, min(CEILING_SECONDS, seconds)))
 

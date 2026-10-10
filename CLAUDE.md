@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 1020 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
+cd backend && pytest tests/            # 1033 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build
@@ -75,7 +75,7 @@ cd frontend && npx tsc --noEmit && npm run build
   list price, never fill a missing price from another extractor, and a price tie keeps the winner.
 * **Stock** — `ScrapedData.in_stock` defaults to True but that is NOT evidence: check `in_stock_known` / `stock_status` before treating it as
   fact. Persisting code must keep the last known value when the scrape was silent, and restock alerts need a *known* in-stock reading.
-* **Cadence** — re-scrape timing is `services/scrape_cadence.py` (pure, unit-tested) via `scheduler._required_interval_for`; the 15-minute
+* **Cadence** — re-scrape timing is `services/scrape_cadence.py` (pure, unit-tested) via `scheduler._required_interval_for`; the 15-minute A failed scrape records WHY (`cascade.LAST_FAILURE_REASON` → `ScrapeAttempt.error_category`): transient failures retry from 1 h, walls (CAPTCHA/WAF/login) wait ≥ 12 h and are handed to the extension via `GET /extension/due`.
   `dispatch_due_listings` job is what makes sub-6-hour intervals possible. Do not re-introduce a tier-only interval.
 * **Selector hints** — `cascade.SELECTOR_HINT` (a ContextVar) carries `StoreProduct.winning_selector` into the cascade; only `css:` / `amazon_dom:`
   selectors are replayable (`scraper/selector_memory.py`). The LLM price verifier (`price_verifier.py`) may only confirm/reject, never supply a price.

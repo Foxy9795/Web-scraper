@@ -63,7 +63,7 @@ async def _required_interval_for(session, listing, product_id: int, now: datetim
     from app.models.enums import DataSource
     from app.models.price_history import PriceHistory
     from app.models.scrape_attempt import ScrapeAttempt
-    from app.services.scrape_cadence import consecutive_failures, required_interval_seconds
+    from app.services.scrape_cadence import consecutive_failures, failure_kind, required_interval_seconds
 
     hist_rows = (await session.execute(
         select(PriceHistory.recorded_at, PriceHistory.price, PriceHistory.data_source)
@@ -74,8 +74,8 @@ async def _required_interval_for(session, listing, product_id: int, now: datetim
         select(PriceAlert.target_price, PriceAlert.currency).where(PriceAlert.product_id == product_id, PriceAlert.is_active == True)  # noqa: E712
     )).all()
     attempts = (await session.execute(
-        select(ScrapeAttempt.success).where(ScrapeAttempt.store_product_id == listing.id).order_by(ScrapeAttempt.attempted_at.desc()).limit(8)
-    )).scalars().all()
+        select(ScrapeAttempt.success, ScrapeAttempt.error_category).where(ScrapeAttempt.store_product_id == listing.id).order_by(ScrapeAttempt.attempted_at.desc()).limit(8)
+    )).all()
     return required_interval_seconds(
         tier=listing.store.tier if listing.store else None,
         history=history,
@@ -83,7 +83,8 @@ async def _required_interval_for(session, listing, product_id: int, now: datetim
         current_price=listing.current_price,
         currency=listing.currency,
         alert_targets=[(t, c) for t, c in alerts],
-        consecutive_failures=consecutive_failures(list(attempts)),
+        consecutive_failures=consecutive_failures([a.success for a in attempts]),
+        failure_kind=failure_kind(next((a.error_category for a in attempts if not a.success), None)),
     )
 
 
@@ -149,9 +150,10 @@ async def check_single_product(product_id: int):
 
                 logger.info(f"[Scheduler] Re-checking #{product.id} ({product.title[:30]}) at {listing.url} (domain: {domain})")
                 start_time = datetime.now(timezone.utc)
-                from app.scraper.cascade import FORCE_FRESH, SELECTOR_HINT
+                from app.scraper.cascade import FORCE_FRESH, LAST_FAILURE_REASON, SELECTOR_HINT
                 hint_token = SELECTOR_HINT.set(listing.winning_selector)  # task-local: lets the cascade replay last time's selector
                 fresh_token = FORCE_FRESH.set(True)                         # a scheduled check must see the live page, not the dedupe cache
+                LAST_FAILURE_REASON.set("")
                 try:
                     scrape_res = await scraper_cascade.scrape(listing.url)
                 finally:
@@ -205,7 +207,8 @@ async def check_single_product(product_id: int):
 
                 # If scrape failed entirely (no data, or in-stock but price extraction failed)
                 if not scrape_data or (scrape_data.in_stock and (not scrape_data.price or scrape_data.price <= 0)):
-                    err_msg = f"Failed to extract valid price via {layer_used}"
+                    failure_category = LAST_FAILURE_REASON.get() or "PRICE_EXTRACTION_FAILED"   # why the cascade gave up: decides how soon to retry
+                    err_msg = f"Failed to extract valid price via {layer_used}" + (f" ({failure_category})" if failure_category != "PRICE_EXTRACTION_FAILED" else "")
                     listing.scrape_error = err_msg
                     listing.scrape_layer_used = layer_used
 
@@ -216,7 +219,7 @@ async def check_single_product(product_id: int):
                         success=False,
                         layer_used=layer_used,
                         error_message=err_msg,
-                        error_category="PRICE_EXTRACTION_FAILED",
+                        error_category=failure_category,
                         duration_ms=duration_ms,
                         attempted_at=datetime.now(timezone.utc)
                     )

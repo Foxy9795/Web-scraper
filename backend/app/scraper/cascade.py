@@ -116,6 +116,7 @@ _LAST_HTML: contextvars.ContextVar = contextvars.ContextVar("pricehound_last_htm
 SELECTOR_HINT: contextvars.ContextVar = contextvars.ContextVar("pricehound_selector_hint", default=None)
 # Set by callers that need a LIVE page (scheduler, rescrape button): bypasses the short-lived scrape cache.
 FORCE_FRESH: contextvars.ContextVar = contextvars.ContextVar("pricehound_force_fresh", default=False)
+LAST_FAILURE_REASON: contextvars.ContextVar = contextvars.ContextVar("pricehound_last_failure", default="")   # why the last scrape() in this task returned nothing (FailureReason value)
 _PROXY_USED: contextvars.ContextVar = contextvars.ContextVar("pricehound_proxy_used", default=None)
 # Failure reasons that mean "the site is blocking / failing us" (they feed the circuit breaker). A page that simply is not a product
 # (gate rejection, no price selector) must not trip the breaker for the whole domain.
@@ -372,6 +373,7 @@ class ScraperCascade:
                         else "Verify live store URL structure or inspect JSON-LD blocks"
                     )
                 ))
+                LAST_FAILURE_REASON.set(failure_reason.value)
                 return None, "FAILED"
 
     async def _maybe_llm_verify(self, data: ScrapedData) -> Optional[ScrapedData]:

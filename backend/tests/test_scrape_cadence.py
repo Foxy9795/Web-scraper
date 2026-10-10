@@ -156,3 +156,32 @@ async def test_dispatcher_runs_due_products_only(seeded_listing, monkeypatch):  
     await _age(listing_id, 2)
     await scheduler.dispatch_due_listings()
     assert seen == [product_id]
+
+
+# ── failure-kind aware retry timing ───────────────────────────────────────────────────────────────────
+def _interval(**kw):
+    from datetime import datetime, timezone
+    from app.services.scrape_cadence import required_interval_seconds
+    return required_interval_seconds(tier="b", history=[], now=datetime(2026, 10, 10, tzinfo=timezone.utc), rng=lambda: 0.5, **kw)
+
+
+def test_failure_kind_classification():
+    from app.services.scrape_cadence import failure_kind
+    assert failure_kind("CAPTCHA_TRIGGERED") == "wall" and failure_kind("waf_challenge_blocked") == "wall"
+    assert failure_kind("TIMEOUT") == "transient" and failure_kind("DNS_OR_NETWORK_ERROR") == "transient"
+    assert failure_kind("PRICE_EXTRACTION_FAILED") is None and failure_kind(None) is None
+
+
+def test_a_transient_failure_is_retried_within_the_hour_then_backs_off():
+    assert _interval(consecutive_failures=1, failure_kind="transient") == 3600          # plain rule would wait 12 h
+    assert _interval(consecutive_failures=2, failure_kind="transient") == 7200
+    assert _interval(consecutive_failures=1) == 43200                                   # unchanged for an ordinary failure
+    assert _interval(consecutive_failures=1, failure_kind="transient") <= _interval(consecutive_failures=1)
+
+
+def test_a_wall_is_not_asked_again_soon():
+    from app.services.scrape_cadence import WALL_MIN_SECONDS
+    tier_a = lambda **kw: __import__("app.services.scrape_cadence", fromlist=["x"]).required_interval_seconds(  # noqa: E731
+        tier="a", history=[], now=__import__("datetime").datetime(2026, 10, 10, tzinfo=__import__("datetime").timezone.utc), rng=lambda: 0.5, **kw)
+    assert tier_a(consecutive_failures=1, failure_kind="wall") >= WALL_MIN_SECONDS      # a 1 h store would otherwise retry in 2 h
+    assert _interval(consecutive_failures=1, failure_kind="wall") == 43200
