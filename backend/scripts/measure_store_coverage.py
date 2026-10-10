@@ -31,12 +31,14 @@ import tempfile
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Optional
 from urllib.parse import urljoin, urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
 from curl_cffi.requests import AsyncSession  # noqa: E402
+from app.scraper.browser_identity import CHROME_TARGET  # noqa: E402   (one Chrome identity everywhere: CLAUDE.md "Browser identity")
 
 from app.core.config import settings  # noqa: E402
 from app.scraper.cascade import ScraperCascade  # noqa: E402
@@ -310,10 +312,28 @@ def classify(result: dict, truth) -> str:
     return "DOM_ONLY"
 
 
+HTML_DIR: Optional[Path] = None   # failed pages: the HTML the cascade itself saw is saved here for diagnose_failures.py (set from --out)
+
+
+def save_failed_html(url: str, html: str) -> None:
+    if HTML_DIR is None or not html:
+        return
+    import hashlib
+    folder = HTML_DIR / (urlparse(url).netloc.lower().removeprefix("www.") or "unknown")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")).write_text(html[:120_000], encoding="utf-8", errors="replace")
+
+
 async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
     started = time.time()
+    async def scrape_and_capture():
+        # read the task-local last HTML in the SAME task that scraped (wait_for may run its argument in a copy of the context)
+        result = await cascade.scrape(product["url"])
+        return result, cascade._last_html
+
+    seen_html = ""
     try:
-        data, layer = await asyncio.wait_for(cascade.scrape(product["url"]), PER_URL_TIMEOUT)
+        (data, layer), seen_html = await asyncio.wait_for(scrape_and_capture(), PER_URL_TIMEOUT)
     except Exception as exc:
         return {"url": product["url"], "price": None, "error": type(exc).__name__, "seconds": round(time.time() - started, 1)}
     if data and not data.price and data.title and data.in_stock is False:
@@ -321,6 +341,7 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
         return {"url": product["url"], "price": None, "out_of_stock": True, "title": data.title[:80], "layer": layer,
                 "seconds": round(time.time() - started, 1)}
     if not data or not data.price:
+        save_failed_html(product["url"], seen_html)
         return {"url": product["url"], "price": None, "layer": layer, "seconds": round(time.time() - started, 1)}
     return {"url": product["url"], "price": data.price, "original_price": data.original_price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
             "source": getattr(data, "price_source", None), "corroboration": getattr(data, "price_corroboration", None),
@@ -396,6 +417,8 @@ async def main() -> int:
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
     ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
     args = ap.parse_args()
+    global HTML_DIR
+    HTML_DIR = Path(args.out + ".html")
     if args.summarize:
         summarize(args.summarize, args.diagnosis)
         return 0
@@ -419,7 +442,7 @@ async def main() -> int:
     cascade = ScraperCascade()
     lock = asyncio.Lock()
     finished = 0
-    async with AsyncSession(impersonate="chrome124") as session:
+    async with AsyncSession(impersonate=CHROME_TARGET) as session:
         async def run(store):
             nonlocal finished
             async with sem:

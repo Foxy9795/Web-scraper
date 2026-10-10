@@ -40,6 +40,7 @@ from app.scraper.trust import is_listing_url  # noqa: E402
 
 TARGET_OUTCOMES = {"NO_PRICE", "NO_PRODUCT_FOUND", "DOM_ONLY", "UNREACHABLE"}
 KEEP_BYTES = 120_000
+MAX_BUNDLE_BYTES = 50_000_000
 WALL_MARKERS = {
     "AKAMAI": ("akamai", "_abck", "ak_bmsc", "bm-verify"),
     "PERIMETERX": ("perimeterx", "px-captcha", "_pxhd", "px-cloud"),
@@ -130,16 +131,30 @@ def verdict(url: str, html, f: dict) -> str:
     return "NO_PRICE_SIGNALS"
 
 
-async def diagnose_store(cascade: ScraperCascade, record: dict, sem: asyncio.Semaphore, bundle: dict) -> dict:
+def saved_html(html_dir: Path, domain: str, url: str):
+    """The HTML the cascade itself saw when it failed (written by measure_store_coverage.py), so L4 browser pages are judged as rendered, not as a weaker re-fetch."""
+    import hashlib
+    host = domain.split("/")[0].lower().removeprefix("www.")
+    candidates = [html_dir / host / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")]
+    for path in candidates:
+        if path.exists():
+            return path.read_text(encoding="utf-8", errors="replace")
+    return None
+
+
+async def diagnose_store(cascade: ScraperCascade, record: dict, sem: asyncio.Semaphore, bundle: dict, html_dir: Path) -> dict:
     domain = record["domain"]
     urls = [p["url"] for p in record.get("pages", []) if p.get("url")][:2] or [f"https://www.{domain}/"]
     pages = []
     async with sem:
         for i, url in enumerate(urls):
-            try:
-                html, layer = await asyncio.wait_for(cascade.fetch_html(url), 60)
-            except Exception as exc:
-                html, layer = None, f"ERROR:{type(exc).__name__}"
+            html = saved_html(html_dir, domain, url)
+            layer = "SAVED_FROM_SCRAPE" if html else ""
+            if not html:   # nothing saved (the scrape produced no page): fetch it once with the cascade's own L1/L2 layers
+                try:
+                    html, layer = await asyncio.wait_for(cascade.fetch_html(url), 60)
+                except Exception as exc:
+                    html, layer = None, f"ERROR:{type(exc).__name__}"
             f = features(url, html) if html else {}
             v = verdict(url, html, f)
             pages.append({"url": url, "fetch_layer": layer, "verdict": v, **f})
@@ -166,9 +181,10 @@ async def main() -> int:
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(todo)} stores to diagnose (of {len(latest)} measured)")
+    html_dir = Path(args.coverage + ".html")
     cascade, sem, bundle = ScraperCascade(), asyncio.Semaphore(max(1, min(args.concurrency, 8))), {}
     results = []
-    tasks = [asyncio.create_task(diagnose_store(cascade, r, sem, bundle)) for r in todo]
+    tasks = [asyncio.create_task(diagnose_store(cascade, r, sem, bundle, html_dir)) for r in todo]
     for n, task in enumerate(asyncio.as_completed(tasks), 1):
         results.append(await task)
         if n % 10 == 0:
@@ -180,6 +196,9 @@ async def main() -> int:
     with zipfile.ZipFile(args.bundle, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, html in bundle.items():
             z.writestr(name, html)
+            if Path(args.bundle).stat().st_size > MAX_BUNDLE_BYTES:   # GitHub refuses files over 100 MB: stop adding pages well before that
+                print(f"bundle reached {MAX_BUNDLE_BYTES // 1_000_000} MB: remaining pages left out")
+                break
     print("verdicts:")
     for k, v in counts.most_common():
         print(f"  {k:22s} {v}")

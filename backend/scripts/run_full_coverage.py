@@ -5,6 +5,8 @@ One command for the whole coverage round: measure every registered store, diagno
 
 Steps (each is its own script and can still be run alone):
   1. scripts/measure_store_coverage.py   -> backend/coverage.jsonl       (all registered stores; read-only GETs of public pages)
+     --pins docs/coverage/pinned_pages.json: stores already pinned are measured on the SAME pages every round (before/after stay comparable);
+     stores without pins are discovered and their pages are written back to that file
   2. scripts/diagnose_failures.py        -> docs/coverage/diagnosis.json + diagnostics.zip   (why each non-working store failed, with the real HTML)
   3. scripts/measure_store_coverage.py --summarize --diagnosis           (working / walled / unknown split)
   4. --push: git add + commit + push of those three files, so the next round of fixes can start from your real results
@@ -23,12 +25,13 @@ BACKEND = Path(__file__).resolve().parents[1]
 ROOT = BACKEND.parent
 PY = sys.executable
 COVERAGE = BACKEND / "coverage.jsonl"
+PINS = ROOT / "docs" / "coverage" / "pinned_pages.json"
 DIAGNOSIS = ROOT / "docs" / "coverage" / "diagnosis.json"
 BUNDLE = ROOT / "docs" / "coverage" / "diagnostics.zip"
 
 
 def commands(args) -> list:
-    measure = [PY, "scripts/measure_store_coverage.py", "--out", str(COVERAGE), "--concurrency", str(args.concurrency)]
+    measure = [PY, "scripts/measure_store_coverage.py", "--out", str(COVERAGE), "--concurrency", str(args.concurrency), "--pins", str(PINS)]
     if args.limit:
         measure += ["--limit", str(args.limit)]
     return [
@@ -39,7 +42,7 @@ def commands(args) -> list:
 
 
 def git_steps(stamp: str) -> list:
-    files = [str(COVERAGE), str(DIAGNOSIS), str(BUNDLE)]
+    files = [str(COVERAGE), str(DIAGNOSIS), str(BUNDLE), str(PINS)]
     return [
         ["git", "add", "-f", *files],
         ["git", "commit", "-m", f"Coverage run and failure diagnosis ({stamp})"],
