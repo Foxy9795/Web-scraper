@@ -26,3 +26,13 @@ test("only ordinary web pages are opened", () => {
     assert.equal(q.isOpenable(bad), false, bad);
   }
 });
+
+test("an automatic run never starts while one is active, while a store's check waits for the person, or too soon after the last run", () => {
+  const now = 10_000_000_000;
+  assert.equal(q.shouldAutoRun(false, {}, now), false);
+  assert.equal(q.shouldAutoRun(true, undefined, now), true);
+  assert.equal(q.shouldAutoRun(true, { running: true }, now), false);
+  assert.equal(q.shouldAutoRun(true, { needsYou: { host: "kohls.com" } }, now), false);
+  assert.equal(q.shouldAutoRun(true, { finishedAt: now - 60 * 60 * 1000 }, now), false);
+  assert.equal(q.shouldAutoRun(true, { finishedAt: now - 6 * 60 * 60 * 1000 }, now), true);
+});

@@ -196,6 +196,11 @@
     <div class="hint" id="queueStatus">Reads products the PriceHound server was refused, one page at a time, in your own browser. Stops by itself if a store shows a check, so you can handle it.</div>
   </div>
 
+  <label class="switch" for="autoQueue" title="While your browser is open, reads the tracked products the server could not refresh, every 6 hours, one page at a time. Off by default.">
+    <input type="checkbox" id="autoQueue">
+    <span>Refresh them automatically every 6 hours</span>
+  </label>
+
   <button class="btn" id="trackBtn">
     <span>⚡ Track In PriceHound</span>
   </button>

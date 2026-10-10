@@ -25,6 +25,10 @@ document.addEventListener("DOMContentLoaded", () => {
     chrome.storage.local.set({ ph_auto_capture: autoCaptureEl.checked });
   });
 
+  const autoQueueEl = document.getElementById("autoQueue");
+  chrome.storage.local.get("ph_auto_queue", (stored) => { autoQueueEl.checked = !!(stored && stored.ph_auto_queue); });
+  autoQueueEl.addEventListener("change", () => { chrome.storage.local.set({ ph_auto_queue: autoQueueEl.checked }); });
+
   // Refresh tracked products in this browser (background.js runs the queue; progress is read from storage)
   const queueBtn = document.getElementById("queueBtn");
   const queueStatus = document.getElementById("queueStatus");

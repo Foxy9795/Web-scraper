@@ -45,7 +45,20 @@
     } catch (e) { return false; }
   }
 
-  const api = { GAP_BETWEEN_PAGES_MS, GAP_SAME_STORE_MS, MAX_PAGES_PER_RUN, looksLikeChallenge, hostOf, waitBefore, isOpenable };
+  const AUTO_EVERY_MINUTES = 360;
+
+  // Should an automatic (alarm-driven) run start now? Never while a run is active, never while a store's check is waiting for the person,
+  // and not again within ~5 hours of the last finished run. `state` is the saved ph_queue record.
+  function shouldAutoRun(enabled, state, now) {
+    if (!enabled) return false;
+    const st = state || {};
+    if (st.running) return false;
+    if (st.needsYou) return false;
+    if (st.finishedAt && now - st.finishedAt < 5 * 60 * 60 * 1000) return false;
+    return true;
+  }
+
+  const api = { AUTO_EVERY_MINUTES, shouldAutoRun, GAP_BETWEEN_PAGES_MS, GAP_SAME_STORE_MS, MAX_PAGES_PER_RUN, looksLikeChallenge, hostOf, waitBefore, isOpenable };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PHQueue = api;
 })(typeof self !== "undefined" ? self : this);

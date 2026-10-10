@@ -161,11 +161,42 @@ async function runQueue(items) {
       chrome.tabs.remove(tab.id, () => void chrome.runtime.lastError);
       await setQueueState({ ingested, unreadable });
     }
-    await setQueueState({ running: false, message: queueStop ? "Stopped." : "Done: " + ingested + " read, " + unreadable + " could not be read." });
+    await setQueueState({ running: false, finishedAt: Date.now(), message: queueStop ? "Stopped." : "Done: " + ingested + " read, " + unreadable + " could not be read." });
   } finally {
     queueRunning = false;
   }
 }
+
+async function startQueue() {
+  if (queueRunning) return { ok: false, error: "Already running." };
+  try {
+    const due = await relay("/api/v1/extension/due", "GET", null, { limit: PHQueue.MAX_PAGES_PER_RUN });
+    if (!due.ok || !Array.isArray(due.data)) return { ok: false, error: "Could not reach PriceHound at " + BACKEND_URL + " (status " + due.status + ")." };
+    if (due.data.length === 0) {
+      await setQueueState({ running: false, finishedAt: Date.now(), message: "Nothing is due: every tracked product was read recently." });
+      return { ok: true, count: 0 };
+    }
+    runQueue(due.data);   // runs in the background; the popup reads progress from storage
+    return { ok: true, count: due.data.length };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e) };
+  }
+}
+
+// Optional: refresh automatically every 6 hours while the browser is open (off unless the person switches it on in the popup).
+async function syncAutoAlarm() {
+  const enabled = !!(await chrome.storage.local.get("ph_auto_queue")).ph_auto_queue;
+  if (enabled) chrome.alarms.create("ph-queue", { delayInMinutes: 5, periodInMinutes: PHQueue.AUTO_EVERY_MINUTES });
+  else chrome.alarms.clear("ph-queue");
+}
+chrome.runtime.onInstalled.addListener(syncAutoAlarm);
+chrome.runtime.onStartup.addListener(syncAutoAlarm);
+chrome.storage.onChanged.addListener((changes) => { if (changes.ph_auto_queue) syncAutoAlarm(); });
+chrome.alarms.onAlarm.addListener(async (alarm) => {
+  if (alarm.name !== "ph-queue") return;
+  const stored = await chrome.storage.local.get(["ph_auto_queue", "ph_queue"]);
+  if (PHQueue.shouldAutoRun(!!stored.ph_auto_queue, stored.ph_queue, Date.now())) await startQueue();
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!sender || sender.id !== chrome.runtime.id || !message || !String(message.type || "").startsWith("PH_QUEUE_")) return false;
@@ -174,16 +205,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       queueStop = true;
       sendResponse({ ok: true });
     } else if (message.type === "PH_QUEUE_START") {
-      if (queueRunning) { sendResponse({ ok: false, error: "Already running." }); return; }
-      try {
-        const due = await relay("/api/v1/extension/due", "GET", null, { limit: PHQueue.MAX_PAGES_PER_RUN });
-        if (!due.ok || !Array.isArray(due.data)) { sendResponse({ ok: false, error: "Could not reach PriceHound at " + BACKEND_URL + " (status " + due.status + ")." }); return; }
-        if (due.data.length === 0) { await setQueueState({ running: false, message: "Nothing is due: every tracked product was read recently." }); sendResponse({ ok: true, count: 0 }); return; }
-        runQueue(due.data);   // runs in the background; the popup reads progress from storage
-        sendResponse({ ok: true, count: due.data.length });
-      } catch (e) {
-        sendResponse({ ok: false, error: String(e && e.message ? e.message : e) });
-      }
+      sendResponse(await startQueue());
     }
   })();
   return true;
