@@ -117,3 +117,21 @@ def test_the_whole_run_flow_with_a_fake_child(tmp_path, monkeypatch):
     assert sum("--offset" in c for c in ran) == 3 and any("diagnose_failures.py" in " ".join(c) for c in ran) and any("--summarize" in c for c in ran)
     assert json.loads(rfc.STATE.read_text(encoding="utf-8"))["finished"] is True
     assert rfc.decide_mode(None, rfc.load_state(), "abc1234567", True)[0] == "fresh"
+
+
+@pytest.mark.asyncio
+async def test_a_walled_product_page_stops_the_store_and_is_reported_as_blocked(monkeypatch):
+    calls = []
+
+    async def walled(cascade, product):
+        calls.append(product["url"])
+        return {"url": product["url"], "price": None, "layer": "FAILED", "failure": "CAPTCHA_TRIGGERED", "seconds": 0.1}
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/item-{i}"} for i in range(4)], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", walled)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    record = await msc.measure_store({"name": "Walled", "domain": "walled.example.com", "country": "US"}, None, None)
+    assert record["outcome"] == "BLOCKED"
+    assert len(calls) == 1, "after a wall the remaining pages must not be requested in the same round"

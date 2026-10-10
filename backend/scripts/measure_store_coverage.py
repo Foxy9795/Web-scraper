@@ -17,7 +17,7 @@ Outcome classes (best first):
   OUT_OF_STOCK      the page was read and states the item is unavailable (no current price to record; the extractor worked)
   NO_PRICE          product pages were found and fetched but no price could be extracted (blocked, JS-only, or unsupported)
   NO_PRODUCT_FOUND  no product page could be discovered (coverage UNKNOWN, not a failure of the extractor)
-  BLOCKED           the site answered 403/429/503 to discovery and to the scraper's own fetch layers (needs the browser layer or a managed API)
+  BLOCKED           the site answered 403/429/503 to discovery, or every product page tried came back as a bot wall (CAPTCHA / WAF challenge)
   UNREACHABLE       the site did not answer (timeout, DNS, TLS)
 """
 import argparse
@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
 from curl_cffi.requests import AsyncSession  # noqa: E402
-from app.scraper.cascade import LAST_SEEN_PAGE  # noqa: E402
+from app.scraper.cascade import LAST_FAILURE_REASON, LAST_SEEN_PAGE  # noqa: E402
 from app.scraper.browser_identity import CHROME_TARGET  # noqa: E402   (one Chrome identity everywhere: CLAUDE.md "Browser identity")
 
 from app.core.config import settings  # noqa: E402
@@ -50,6 +50,7 @@ from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp
 PER_URL_TIMEOUT = 150   # the browser layer (Camoufox, then Playwright) can need two minutes on a JavaScript storefront under load
 MAX_PRODUCTS = 2     # priced results wanted per store
 MAX_ATTEMPTS = 4     # candidate pages tried before giving up (one junk sample must not decide a store)
+WALL_FAILURES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED"})   # cascade FailureReason values that mean a bot wall, not a parser gap
 CANDIDATES = 8       # candidate product URLs discovered per store
 _LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
 _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
@@ -329,12 +330,13 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
     started = time.time()
     async def scrape_and_capture():
         # read the task-local page the cascade saw (browser-rendered preferred) in the SAME task that scraped
+        LAST_FAILURE_REASON.set("")
         result = await cascade.scrape(product["url"])
-        return result, LAST_SEEN_PAGE.get()
+        return result, (LAST_SEEN_PAGE.get(), LAST_FAILURE_REASON.get())
 
-    seen_html = ""
+    seen_html, failure = "", ""
     try:
-        (data, layer), seen_html = await asyncio.wait_for(scrape_and_capture(), PER_URL_TIMEOUT)
+        (data, layer), (seen_html, failure) = await asyncio.wait_for(scrape_and_capture(), PER_URL_TIMEOUT)
     except Exception as exc:
         return {"url": product["url"], "price": None, "error": type(exc).__name__, "seconds": round(time.time() - started, 1)}
     if data and not data.price and data.title and data.in_stock is False:
@@ -343,7 +345,7 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
                 "seconds": round(time.time() - started, 1)}
     if not data or not data.price:
         save_failed_html(product["url"], seen_html)
-        return {"url": product["url"], "price": None, "layer": layer, "seconds": round(time.time() - started, 1)}
+        return {"url": product["url"], "price": None, "layer": layer, "failure": failure or None, "seconds": round(time.time() - started, 1)}
     return {"url": product["url"], "price": data.price, "original_price": data.original_price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
             "source": getattr(data, "price_source", None), "corroboration": getattr(data, "price_corroboration", None),
             "identity_verified": bool(getattr(data, "identity_verified", False)),
@@ -385,9 +387,13 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         pages.append(result)
         if sum(1 for p in pages if p["class"] not in ("NO_PRICE",)) >= MAX_PRODUCTS:
             break
+        if result.get("failure") in WALL_FAILURES:
+            break   # the store answered with a bot wall: more pages in the same minute only make it stricter (and cost minutes of browser time)
     rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
     classes = {p["class"] for p in pages}
     outcome = "WRONG" if "WRONG" in classes else next(c for c in rank if c in classes and c != "WRONG")
+    if classes == {"NO_PRICE"} and pages and all(p.get("failure") in WALL_FAILURES for p in pages):
+        return {**record, "outcome": "BLOCKED", "pages": pages}   # the product pages themselves were walled (discovery got through)
     if method == "pinned" and classes == {"NO_PRICE"}:
         # every pinned page now gives nothing (delisted since the pin was taken?): look for current product pages instead of scoring the store on dead ones forever
         fresh = await measure_store(store, session, cascade, ignore_pin=True)
