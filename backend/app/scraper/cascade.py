@@ -2480,7 +2480,12 @@ class ScraperCascade:
                         if not sandboxed:
                             raise
                         _log_layer_error("L4C", "sandboxed Chromium launch (retrying without the sandbox)", first_error)
-                        browser = await _start(False)
+                        try:
+                            browser = await _start(False)
+                        except Exception as second_error:   # a runner that just stopped another Chromium can refuse the next launch once
+                            _log_layer_error("L4C", "unsandboxed Chromium launch (retrying once)", second_error)
+                            await asyncio.sleep(2.0)
+                            browser = await _start(False)
                     try:
                         page = await asyncio.wait_for(browser.get(url), 40)
                         await asyncio.sleep(2.5)
