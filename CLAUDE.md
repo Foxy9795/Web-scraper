@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 989 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
+cd backend && pytest tests/            # 995 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build
@@ -86,6 +86,7 @@ cd frontend && npx tsc --noEmit && npm run build
   from `datetime.now(timezone.utc)` (a `TypeError` here is swallowed by the scheduler's broad `except` and silently stops re-scrapes).
 * **Never swallow `NameError`** — the cascade wraps layers in broad `except Exception`; a missing import silently
   disables a layer (this happened to Playwright). `ruff check .` (F821) is the guard.
+* **Second TLS stack** — L2C (`cascade._layer_2_rnet`) retries a blocked/empty L2 fetch with rnet (BoringSSL, its own Chrome profile and matching headers); redirects by hand through the SSRF guard. Do not add a header library that picks a random browser version: it contradicts the TLS target (that is why browserforge was removed).
 * **Browser layers** — L4A Camoufox, L4B Chromium (patchright when installed, else Playwright) and L4C zendriver run only when `ENABLE_BROWSER_FALLBACK` (default true) AND the browser exists:
   `scraper/browser_setup.py` checks the exact build, falls back to any installed Chromium, and logs ONE warning with the fix (`python scripts/install_browsers.py`, which the installers and the
   Dockerfile run). Layer failures go through `cascade._log_layer_error` (first occurrence of each error type is a WARNING). Never log a layer failure at DEBUG only, and never catch a
