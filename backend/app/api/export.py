@@ -7,7 +7,9 @@ Provides endpoints to download:
   - Full Database JSON Backup Dump
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Response, Request
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -23,6 +25,7 @@ from app.core.rate_limit import limiter
 from app.services.exporter import (
     generate_products_csv,
     generate_history_csv,
+    generate_deals_csv,
     generate_full_backup_json
 )
 
@@ -117,6 +120,25 @@ async def export_product_history_csv(
         content=csv_content,
         media_type="text/csv",
         headers={"Content-Disposition": f"attachment; filename=price_history_{clean_slug}.csv"}
+    )
+
+
+@router.get("/deals/csv")
+@limiter.limit("15/minute")
+async def export_deals_csv(
+    request: Request,
+    category: Optional[str] = Query(None, description="Filter deals by category"),
+    currency: str = Query("USD", description="Target currency"),
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Download the current deals feed as a CSV spreadsheet."""
+    from app.api.deals import compute_best_deals
+    data = await compute_best_deals(db, category, currency.upper().strip() or "USD", 50)
+    return Response(
+        content=generate_deals_csv(data["deals"]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=pricehound_deals.csv"},
     )
 
 

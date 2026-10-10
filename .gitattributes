@@ -1,0 +1,4 @@
+# Windows batch files must be CRLF (cmd mis-parses labels and blocks in LF files); shell scripts must be LF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.sh text eol=lf

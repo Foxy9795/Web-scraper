@@ -57,7 +57,7 @@ import {
 } from "@/context/SettingsContext";
 import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
 import { IOSPageTransition } from "@/components/IOSPageTransition";
-import {
+import { downloadWithAuth,
   API_BASE,
   getAuthHeaders,
   getPersonalApiKeyStatus,
@@ -1299,18 +1299,16 @@ export default function SettingsPage() {
 
                     <div className="flex items-center gap-2">
                       <a
-                        href={`${API_BASE}/export/products/csv`}
-                        download="pricehound_catalog.csv"
-                        onClick={() => playClickSound()}
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Export Catalog (CSV)</span>
                       </a>
                       <a
-                        href={`${API_BASE}/export/backup/json`}
-                        download="pricehound_backup.json"
-                        onClick={() => playClickSound()}
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/backup/json", "pricehound_backup.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -1909,9 +1907,8 @@ export default function SettingsPage() {
                     <div className="text-xs font-bold text-white mb-2">Direct Bulk Data Exports</div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       <a
-                        href={`${API_BASE}/data/history?format=csv`}
-                        target="_blank"
-                        rel="noreferrer"
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=csv", "pricehound_history.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
                       >
                         <div className="flex items-center gap-2">
@@ -1922,9 +1919,8 @@ export default function SettingsPage() {
                       </a>
 
                       <a
-                        href={`${API_BASE}/data/history?format=json`}
-                        target="_blank"
-                        rel="noreferrer"
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=json", "pricehound_history.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
                       >
                         <div className="flex items-center gap-2">
@@ -1935,9 +1931,8 @@ export default function SettingsPage() {
                       </a>
 
                       <a
-                        href={`${API_BASE}/export/products/csv`}
-                        target="_blank"
-                        rel="noreferrer"
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
                       >
                         <div className="flex items-center gap-2">
@@ -1948,9 +1943,8 @@ export default function SettingsPage() {
                       </a>
 
                       <a
-                        href={`${API_BASE}/export/deals/csv`}
-                        target="_blank"
-                        rel="noreferrer"
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/deals/csv", "pricehound_deals.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
                         className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
                       >
                         <div className="flex items-center gap-2">

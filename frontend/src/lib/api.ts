@@ -11,6 +11,31 @@ export function getAuthHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+/**
+ * Download a file from an authenticated API route. A plain <a href> cannot send the Authorization header, so with login enforced
+ * (production) every such link would answer 401; fetch the file with the token and hand the blob to the browser instead.
+ */
+export async function downloadWithAuth(path: string, filename: string): Promise<void> {
+  const res = await fetch(`${API_BASE}${path}`, { headers: getAuthHeaders() });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      detail = (await res.json()).detail || detail;
+    } catch {
+      /* non-JSON error */
+    }
+    throw new Error(res.status === 401 ? "Please sign in to download this file." : `Download failed (${res.status}): ${detail}`);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function getOptimizedImageUrl(rawUrl?: string | null, transparent: boolean = false): string {
   if (!rawUrl || !rawUrl.trim()) return "";
   const trimmed = rawUrl.trim();

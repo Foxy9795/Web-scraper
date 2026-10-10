@@ -8,8 +8,8 @@ repos:
       - id: check-added-large-files
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.5.5
+    rev: v0.16.10
     hooks:
+      # defect rules only (see backend/ruff.toml). No ruff-format: this code base is not auto-formatted and the hook would rewrite most files.
       - id: ruff
-        args: [ --fix ]
-      - id: ruff-format
+        files: ^backend/

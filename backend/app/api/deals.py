@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +28,11 @@ async def get_best_deals_right_now(
     Returns authentic, real-world deals calculated exclusively from stored PriceHistory
     and real StoreProduct rows. Zero hardcoded lists.
     """
+    return await compute_best_deals(db, category, currency, limit)
+
+
+async def compute_best_deals(db: AsyncSession, category: Optional[str], currency: str, limit: int) -> Dict[str, Any]:
+    """The deals calculation shared by the JSON/RSS feeds and the CSV export."""
     stmt = select(Product).options(
         selectinload(Product.listings).selectinload(StoreProduct.store),
         selectinload(Product.listings).selectinload(StoreProduct.price_histories)

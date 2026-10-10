@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 995 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
+cd backend && pytest tests/            # 1017 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build
@@ -96,6 +96,8 @@ cd frontend && npx tsc --noEmit && npm run build
   `CHROME_WIN_UA`, `CHROME_SEC_CH_UA`, ...). Never hardcode `"chrome124"` or `Chrome/128.0.0.0` (`tests/test_browser_identity.py` fails on it).
 * **Migrations** — schema changes are Alembic revisions in `backend/migrations/versions` (idempotent, dialect-agnostic: no `PRAGMA`), applied by `init_database()` at startup, which fails loudly.
   Never add `ALTER TABLE` to `main.py`. A new column needs the model change AND a revision (`tests/test_migrations.py` checks they agree).
+* **Exports and downloads** — every CSV cell built from scraped text goes through `exporter.safe_cell` (spreadsheet formula injection). A browser `<a href>` cannot send the login token, so the frontend downloads authenticated files with `downloadWithAuth()` (`lib/api.ts`), never a plain link. Unknown prices export as blank, never 0. Tests: `tests/test_exports.py`.
+* **Background jobs** — start fire-and-forget work with `integrations._spawn_background` (asyncio only holds a weak reference to a task, and a dropped one can be garbage-collected mid-run); starting a whole-catalog scrape is admin-only. Windows `.bat` files must be CRLF and ASCII, with no `&` or `)` in echo text inside blocks (`.gitattributes` enforces the line endings).
 * **Dependencies** — `pip-audit` gates CI. `curl-cffi` must stay >= 0.15 (older versions are vulnerable and only impersonate 2024 browsers). JWTs use PyJWT, not python-jose.
 * **Frontend** — `next build` ignores TypeScript errors (`next.config.mjs`); run `npx tsc --noEmit` yourself.
 * **Extension** — never interpolate backend data into `innerHTML` without `escapeHtml`; backend calls from

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.rate_limit import limiter
+from app.services.exporter import safe_cell
 from app.api.auth import get_current_user, get_current_user_or_api_key
 from app.core.security import hash_api_key
 from app.models.user import User
@@ -167,14 +168,14 @@ async def get_personal_tracked_history(
                     for ph in l.price_histories:
                         rec_str = ph.recorded_at.isoformat() if hasattr(ph.recorded_at, "isoformat") else str(ph.recorded_at)
                         writer.writerow([
-                            p.id, p.title, p.category or "", store_name,
-                            store_dom, l.current_price, curr, l.in_stock,
+                            p.id, safe_cell(p.title), safe_cell(p.category or ""), safe_cell(store_name),
+                            safe_cell(store_dom), l.current_price, curr, l.in_stock,
                             ph.price, rec_str
                         ])
                 else:
                     writer.writerow([
-                        p.id, p.title, p.category or "", store_name,
-                        store_dom, l.current_price, curr, l.in_stock,
+                        p.id, safe_cell(p.title), safe_cell(p.category or ""), safe_cell(store_name),
+                        safe_cell(store_dom), l.current_price, curr, l.in_stock,
                         l.current_price, ""
                     ])
 

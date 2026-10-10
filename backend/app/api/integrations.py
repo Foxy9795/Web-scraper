@@ -7,6 +7,8 @@ Provides API routes for:
   - APScheduler Runtime Status, 6-Hour Scraping Interval Management & On-Demand Triggers
 """
 
+import asyncio
+import logging
 from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel
@@ -16,7 +18,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, require_admin_user
 from app.models.user import User
 from app.models.product import Product
 from app.models.store_product import StoreProduct
@@ -43,6 +45,26 @@ from app.services.scheduler import (
 )
 
 router = APIRouter(prefix="/integrations", tags=["Cloud Integrations & Scheduler"])
+
+logger = logging.getLogger(__name__)
+
+# asyncio keeps only a weak reference to a running task. A fire-and-forget create_task() whose result is dropped can be garbage-collected
+# in the middle of its work, so hold a strong reference until it finishes, and log its failure instead of losing it.
+_BACKGROUND_TASKS: set = set()
+
+
+def _spawn_background(coro) -> "asyncio.Task":
+    task = asyncio.ensure_future(coro)
+    _BACKGROUND_TASKS.add(task)
+
+    def _finished(finished: "asyncio.Task") -> None:
+        _BACKGROUND_TASKS.discard(finished)
+        if not finished.cancelled() and finished.exception() is not None:
+            logger.error("Background job failed", exc_info=finished.exception())
+
+    task.add_done_callback(_finished)
+    return task
+
 
 
 class SheetsSettingsSchema(BaseModel):
@@ -233,11 +255,10 @@ async def update_scheduler_interval(
 @limiter.limit("10/minute")
 async def trigger_all_products_scrape_now(
     request: Request,
-    _current_user: User = Depends(get_current_user),
+    _admin: User = Depends(require_admin_user),   # scrapes every product in the catalog: admin only
 ):
     """Trigger an immediate 6-hour scrape cycle across all products in background."""
-    import asyncio
-    asyncio.create_task(scrape_all_active_catalog())
+    _spawn_background(scrape_all_active_catalog())
     return {
         "status": "dispatched",
         "message": "6-Hour catalog scraping cycle initiated in background"
@@ -251,8 +272,7 @@ async def trigger_product_scrape_now(
     product_id: int,
     _current_user: User = Depends(get_current_user),
 ):
-    import asyncio
-    asyncio.create_task(check_single_product(product_id))
+    _spawn_background(check_single_product(product_id))
     return {
         "status": "dispatched",
         "product_id": product_id,
