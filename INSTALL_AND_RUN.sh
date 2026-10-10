@@ -60,7 +60,18 @@ else
 fi
 echo "   Frontend verified!"
 
-# 5. Launch
+# 5. Make sure an older copy is not still holding the ports (it would keep answering instead of this one)
+port_busy() { (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep -qE "[:.]$1[[:space:]]"; }
+for p in 8000 3000; do
+    if port_busy "$p"; then
+        echo ""
+        echo "[ERROR] Port $p is already in use, most likely by an older PriceHound that is still running."
+        echo "Stop it (for example: lsof -i :$p, then kill the PID) and run this script again."
+        exit 1
+    fi
+done
+
+# 6. Launch
 echo ""
 echo "=============================================================================="
 echo "  🚀 Starting Servers..."

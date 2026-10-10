@@ -63,7 +63,14 @@ if errorlevel 1 goto :npm_failed
 :frontend_ready
 echo    Frontend ready.
 
-:: ---------------------------------------------------------------- 5. Launch
+:: ---------------------------------------------------------------- 5. Ports free?
+rem An older copy still running on these ports makes the new backend exit at once while the browser keeps talking to the OLD one.
+netstat -ano | findstr /R /C:":8000 .*LISTENING" >nul
+if not errorlevel 1 goto :port_8000_busy
+netstat -ano | findstr /R /C:":3000 .*LISTENING" >nul
+if not errorlevel 1 goto :port_3000_busy
+
+:: ---------------------------------------------------------------- 6. Launch
 echo.
 echo ==============================================================================
 echo   Launching PriceHound ...
@@ -82,6 +89,27 @@ timeout /t 5 >nul
 exit /b 0
 
 :: ---------------------------------------------------------------- errors
+:port_8000_busy
+echo.
+echo [ERROR] Port 8000 is already in use, most likely by an older PriceHound window that is still running.
+echo Starting now would leave the old version answering, not this one.
+echo Close the old server windows, or stop whatever uses the port:
+echo     netstat -ano ^| findstr :8000
+echo     taskkill /PID the-number-in-the-last-column /F
+echo Then run this file again.
+pause
+exit /b 1
+
+:port_3000_busy
+echo.
+echo [ERROR] Port 3000 is already in use, most likely by an older PriceHound window that is still running.
+echo Close the old server windows, or stop whatever uses the port:
+echo     netstat -ano ^| findstr :3000
+echo     taskkill /PID the-number-in-the-last-column /F
+echo Then run this file again.
+pause
+exit /b 1
+
 :no_python
 echo.
 echo [ERROR] Python was not found.
