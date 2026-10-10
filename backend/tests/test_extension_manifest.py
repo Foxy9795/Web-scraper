@@ -33,6 +33,14 @@ def test_every_target_store_is_covered():
     assert not missing, f"stores missing from manifest.json (run extension/tools/build_extension.py manifest): {missing[:10]}"
 
 
+def test_every_registered_store_is_covered():
+    """The extension is the route for stores a server cannot read, so it must run on all registered stores, not only the target list."""
+    from app.scraper.all_850_stores import ALL_850_STORE_REGISTRY
+    matches = set(MANIFEST["content_scripts"][0]["matches"])
+    missing = [d for d in ALL_850_STORE_REGISTRY if f"*://*.{d.split(chr(47))[0].lower().removeprefix('www.')}/*" not in matches]
+    assert not missing, f"registered stores missing from manifest.json (run extension/tools/build_extension.py manifest): {missing[:10]}"
+
+
 def test_icons_are_real_pngs_of_the_declared_size():
     for size, rel in MANIFEST["icons"].items():
         data = (EXT / rel).read_bytes()

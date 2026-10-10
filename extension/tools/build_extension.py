@@ -37,6 +37,13 @@ def build_manifest() -> int:
         if pat not in seen:
             seen.add(pat)
             added.append(pat)
+    sys.path.insert(0, str(ROOT / "backend"))   # every registered store, not only the target list: the extension is the route for stores a server cannot read
+    from app.scraper.all_850_stores import ALL_850_STORE_REGISTRY
+    for domain in ALL_850_STORE_REGISTRY:
+        pat = pattern_for(domain)
+        if pat not in seen:
+            seen.add(pat)
+            added.append(pat)
     manifest["content_scripts"][0]["matches"] = existing + sorted(added)
     manifest["minimum_chrome_version"] = "110"           # Edge reports the Chromium version too (Edge 110+)
     manifest["icons"] = {str(n): f"icons/icon{n}.png" for n in (16, 32, 48, 128)}
