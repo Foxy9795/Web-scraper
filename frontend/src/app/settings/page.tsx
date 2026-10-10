@@ -49,8 +49,6 @@ import {
   CardDensity,
   ImageStagingStyle,
   NavigationLayout,
-  LayoutArchetype,
-  ARCHETYPE_METADATA,
   THEME_CONFIGS,
   ACTIVE_THEMES,
   isColorLight
@@ -83,7 +81,6 @@ import { downloadWithAuth,
 } from "@/lib/api";
 
 type SettingsSection =
-  | "archetypes"
   | "themes"
   | "digest"
   | "developer"
@@ -112,14 +109,11 @@ export default function SettingsPage() {
     imageStagingStyle,
     setImageStagingStyle,
     playClickSound,
-    layoutArchetype,
-    setLayoutArchetype,
   } = useSettings();
 
   const isLightMode = isColorLight(backgroundColor);
   const { currency, setCurrency } = useCurrency();
   const [activeSection, setActiveSection] = useState<SettingsSection>("themes");
-  const [selectedArchetypeCategory, setSelectedArchetypeCategory] = useState<string>("all");
   const [testBounces, setTestBounces] = useState(0);
   const [selectedThemeCategory, setSelectedThemeCategory] = useState<"all" | "dark" | "light" | "oled">("all");
   const [cacheResetMessage, setCacheResetMessage] = useState(false);
@@ -442,7 +436,6 @@ export default function SettingsPage() {
 
   const settingsSidebarTabs: { id: SettingsSection; label: string; icon: any; badge?: string }[] = [
     { id: "themes", label: "Visual Color Themes", icon: Palette, badge: "10" },
-    { id: "archetypes", label: "Creative Formats", icon: Sparkles, badge: "11" },
     { id: "digest", label: "Alert Cadence & Digest", icon: Mail, badge: "NEW" },
     { id: "developer", label: "Developer API & Exports", icon: Key, badge: "API" },
     { id: "purchases", label: "Purchase Retrospective", icon: Receipt, badge: "REFUND" },
@@ -800,139 +793,6 @@ export default function SettingsPage() {
           {/* Settings Content Panels */}
           <div className="flex-1 w-full min-w-0">
             <AnimatePresence mode="wait">
-              {/* 0. CREATIVE LAYOUT ARCHETYPES PANEL (11 Distinct Formats) */}
-              {activeSection === "archetypes" && (
-                <motion.div
-                  key="archetypes"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Sparkles className={`w-5 h-5 ${themeConfig.accentText}`} />
-                        <h2 className="text-lg font-bold text-white tracking-tight">
-                          Creative Layout Formats (11 Distinct Archetypes)
-                        </h2>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1">
-                        Radically distinct visual architectures, layout formats, typography, and card mechanics.
-                      </p>
-                    </div>
-
-                    {/* Category Filter */}
-                    <div className={`flex items-center gap-1 p-1 rounded-full border self-start sm:self-auto ${
-                      isLightMode ? "bg-zinc-100/90 border-zinc-200" : "bg-black/40 border-white/10"
-                    }`}>
-                      {(["all", "minimal", "data", "retro", "futuristic", "editorial"] as const).map((cat) => (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => {
-                            playClickSound();
-                            setSelectedArchetypeCategory(cat);
-                          }}
-                          className={`px-3 py-1 rounded-full text-xs font-semibold capitalize transition-all ${
-                            selectedArchetypeCategory === cat
-                              ? (isLightMode ? "bg-zinc-950 text-white shadow-sm" : "bg-white text-black shadow-sm")
-                              : (isLightMode ? "text-zinc-600 hover:text-zinc-900" : "text-zinc-400 hover:text-white")
-                          }`}
-                        >
-                          {cat}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Archetype Cards Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {(Object.keys(ARCHETYPE_METADATA) as LayoutArchetype[])
-                      .filter((archKey) => {
-                        if (selectedArchetypeCategory === "all") return true;
-                        return ARCHETYPE_METADATA[archKey].category === selectedArchetypeCategory;
-                      })
-                      .map((archKey) => {
-                        const meta = ARCHETYPE_METADATA[archKey];
-                        const isSelected = layoutArchetype === archKey;
-
-                        return (
-                          <div
-                            key={archKey}
-                            onClick={() => {
-                              playClickSound();
-                              setLayoutArchetype(archKey);
-                            }}
-                            className={`cursor-pointer rounded-2xl p-5 border transition-all relative overflow-hidden flex flex-col justify-between group ${
-                              isSelected
-                                ? (isLightMode
-                                    ? `bg-zinc-100/95 border-emerald-600 shadow-xl ring-2 ring-emerald-500/50`
-                                    : `bg-white/[0.08] border-emerald-500/50 shadow-2xl ring-2 ring-emerald-500/40`)
-                                : (isLightMode
-                                    ? "bg-zinc-50/80 border-zinc-200 hover:bg-zinc-100 hover:border-zinc-300 shadow-sm"
-                                    : "bg-white/[0.02] border-white/5 hover:bg-white/[0.06] hover:border-white/20")
-                            }`}
-                          >
-                            <div>
-                              {/* Header: Swatch + Category + Badge */}
-                              <div className="flex items-center justify-between gap-2 mb-3">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    className="w-3.5 h-3.5 rounded-full shadow-sm"
-                                    style={{ backgroundColor: meta.accentColor }}
-                                  />
-                                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
-                                    {meta.category}
-                                  </span>
-                                </div>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                                  archKey === "nordic-sage"
-                                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                                    : "bg-white/10 text-zinc-300 border-white/10"
-                                }`}>
-                                  {meta.badge}
-                                </span>
-                              </div>
-
-                              <h3 className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors mb-1">
-                                {meta.name}
-                              </h3>
-                              <p className="text-xs text-zinc-300 font-medium mb-2 leading-relaxed">
-                                {meta.tagline}
-                              </p>
-                              <p className="text-[11px] text-zinc-400 leading-normal mb-4 bg-black/20 p-2.5 rounded-xl border border-white/5">
-                                {meta.formatDescription}
-                              </p>
-                            </div>
-
-                            {/* Footer Action */}
-                            <div className="flex items-center justify-between pt-3 border-t border-white/5 mt-auto">
-                              <span className="text-[11px] text-zinc-400">
-                                Format: <strong className="text-white capitalize">{meta.category}</strong>
-                              </span>
-                              {isSelected ? (
-                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-black shadow-md">
-                                  <Check className="w-3.5 h-3.5 stroke-[3]" />
-                                  <span>Active Format</span>
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 hover:bg-white hover:text-black text-white transition-all"
-                                >
-                                  Activate
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                  </div>
-                </motion.div>
-              )}
-
               {/* 1. VISUAL THEMES PANEL */}
               {activeSection === "themes" && (
                 <motion.div

@@ -19,131 +19,6 @@ export type ThemeId =
   | "nordic-frost"
   | "oled-stealth";
 
-export type LayoutArchetype =
-  | "nordic-sage"
-  | "terminal-matrix"
-  | "acid-brutalist"
-  | "swiss-editorial"
-  | "cosmic-aurora"
-  | "teenage-synth"
-  | "tokyo-cyberpunk"
-  | "vogue-minimal"
-  | "kindle-epaper"
-  | "retro-macintosh"
-  | "liquid-glass";
-
-export interface ArchetypeMeta {
-  id: LayoutArchetype;
-  name: string;
-  category: "minimal" | "data" | "retro" | "futuristic" | "editorial";
-  tagline: string;
-  formatDescription: string;
-  accentColor: string;
-  badge: string;
-}
-
-export const ARCHETYPE_METADATA: Record<LayoutArchetype, ArchetypeMeta> = {
-  "nordic-sage": {
-    id: "nordic-sage",
-    name: "Nordic Sage Minimalist",
-    category: "minimal",
-    tagline: "Calming Scandinavian forest green banner with organic sage squares and lowercase typography",
-    formatDescription: "Direct user baseline from screenshot: Curved deep forest green banner ($318 saved this month), amber '6 drops today' pill, and sage square cards with lowercase category tags.",
-    accentColor: "#1b4332",
-    badge: "USER PREFERRED BASELINE",
-  },
-  "terminal-matrix": {
-    id: "terminal-matrix",
-    name: "Bloomberg Financial Terminal",
-    category: "data",
-    tagline: "High-frequency trading matrix with monospaced rows, live 30d SVG sparklines, and CLI command input",
-    formatDescription: "Dense monospaced financial ledger with SVG sparkline curves, bid/ask spreads, ticker symbols, and phosphor green terminal telemetry.",
-    accentColor: "#10b981",
-    badge: "HFT DATA MATRIX",
-  },
-  "acid-brutalist": {
-    id: "acid-brutalist",
-    name: "Neo-Brutalist Sticker Pop",
-    category: "retro",
-    tagline: "High-voltage electric lime, 4px heavy black borders, offset hard drop shadows, and tilted sticker stamps",
-    formatDescription: "Uncompromising neo-brutalism with chunky square blocks, hard offset black drop-shadows, jagged discount starbursts, and bold typography.",
-    accentColor: "#ccff00",
-    badge: "NEO-BRUTALISM",
-  },
-  "swiss-editorial": {
-    id: "swiss-editorial",
-    name: "Swiss Broadsheet Gazette",
-    category: "editorial",
-    tagline: "Ivory newsprint typography with broadsheet columns, dotted leader lines, and red editorial wax seal",
-    formatDescription: "Journalistic multi-column broadsheet newspaper layout with front-page featured lead story, classic serifs, and editorial analysis.",
-    accentColor: "#b91c1c",
-    badge: "BROADSHEET PRESS",
-  },
-  "cosmic-aurora": {
-    id: "cosmic-aurora",
-    name: "Cosmic Aurora Holo-Glass",
-    category: "futuristic",
-    tagline: "Deep midnight nebula with glowing violet-coral gradients and iridescent translucent glass cards",
-    formatDescription: "Interstellar space aesthetic with glowing ambient light orbs, holographic shimmer badges, and dynamic radiant cards.",
-    accentColor: "#8b5cf6",
-    badge: "HOLOGRAPHIC",
-  },
-  "teenage-synth": {
-    id: "teenage-synth",
-    name: "Teenage Engineering Synthesizer",
-    category: "retro",
-    tagline: "Industrial hardware audio rack with tactile rotary knobs, 7-segment digital green LCDs, and DIN-rail hex screws",
-    formatDescription: "Hardware modular audio instrument console with pocket-operator gray accents, safety orange knobs, and interactive parameter dials.",
-    accentColor: "#ff5500",
-    badge: "HARDWARE RACK",
-  },
-  "tokyo-cyberpunk": {
-    id: "tokyo-cyberpunk",
-    name: "Neo-Tokyo Cyberpunk HUD",
-    category: "futuristic",
-    tagline: "Optic cyan & warning magenta with 45° chamfered polygon cards, crosshairs, and Japanese telemetry",
-    formatDescription: "Tactical target acquisition interface with angled sci-fi polygon clipping, HUD targeting reticles, and real-time node scan telemetry.",
-    accentColor: "#00f0ff",
-    badge: "SCI-FI HUD",
-  },
-  "vogue-minimal": {
-    id: "vogue-minimal",
-    name: "Haute Couture Vogue Atelier",
-    category: "editorial",
-    tagline: "Silk ivory luxury catalog with italicized Didot serifs, generous whitespace, and numbered runway exhibits",
-    formatDescription: "Ultra-quiet French atelier gallery layout with architectural rules, numbered fashion exhibits (01. / 02.), and understated pricing elegance.",
-    accentColor: "#141210",
-    badge: "HAUTE COUTURE",
-  },
-  "kindle-epaper": {
-    id: "kindle-epaper",
-    name: "Kindle 300-DPI E-Paper",
-    category: "minimal",
-    tagline: "100% pure monochrome electronic paper with cross-hatch dithering and simulated e-ink refresh flash",
-    formatDescription: "Zero glare, zero color, 100% black-and-white e-ink document layout with battery indicator, page counters, and high-contrast typography.",
-    accentColor: "#2b2b2b",
-    badge: "300 DPI E-INK",
-  },
-  "retro-macintosh": {
-    id: "retro-macintosh",
-    name: "System 7 Macintosh 1995",
-    category: "retro",
-    tagline: "Classic 90s desktop operating system with pinstripe window headers and beveled 3D borders",
-    formatDescription: "Nostalgic 1995 desktop OS window manager with pinstripe title bars, square close boxes, Chicago font, and desktop folder categories.",
-    accentColor: "#c0c0c0",
-    badge: "SYSTEM 7 OS",
-  },
-  "liquid-glass": {
-    id: "liquid-glass",
-    name: "VisionOS Liquid Spatial Glass",
-    category: "futuristic",
-    tagline: "Apple VisionOS spatial frosted acrylic panels floating over dynamic ambient chromatic fluid orbs",
-    formatDescription: "Heavy translucent frosted glass panels with specular white edge highlights, silky fluid hover physics, and floating spatial cards.",
-    accentColor: "#38bdf8",
-    badge: "SPATIAL ACRYLIC",
-  },
-};
-
 export interface ThemeConfig {
   id: ThemeId;
   name: string;
@@ -508,11 +383,6 @@ interface SettingsContextType {
   soundVolume: number;
   setSoundVolume?: (volume: number) => void;
   playClickSound: (overrideStyle?: SoundStyle) => void;
-  // Creative Layout Archetypes (11 Distinct Layouts)
-  layoutArchetype: LayoutArchetype;
-  /** true once the user has picked a format (saved or chosen this session); until then the home page keeps its default layout */
-  layoutArchetypeChosen: boolean;
-  setLayoutArchetype: (archetype: LayoutArchetype) => void;
 }
 
 const SettingsContext = createContext<SettingsContextType>({
@@ -540,9 +410,6 @@ const SettingsContext = createContext<SettingsContextType>({
   soundStyle: "pop",
   soundVolume: 0.5,
   playClickSound: () => {},
-  layoutArchetype: "nordic-sage",
-  layoutArchetypeChosen: false,
-  setLayoutArchetype: () => {},
 });
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -558,8 +425,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [soundFeedback, setSoundFeedbackState] = useState<boolean>(false);
   const [soundStyle, setSoundStyleState] = useState<SoundStyle>("pop");
   const [soundVolume, setSoundVolumeState] = useState<number>(0);
-  const [layoutArchetype, setLayoutArchetypeState] = useState<LayoutArchetype>("nordic-sage");
-  const [layoutArchetypeChosen, setLayoutArchetypeChosen] = useState(false);
 
   const applyBackgroundToDom = (color: string, currentTheme?: ThemeId) => {
     if (typeof document === "undefined") return;
@@ -616,14 +481,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     try {
-      const savedArchetype = localStorage.getItem("pricehound_layout_archetype") as LayoutArchetype;
-      if (savedArchetype && ARCHETYPE_METADATA[savedArchetype]) {
-        setLayoutArchetypeState(savedArchetype);
-        setLayoutArchetypeChosen(true);
-      } else {
-        setLayoutArchetypeState("nordic-sage");
-      }
-
       const savedTheme = localStorage.getItem("pricehound_theme") as ThemeId;
       const activeThemeId = savedTheme && ACTIVE_THEME_IDS.includes(savedTheme) ? savedTheme : "midnight-dark";
       const cfg = THEME_CONFIGS[activeThemeId];
@@ -803,17 +660,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, []);
 
-  const setLayoutArchetype = useCallback((archetype: LayoutArchetype) => {
-    if (!ARCHETYPE_METADATA[archetype]) return;
-    setLayoutArchetypeState(archetype);
-    setLayoutArchetypeChosen(true);
-    try {
-      localStorage.setItem("pricehound_layout_archetype", archetype);
-    } catch (e) {
-      console.warn("Could not save layout archetype", e);
-    }
-  }, []);
-
   const themeConfig = useMemo(() => THEME_CONFIGS[theme] || THEME_CONFIGS["midnight-dark"], [theme]);
 
   return (
@@ -844,9 +690,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         soundVolume,
         setSoundVolume,
         playClickSound,
-        layoutArchetype,
-        layoutArchetypeChosen,
-        setLayoutArchetype,
       }}
     >
       {children}

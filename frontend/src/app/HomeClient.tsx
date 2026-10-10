@@ -8,7 +8,6 @@ import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
 import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
-import { ARCHETYPE_LAYOUTS } from "@/components/archetypes/registry";
 import {
   Search,
   RefreshCw,
@@ -23,7 +22,7 @@ const CATEGORIES = ["All", "Footwear", "Electronics", "Audio", "Computers", "App
 
 export default function HomeClient() {
   const { currency, currencySymbol } = useCurrency();
-  const { themeConfig, animationStyle, cardDensity, playClickSound, layoutArchetype, layoutArchetypeChosen } = useSettings();
+  const { themeConfig, animationStyle, cardDensity, playClickSound } = useSettings();
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -93,9 +92,6 @@ export default function HomeClient() {
     }
   };
 
-  // Creative Formats: once the user has picked one in Settings, that layout replaces the default home page
-  const ArchetypeLayout = layoutArchetypeChosen ? ARCHETYPE_LAYOUTS[layoutArchetype] : undefined;
-
   const springTransition =
     animationStyle === "playful"
       ? {
@@ -107,28 +103,6 @@ export default function HomeClient() {
       : animationStyle === "silky"
       ? { duration: 0.25, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] }
       : { duration: 0.08 };
-
-  if (ArchetypeLayout) {
-    return (
-      <IOSPageTransition>
-        <ArchetypeLayout
-          products={sortedProducts}
-          isLoading={isLoading}
-          currencySymbol={currencySymbol}
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-          categories={CATEGORIES}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onSearchSubmit={handleSearchSubmit}
-          sortBy={sortBy}
-          setSortBy={setSortBy}
-          onQuickView={openQuickView}
-          onRefresh={() => loadData(true)}
-        />
-      </IOSPageTransition>
-    );
-  }
 
   return (
     <IOSPageTransition>
