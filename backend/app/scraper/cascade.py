@@ -609,6 +609,10 @@ class ScraperCascade:
         layer_label: str,
     ) -> Tuple[Optional[ScrapedData], str]:
         """Extraction pipeline + selector memory + offer details (shipping, seller, condition, coupons) stated on the page."""
+        if page_type.served_landing_page_for_product_url(html, url):
+            # The store answered a product URL with its own home / section page (a discontinued product): its tiles' prices are not this product's.
+            logger.info(f"[Cascade PageType] {domain}: canonical is a parent landing page, not the requested product ({url[:120]})")
+            return None, layer_label
         _report("reading", "Reading the price and title from the page")
         data, tag = self._extract_with_selector_memory(html, url, domain, parser, layer_label)
         if (data is None or not data.price) and html and not page_type.declares_non_product_page(html, url) and not page_type.looks_like_listing(html, url):

@@ -11,6 +11,7 @@ blog articles and promo landing pages contain prices too. Evidence accepted, any
 """
 import json
 import re
+import unicodedata
 
 from bs4 import BeautifulSoup
 
@@ -191,3 +192,61 @@ def declares_non_product_page(html: str, url: str = "") -> bool:
         return False   # a product page that also marks up its FAQ: Newegg (/p/N82E...), Williams-Sonoma and Pottery Barn (og:type product)
     return True
 
+
+_CANONICAL_LINK_RE = re.compile(r"<link\b[^>]*\brel\s*=\s*[\"']?canonical[\"']?[^>]*>", re.I)
+_HREF_ATTR_RE = re.compile(r"\bhref\s*=\s*[\"']([^\"']+)[\"']", re.I)
+_SLUG_STOPWORDS = frozenset({"the", "and", "for", "with", "new", "www", "html", "htm", "php", "aspx", "shop", "buy", "online", "store", "page"})
+
+
+def _word_tokens(text: str) -> set:
+    """Lower-case ASCII words of 3+ letters ("Pokémon" -> "pokemon"); the stop words of a URL slug are dropped."""
+    folded = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return {w for w in re.findall(r"[a-z]{3,}", folded) if w not in _SLUG_STOPWORDS}
+
+
+def served_landing_page_for_product_url(html: str, url: str) -> bool:
+    """
+    The URL names one product, but the document is the store's own landing page: a discontinued product that redirects to the store home or a
+    section page (Nintendo /us/store/products/<slug>-<id>/ -> the "Nintendo Store" home with a rail of game tiles; SPACES /products/<slug> -> the
+    home page). Every price on such a page belongs to some tile, never to the requested product, and `url_declares_product` must not vouch for it.
+
+    All of these must hold (each one alone is common on genuine product pages):
+      * no markup that declares a product (JSON-LD / microdata Product, og:type product, itemprop=price);
+      * the page's rel=canonical is on the same site and its path is a STRICT parent of the requested path ("/us/store/" of
+        "/us/store/products/<slug>"), and that parent has no product marker of its own, while the remainder of the URL does;
+      * the canonical does not still name the requested slug or id anywhere (WordPress "/?product=<slug>" is the same product);
+      * the page's <title>, og:title and <h1> share no word with the URL's slug.
+    A canonical that names a sibling (Amazon's parent ASIN), a shortened product path or a query-less variant is not a parent and never fires.
+    """
+    if not html or not url:
+        return False
+    head = html[:300_000]
+    match = _CANONICAL_LINK_RE.search(head)
+    href = _HREF_ATTR_RE.search(match.group(0)) if match else None
+    if not href:
+        return False
+    from urllib.parse import urljoin, urlparse
+    from app.scraper.trust import registrable_site
+    requested, canonical = urlparse(url), urlparse(urljoin(url, href.group(1).strip().replace("&amp;", "&")))
+    if registrable_site(requested.netloc) != registrable_site(canonical.netloc):
+        return False
+    wanted = [seg for seg in requested.path.lower().split("/") if seg]
+    parent = [seg for seg in canonical.path.lower().split("/") if seg]
+    if len(parent) >= len(wanted) or wanted[:len(parent)] != parent or any(seg in _URL_PRODUCT_MARKERS for seg in parent):
+        return False
+    rest = wanted[len(parent):]
+    if not any(seg in _URL_PRODUCT_MARKERS for seg in rest):
+        return False
+    if rest[-1] in (canonical.path + "?" + canonical.query).lower():
+        return False
+    slug_words = _word_tokens(" ".join(seg.replace("_", "-") for seg in rest if seg not in _URL_PRODUCT_MARKERS))
+    if not slug_words or has_strong_product_evidence(html):
+        return False
+    try:
+        soup = BeautifulSoup(html[:900_000], "lxml")
+        names = [soup.title.get_text(" ") if soup.title else ""]
+        names += [m.get("content", "") for m in soup.find_all("meta", attrs={"property": "og:title"})]
+        names += [h.get_text(" ") for h in soup.find_all("h1")]
+    except Exception:
+        return False
+    return not (slug_words & _word_tokens(" ".join(names)))

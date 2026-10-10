@@ -20,7 +20,7 @@ import time
 from typing import Awaitable, Callable, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
-from app.scraper.trust import is_homepage_url
+from app.scraper.trust import is_homepage_url, registrable_site
 
 logger = logging.getLogger("pricehound.fetch_policy")
 
@@ -112,13 +112,9 @@ def redirect_is_suspicious(requested_url: str, final_url: str) -> bool:
         return False
     req, fin = urlparse(requested_url), urlparse(final_url)
 
-    def site(host: str) -> str:
-        parts = (host or "").lower().removeprefix("www.").split(".")
-        return ".".join(parts[-3:] if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in {"co", "com", "org", "net"} else parts[-2:])
-
     if is_homepage_url(final_url) and not is_homepage_url(requested_url):
         return True
-    if site(req.netloc) != site(fin.netloc):
+    if registrable_site(req.netloc) != registrable_site(fin.netloc):
         # A store that moved domains keeps the product path (fastandup.in -> in.fastandup.com); anything else is another page.
         return req.path.rstrip("/").lower() != fin.path.rstrip("/").lower()
     return False

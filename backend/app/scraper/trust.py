@@ -101,6 +101,12 @@ def is_homepage_url(url: str) -> bool:
     return bool(m) and m.group(1) in _LOCALE_CODES and (m.group(2) is None or m.group(2) in _LOCALE_CODES)
 
 
+def registrable_site(host: str) -> str:
+    """Rough registrable domain of a host ("store.nintendo.com" and "www.nintendo.com" -> "nintendo.com"; "www.jdsports.co.uk" -> "jdsports.co.uk")."""
+    parts = (host or "").lower().removeprefix("www.").split(":")[0].split(".")
+    return ".".join(parts[-3:] if len(parts) >= 3 and len(parts[-1]) == 2 and parts[-2] in {"co", "com", "org", "net"} else parts[-2:])
+
+
 _LISTING_SEGMENTS = frozenset({"cat", "category", "categories", "plp", "browse", "shop-all", "c",
                                "editorial", "edito", "magazine", "inspiration", "lookbook", "stories", "blog", "guides", "sets"})   # "/c/<slug>" is the category prefix on many stores (boulanger, lidl, vans ...)
 _PRODUCT_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "items", "ip", "prod", "detail"})
