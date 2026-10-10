@@ -186,6 +186,12 @@ class BaseStoreParser:
         if not data.title or not data.price:
             self._parse_css_fallback(soup, data)
 
+        # Strategy 5: a page with no heading, <title> or OpenGraph name at all (a Shopify checkout-domain copy, a client-rendered theme) still names its
+        # product in Shopify's analytics block; used only for the product that block ties to this URL, and only when it states this very price.
+        if not data.title and data.price:
+            from app.scraper.shopify_analytics import analytics_title_for_price
+            data.title = analytics_title_for_price(html, url, data.price) or data.title
+
         # Universal DOM Stock Status Verification
         # Scope out-of-stock verification strictly to primary buybox elements or unambiguous full-page messages
         buybox_oos = soup.select_one(
@@ -380,7 +386,8 @@ class BaseStoreParser:
         if not data.title:
             og_title = soup.find("meta", property="og:title") or soup.find("meta", attrs={"name": "twitter:title"})
             if og_title and og_title.get("content"):
-                data.title = og_title["content"].strip()
+                site = soup.find("meta", property="og:site_name")
+                data.title = _without_site_name(og_title["content"].strip(), (site.get("content") if site else "") or "")
 
         # Image
         if not data.image_url:
@@ -410,12 +417,13 @@ class BaseStoreParser:
                         data.image_url = c
                         data.image_candidates.append(data.image_url)
 
-        # Price
+        # Price. OpenGraph product tags are written `property="product:price:amount"` by most platforms, but the Next.js metadata API (Mercari)
+        # and several CMS plugins write `name="product:price:amount"`: both spellings state the same thing.
         if not data.price:
             price_meta = (
-                soup.find("meta", property="product:price:amount") or
-                soup.find("meta", property="og:price:amount") or
-                soup.find("meta", attrs={"name": "twitter:data1"})
+                _meta_tag(soup, "product:price:amount")
+                or _meta_tag(soup, "og:price:amount")
+                or soup.find("meta", attrs={"name": "twitter:data1"})
             )
             if price_meta and price_meta.get("content"):
                 p = parse_numeric_price(price_meta["content"])
@@ -561,6 +569,21 @@ class BaseStoreParser:
 
 
 StoreParser = BaseStoreParser
+
+
+def _without_site_name(title: str, site_name: str) -> str:
+    """`Item name by Mercari` -> `Item name`: only a trailing " by <the page's own og:site_name>" is removed, and never the whole title.
+    (A " | Store" / " - Store" suffix is left alone: it is on a fifth of the stores and is not a price question.)"""
+    site = re.sub(r"\s+", " ", site_name or "").strip()
+    if not site:
+        return title
+    m = re.match(r"^(.{3,}?)\s+by\s+" + re.escape(site) + r"\s*$", title, re.I | re.S)
+    return m.group(1).strip() if m else title
+
+
+def _meta_tag(soup: BeautifulSoup, key: str):
+    """A <meta> declared as property="<key>" or name="<key>" (both spellings are in use for OpenGraph product tags), or None."""
+    return soup.find("meta", property=key) or soup.find("meta", attrs={"name": key})
 
 
 _NAME_KEY_RE = re.compile(r'"(?:name|title|productName|product_name|displayName)"\s*:\s*"([^"\\]{3,160})"', re.I)
