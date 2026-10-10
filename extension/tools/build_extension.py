@@ -19,7 +19,7 @@ EXT = Path(__file__).resolve().parents[1]
 ROOT = EXT.parent
 MANIFEST = EXT / "manifest.json"
 TARGETS = ROOT / "docs" / "TARGET_STORES.json"
-FILES = ["manifest.json", "background.js", "content.js", "popup.html", "popup.js", "README.md"]
+FILES = ["manifest.json", "background.js", "queue_logic.js", "content.js", "popup.html", "popup.js", "README.md"]
 
 
 def pattern_for(domain: str) -> str:

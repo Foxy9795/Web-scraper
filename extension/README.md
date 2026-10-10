@@ -49,3 +49,9 @@ Branded Chrome 139+ refuses command-line extension loading, so for Chrome itself
 - All backend calls from retailer pages are relayed through the extension's background service worker and are
   limited to two fixed paths (`/api/v1/extension/quick-price` and `/api/v1/extension/ingest`).
 - Everything the backend returns is HTML-escaped before it is shown inside a retailer page.
+
+## Refresh my tracked products here
+
+For stores that refuse the PriceHound server. Press the button in the popup: the extension asks your local PriceHound which tracked products it could not refresh (`GET /api/v1/extension/due`: failed last time, never read, or older than 24 hours), then opens them **one at a time in your own browser** (15 s between pages, 60 s before the same store again, at most 50 per run). Each rendered page goes through the normal `/extension/ingest` (same trust gate and price-sanity rules as a server scrape) and the tab closes.
+
+If a store shows a check (CAPTCHA, "verify you are human"), the run **stops on that page and leaves the tab open** for you to handle yourself; it never solves or hides a check. Press Start again afterwards. Closing the popup does not stop it; the Stop button does. Logic and its tests: `queue_logic.js`, `tests/queue_logic.test.js`.

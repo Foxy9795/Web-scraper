@@ -25,6 +25,34 @@ document.addEventListener("DOMContentLoaded", () => {
     chrome.storage.local.set({ ph_auto_capture: autoCaptureEl.checked });
   });
 
+  // Refresh tracked products in this browser (background.js runs the queue; progress is read from storage)
+  const queueBtn = document.getElementById("queueBtn");
+  const queueStatus = document.getElementById("queueStatus");
+  function renderQueue(state) {
+    if (!state) return;
+    if (state.running) {
+      queueBtn.textContent = "Stop refreshing";
+      queueStatus.textContent = (state.message || "Working...") + " (" + (state.index || 0) + "/" + (state.total || 0) + ", " + (state.ingested || 0) + " read)";
+    } else {
+      queueBtn.textContent = "Refresh my tracked products here";
+      if (state.message) queueStatus.textContent = state.message;
+    }
+    queueBtn.dataset.running = state.running ? "1" : "";
+  }
+  chrome.storage.local.get("ph_queue", (stored) => renderQueue(stored && stored.ph_queue));
+  chrome.storage.onChanged.addListener((changes) => { if (changes.ph_queue) renderQueue(changes.ph_queue.newValue); });
+  queueBtn.addEventListener("click", () => {
+    if (queueBtn.dataset.running) {
+      chrome.runtime.sendMessage({ type: "PH_QUEUE_STOP" });
+      return;
+    }
+    queueStatus.textContent = "Checking what is due...";
+    chrome.runtime.sendMessage({ type: "PH_QUEUE_START" }, (res) => {
+      if (chrome.runtime.lastError || !res) { queueStatus.textContent = "Could not start. Is PriceHound running?"; return; }
+      if (!res.ok) queueStatus.textContent = res.error || "Could not start.";
+    });
+  });
+
   // 1. Get current active tab
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs && tabs.length > 0) {

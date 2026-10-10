@@ -128,4 +128,5 @@ jobs:
       - name: Parse every extension script and validate the manifest
         run: |
           for f in extension/*.js; do node --check "$f"; done
+          node --test extension/tests/content.test.js extension/tests/queue_logic.test.js
           node -e "const m=require('./extension/manifest.json'); if(m.manifest_version!==3||!m.background||!m.background.service_worker) process.exit(1)"

@@ -189,6 +189,13 @@
   </label>
   <div class="hint" id="autoHint">Works for stores that refuse the PriceHound server. Only pages that declare a single product are sent, to your own PriceHound at 127.0.0.1.</div>
 
+  <div class="input-group">
+    <button class="btn" id="queueBtn" title="Opens the tracked products the server could not refresh, one at a time, in your own browser.">
+      <span>🔄 Refresh my tracked products here</span>
+    </button>
+    <div class="hint" id="queueStatus">Reads products the PriceHound server was refused, one page at a time, in your own browser. Stops by itself if a store shows a check, so you can handle it.</div>
+  </div>
+
   <button class="btn" id="trackBtn">
     <span>⚡ Track In PriceHound</span>
   </button>

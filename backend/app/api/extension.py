@@ -1,12 +1,12 @@
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.api.auth import get_current_user_or_api_key
 from app.core.database import get_db
@@ -112,6 +112,41 @@ async def ingest_from_extension(
         currency=listing.currency,
         extraction_method="BROWSER_EXTENSION_INGEST",
     )
+
+
+class ExtensionDueItem(BaseModel):
+    listing_id: int
+    url: str
+    last_scraped_at: Optional[datetime] = None
+    reason: str
+
+
+@router.get("/extension/due", response_model=list[ExtensionDueItem], operation_id="get_extension_due_listings")
+@limiter.limit("30/minute")
+async def get_extension_due_listings(
+    request: Request,
+    limit: int = Query(20, ge=1, le=50),
+    stale_hours: int = Query(24, ge=1, le=24 * 30),
+    _user: User = Depends(get_current_user_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Tracked listings the server could not refresh recently (its last attempt failed, or nothing was read for `stale_hours`).
+    The extension opens them one at a time in the user's own browser and sends what that browser renders to /extension/ingest,
+    so a store that refuses the server is still tracked from the user's normal session. Failing listings come first.
+    """
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=stale_hours)
+    rows = (await db.execute(
+        select(StoreProduct)
+        .where(or_(StoreProduct.scrape_error.is_not(None), StoreProduct.last_scraped_at.is_(None), StoreProduct.last_scraped_at < cutoff))
+        .order_by(StoreProduct.scrape_error.is_(None), StoreProduct.last_scraped_at.asc())
+        .limit(limit)
+    )).scalars().all()
+    return [
+        ExtensionDueItem(listing_id=r.id, url=r.url, last_scraped_at=r.last_scraped_at,
+                         reason="server_failed" if r.scrape_error else ("never_read" if r.last_scraped_at is None else "stale"))
+        for r in rows
+    ]
 
 
 @router.get("/extension/quick-price", operation_id="get_extension_quick_price_slash")
