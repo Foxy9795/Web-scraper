@@ -57,7 +57,7 @@ CHALLENGE_PATTERNS = [
     ("AKAMAI", re.compile(r"(?:akamai-bot|ak_bmsc|ak-bm-telemetry|akamaihd\.net/challenge|Reference&#32;&#35;18)", re.I)),
     ("KASADA", re.compile(r"(?:kasada|kpsdk|k-inline-script)", re.I)),
     ("AMAZON_CAPTCHA", re.compile(r"(?:enter the characters you see below|robot check|api-services-support@amazon\.com)", re.I)),
-    ("WALMART_SHIELD", re.compile(r"(?:verify your identity|shield\.target\.com|sec-cpt-if|robot or human\?)", re.I)),
+    ("WALMART_SHIELD", re.compile(r"(?:verify your identity|shield\.target\.com|sec-cpt-if|sec-if-cpt-container|robot or human\?)", re.I)),
     ("GENERIC_CAPTCHA", re.compile(r"(?:g-recaptcha|hcaptcha|cf-turnstile|geetest|funcaptcha)", re.I)),
 ]
 
