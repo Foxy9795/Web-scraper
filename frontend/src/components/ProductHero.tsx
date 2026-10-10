@@ -384,7 +384,7 @@ export function ProductHero({
                         </div>
                         {displayBestPrice > 0 ? (
                           <span className="text-xs text-zinc-500 font-mono mt-1 line-through">
-                            Last known price: {currencySymbol}{displayBestPrice.toFixed(2)} ({bestListing.store_name})
+                            Last known price: {currencySymbol}{displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({bestListing.store_name})
                           </span>
                         ) : null}
                       </div>
@@ -396,17 +396,17 @@ export function ProductHero({
                               {currencySymbol}
                             </span>
                             <span className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-mono">
-                              {displayBestPrice > 0 ? displayBestPrice.toFixed(2) : "0.00"}
+                              {displayBestPrice > 0 ? displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}
                             </span>
                           </div>
                           {bestListing?.native_currency && bestListing.native_currency !== currency && bestListing.native_price ? (
                             <span className="text-xs text-zinc-400 font-mono mt-0.5">
-                              {bestListing.native_currency} {bestListing.native_price.toFixed(2)}
+                              {bestListing.native_currency} {bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           ) : null}
                         </div>
 
-                        <div className="flex flex-col">
+                        {displayBestMrp > displayBestPrice && (<div className="flex flex-col">
                           <div className="flex items-baseline gap-1.5">
                             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wide">MRP:</span>
                             <span
@@ -417,15 +417,15 @@ export function ProductHero({
                               }`}
                             >
                               {currencySymbol}
-                              {displayBestMrp.toFixed(2)}
+                              {displayBestMrp.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           </div>
                           {bestListing?.native_currency && bestListing.native_currency !== currency && (bestListing.native_original_price || bestListing.native_price) ? (
                             <span className="text-xs text-zinc-500 font-mono mt-0.5">
-                              {bestListing.native_currency} {(bestListing.native_original_price ?? bestListing.native_price ?? 0).toFixed(2)}
+                              {bestListing.native_currency} {(bestListing.native_original_price ?? bestListing.native_price ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           ) : null}
-                        </div>
+                        </div>)}
                       </>
                     )}
                   </div>
@@ -443,7 +443,7 @@ export function ProductHero({
                 )}
                 {bestListing.native_currency !== currency && bestListing.native_price && (
                   <span className="text-zinc-500 font-mono">
-                    (Native: {bestListing.native_currency} {bestListing.native_price.toFixed(2)})
+                    (Native: {bestListing.native_currency} {bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                   </span>
                 )}
               </div>

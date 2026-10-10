@@ -54,6 +54,22 @@ def extract_smart_query(url: str) -> str:
     return " ".join(clean[:4]) if clean else slug
 
 
+_ISO_CODES = {"GBP", "EUR", "USD", "INR", "JPY", "CAD", "AUD", "SEK", "PLN", "BRL", "MXN", "CHF", "AED", "SAR", "SGD"}
+_SYMBOL_CURRENCY = {"£": "GBP", "€": "EUR", "₹": "INR"}
+
+
+def explicit_price_currency(text: str) -> Optional[str]:
+    """Currency a price string itself names ("INR 83,130.47", "£979.00"), else None. A bare "$" or no marker says nothing, so the store default stays."""
+    raw = text or ""
+    code = re.search(r"(?<![A-Za-z])([A-Z]{3})(?![A-Za-z])", raw)
+    if code and code.group(1) in _ISO_CODES:
+        return code.group(1)
+    for sym, cur in _SYMBOL_CURRENCY.items():
+        if sym in raw:
+            return cur
+    return None
+
+
 def _relevant(url: str, title: str) -> bool:
     """A search-card is only this product if its title matches the URL's slug (no 'first card wins')."""
     from app.scraper.trust import slug_matches_title
@@ -214,6 +230,7 @@ class EnterpriseApiResolvers:
                         if title and len(title) >= 3 and not any(k in title.lower() for k in ["robot check", "captcha"]):
                             p_el = soup.select_one("span.a-price:not(.a-text-price) span.a-offscreen, #corePriceDisplay_desktop_feature_div span.a-offscreen, #corePrice_feature_div span.a-offscreen, .a-price-whole")
                             p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
+                            price_cur = (explicit_price_currency(p_el.get_text(strip=True)) if p_el else None) or pref_curr
                             
                             orig_el = soup.select_one("span.a-price.a-text-price span.a-offscreen")
                             orig_val = parse_numeric_price(orig_el.get_text(strip=True)) if orig_el else p_val
@@ -230,7 +247,7 @@ class EnterpriseApiResolvers:
                                     title=title,
                                     price=p_val,
                                     original_price=orig_val or p_val,
-                                    currency=pref_curr,
+                                    currency=price_cur,
                                     image_url=img_url,
                                     in_stock=in_stock,
                                     in_stock_known=bool(avail_text),
@@ -267,6 +284,7 @@ class EnterpriseApiResolvers:
 
                         p_el = c.select_one("span.a-price:not(.a-text-price) span.a-offscreen, span.a-price:not(.a-text-price) span.a-price-whole, span.a-price-whole")
                         p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
+                        price_cur = (explicit_price_currency(p_el.get_text(strip=True)) if p_el else None) or pref_curr
                         
                         orig_el = c.select_one("span.a-price.a-text-price span.a-offscreen")
                         orig_val = parse_numeric_price(orig_el.get_text(strip=True)) if orig_el else p_val
@@ -279,7 +297,7 @@ class EnterpriseApiResolvers:
                                 title=t_text,
                                 price=p_val,
                                 original_price=orig_val or p_val,
-                                currency=pref_curr,
+                                currency=price_cur,
                                 image_url=img_url,
                                 in_stock=True,
                                 resolved_url=url,
