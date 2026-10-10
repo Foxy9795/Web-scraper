@@ -549,6 +549,10 @@ class BaseStoreParser:
             if p:
                 data.price = p
                 data.winning_selector = f"css:{trace['selector']}" if trace.get("selector") else "buybox:UniversalPriceSanitizer"
+                printed = str(trace.get("text") or "")
+                if re.search(r"[£€₹]", printed):
+                    # "£12.00" on a .com store: the symbol printed beside the price outranks the USD default (a country-code domain still wins)
+                    data.currency = infer_currency_from_domain_or_text(self.domain, printed)
             if orig and (not data.original_price or orig > data.price):
                 data.original_price = orig
 

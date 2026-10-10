@@ -12,7 +12,7 @@ from typing import Optional, List, Tuple
 from bs4 import BeautifulSoup, Tag
 from app.scraper.base_parser import parse_numeric_price, ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url
-from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.scraper.price_sanitizer import UniversalPriceSanitizer, is_promo_amount
 
 _PROMO_AMOUNT_RE = re.compile(
     r"\b(?:cash\s*back|instant\s+(?:savings|discount)|bank\s+offer|eligible\s+(?:cards?|banks?)|no[\s-]cost\s+emi|emi\b|minimum\s+(?:transaction|order|purchase)|save\s+(?:up\s+to\s+)?[$₹€£]|"
@@ -147,8 +147,8 @@ class AdaptiveElementLocator:
 
             if re.search(r'\b(results?|items?|products?|matches?|reviews?|ratings?|found|orders?|spent?)\b', text, re.IGNORECASE):
                 continue
-            if _PROMO_AMOUNT_RE.search(text) or UniversalPriceSanitizer.is_disqualified_node(el):
-                continue   # cashback / bank offer / EMI / "save ₹X" amounts and carousel or financing nodes are never the selling price
+            if _PROMO_AMOUNT_RE.search(text) or is_promo_amount(text, m.start(), m.end()) or UniversalPriceSanitizer.is_disqualified_node(el):
+                continue   # cashback / bank offer / EMI / "save ₹X" / "free shipping (up to $249 value)" amounts and carousel or financing nodes are never the selling price
 
             num = parse_numeric_price(m.group(0))
             if not num or num <= 0 or num > 500000:
@@ -289,6 +289,8 @@ class AdaptiveElementLocator:
             if any(term in line.lower() for term in ["/mo", "per month", "a month", "month", "klarna", "afterpay"]) or _PROMO_AMOUNT_RE.search(line):
                 continue
             for match in re.finditer(r'([$₹£€])\s*([\d,]+(?:\.\d{1,2})?)', line):
+                if is_promo_amount(line, match.start(), match.end()):
+                    continue   # "FREE SHIPPING (UP TO $249 VALUE)", "orders over £39.99": a promotion's threshold, not the price
                 sym, p_str = match.groups()
                 val = parse_numeric_price(p_str)
                 if val and 1.0 <= val <= 200000.0:

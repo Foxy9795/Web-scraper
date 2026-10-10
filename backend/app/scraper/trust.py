@@ -151,6 +151,17 @@ def detect_page_currency(html: str) -> Optional[str]:
     return code if code in _MAX_PRICE or code in {"NZD", "AED", "SAR", "HKD", "SEK", "NOK", "DKK", "PLN", "ZAR", "THB", "TRY"} else None
 
 
+_INVISIBLE_CHARS_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
+_BIDI_EDGE_RE = re.compile(r"^[\u200e\u200f\u202a-\u202e\s]+|[\u200e\u200f\u202a-\u202e\s]+$")
+
+
+def clean_title_text(title: Optional[str]) -> Optional[str]:
+    """A page title without zero-width characters (Converse ships a zero-width space before "Go 2 Backpack") and without direction marks at its ends; inner text is untouched."""
+    if not title:
+        return title
+    return _BIDI_EDGE_RE.sub("", _INVISIBLE_CHARS_RE.sub("", title))
+
+
 def is_generic_title(title: Optional[str], domain: str = "") -> bool:
     """True when the 'title' is a page/brand/boilerplate title rather than a product name."""
     t = re.sub(r"\s+", " ", (title or "")).strip()
@@ -235,6 +246,8 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
 
     source = getattr(data, "price_source", None) or PAGE_DOM
     layer = getattr(data, "resolution_layer", "") or ""
+    if getattr(data, "title", None):
+        data.title = clean_title_text(data.title)
 
     if source == SEARCH_SNIPPET:
         return None, TrustVerdict(False, "search-engine snippet prices are never accepted")

@@ -90,14 +90,53 @@ RELATED_CONTAINER_KEYWORDS = (
 )
 
 
+# An amount that is the threshold or the worth of a shipping/spend promotion, not the selling price: "FREE SHIPPING (UP TO $249 VALUE)",
+# "Free delivery on orders over £39.99", "$99 min. spend", "Gift worth $50". Read from the words right around the amount (not the whole
+# block), so a real price that merely sits near a delivery note stays eligible. Used by the text-scanning extractors (schemer, adaptive locator).
+# The promo words must sit RIGHT before the amount ("orders over $50", "UP TO $249", "worth $50"): "Over-Ear Headphones $399.99" and "Up to 40 hours ... $199.99" are prices.
+_PROMO_BEFORE_RE = re.compile(
+    r"(?:\bup\s+to|\b(?:orders?|purchases?)\s+(?:of|over|above|from)|\b(?:over|above)|\bspend(?:\s+(?:of|over|above|at\s+least))?"
+    r"|\bmin(?:imum|\.)?\s+(?:spend|purchase|order)(?:\s+of)?|\bworth|\bfree\s+(?:\w+\s+){0,2}(?:shipping|delivery)(?:\s+(?:on|for))?)[\s:(\-–]*$"
+    # "Standard Delivery available for £3.99", "Shipping: $5.99", "Express delivery is available for most areas at $11.95"; a price label in between ("Fast shipping, our price: $49.99") ends it
+    r"|\b(?:shipping|delivery)\b(?:\s+(?!(?:our|your|sale|now|price|total|deal|offer|special|regular|current|item|product)\b)\w+){0,6}\s*(?:for|from|costs?|is|at|:)\s*$",
+    re.I,
+)
+_PROMO_AFTER_RE = re.compile(
+    r"^\s*\)?\s*(?:value\b|worth\b|min\b|min\.|minimum\b|spend\b|and\s+up\b|off\b|shipping\b"
+    r"|for\s+(?:all\s+)?orders\b|(?:express|standard)\s+(?:shipping|delivery)\b|(?:return|restocking|handling)\s+(?:fee|charge)\b)", re.I)
+
+
+def is_promo_amount(text: str, start: int, end: int) -> bool:
+    """True when the amount at text[start:end] is the threshold/worth of a shipping or spend promotion (see the note above)."""
+    return bool(_PROMO_BEFORE_RE.search(text[max(0, start - 40):start]) or _PROMO_AFTER_RE.match(text[end:end + 16]))
+
+
+_PRODUCT_ITEMTYPE_RE = re.compile(r"schema\.org/(?:Product|ProductGroup|IndividualProduct)\b", re.I)
+
+
+def sole_product_scope(root: Tag) -> Optional[Tag]:
+    """
+    The page's own microdata Product element: the ONLY top-level `itemscope itemtype=schema.org/Product` (one not nested in another itemscope).
+    Its class list may carry a feature flag that merely contains a related-products keyword (Converse: `pdp-main__recommendations-with-scrollbars-enabled`
+    on the element that wraps the whole product), so it is never treated as a related-products container. Two or more top-level Products mean tiles
+    of a listing, which have no such claim.
+    """
+    top = [t for t in root.find_all(attrs={"itemscope": True})
+           if _PRODUCT_ITEMTYPE_RE.search(str(t.get("itemtype") or "")) and not any(p.has_attr("itemscope") for p in t.parents if isinstance(p, Tag))]
+    return top[0] if len(top) == 1 else None
+
+
 def strip_related_containers(soup: BeautifulSoup) -> BeautifulSoup:
     """Returns a copy of `soup` with header/footer/nav and every related-products / carousel / financing container removed."""
     clean = BeautifulSoup(str(soup), "lxml")
     for tag in clean.find_all(["header", "footer", "nav"]):
         tag.decompose()
+    product_scope = sole_product_scope(clean)
     for tag in list(clean.find_all(True)):
         if tag.name in ("html", "body", "main", "head") or (hasattr(tag, "decomposed") and tag.decomposed):
             continue  # never strip a page-level wrapper because of a body/theme class
+        if tag is product_scope:
+            continue  # the product's own microdata scope (its descendants are still checked one by one)
         attrs = " ".join([" ".join(tag.get("class", []) if isinstance(tag.get("class"), list) else [str(tag.get("class", ""))]), str(tag.get("id", "")), str(tag.get("data-testid", ""))]).lower()
         if attrs.strip() and any(kw in attrs for kw in RELATED_CONTAINER_KEYWORDS):
             tag.decompose()
@@ -126,6 +165,39 @@ def strip_hidden_nodes(soup: BeautifulSoup) -> BeautifulSoup:
         if tag.has_attr("hidden") or _HIDDEN_STYLE_RE.search(str(tag.get("style") or "")):
             tag.decompose()
     return clean
+
+
+def _document_root(tag: Tag) -> Tag:
+    node = tag
+    while node.parent is not None:
+        node = node.parent
+    return node
+
+
+_AD_LABEL_RE = re.compile(r"^(?:sponsored(?: ad| product)?|promoted|advertisement|ad)$", re.I)
+_AD_TILE_MAX_NODES = 150     # a product tile is small; anything bigger than this around a price is the page, not a tile
+_AD_TILE_MAX_TEXT = 200
+
+
+def _in_ad_tile(element: Tag) -> bool:
+    """
+    True when `element` sits inside a small container (a product tile) that carries a "Sponsored" / "Promoted" / "Ad" label: a paid placement for
+    ANOTHER product (Wayfair puts one above the buy box, with its own price and "was" price). Only containers of tile size are examined, so a page
+    that merely shows an ad label somewhere is not disqualified.
+    """
+    from itertools import islice
+    from bs4 import NavigableString
+    for level, ancestor in enumerate(element.parents):
+        if level >= 6 or ancestor.name in ("body", "html", "main", "[document]"):
+            return False
+        nodes = list(islice(ancestor.descendants, _AD_TILE_MAX_NODES))
+        if len(nodes) >= _AD_TILE_MAX_NODES:
+            return False
+        if len(ancestor.get_text(" ", strip=True)) > _AD_TILE_MAX_TEXT:
+            return False
+        if any(isinstance(n, NavigableString) and _AD_LABEL_RE.match(str(n).strip()) for n in nodes):
+            return True
+    return False
 
 
 class UniversalPriceSanitizer:
@@ -168,6 +240,10 @@ class UniversalPriceSanitizer:
         if re.search(r"\b(?:cash\s*back|instant\s+(?:savings|discount)|bank\s+offer|with\s+eligible\s+(?:cards?|banks?))\b", text, re.I):
             return True
 
+        # 2b. A product tile labelled "Sponsored" is another product's paid placement
+        if _in_ad_tile(element):
+            return True
+
         # 3. Check ancestor hierarchy for disqualified containers
         parent = element.parent
         depth = 0
@@ -181,8 +257,10 @@ class UniversalPriceSanitizer:
                 if p_tag in ["header", "footer", "nav"]:
                     return True
 
-                for kw in RELATED_CONTAINER_KEYWORDS:
-                    if kw in p_classes or kw in p_id or kw in p_testid:
+                if any(kw in p_classes or kw in p_id or kw in p_testid for kw in RELATED_CONTAINER_KEYWORDS):
+                    if parent.has_attr("itemscope") and sole_product_scope(_document_root(parent)) is parent:
+                        pass   # the page's own Product scope: see sole_product_scope
+                    else:
                         return True
 
             parent = parent.parent
@@ -230,6 +308,8 @@ class UniversalPriceSanitizer:
                                    "1.299" as 1.299 by the rules, a 1000x error).
         Non-string inputs (already numeric) keep the cents-normalisation path unchanged.
         """
+        if isinstance(raw_val, (dict, list, tuple, set)):
+            return None  # a container is never a price: str({"number": "65.00", ...}) used to be read as 6500
         if isinstance(raw_val, str) and _INSTALLMENT_RE.search(raw_val):
             return None  # "12 x $9.99" is a payment plan, not the price
         rules = UniversalPriceSanitizer._parse_numeric_price_rules(raw_val, currency, domain, source_type)
@@ -508,6 +588,7 @@ class UniversalPriceSanitizer:
                     selling_price = p
                     if trace is not None:
                         trace["selector"] = sel  # replayable later (scraper/selector_memory.py)
+                        trace["text"] = raw_text  # as printed on the page: its currency symbol is the page's own statement of the currency
                     break
             if selling_price:
                 break

@@ -14,6 +14,7 @@ from typing import Optional, Tuple, Any, List
 from bs4 import BeautifulSoup
 
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
+from app.scraper.price_sanitizer import is_promo_amount as _is_promo_amount
 
 logger = logging.getLogger("pricehound.schemer")
 
@@ -198,6 +199,8 @@ class SchemerExtractor:
                 continue
             for match in PRICE_SPAN_PATTERN.finditer(text):
                 matched_span = match.group(0).strip()
+                if _is_promo_amount(text, match.start(), match.end()):
+                    continue
                 if matched_span in raw_html:
                     price_num = parse_numeric_price(matched_span)
                     if price_num and 0.50 <= price_num <= 100000.0:
@@ -209,8 +212,8 @@ class SchemerExtractor:
         for match in PRICE_SPAN_PATTERN.finditer(body_text[:10000]):
             matched_span = match.group(0).strip()
             context = body_text[max(0, match.start() - 60): match.end() + 60]
-            if _PROMO_CONTEXT_RE.search(context):
-                continue   # "Get ₹4000 instant cashback", "Minimum transaction value of ₹10001": promotion terms, not the selling price
+            if _PROMO_CONTEXT_RE.search(context) or _is_promo_amount(body_text, match.start(), match.end()):
+                continue   # "Get ₹4000 instant cashback", "Minimum transaction value of ₹10001", "FREE SHIPPING (UP TO $249 VALUE)": promotion terms, not the selling price
             if matched_span in raw_html:
                 price_num = parse_numeric_price(matched_span)
                 if price_num and 0.50 <= price_num <= 100000.0:

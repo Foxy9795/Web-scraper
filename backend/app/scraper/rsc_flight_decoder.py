@@ -70,6 +70,8 @@ def _number(raw: Any) -> Optional[float]:
     if isinstance(raw, (int, float)):
         return round(float(raw), 2) if raw > 0 else None
     if isinstance(raw, str):
+        if ":" in raw or re.search(r"[A-Za-z]{4,}", raw):
+            return None   # a flight REFERENCE ("$7:props:children:1:0:...:price", "$undefined") or prose, not an amount: digits stripped out of it read as 710
         cleaned = re.sub(r"[^0-9.]", "", raw.replace(",", ""))
         try:
             value = float(cleaned)

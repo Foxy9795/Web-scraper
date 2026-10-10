@@ -271,12 +271,31 @@ class EmbeddedStateExtractor:
         return None
 
     @staticmethod
+    def _money_amount(value: Any) -> tuple:
+        """
+        (amount, currency or None) of a money OBJECT such as Drupal Commerce's {"number": "65.00", "currencyCode": "USD"} or {"amount": 12.5, "currency": "EUR"}.
+        Only major-unit keys are read: minor-unit shapes (centAmount, "cents") are not an amount in the page's currency and stay unread. A plain scalar is returned as is.
+        """
+        if not isinstance(value, dict):
+            return value, None
+        code = next((str(value[k]).strip().upper() for k in ("currencyCode", "currency_code", "currency", "priceCurrency") if isinstance(value.get(k), str)), None)
+        if code is not None and not re.fullmatch(r"[A-Z]{3}", code):
+            code = None
+        for key in ("number", "amount", "value"):
+            if value.get(key) is not None and not isinstance(value[key], (dict, list)):
+                return value[key], code
+        return None, code
+
+    @staticmethod
     def _search_tree_for_product(data: Any, url: str, domain: str, layer_name: str = "L3_EMBEDDED_STATE") -> Optional[ScrapedData]:
         currency = infer_currency_from_domain_or_text(domain)
 
         if isinstance(data, dict):
             title = data.get("title") or data.get("name") or data.get("productTitle")
             price_val = data.get("price") or data.get("currentPrice") or data.get("offerPrice") or data.get("salePrice")
+            price_val, money_currency = EmbeddedStateExtractor._money_amount(price_val)
+            if money_currency:
+                currency = money_currency   # the record states its own currency; the domain guess is only for records that do not
 
             if title and price_val is not None:
                 price = UniversalPriceSanitizer.parse_numeric_price(price_val, currency=currency, domain=domain, source_type="embedded_state")

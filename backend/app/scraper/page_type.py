@@ -29,6 +29,9 @@ _CART_MECHANISM_RE = re.compile(
     r'|<(?:button|input|a)\b[^>]*\bclass\s*=\s*["\'][^"\']*(?:add-to-cart|addtocart|btn-add-to|buy-now)[^"\']*["\'])',
     re.I,
 )
+# A <form> classed as the add-to-cart form (MUI storefronts render its button disabled until the page hydrates). Kept apart from _CART_MECHANISM_RE so that
+# `looks_like_listing` still counts one control per button and not one more for the form around it.
+_CART_FORM_RE = re.compile(r'<form\b[^>]*\bclass\s*=\s*["\'][^"\']*(?:add-to-cart|addtocart|add_to_cart)[^"\']*["\']', re.I)
 _PLATFORM_PRODUCT_RE = re.compile(
     r'"variants"\s*:\s*\[\s*\{\s*"id"\s*:\s*\d+|ShopifyAnalytics\.meta|"productVariants"\s*:|Shopify\.product\b|"@type"\s*:\s*"ProductModel"',
     re.I,
@@ -48,7 +51,7 @@ def has_product_evidence(html: str) -> bool:
         return True
     if _OG_PRODUCT_RE.search(head) or _OG_PRODUCT_RE_REVERSED.search(head) or _ITEMPROP_PRICE_RE.search(head):
         return True
-    if _CART_MECHANISM_RE.search(head) or _PLATFORM_PRODUCT_RE.search(head):
+    if _CART_MECHANISM_RE.search(head) or _CART_FORM_RE.search(head) or _PLATFORM_PRODUCT_RE.search(head):
         return True
     try:
         soup = BeautifulSoup(head, "lxml")
@@ -74,7 +77,10 @@ def url_declares_product(url: str) -> bool:
     for i, seg in enumerate(segments[:-1]):
         if seg in _URL_PRODUCT_MARKERS and re.search(r"\d{4,}", segments[i + 1]):
             return True
-    return len(segments) >= 2 and segments[-2] in _URL_PRODUCT_MARKERS and bool(re.search(r"\d{4,}", segments[-1]))
+    if len(segments) >= 2 and segments[-2] in _URL_PRODUCT_MARKERS and bool(re.search(r"\d{4,}", segments[-1])):
+        return True
+    # "/en-ca/product/<slug>/19178563" (Best Buy Canada): a product marker, a slug, and a final segment that is a bare product id
+    return len(segments) >= 3 and any(seg in _URL_PRODUCT_MARKERS for seg in segments[:-2]) and bool(re.fullmatch(r"\d{5,}", segments[-1]))
 
 
 def has_strong_product_evidence(html: str) -> bool:
@@ -84,12 +90,14 @@ def has_strong_product_evidence(html: str) -> bool:
                 or _OG_PRODUCT_RE_REVERSED.search(head) or _ITEMPROP_PRICE_RE.search(head))
 
 
-def looks_like_listing(html: str) -> bool:
+def looks_like_listing(html: str, url: str = "") -> bool:
     """
     A category / series / editorial page whose only "product evidence" is add-to-cart buttons: it has one per tile. A product page with weak
     evidence has one main buy control (plus perhaps a couple in a carousel). Five or more, with no markup declaring a product, is a listing.
+    A URL that names one product id is not a listing, whatever number of buy controls the page repeats (sticky bar, pickup modal, per-variant
+    copies): Wayfair /pdp/..-w006238502.html, The Toy Shop /p/091876, Best Buy Canada /product/<slug>/19178563.
     """
-    if not html or has_strong_product_evidence(html):
+    if not html or has_strong_product_evidence(html) or url_declares_product(url):
         return False
     head = html[:900_000]
     markup_controls = len(_CART_MECHANISM_RE.findall(head))
@@ -102,10 +110,36 @@ def looks_like_listing(html: str) -> bool:
             label = " ".join(filter(None, [el.get_text(" ", strip=True), str(el.get("value", "")), str(el.get("aria-label", ""))]))
             if _ADD_TO_CART_RE.search(label) or _LOCALISED_BUY_RE.search(label):
                 labelled += 1
+        # the two counts see the same buttons through different signals: the larger one is the number of controls
+        if max(markup_controls, labelled) >= LISTING_PURCHASE_CONTROLS:
+            return True
+        return _is_tile_grid(soup)
     except Exception:
         return False
-    # the two counts see the same buttons through different signals: the larger one is the number of controls
-    return max(markup_controls, labelled) >= LISTING_PURCHASE_CONTROLS
+
+
+LISTING_PRODUCT_LINKS = 6
+LISTING_DISTINCT_PRICES = 8
+_MONEY_RE = re.compile(r"(?:[$€£₹¥]|\bRs\.?|\b(?:USD|EUR|GBP|INR|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?")
+
+
+def _is_tile_grid(soup: BeautifulSoup) -> bool:
+    """
+    A category page rendered as a grid of product tiles: many distinct links to product pages AND many distinct prices in the page body (header, footer
+    and nav menus excluded), with no markup declaring one product. Purplle's "Hair Removal Cream & Powders" lists fourteen product links and seventeen
+    prices behind only two add-to-cart buttons. Only reached for a page that no structured data and no product URL vouches for.
+    """
+    from urllib.parse import urlparse
+    from app.scraper.price_sanitizer import strip_related_containers
+    soup = strip_related_containers(soup)   # also drops header/footer/nav; a product page's own carousels and recommendation rows are not its grid
+    product_paths = set()
+    for a in soup.find_all("a", href=True):
+        segments = [seg for seg in (urlparse(a["href"]).path or "").lower().split("/") if seg]
+        if any(seg in _URL_PRODUCT_MARKERS for seg in segments[:-1]):
+            product_paths.add("/".join(segments))
+    if len(product_paths) < LISTING_PRODUCT_LINKS:
+        return False
+    return len(set(_MONEY_RE.findall(soup.get_text(" ")))) >= LISTING_DISTINCT_PRICES
 
 
 _NON_PRODUCT_TYPES = frozenset({"collectionpage", "searchresultspage", "article", "newsarticle", "blogposting", "faqpage", "aboutpage", "contactpage", "itemlist"})
@@ -119,10 +153,16 @@ def _types_of(node) -> set:
     return {str(t).rsplit("/", 1)[-1].lower() for t in items if t}
 
 
-def declares_non_product_page(html: str) -> bool:
+# An FAQPage block is how a product page marks up its own "Questions about this item" section, so on its own it says nothing about what the page IS.
+_SECTION_LEVEL_TYPES = frozenset({"faqpage"})
+
+
+def declares_non_product_page(html: str, url: str = "") -> bool:
     """
     The page's own JSON-LD says, at its TOP LEVEL (or in its @graph), that it is a collection / search result / article / FAQ and declares no
     Product of its own. Products nested inside an ItemList belong to the listing, not to the page, so they do not make it a product page.
+    An FAQPage block alone does not count when something else proves the page is one product: og:type=product / microdata / itemprop=price
+    (`has_strong_product_evidence`) or a URL that names a single product id (`url_declares_product`).
     """
     if not html:
         return False
@@ -144,5 +184,10 @@ def declares_non_product_page(html: str) -> bool:
         return True   # the page says outright that it is a collection / search result, whatever products its list contains
     # FAQ / article / list markup often sits next to a product (and a store's own Product block may be malformed JSON that only the lenient extractor can
     # read), so these count only when no Product type appears anywhere in the page.
-    return bool(declared & _NON_PRODUCT_TYPES) and not _JSONLD_PRODUCT_RE.search(html[:900_000])
+    stray = declared & _NON_PRODUCT_TYPES
+    if not stray or _JSONLD_PRODUCT_RE.search(html[:900_000]):
+        return False
+    if stray <= _SECTION_LEVEL_TYPES and (has_strong_product_evidence(html) or url_declares_product(url)):
+        return False   # a product page that also marks up its FAQ: Newegg (/p/N82E...), Williams-Sonoma and Pottery Barn (og:type product)
+    return True
 

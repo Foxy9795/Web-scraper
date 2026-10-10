@@ -611,7 +611,7 @@ class ScraperCascade:
         """Extraction pipeline + selector memory + offer details (shipping, seller, condition, coupons) stated on the page."""
         _report("reading", "Reading the price and title from the page")
         data, tag = self._extract_with_selector_memory(html, url, domain, parser, layer_label)
-        if (data is None or not data.price) and html and not page_type.declares_non_product_page(html) and not page_type.looks_like_listing(html):
+        if (data is None or not data.price) and html and not page_type.declares_non_product_page(html, url) and not page_type.looks_like_listing(html, url):
             # JavaScript storefronts: the product's own record in the page's embedded state / its own API responses, tied by the URL's id
             hit = embedded_by_id.product_by_url_id(html, url)
             if hit:
@@ -625,14 +625,16 @@ class ScraperCascade:
                 if embedded:
                     logger.info(f"[Cascade EmbeddedId] {domain}: {name[:40]} {embedded.currency} {price} from the page's own data for this id")
                     data, tag = embedded, f"{layer_label}_EMBEDDED_ID"
-        if data is not None and data.price and page_type.declares_non_product_page(html):
+        if data is not None and (data.price or not data.is_member_only) and page_type.declares_non_product_page(html, url):
+            # also for a price-less "out of stock" record: an article that happens to say "sold out" (AbeBooks: "limited editions that sold out on release")
+            # is not an unavailable product
             logger.info(f"[Cascade PageType] {domain}: the page's own markup declares a collection/listing/article, not a product ({url[:120]})")
             return None, tag
         if data is not None and data.price and data.price_source == PAGE_DOM and not page_type.has_product_evidence(html) and not page_type.url_declares_product(url):
             # A price read from visible markup is only believable on a product page: terms pages, articles and promo landing pages have prices too.
             logger.info(f"[Cascade PageType] {domain}: DOM price {data.price} on a page with no product evidence; not a product page ({url[:120]})")
             return None, tag
-        if data is not None and data.price and data.price_source == PAGE_DOM and page_type.looks_like_listing(html):
+        if data is not None and data.price and data.price_source == PAGE_DOM and page_type.looks_like_listing(html, url):
             logger.info(f"[Cascade PageType] {domain}: DOM price {data.price} on a page with many buy buttons and no product markup: a listing ({url[:120]})")
             return None, tag
         if data is not None and (data.price or data.is_member_only):
@@ -2144,7 +2146,10 @@ class ScraperCascade:
         from app.services.currency import infer_currency_from_domain_or_text
 
         # 1. Extract title
-        title_el = soup.select_one("h1, [data-test='product-title'], [data-at='product_name'], h1.product-title, h1[data-selenium='productTitle'], .x-item-title__mainTitle span, .sku-title, meta[property='og:title'], title")
+        # In priority order: one comma-joined select_one() returns whichever matches FIRST IN THE DOCUMENT, and the <title> tag sits before every <h1>.
+        title_el = next((el for el in (soup.select_one(sel) for sel in (
+            "h1", "[data-test='product-title']", "[data-at='product_name']", "h1.product-title", "h1[data-selenium='productTitle']",
+            ".x-item-title__mainTitle span", ".sku-title", "meta[property='og:title']", "title")) if el is not None), None)
         title_text = ""
         if title_el:
             title_text = title_el.get("content") if title_el.name == "meta" else title_el.get_text(strip=True)
@@ -2162,6 +2167,7 @@ class ScraperCascade:
 
         # 2. Extract price
         price_sels = [
+            "[data-test-id='PricingFull-leadPrice']",       # Wayfair: the buy box's own price (ad tiles above it carry PriceDisplay too)
             "[data-test='product-price']",
             "div[data-test='@web/Price/PriceFull'] span",
             "[data-test='current-price']",
@@ -2197,6 +2203,7 @@ class ScraperCascade:
         ]
 
         price_val = None
+        price_text = ""
         from app.scraper.price_sanitizer import UniversalPriceSanitizer as _Sanitizer
         for sel in price_sels:
             # select() not select_one(): the first match may be another product's price (carousel, recommendation, upsell)
@@ -2206,14 +2213,15 @@ class ScraperCascade:
                 num = parse_numeric_price(el.get_text(strip=True))
                 if num and num > 0:
                     price_val = num
+                    price_text = el.get_text(" ", strip=True)
                     break
             if price_val:
                 break
 
-        # Check stock status
+        # Check stock status: out-of-stock wording counts only where a shopper can see it and nothing on the page can be added to a cart
+        # (hidden "notify me" templates and other variants' swatches carry those phrases on in-stock pages; see stock_signals).
         in_stock = True
-        body_text_lower = soup.get_text(separator=" ", strip=True).lower()
-        if any(oos_term in body_text_lower for oos_term in [
+        if page_says_unavailable(soup, [
             "currently unavailable",
             "out of stock",
             "sold out",
@@ -2255,7 +2263,8 @@ class ScraperCascade:
 
         img_url = img_candidates[0] if img_candidates else None
 
-        curr = infer_currency_from_domain_or_text(domain, title_text)
+        # The symbol printed next to the price is the page's own statement of the currency ("£12.00" on a .com store); the title is only a weak hint.
+        curr = infer_currency_from_domain_or_text(domain, f"{price_text} {title_text}")
         return ScrapedData(
             title=title_text,
             price=price_val,

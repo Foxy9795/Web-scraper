@@ -61,7 +61,33 @@ def _number(value: Any) -> Optional[float]:
     return None
 
 
-def _json_blobs(html: str) -> Iterable[Any]:
+# `window.x.y = {...}` / `window.x.y = '[...]'` anywhere inside a script: the value starts at the bracket after the "=" and may be wrapped in a JS string literal
+_ASSIGNED_JSON_RE = re.compile(r"=\s*['\"]?\s*([\[{])")
+_MAX_ASSIGNMENTS_PER_SCRIPT = 60
+_DECODER = json.JSONDecoder()
+
+
+def _assigned_json(text: str, ids: List[str]) -> Iterable[Any]:
+    """
+    JSON values assigned in the middle of an ordinary script (ASOS: `window.asos.pdp.config.product = {...};` and
+    `...stockPriceResponse = '[{"productId":...}]';`). Only scripts that mention one of the URL's ids and a price are searched, and only a bounded
+    number of assignments per script are tried; each is decoded with a real JSON decoder, so trailing code after the value is ignored.
+    """
+    low = text.lower()
+    if "price" not in low or not any(i in low for i in ids):
+        return
+    for n, m in enumerate(_ASSIGNED_JSON_RE.finditer(text)):
+        if n >= _MAX_ASSIGNMENTS_PER_SCRIPT:
+            break
+        try:
+            value, _ = _DECODER.raw_decode(text, m.start(1))
+        except ValueError:
+            continue
+        if isinstance(value, (dict, list)) and value:
+            yield value
+
+
+def _json_blobs(html: str, ids: Optional[List[str]] = None) -> Iterable[Any]:
     for attrs, body in _SCRIPT_RE.findall(html[:4_000_000]):
         a = attrs.lower()
         if "ld+json" in a:
@@ -79,6 +105,8 @@ def _json_blobs(html: str) -> Iterable[Any]:
                 yield json.loads(candidate)
             except Exception:
                 continue
+        if ids and "json" not in a:
+            yield from _assigned_json(text, ids)   # an end-anchored value above does not exclude earlier ones (ASOS keeps the price and the name in two statements)
 
 
 def _walk(node: Any, out: list, depth: int = 0) -> None:
@@ -108,10 +136,10 @@ def _price_of(node: dict) -> Optional[float]:
             n = _number(node[key])
             if n:
                 return n
-    for key in ("prices", "price", "priceInfo", "pricing", "priceRange", "price_range"):
+    for key in ("prices", "price", "priceInfo", "pricing", "priceRange", "price_range", "productPrice"):
         sub = node.get(key)
         if isinstance(sub, dict):
-            for k2 in _PRICE_KEYS + ("value", "amount"):
+            for k2 in _PRICE_KEYS + ("current", "value", "amount"):
                 if k2 in sub:
                     n = _number(sub[k2])
                     if n:
@@ -120,7 +148,8 @@ def _price_of(node: dict) -> Optional[float]:
 
 
 def _currency_of(node: dict) -> Optional[str]:
-    for container in (node, node.get("prices") if isinstance(node.get("prices"), dict) else {}, node.get("price") if isinstance(node.get("price"), dict) else {}):
+    for container in (node, node.get("prices") if isinstance(node.get("prices"), dict) else {}, node.get("price") if isinstance(node.get("price"), dict) else {},
+                      node.get("productPrice") if isinstance(node.get("productPrice"), dict) else {}):
         for key in _CURRENCY_KEYS:
             value = container.get(key) if isinstance(container, dict) else None
             if isinstance(value, dict):
@@ -136,16 +165,25 @@ def product_by_url_id(html: str, url: str) -> Optional[Tuple[str, float, Optiona
     if not ids or not html:
         return None
     found = {}
-    for blob in _json_blobs(html):
+    names: list = []     # names of records that carry the id: a storefront may keep the name and the price in two records of the same product (ASOS)
+    for blob in _json_blobs(html, ids):
         nodes: list = []
         _walk(blob, nodes)
         for node in nodes:
             if not _carries_id(node, ids):
                 continue
             name = next((str(node[k]).strip() for k in _NAME_KEYS if isinstance(node.get(k), str) and len(str(node[k]).strip()) >= 3), None)
+            if name:
+                names.append(name)
+            if node.get("hasMultiplePricesInStock") is True:
+                continue   # the record itself says its variants have different prices: no single price for the product
             price = _price_of(node)
-            if name and price:
+            if price:
                 found.setdefault(round(price, 2), (name, price, _currency_of(node)))
     if len(found) != 1:
         return None   # nothing, or the id carries several different prices (variants, member price): no single answer
-    return next(iter(found.values()))
+    name, price, currency = next(iter(found.values()))
+    name = name or (names[0] if len(set(names)) == 1 else None)
+    if not name:
+        return None
+    return name, price, currency
