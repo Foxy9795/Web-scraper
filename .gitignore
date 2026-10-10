@@ -97,3 +97,5 @@ backend/data/
 .dev_secret_key
 backend/.ruff_cache/
 extension/dist/
+
+backend/coverage_old_*.jsonl
