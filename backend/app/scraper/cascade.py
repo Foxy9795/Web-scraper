@@ -52,6 +52,8 @@ from app.scraper.cascade_data import (  # noqa: F401  (re-exported: other module
 )
 from app.scraper.cascade_helpers import (  # noqa: F401
     _strip_scripts_and_styles,
+    decodable_accept_encoding,
+    looks_like_undecoded_body,
     is_challenge_page,
     _extract_amazon_asin_or_keywords,
     _extract_keywords_from_url,
@@ -244,7 +246,7 @@ class ScraperCascade:
             except Exception as exc:
                 logger.debug(f"[fetch_html {layer_name}] {url}: {exc}")
                 continue
-            if html and status < 400 and not is_challenge_page(html, status):
+            if html and status < 400 and not looks_like_undecoded_body(html) and not is_challenge_page(html, status):
                 return html, layer_name
         return None, "FAILED"
 
@@ -1252,6 +1254,7 @@ class ScraperCascade:
         parsed = urlparse(url)
         domain = (parsed.netloc or "").lower().removeprefix("www.").strip()
         headers = SmartHeaderGenerator.get_browser_headers(domain=domain)
+        headers["Accept-Encoding"] = decodable_accept_encoding()   # httpx returns Brotli/zstd it cannot decode as raw bytes; L2 (libcurl) decodes by itself, so only L1 narrows this
         # The request hook re-validates the host on every redirect hop (SSRF guard).
         async with httpx.AsyncClient(
             http2=True, proxy=proxy, timeout=12.0, follow_redirects=True, event_hooks=_SSRF_GUARD_HOOKS
@@ -1267,7 +1270,7 @@ class ScraperCascade:
                 logger.info(f"[Layer 1] {url[:120]} redirected to {str(resp.url)[:120]}: not the product page")
                 return None, 404
             text = _response_text(resp)
-            if not text or len(text.strip()) == 0 or text.count('\x00') > 5 or sum(1 for c in text[:200] if ord(c) > 127 and not c.isalnum()) > 40:
+            if not text or len(text.strip()) == 0 or text.count('\x00') > 5 or sum(1 for c in text[:200] if ord(c) > 127 and not c.isalnum()) > 40 or looks_like_undecoded_body(text):
                 return None, resp.status_code
             self._last_html = text
             return text, resp.status_code
@@ -1445,6 +1448,9 @@ class ScraperCascade:
                 logger.info(f"[Layer 2] {url[:120]} redirected to {final_url[:120]}: not the product page")
                 return "", 404
             body = _response_text(resp)
+            if looks_like_undecoded_body(body):
+                logger.info(f"[Layer 2] {url[:120]} answered with a body that is not text (undecoded {(getattr(resp, 'headers', None) or {}).get('content-encoding', 'unknown')} content)")
+                return "", resp.status_code
             if resp.status_code < 400 and body:
                 self._last_html = body
             return body, resp.status_code

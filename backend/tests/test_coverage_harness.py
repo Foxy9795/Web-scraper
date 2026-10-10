@@ -41,3 +41,152 @@ async def test_nothing_is_saved_when_the_cascade_saw_no_page(tmp_path, monkeypat
 def test_discovery_uses_the_shared_chrome_identity():
     assert "chrome124" not in (SCRIPTS / "measure_store_coverage.py").read_text(encoding="utf-8")
     assert msc.CHROME_TARGET
+
+
+# -- discovery must not score a store on a page that is not a product page ---------------------------------------------------------------------
+FIXTURES = Path(__file__).parent / "fixtures" / "html" / "not_product_pages"
+
+
+@pytest.mark.parametrize("url,reason", [
+    ("https://promo.11st.co.kr/view/p/20260312-nightmarketnew", "promo. subdomain"),
+    ("https://topics.shopping.yahoo.co.jp/notice/archives/202608121855.html", "topics. subdomain"),
+    ("https://stores.auction.co.kr/kgc1110", "stores. subdomain"),
+    ("https://support.lenovo.com/in/en/solutions/ht002608", "support. subdomain"),
+    ("https://biglots.com/department/department-seasonal-outdoor-living/", "department listing"),
+    ("https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt/video-transcript1", "video transcript of a product"),
+    ("https://www.sierra.com/lp2/down-vs-synthetic-guide/", "/lp2/ section"),
+    ("https://www.tchibo.de/kaffeeakademie/wiki/basteln-mit-kaffeefilter-ostern", "/wiki/ section"),
+    ("https://usa.yamaha.com/news_events/2009/20090731_win-a-yamaha-keyboard-signed-by-sarah-mclachlan_a_us.html", "/news_events/ section"),
+    ("https://www.crucial.com/catalog/crucial-pro-memory-ssd", "catalog landing page"),
+    ("https://www.focal.com/de/konformitatserklarung-fur-die-europaische-union", "legal / compliance document"),
+    ("https://hp.com/in-en/shop/accessories-by-product-type", "category / guide slug"),
+    ("https://petco.com/pet-education/dog/pet-parenting/fall-pet-safety-guide", "category / guide slug"),
+    ("https://www.myer.com.au/buy/0-2-tog-sleeping-bag", "myer.com.au landing page"),
+    ("https://www.zeptonow.com/cn/paan-corner/cigarettes/cid/cd50825e-baf8-47fe-9abc-ed9556122a9a/scid/5bcbee47-7c83-4279-80f0-7ecc068496df", "/cid/ section"),
+    ("https://www.lazada.sg/products/autolswtest-product-do-not-buy-202401261603-0-i2994236016.html", "placeholder test listing"),
+])
+def test_editorial_campaign_and_category_urls_are_not_product_candidates(url, reason):
+    host = url.split("/")[2]
+    # the store's registry domain is the host without its campaign/seller subdomain (promo.11st.co.kr is a page of 11st.co.kr)
+    store = host.split(".", 1)[1] if host.split(".")[0] in ("promo", "topics", "stores", "support") else host.removeprefix("www.")
+    assert msc.non_product_url_reason(url, "https://" + store) == reason
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.diy.com/departments/troy-agran-multi-matt-patterned-porcelain-indoor-wall-floor-tile-pack-of-9-l-330mm-w-330mm/8691200654081_BQ.prd",   # a department-store path WITH a product id
+    "https://www.chemistwarehouse.com.au/buy/118851/man-tan-aminotan-mousse-200ml",
+    "https://www.footlocker.com/buy/flexible-shoes-for-toddlers-0adz07a",
+    "https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt",
+    "https://store.steampowered.com/app/1091500/Cyberpunk_2077/",
+    "https://store.google.com/at/product/pixel_9",
+    "https://www.example-store.com/en-us/catalog/product/view/id/48213/s/linen-shirt/",
+    "https://www.example-store.com/p/linen-shirt-123456",
+])
+def test_genuine_product_urls_stay_candidates(url):
+    assert msc.non_product_url_reason(url, "https://" + url.split("/")[2].removeprefix("www.")) is None
+
+
+def test_a_store_whose_own_host_is_a_stores_or_promo_subdomain_is_not_filtered_by_its_name():
+    assert msc.non_product_url_reason("https://stores.example.com/p/widget-123456", "https://stores.example.com") is None
+
+
+def test_product_links_and_sitemap_entries_drop_non_product_addresses():
+    page = ('<a href="/department/department-seasonal-outdoor-living/">Seasonal</a>'
+            '<a href="/p/patio-chair-123456">Patio chair</a>'
+            '<a href="https://promo.example-store.com/view/p/20260312-night-market">Night market</a>')
+    assert msc._product_links(page, "https://example-store.com/", "https://example-store.com") == ["https://example-store.com/p/patio-chair-123456"]
+
+
+@pytest.mark.parametrize("fixture,url,expected", [
+    ("stockx_404.html", "https://stockx.com/de-de/00s-adidas-practice-t-shirt", "error page (h1: 404)"),
+    ("sierra_something_went_wrong.html", "https://www.sierra.com/lp2/down-vs-synthetic-guide/", "error page (title: Sierra.com: Something went wrong)"),
+    ("crucial_catalog_article.html", "https://www.crucial.com/catalog/crucial-pro-memory-ssd", "og:type article"),
+    ("tchibo_wiki_article.html", "https://www.tchibo.de/kaffeeakademie/wiki/basteln-mit-kaffeefilter-ostern", "og:type article"),
+    # a JavaScript shell merely LACKS product markup: that is an extractor gap to be reported, never evidence that the page is not a product
+    ("fanatical_js_shell.html", "https://www.fanatical.com/de/game/onimusha-way-of-the-sword", None),
+    ("oneplus_js_shell.html", "https://www.oneplus.in/oneplus-nord-ce6-lite", None),
+])
+def test_only_positive_evidence_marks_a_page_as_not_a_product(fixture, url, expected):
+    assert msc.non_product_page_reason(url, (FIXTURES / fixture).read_text(encoding="utf-8")) == expected
+
+
+def test_a_page_with_product_markup_is_never_marked_not_a_product():
+    html = '<html><head><title>404 Series Speaker</title><meta property="og:type" content="product"></head><body><h1>404 Series Speaker</h1></body></html>'
+    assert msc.non_product_page_reason("https://shop.example.com/speakers/404-series", html) is None
+
+
+def test_classify_separates_not_a_product_from_a_real_failure():
+    assert msc.classify({"price": None, "not_product_page": "error page (h1: 404)"}, None) == "NOT_A_PRODUCT"
+    assert msc.classify({"price": None}, None) == "NO_PRICE"
+    assert msc.classify({"price": None, "out_of_stock": True}, None) == "OUT_OF_STOCK"
+
+
+@pytest.mark.asyncio
+async def test_pages_that_are_not_products_are_skipped_not_scored_and_the_next_candidate_is_tried(monkeypatch):
+    seen = []
+
+    async def fake_scrape_one(cascade, product):
+        seen.append(product["url"])
+        if "article" in product["url"]:
+            return {"url": product["url"], "price": None, "layer": "FAILED", "not_product_page": "og:type article"}
+        return {"url": product["url"], "price": 19.0, "currency": "USD", "title": "Widget", "layer": "L2_CURL_CFFI", "source": "PAGE_STRUCTURED", "corroboration": "single"}
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/article-{i}-123456"} for i in range(5)] + [{"url": f"https://{domain}/p/widget-{i}-123456"} for i in range(2)], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
+    assert record["outcome"] == "STRUCTURED_OK"
+    assert len(seen) == 7, "five non-product pages must not use up the four tries a store gets"
+
+
+@pytest.mark.asyncio
+async def test_a_store_whose_every_page_is_not_a_product_is_unknown_coverage_not_a_failure(monkeypatch):
+    async def fake_scrape_one(cascade, product):
+        return {"url": product["url"], "price": None, "layer": "FAILED", "not_product_page": "error page (h1: 404)"}
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/gone-{i}-123456"} for i in range(3)], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
+    assert record["outcome"] == "NO_PRODUCT_FOUND" and len(record["pages"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_pinned_page_that_is_now_known_to_be_editorial_is_dropped_and_the_store_rediscovered(monkeypatch):
+    calls = []
+
+    async def fake_scrape_one(cascade, product):
+        calls.append(product["url"])
+        return {"url": product["url"], "price": 19.0, "currency": "USD", "title": "Widget", "layer": "L2_CURL_CFFI", "source": "PAGE_STRUCTURED", "corroboration": "single"}
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/live-widget-123456"}], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    monkeypatch.setitem(msc.PINS, "shop.example.com", ["https://shop.example.com/department/department-seasonal-outdoor-living/"])
+    record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
+    assert calls == ["https://shop.example.com/p/live-widget-123456"] and record["discovery"] == "sitemap"
+
+
+@pytest.mark.asyncio
+async def test_scrape_one_records_positive_non_product_evidence_but_not_for_a_wall(monkeypatch):
+    class _Cascade:
+        def __init__(self, html, failure):
+            self._html, self._failure = html, failure
+
+        async def scrape(self, url):
+            from app.scraper.cascade import LAST_FAILURE_REASON, note_seen_page
+            note_seen_page(self._html, rendered=True)
+            LAST_FAILURE_REASON.set(self._failure)
+            return None, "FAILED"
+
+    monkeypatch.setattr(msc, "HTML_DIR", None)
+    html = (FIXTURES / "stockx_404.html").read_text(encoding="utf-8")
+    url = "https://stockx.com/de-de/00s-adidas-practice-t-shirt"
+    assert (await msc.scrape_one(_Cascade(html, ""), {"url": url})).get("not_product_page") == "error page (h1: 404)"
+    assert "not_product_page" not in await msc.scrape_one(_Cascade(html, "CAPTCHA_TRIGGERED"), {"url": url})

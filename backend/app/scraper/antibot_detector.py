@@ -93,6 +93,40 @@ SHAPE_SIGNATURES = [
 ]
 
 
+# -- Interstitial walls ----------------------------------------------------------------------------------------------------------------------
+# A wall that is a TINY document whose only job is to run a challenge script, wait for a queue or redirect once a token is set. Each shape is recorded
+# from a real store page (tests/fixtures/html/challenges/). The marker is only trusted on a document smaller than `max_bytes`: a rich product page may
+# embed the same vendor script passively, a challenge page never has product content. (provider, technique, marker, max_bytes)
+INTERSTITIAL_WALLS = [
+    ("akamai", "interstitial", re.compile(r"/_sec/verify\?provider=interstitial|[?&]bm-verify=", re.I), 12_000),             # zara.com
+    ("aws_waf", "interstitial", re.compile(r"AwsWafIntegration\.(?:getToken|forceRefreshToken)", re.I), 20_000),             # zepto
+    ("alibaba_punish", "captcha", re.compile(r"/_{5}tmd_{5}/punish|[?&]x5secdata=", re.I), 12_000),                          # lazada.*
+    ("client_challenge", "js_challenge", re.compile(r"<title>\s*Client Challenge\s*</title>|/_fs-ch-[\w-]+/", re.I), 12_000),  # hollisterco.com, abercrombie.com, rossmann.de
+    ("bot_page_flag", "generic_block", re.compile(r"window\.isBotPage\s*=\s*true", re.I), 30_000),                          # mytheresa.com
+    ("baleen", "js_challenge", re.compile(r"__blnChallengeStore|visit_baleen_", re.I), 30_000),                             # cdiscount.com
+    ("queue_failover", "queue", re.compile(r"<title>\s*Hang Tight!\s*Routing to checkout", re.I), 30_000),                   # patagonia.com
+]
+# F5 / Shape: the whole document is one obfuscated script. Only a page with NO visible text is the challenge (the same script also guards real pages).
+_SHAPE_SHELL_MARKER = re.compile(r"window\[['\"]istlWasHere['\"]\]\s*=")
+_SCRIPT_OR_STYLE_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1\s*>", re.I | re.S)
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def interstitial_wall(html: str) -> Optional[Dict[str, str]]:
+    """{provider, technique} when the document is one of the known interstitial walls, else None."""
+    if not html:
+        return None
+    size = len(html)
+    for provider, technique, marker, max_bytes in INTERSTITIAL_WALLS:
+        if size <= max_bytes and marker.search(html):
+            return {"provider": provider, "technique": technique}
+    if _SHAPE_SHELL_MARKER.search(html[:4000]):
+        visible = _TAG_RE.sub(" ", _SCRIPT_OR_STYLE_RE.sub(" ", html))
+        if len(visible.split()) < 5:
+            return {"provider": "shape", "technique": "js_challenge"}
+    return None
+
+
 class AntiBotDetector:
     """
     Analyzes HTTP headers, status codes, cookies, and response bodies
@@ -118,6 +152,18 @@ class AntiBotDetector:
 
         # If the page is large (>25KB) and does not have a challenge title, it is a rendered page
         has_challenge_title = any(kw in html_str[:2000].lower() for kw in ["just a moment...", "attention required!", "robot check", "access denied", "security check", "let us know you're not a robot"])
+
+        # 1b. Interstitial walls: a tiny challenge / queue document (recorded real pages), blocked whatever the status code says
+        wall = interstitial_wall(html_str)
+        if wall:
+            return AntiBotDiagnosis(
+                is_blocked=True,
+                provider=wall["provider"],
+                technique=wall["technique"],
+                confidence=0.95,
+                recommended_layer="L4_CAMOUFOX",
+                raw_indicators=[f"{wall['provider']}_interstitial"]
+            )
 
         # 2. Check Kasada (PoW)
         if x_kpsdk or any(re.search(sig, html_str, re.IGNORECASE) for sig, _, _ in KASADA_SIGNATURES):

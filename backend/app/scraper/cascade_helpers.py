@@ -2,6 +2,7 @@
 from typing import Optional
 from typing import Tuple
 from urllib.parse import urlparse
+import importlib.util
 import re
 import urllib.parse
 
@@ -14,6 +15,41 @@ def _strip_scripts_and_styles(html: str) -> str:
     cleaned = re.sub(r'<script[^>]*>.*?</script>', '', html, flags=re.DOTALL | re.IGNORECASE)
     cleaned = re.sub(r'<style[^>]*>.*?</style>', '', cleaned, flags=re.DOTALL | re.IGNORECASE)
     return cleaned
+
+def decodable_accept_encoding() -> str:
+    """
+    The Accept-Encoding an httpx request may advertise: only the codings THIS install can undo. httpx decodes gzip/deflate itself, `br` needs the
+    `brotli`/`brotlicffi` package and `zstd` the `zstandard` package; without the package it hands the compressed bytes back as if they were text
+    (jdsports.com answered the browser-style "gzip, deflate, br, zstd" with Brotli and layer 1 returned 969 characters of binary as the page).
+    """
+    def has(module: str) -> bool:
+        try:
+            return importlib.util.find_spec(module) is not None
+        except (ImportError, ValueError):
+            return False
+
+    codings = ["gzip", "deflate"]
+    if has("brotli") or has("brotlicffi"):
+        codings.append("br")
+    if has("zstandard"):
+        codings.append("zstd")
+    return ", ".join(codings)
+
+
+UNDECODED_CONTROL_RATIO = 0.05   # recorded: 22% for an undecoded Brotli body, at most 0.25% over 426 real pages
+
+
+def looks_like_undecoded_body(text: str) -> bool:
+    """
+    True when the "text" is a compressed or binary body whose Content-Encoding was never undone, not a document. Real markup, JSON and plain text carry
+    almost no control characters (C0 except tab/CR/LF, DEL, C1, U+FFFD); a compressed stream decoded as text is about a fifth control characters.
+    """
+    sample = (text or "")[:4000]
+    if len(sample) < 100:
+        return False
+    controls = sum(1 for c in sample if (ord(c) < 32 and c not in "\t\n\r") or 0x7F <= ord(c) <= 0x9F or c == "\ufffd")
+    return controls / len(sample) > UNDECODED_CONTROL_RATIO
+
 
 def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict] = None) -> bool:
     """

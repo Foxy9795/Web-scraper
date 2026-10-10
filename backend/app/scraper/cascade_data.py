@@ -25,6 +25,7 @@ CHALLENGE_SIGNATURES = [
     r"shield\.target\.com",
     r"sec-cpt-if",
     r"sec-if-cpt-container",   # Akamai Bot Manager behavioural-challenge interstitial (recorded: tests/fixtures/html/challenges/akamai_behavioral_macys.html)
+    r"<title>[^<]*pardon our interruption[^<]*</title>",   # Imperva interstitial (recorded: tests/fixtures/html/challenges/imperva_pardon_our_interruption_boots.html)
 ]
 
 # Domains that consistently block plain HTTP and must skip Layer 1 directly to Layer 2 (TLS Impersonation) or Layer 4 (Headless Stealth)

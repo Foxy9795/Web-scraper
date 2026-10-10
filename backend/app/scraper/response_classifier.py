@@ -4,6 +4,8 @@ from enum import Enum
 from dataclasses import dataclass
 from typing import Optional, Dict
 
+from app.scraper.antibot_detector import interstitial_wall
+
 logger = logging.getLogger("pricehound.response_classifier")
 
 
@@ -181,6 +183,20 @@ class ResponseClassifier:
 
         # 5. Deep Body Analysis
         if html:
+            # A0. Interstitial walls: a tiny challenge / queue document (Akamai bm-verify, AWS WAF, Alibaba punish, "Client Challenge", Baleen, F5 Shape ...)
+            wall = interstitial_wall(html)
+            if wall:
+                return ClassificationResult(
+                    category=ResponseCategory.CAPTCHA_CHALLENGE,
+                    confidence=0.95,
+                    reason=f"Detected anti-bot interstitial: {wall['provider']}",
+                    challenge_type=wall["provider"].upper(),
+                    suggested_next_layer="L5_CAMOUFOX_OR_PLAYWRIGHT",
+                    canonical_url=canonical_url,
+                    redirect_url=redirect_url,
+                    content_length=content_len
+                )
+
             # A. Anti-Bot Challenges (CAPTCHA / Turnstile / DataDome / PerimeterX)
             for c_name, pattern in CHALLENGE_PATTERNS:
                 if pattern.search(html):

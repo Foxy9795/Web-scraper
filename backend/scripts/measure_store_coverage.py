@@ -16,7 +16,8 @@ Outcome classes (best first):
   WRONG             price disagrees with the independent feed
   OUT_OF_STOCK      the page was read and states the item is unavailable (no current price to record; the extractor worked)
   NO_PRICE          product pages were found and fetched but no price could be extracted (blocked, JS-only, or unsupported)
-  NO_PRODUCT_FOUND  no product page could be discovered (coverage UNKNOWN, not a failure of the extractor)
+  NOT_A_PRODUCT     (page level only, never a store outcome) the page read is positively not a product page: an error page, an article, a collection
+  NO_PRODUCT_FOUND  no product page could be discovered, or every page tried was positively NOT a product page (a 404, an article, a category: coverage UNKNOWN, not a failure of the extractor)
   BLOCKED           the site answered 403/429/503 to discovery, or every product page tried came back as a bot wall (CAPTCHA / WAF challenge)
   UNREACHABLE       the site did not answer (timeout, DNS, TLS)
 """
@@ -43,7 +44,8 @@ from app.scraper.browser_identity import CHROME_TARGET  # noqa: E402   (one Chro
 
 from app.core.config import settings  # noqa: E402
 from app.scraper.cascade import ScraperCascade  # noqa: E402
-from app.scraper.page_type import url_declares_product  # noqa: E402
+from app.scraper.page_type import declares_non_product_page, has_strong_product_evidence, looks_like_listing, url_declares_product  # noqa: E402
+from app.scraper.trust import is_listing_url  # noqa: E402
 from app.scraper.corroboration import CONFLICT as CORROBORATION_CONFLICT  # noqa: E402
 from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp_url  # noqa: E402
 
@@ -54,6 +56,97 @@ WALL_FAILURES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED"})   # ca
 CANDIDATES = 8       # candidate product URLs discovered per store
 _LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
 _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
+
+
+# -- Pages that are not product pages --------------------------------------------------------------------------------------------------------
+# Discovery picks links from sitemaps, home pages and search results; many of them are editorial, campaign, seller-storefront or category pages that
+# `is_genuine_product_pdp_url` lets through because its URL has a product-looking marker or a long slug (promo.11st.co.kr/view/p/<date>-<campaign>,
+# sony.com/.../products/ps-lx3bt/video-transcript1). Scoring a store on such a page records "no price" for a page that never had one. This filter is
+# harness-side on purpose: production code (the L0/L3 search resolvers) shares `is_genuine_product_pdp_url`, and only the coverage numbers need the stricter view.
+# Every rule was checked against 272 pages the extractor prices (none rejected); over 1002 pinned URLs it rejects 13, all editorial, support or category pages (tests/test_coverage_harness.py).
+_NON_PRODUCT_SUBDOMAINS = frozenset({
+    "promo", "promos", "promotion", "promotions", "topics", "stores", "blog", "news", "help", "support", "community", "forum", "events", "magazine",
+    "press", "careers", "investors",
+})
+_NON_PRODUCT_SEGMENT_RE = re.compile(r"^(?:wiki|notices?|news[_-]events|newsroom|lp\d*|landing-?pages?|cid|scid|catid|category-?id)$")
+_VIDEO_TRANSCRIPT_RE = re.compile(r"^(?:video-)?transcripts?\d*$")
+_FACET_SLUG_RE = re.compile(r"-by-(?:product-)?(?:type|category|brand|price|size|colou?r|room|style|collection)$")
+_GUIDE_SLUG_RE = re.compile(r"(?:^|-)(?:guide|how-to)$")
+_LEGAL_SLUG_RE = re.compile(r"(?:^|[-_])(?:declaration-of-conformity|konformit\w*|conformit[e\u00e9]|impressum|datenschutz\w*|agb|cgv|cgu|mentions-legales|aviso-legal|privacidad|informativa)(?:[-_]|$)")
+_LOCALE_SEGMENT_RE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$")
+_TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   # a seller's own placeholder listing (lazada.sg "autolswtest-product-do-not-buy-...")
+# A store whose "/buy/<phrase>" pages are search landing pages (Myer's products live under /p/); chemistwarehouse.com.au /buy/<id>/<slug> and footlocker are not affected.
+_STORE_NON_PDP_PATHS = {"myer.com.au": re.compile(r"^/buy/")}
+
+
+def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
+    """Why this URL is not a product page (an editorial/campaign/seller/category address), or None when nothing says so. Never a guess about the page content."""
+    parsed = urlparse(url)
+    host = parsed.netloc.lower().split(":")[0]
+    path = parsed.path.lower()
+    base_host = urlparse(base).netloc.lower().split(":")[0] if base else ""
+    labels = host.removeprefix("www.").split(".")
+    if len(labels) >= 3 and labels[0] in _NON_PRODUCT_SUBDOMAINS and host != base_host:
+        return f"{labels[0]}. subdomain"
+    for store, rx in _STORE_NON_PDP_PATHS.items():
+        if (host == store or host.endswith("." + store)) and rx.search(path):
+            return f"{store} landing page"
+    segments = [seg for seg in path.split("/") if seg]
+    if not segments:
+        return "no path"
+    last = segments[-1]
+    for seg in segments:
+        if _NON_PRODUCT_SEGMENT_RE.match(seg):
+            return f"/{seg}/ section"
+    if any(seg in ("department", "departments") for seg in segments) and not re.search(r"\d{4,}", last):
+        return "department listing"   # B&Q's /departments/<slug>/<id>_BQ.prd carries an id and is a product
+    head = segments[1:] if _LOCALE_SEGMENT_RE.match(segments[0]) and len(segments) > 1 else segments
+    if head[0] == "catalog" and len(head) == 2 and not re.search(r"\d{4,}", head[1]):
+        return "catalog landing page"   # Magento's /catalog/product/view/id/<n> has more segments
+    if _VIDEO_TRANSCRIPT_RE.match(last):
+        return "video transcript of a product"
+    if _FACET_SLUG_RE.search(last) or (_GUIDE_SLUG_RE.search(last) and not re.search(r"\d", last)):
+        return "category / guide slug"
+    if _LEGAL_SLUG_RE.search(last):
+        return "legal / compliance document"
+    if _TEST_LISTING_RE.search(last):
+        return "placeholder test listing"
+    return None
+
+
+_ERROR_PAGE_RE = re.compile(r"\b(?:404|page not found|not found|something went wrong|we couldn.t find|no longer exists|error 404)\b", re.I)
+_META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
+_OG_ARTICLE_TAG_RE = re.compile(r"""property\s*=\s*["']og:type["']""", re.I)
+_OG_ARTICLE_VALUE_RE = re.compile(r"""content\s*=\s*["'](?:article|blog|news)""", re.I)
+
+
+def _declares_article(head: str) -> bool:
+    return any(_OG_ARTICLE_TAG_RE.search(tag) and _OG_ARTICLE_VALUE_RE.search(tag) for tag in _META_TAG_RE.findall(head))
+
+
+def non_product_page_reason(url: str, html: str) -> Optional[str]:
+    """POSITIVE evidence that the page the cascade read is not a product page, or None. A page that merely lacks product markup (a JavaScript shell)
+    is NOT evidence: those are real failures of the extractor and must stay NO_PRICE."""
+    if not html:
+        return None
+    head = html[:600_000]
+    if has_strong_product_evidence(head) or url_declares_product(url):
+        return None
+    title = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
+    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", head, re.I | re.S)
+    for label, found in (("title", title), ("h1", h1)):
+        text = re.sub(r"<[^>]+>|\s+", " ", found.group(1)).strip() if found else ""
+        if text and len(text) <= 120 and _ERROR_PAGE_RE.search(text):
+            return f"error page ({label}: {text[:60]})"
+    if _declares_article(head):
+        return "og:type article"
+    if declares_non_product_page(head, url):
+        return "page declares itself a collection / article / FAQ"
+    if looks_like_listing(head, url):
+        return "listing (many add-to-cart controls)"
+    if is_listing_url(url):
+        return "category URL"
+    return None
 
 
 async def _get(session, url: str, timeout: int = 20):
@@ -139,7 +232,7 @@ async def _sitemap_products(session, base: str, prefix: str = ""):
                 continue
             if prefix and not urlparse(u).path.lower().startswith(prefix.lower()):
                 continue   # a storefront scoped to a path (dell.com/en-in): only its own pages
-            if is_genuine_product_pdp_url(u):
+            if is_genuine_product_pdp_url(u) and not non_product_url_reason(u, base):
                 urls.append(u)
     return urls
 
@@ -248,7 +341,7 @@ def _product_links(text: str, page_url: str, base: str) -> list:
         link_host, base_host = urlparse(absolute).netloc.removeprefix("www."), urlparse(base).netloc.removeprefix("www.")
         if link_host and link_host != base_host and not link_host.endswith("." + base_host):
             continue   # another site (a store's own subdomain such as item.rakuten.co.jp is the same store)
-        if is_genuine_product_pdp_url(absolute) and absolute not in found:
+        if is_genuine_product_pdp_url(absolute) and not non_product_url_reason(absolute, base) and absolute not in found:
             found.append(absolute)
         if len(found) >= CANDIDATES * 3:
             break
@@ -294,7 +387,9 @@ async def discover(session, domain: str, cascade=None):
 def classify(result: dict, truth) -> str:
     price = result.get("price")
     if price is None:
-        return "OUT_OF_STOCK" if result.get("out_of_stock") else "NO_PRICE"
+        if result.get("out_of_stock"):
+            return "OUT_OF_STOCK"
+        return "NOT_A_PRODUCT" if result.get("not_product_page") else "NO_PRICE"
     if truth is not None:
         if abs(price - truth) / truth <= 0.01:
             return "VERIFIED_FEED"
@@ -345,7 +440,11 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
                 "seconds": round(time.time() - started, 1)}
     if not data or not data.price:
         save_failed_html(product["url"], seen_html)
-        return {"url": product["url"], "price": None, "layer": layer, "failure": failure or None, "seconds": round(time.time() - started, 1)}
+        result = {"url": product["url"], "price": None, "layer": layer, "failure": failure or None, "seconds": round(time.time() - started, 1)}
+        not_product = None if failure in WALL_FAILURES else non_product_page_reason(product["url"], seen_html)
+        if not_product:
+            result["not_product_page"] = not_product   # positive evidence only (404 / article / collection): see non_product_page_reason
+        return result
     return {"url": product["url"], "price": data.price, "original_price": data.original_price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
             "source": getattr(data, "price_source", None), "corroboration": getattr(data, "price_corroboration", None),
             "identity_verified": bool(getattr(data, "identity_verified", False)),
@@ -367,6 +466,9 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
     domain = store["domain"]
     pinned = None if ignore_pin else PINS.get(domain)
     if pinned:
+        # a page pinned by an earlier run that the filter now recognises as editorial/category is dropped; with nothing left, discover again
+        pinned = [u for u in pinned if not non_product_url_reason(u, f"https://{domain.split('/')[0]}")] or None
+    if pinned:
         products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
     else:
         products, reachable, method = await discover(session, domain, cascade)
@@ -379,22 +481,35 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
     if not products:
         return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": []}
     pages = []
-    for product in products[:MAX_ATTEMPTS]:
+    attempts = 0
+    for product in products:
+        if attempts >= MAX_ATTEMPTS:
+            break
         result = await scrape_one(cascade, product)
         result["domain"] = domain
         result["class"] = classify(result, product.get("truth"))
         result["truth"] = product.get("truth")
         pages.append(result)
-        if sum(1 for p in pages if p["class"] not in ("NO_PRICE",)) >= MAX_PRODUCTS:
+        if result["class"] != "NOT_A_PRODUCT":
+            attempts += 1   # a page that was positively not a product (404, article, category) is not a try at the store: look at the next candidate
+        if sum(1 for p in pages if p["class"] not in ("NO_PRICE", "NOT_A_PRODUCT")) >= MAX_PRODUCTS:
             break
         if result.get("failure") in WALL_FAILURES:
             break   # the store answered with a bot wall: more pages in the same minute only make it stricter (and cost minutes of browser time)
     rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
     classes = {p["class"] for p in pages}
-    outcome = "WRONG" if "WRONG" in classes else next(c for c in rank if c in classes and c != "WRONG")
-    if classes == {"NO_PRICE"} and pages and all(p.get("failure") in WALL_FAILURES for p in pages):
+    real = classes - {"NOT_A_PRODUCT"}
+    if not real:
+        # every page read was positively not a product page: nothing was measured about the extractor, so the coverage is UNKNOWN rather than NO_PRICE
+        if method == "pinned":
+            fresh = await measure_store(store, session, cascade, ignore_pin=True)
+            if fresh.get("pages"):
+                return {**fresh, "discovery": "pinned_stale"}
+        return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": pages}
+    outcome = "WRONG" if "WRONG" in real else next(c for c in rank if c in real and c != "WRONG")
+    if real == {"NO_PRICE"} and pages and all(p.get("failure") in WALL_FAILURES for p in pages if p["class"] == "NO_PRICE"):
         return {**record, "outcome": "BLOCKED", "pages": pages}   # the product pages themselves were walled (discovery got through)
-    if method == "pinned" and classes == {"NO_PRICE"}:
+    if method == "pinned" and real == {"NO_PRICE"}:
         # every pinned page now gives nothing (delisted since the pin was taken?): look for current product pages instead of scoring the store on dead ones forever
         fresh = await measure_store(store, session, cascade, ignore_pin=True)
         if fresh.get("pages"):
