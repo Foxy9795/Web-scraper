@@ -119,6 +119,21 @@ def zendriver_ready() -> bool:
     return chromium_executable() is not None
 
 
+@lru_cache(maxsize=1)
+def rnet_chrome_profile() -> Optional[str]:
+    """Name of the newest `ChromeNNN` profile in rnet (a Rust/BoringSSL HTTP client: a second, independent TLS stack next to curl_cffi), or None if rnet is missing."""
+    try:
+        import rnet
+        names = [m for m in dir(rnet.Impersonate) if re.fullmatch(r"Chrome\d+", m)]
+        return max(names, key=lambda m: int(m[6:])) if names else None
+    except Exception:
+        return None
+
+
+def rnet_available() -> bool:
+    return rnet_chrome_profile() is not None
+
+
 def playwright_executable_path() -> Optional[str]:
     """None when Playwright's own build is installed (let it choose); otherwise a compatible Chromium to launch explicitly."""
     expected = _expected_chromium_dirs()
@@ -128,7 +143,7 @@ def playwright_executable_path() -> Optional[str]:
 
 
 def status() -> Dict[str, bool]:
-    return {"camoufox": camoufox_ready(), "playwright": playwright_ready(), "zendriver": zendriver_ready(), "patchright": patchright_available()}
+    return {"camoufox": camoufox_ready(), "playwright": playwright_ready(), "zendriver": zendriver_ready(), "patchright": patchright_available(), "rnet": rnet_available()}
 
 
 def warn_once(engine: str) -> None:
@@ -164,6 +179,6 @@ def install_browsers(engines=("camoufox", "playwright")) -> Dict[str, bool]:
         except Exception as exc:
             logger.error("Installing %s failed: %s", engine, exc)
             results[engine] = False
-    for cached in (camoufox_ready, playwright_ready, _expected_chromium_dirs, _fallback_chromium_executable, chromium_executable, zendriver_ready):
+    for cached in (camoufox_ready, playwright_ready, _expected_chromium_dirs, _fallback_chromium_executable, chromium_executable, zendriver_ready, rnet_chrome_profile):
         cached.cache_clear()
     return results

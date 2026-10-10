@@ -4,13 +4,14 @@ import ShareablePriceClient from "./ShareablePriceClient";
 import { API_BASE } from "@/lib/api";
 
 interface PageProps {
-  params: {
+  // Next 15+: route params arrive as a promise
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const id = params.id;
+  const { id } = await params;
   try {
     const res = await fetch(`${API_BASE}/products/${id}`, { next: { revalidate: 60 } });
     if (res.ok) {
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default function ShareablePricePage({ params }: PageProps) {
-  const productId = parseInt(params.id, 10);
+export default async function ShareablePricePage({ params }: PageProps) {
+  const { id } = await params;
+  const productId = parseInt(id, 10);
   return <ShareablePriceClient productId={productId} />;
 }

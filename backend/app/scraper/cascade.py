@@ -1329,6 +1329,20 @@ class ScraperCascade:
         except Exception as e:
             _log_layer_error("L2", f"layer for {domain}", e)
 
+        # ── LAYER 2C: second TLS stack (rnet) when the curl_cffi handshake was refused or returned nothing usable ──
+        try:
+            if browser_setup.rnet_available():
+                logger.info(f"[Cascade L2C: rnet TLS] Retrying {domain} on a second TLS stack...")
+                html, status = await self._layer_2_rnet(url, proxy)
+                remember_block(html, status)
+                if html and 0 < status < 400 and not is_challenge_page(html, status):
+                    data, layer_tag = self._extract_product_from_html(html, url, domain, active_parser, "L2C_RNET")
+                    if data:
+                        logger.info(f"[Cascade L2C SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
+                        return data, "L2C_RNET"
+        except Exception as e:
+            _log_layer_error("L2C", f"layer for {domain}", e)
+
         # ── LAYER 2B: the platform's own product JSON (Shopify /products/<handle>.js), only after the HTML layers failed ──
         try:
             if "/products/" in url or "/product/" in url:
@@ -1678,6 +1692,40 @@ class ScraperCascade:
             self._last_html = text
             return text, resp.status_code
 
+    async def _layer_2_rnet(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
+        """
+        L2C: the same job as L2 on a second, independent TLS/HTTP2 stack (rnet, BoringSSL) with its own Chrome profile. A store that fingerprints
+        curl_cffi's handshake often accepts this one. rnet sends the User-Agent and client hints that belong to its profile by itself, so the identity
+        is consistent by construction. Redirects are followed by hand so every hop passes the SSRF guard.
+        """
+        import rnet
+        from urllib.parse import urljoin
+        profile = browser_setup.rnet_chrome_profile()
+        if not profile:
+            return None, 0
+        options = dict(impersonate=getattr(rnet.Impersonate, profile), allow_redirects=False, timeout=25, verify=True)
+        if proxy:
+            options["proxies"] = [rnet.Proxy.all(proxy)]
+        client = rnet.Client(**options)
+        target = url
+        try:
+            for _ in range(5):
+                if not await is_safe_url_host_async(target):
+                    return None, 0
+                response = await client.get(target)
+                status = int(response.status)
+                if status in (301, 302, 303, 307, 308):
+                    location = response.headers.get("location")
+                    if not location:
+                        return None, status
+                    target = urljoin(target, location.decode("utf-8", "replace") if isinstance(location, bytes) else str(location))
+                    continue
+                return await response.text(), status
+            return None, 310
+        except Exception as e:
+            _log_layer_error("L2C", f"rnet for {url}", e)
+            return None, 0
+
     async def _layer_2_curl_cffi(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
         """L2 with jittered-backoff retries on transient failures (never on 4xx or 429)."""
         return await retry_fetch(lambda: self._layer_2_curl_cffi_once(url, proxy), retries=1, label="L2")
@@ -1703,7 +1751,7 @@ class ScraperCascade:
                 "Sec-Fetch-Dest": "document",
             }
         elif "ebay." in domain or "ebay.com" in url:
-            profile = "safari17_0"
+            profile = "safari17_2_ios"
             headers = {
                 "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -1714,7 +1762,7 @@ class ScraperCascade:
             elif "ebay.com" in target_url and "m.ebay.com" not in target_url:
                 target_url = target_url.replace("ebay.com", "m.ebay.com")
         elif "tatacliq.com" in domain or "tatacliq.com" in url:
-            profile = "safari17_0"
+            profile = "safari17_2_ios"
             headers = {
                 "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -1728,7 +1776,7 @@ class ScraperCascade:
                 "Accept-Language": "en-US,en;q=0.9",
             }
         elif "lululemon.com" in domain or "lululemon.com" in url:
-            profile = "safari17_0"
+            profile = "safari17_2_ios"
             headers = {
                 "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",

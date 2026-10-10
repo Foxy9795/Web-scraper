@@ -97,11 +97,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      # Informational for now: the remaining findings are in Next.js 14 (DoS / request-smuggling advisories fixed only in Next 15+)
-      # and in build-time tooling. Remove continue-on-error once the app is on Next 15+.
+      # Production dependencies only: the remaining advisories are in build-time tooling (Tailwind 3 internals, the lint plugin).
       - name: Dependency audit (npm audit, production deps)
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
 
       - name: Next.js production build
         run: npm run build

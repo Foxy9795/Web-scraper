@@ -10,13 +10,6 @@ import logging
 from app.scraper.browser_identity import CHROME_WIN_UA, CHROME_MAC_UA, CHROME_SEC_CH_UA
 logger = logging.getLogger(__name__)
 
-try:
-    from browserforge.headers import HeaderGenerator
-    _hg = HeaderGenerator()
-except Exception:
-    _hg = None
-
-
 CHROME_CLIENT_HINTS = {
     "windows": {
         "sec-ch-ua": CHROME_SEC_CH_UA,
@@ -53,21 +46,6 @@ class SmartHeaderGenerator:
         Builds a comprehensive dictionary of modern browser headers.
         Uses BrowserForge statistical distributions if available, falling back to static profiles.
         """
-        if _hg and not user_agent:
-            try:
-                b_type = "chrome"
-                os_type = "windows" if platform == "windows" else ("android" if is_mobile else "macos")
-                generated = _hg.generate(browser=b_type, os=os_type)
-                if generated:
-                    headers = dict(generated)
-                    if "amazon" in domain:
-                        headers["rtt"] = str(random.choice([50, 100, 150]))
-                        headers["downlink"] = "10"
-                        headers["ect"] = "4g"
-                    return headers
-            except Exception:
-                logger.debug("smart_header_generator.get_browser_headers: ignored error", exc_info=True)
-
         ua = user_agent or (
             CHROME_WIN_UA
             if platform == "windows" else

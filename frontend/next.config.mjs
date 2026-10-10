@@ -4,9 +4,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   typescript: {
     // Type checking is done in a dedicated tsc --noEmit step
     ignoreBuildErrors: true,

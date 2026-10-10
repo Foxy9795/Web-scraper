@@ -70,7 +70,7 @@ credentials (`conftest.py`), so it never touches your real data or calls paid AP
 
 ```
 backend/    FastAPI + async SQLAlchemy (SQLite WAL; Postgres via DATABASE_URL), scraper cascade, scheduler, alerts
-frontend/   Next.js 14 (App Router) + Tailwind + Chart.js
+frontend/   Next.js 16 (App Router, React 19) + Tailwind + Chart.js
 extension/  Manifest V3 companion (popup ingest + inline overlay; backend calls relayed through the service worker)
 desktop/    PyWebView/Tk shell
 infra/      docker-compose (Postgres + Redis + backend + frontend)

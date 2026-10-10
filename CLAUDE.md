@@ -1,7 +1,7 @@
 # PriceHound — Project Guide for Claude
 
 Self-hosted multi-store price tracker. Backend: FastAPI + async SQLAlchemy 2 (SQLite WAL, Postgres optional).
-Frontend: Next.js 14 App Router. Extra: Manifest V3 browser extension, PyWebView desktop shell, docker-compose.
+Frontend: Next.js 16 App Router (React 19). Extra: Manifest V3 browser extension, PyWebView desktop shell, docker-compose.
 Start with [`README.md`](README.md); the history of how this tree was built is in [`FINDINGS.md`](FINDINGS.md).
 
 ## Commands

@@ -57,7 +57,7 @@ async def test_zendriver_layer_returns_the_javascript_rendered_price(local_produ
 
 
 def test_status_reports_every_engine():
-    assert set(browser_setup.status()) == {"camoufox", "playwright", "zendriver", "patchright"}
+    assert set(browser_setup.status()) == {"camoufox", "playwright", "zendriver", "patchright", "rnet"}
 
 
 def test_chromium_executable_points_at_a_real_file_when_a_browser_is_installed():
