@@ -62,6 +62,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "html" / "not_product_pages"
     ("https://hp.com/in-en/shop/accessories-by-product-type", "category / guide slug"),
     ("https://petco.com/pet-education/dog/pet-parenting/fall-pet-safety-guide", "category / guide slug"),
     ("https://www.myer.com.au/buy/0-2-tog-sleeping-bag", "myer.com.au landing page"),
+    ("https://www.dji.com/altitude/5-things-to-try-with-your-new-black-friday-phantom-3", "dji.com landing page"),
     ("https://www.zeptonow.com/cn/paan-corner/cigarettes/cid/cd50825e-baf8-47fe-9abc-ed9556122a9a/scid/5bcbee47-7c83-4279-80f0-7ecc068496df", "/cid/ section"),
     ("https://www.lazada.sg/products/autolswtest-product-do-not-buy-202401261603-0-i2994236016.html", "placeholder test listing"),
 ])
@@ -77,6 +78,7 @@ def test_editorial_campaign_and_category_urls_are_not_product_candidates(url, re
     "https://www.chemistwarehouse.com.au/buy/118851/man-tan-aminotan-mousse-200ml",
     "https://www.footlocker.com/buy/flexible-shoes-for-toddlers-0adz07a",
     "https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt",
+    "https://www.dji.com/global/mini-4-pro",   # DJI's products are not under /altitude/ (its blog)
     "https://store.steampowered.com/app/1091500/Cyberpunk_2077/",
     "https://store.google.com/at/product/pixel_9",
     "https://www.example-store.com/en-us/catalog/product/view/id/48213/s/linen-shirt/",
@@ -102,12 +104,20 @@ def test_product_links_and_sitemap_entries_drop_non_product_addresses():
     ("sierra_something_went_wrong.html", "https://www.sierra.com/lp2/down-vs-synthetic-guide/", "error page (title: Sierra.com: Something went wrong)"),
     ("crucial_catalog_article.html", "https://www.crucial.com/catalog/crucial-pro-memory-ssd", "og:type article"),
     ("tchibo_wiki_article.html", "https://www.tchibo.de/kaffeeakademie/wiki/basteln-mit-kaffeefilter-ostern", "og:type article"),
+    # Steam serves a mature-rated app's URL as its birth-date prompt: the page declares its own route, and it has no price because it is not the app page
+    ("steam_agecheck.html", "https://store.steampowered.com/app/1091500/Cyberpunk_2077/?snr=1_4_seasonalsale__tab-TopGrossing", "age verification page (route /agecheck/)"),
     # a JavaScript shell merely LACKS product markup: that is an extractor gap to be reported, never evidence that the page is not a product
     ("fanatical_js_shell.html", "https://www.fanatical.com/de/game/onimusha-way-of-the-sword", None),
     ("oneplus_js_shell.html", "https://www.oneplus.in/oneplus-nord-ce6-lite", None),
 ])
 def test_only_positive_evidence_marks_a_page_as_not_a_product(fixture, url, expected):
     assert msc.non_product_page_reason(url, (FIXTURES / fixture).read_text(encoding="utf-8")) == expected
+
+
+def test_a_steam_app_page_is_not_mistaken_for_the_age_gate():
+    app_page = ('<html><head><title>Half-Life 2 on Steam</title><script type="application/json" id="valve-ssr-data">{"route":"/app/:id/:slug","cdn":"cdn.fastly.steamstatic.com",'
+                '"loaderData":[]}</script></head><body><div class="game_purchase_price price" data-price-final="999">$9.99</div></body></html>')
+    assert msc.non_product_page_reason("https://store.steampowered.com/app/220/HalfLife_2/", app_page) is None
 
 
 def test_a_page_with_product_markup_is_never_marked_not_a_product():
@@ -122,7 +132,27 @@ def test_classify_separates_not_a_product_from_a_real_failure():
 
 
 @pytest.mark.asyncio
-async def test_pages_that_are_not_products_are_skipped_not_scored_and_the_next_candidate_is_tried(monkeypatch):
+async def test_pages_that_are_not_products_do_not_use_up_a_try_and_the_next_candidate_is_looked_at(monkeypatch):
+    seen = []
+
+    async def fake_scrape_one(cascade, product):
+        seen.append(product["url"])
+        if "article" in product["url"]:
+            return {"url": product["url"], "price": None, "layer": "FAILED", "not_product_page": "og:type article"}
+        return {"url": product["url"], "price": None, "layer": "FAILED"}   # a real failure to extract: no evidence the page is not a product
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/article-{i}-123456"} for i in range(2)] + [{"url": f"https://{domain}/p/widget-{i}-123456"} for i in range(6)], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
+    assert record["outcome"] == "NO_PRICE", "the two article pages are not what decides the store"
+    assert [u.split("/")[-1][:7] for u in seen] == ["article", "article", "widget-", "widget-", "widget-", "widget-"], "the four real tries still happen after the two skipped pages"
+
+
+@pytest.mark.asyncio
+async def test_a_priced_page_after_skipped_ones_decides_the_store(monkeypatch):
     seen = []
 
     async def fake_scrape_one(cascade, product):
@@ -132,13 +162,31 @@ async def test_pages_that_are_not_products_are_skipped_not_scored_and_the_next_c
         return {"url": product["url"], "price": 19.0, "currency": "USD", "title": "Widget", "layer": "L2_CURL_CFFI", "source": "PAGE_STRUCTURED", "corroboration": "single"}
 
     async def fake_discover(session, domain, cascade=None):
-        return [{"url": f"https://{domain}/p/article-{i}-123456"} for i in range(5)] + [{"url": f"https://{domain}/p/widget-{i}-123456"} for i in range(2)], True, "sitemap"
+        return [{"url": f"https://{domain}/p/article-{i}-123456"} for i in range(2)] + [{"url": f"https://{domain}/p/widget-{i}-123456"} for i in range(3)], True, "sitemap"
 
     monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
     monkeypatch.setattr(msc, "discover", fake_discover)
     record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
-    assert record["outcome"] == "STRUCTURED_OK"
-    assert len(seen) == 7, "five non-product pages must not use up the four tries a store gets"
+    assert record["outcome"] == "STRUCTURED_OK" and len(seen) == 4
+
+
+@pytest.mark.asyncio
+async def test_skipped_pages_are_capped_so_a_store_cannot_run_past_its_time_budget(monkeypatch):
+    seen = []
+
+    async def fake_scrape_one(cascade, product):
+        seen.append(product["url"])
+        return {"url": product["url"], "price": None, "layer": "FAILED", "not_product_page": "error page (h1: 404)"}
+
+    async def fake_discover(session, domain, cascade=None):
+        return [{"url": f"https://{domain}/p/gone-{i}-123456"} for i in range(msc.CANDIDATES)], True, "sitemap"
+
+    monkeypatch.setattr(msc, "scrape_one", fake_scrape_one)
+    monkeypatch.setattr(msc, "discover", fake_discover)
+    record = await msc.measure_store({"name": "Shop", "domain": "shop.example.com", "country": "US"}, None, None)
+    assert record["outcome"] == "NO_PRODUCT_FOUND"
+    assert len(seen) == msc.MAX_ATTEMPTS + msc.MAX_SKIPPED, "at most the four tries plus two skipped pages are scraped, whatever discovery returned"
+    assert msc.STORE_TIMEOUT >= 900 + msc.MAX_SKIPPED * msc.PER_URL_TIMEOUT, "the outer per-store timeout must cover the pages the cap allows"
 
 
 @pytest.mark.asyncio

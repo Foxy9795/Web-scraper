@@ -16,7 +16,7 @@ Outcome classes (best first):
   WRONG             price disagrees with the independent feed
   OUT_OF_STOCK      the page was read and states the item is unavailable (no current price to record; the extractor worked)
   NO_PRICE          product pages were found and fetched but no price could be extracted (blocked, JS-only, or unsupported)
-  NOT_A_PRODUCT     (page level only, never a store outcome) the page read is positively not a product page: an error page, an article, a collection
+  NOT_A_PRODUCT     (page level only, never a store outcome) the page read is positively not a product page: an error page, an article, a collection, an age-verification prompt
   NO_PRODUCT_FOUND  no product page could be discovered, or every page tried was positively NOT a product page (a 404, an article, a category: coverage UNKNOWN, not a failure of the extractor)
   BLOCKED           the site answered 403/429/503 to discovery, or every product page tried came back as a bot wall (CAPTCHA / WAF challenge)
   UNREACHABLE       the site did not answer (timeout, DNS, TLS)
@@ -52,6 +52,8 @@ from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp
 PER_URL_TIMEOUT = 150   # the browser layer (Camoufox, then Playwright) can need two minutes on a JavaScript storefront under load
 MAX_PRODUCTS = 2     # priced results wanted per store
 MAX_ATTEMPTS = 4     # candidate pages tried before giving up (one junk sample must not decide a store)
+MAX_SKIPPED = 2      # extra pages allowed for ones that are positively NOT product pages (404, article, category): they do not use up a try, but each can cost a full PER_URL_TIMEOUT
+STORE_TIMEOUT = 900 + MAX_SKIPPED * PER_URL_TIMEOUT   # one store's whole measurement; the skipped pages are budgeted on top of the original 900 s
 WALL_FAILURES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED"})   # cascade FailureReason values that mean a bot wall, not a parser gap
 CANDIDATES = 8       # candidate product URLs discovered per store
 _LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
@@ -76,7 +78,8 @@ _LEGAL_SLUG_RE = re.compile(r"(?:^|[-_])(?:declaration-of-conformity|konformit\w
 _LOCALE_SEGMENT_RE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$")
 _TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   # a seller's own placeholder listing (lazada.sg "autolswtest-product-do-not-buy-...")
 # A store whose "/buy/<phrase>" pages are search landing pages (Myer's products live under /p/); chemistwarehouse.com.au /buy/<id>/<slug> and footlocker are not affected.
-_STORE_NON_PDP_PATHS = {"myer.com.au": re.compile(r"^/buy/")}
+# dji.com/altitude/<article> is DJI's blog (the saved page is "5 Things to Try With Your New Black Friday Phantom 3"); its products live under /<region>/<model>.
+_STORE_NON_PDP_PATHS = {"myer.com.au": re.compile(r"^/buy/"), "dji.com": re.compile(r"^/altitude/")}
 
 
 def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
@@ -118,6 +121,9 @@ _ERROR_PAGE_RE = re.compile(r"\b(?:404|page not found|not found|something went w
 _META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
 _OG_ARTICLE_TAG_RE = re.compile(r"""property\s*=\s*["']og:type["']""", re.I)
 _OG_ARTICLE_VALUE_RE = re.compile(r"""content\s*=\s*["'](?:article|blog|news)""", re.I)
+# Steam answers a mature-rated app with its age-verification route: the page it serves is a birth-date prompt, not the app's store page. The page says so itself
+# ("route":"/agecheck/:type/:id" in its server-rendered data); it carries no price because it is not the product page, so it must not be scored as one.
+_AGE_GATE_RE = re.compile(r"""["']route["']\s*:\s*["']/agecheck/""")
 
 
 def _declares_article(head: str) -> bool:
@@ -130,6 +136,8 @@ def non_product_page_reason(url: str, html: str) -> Optional[str]:
     if not html:
         return None
     head = html[:600_000]
+    if _AGE_GATE_RE.search(head):
+        return "age verification page (route /agecheck/)"   # the page's own declaration, so it outranks what the URL suggests
     if has_strong_product_evidence(head) or url_declares_product(url):
         return None
     title = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
@@ -482,7 +490,7 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": []}
     pages = []
     attempts = 0
-    for product in products:
+    for product in products[:MAX_ATTEMPTS + MAX_SKIPPED]:
         if attempts >= MAX_ATTEMPTS:
             break
         result = await scrape_one(cascade, product)
@@ -589,7 +597,7 @@ async def main() -> int:
             nonlocal finished
             async with sem:
                 try:
-                    rec = await asyncio.wait_for(measure_store(store, session, cascade), 900)
+                    rec = await asyncio.wait_for(measure_store(store, session, cascade), STORE_TIMEOUT)
                 except Exception as exc:
                     rec = {"name": store["name"], "domain": store["domain"], "discovery": "none", "outcome": "UNREACHABLE", "pages": [], "error": type(exc).__name__}
             async with lock:
