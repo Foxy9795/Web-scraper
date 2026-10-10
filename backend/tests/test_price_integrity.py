@@ -70,9 +70,26 @@ def test_flagged_anomaly_does_not_become_the_all_time_low():
 
 
 def test_trusted_history_still_produces_all_time_low():
-    histories = [_hist(120), _hist(110), _hist(100)]
+    # three earlier readings spread over more than a week: enough evidence for a "lowest ever" claim
+    histories = [_hist(120, days_ago=30), _hist(110, days_ago=15), _hist(100, days_ago=9)]
     metrics = compute_listing_deal_metrics(current_price=95.0, original_price=130.0, currency="USD", price_histories=histories)
-    assert metrics["is_all_time_low"] is True
+    assert metrics["is_all_time_low"] is True and metrics["is_lowest_in_90_days"] is True
+    assert metrics["has_enough_history"] is True and metrics["history_readings"] == 3
+
+
+def test_a_single_reading_is_never_called_an_all_time_low():
+    """A product just added has one reading: its current price would trivially be its own lowest ever. No such claim, no invented percentile."""
+    metrics = compute_listing_deal_metrics(current_price=95.0, original_price=None, currency="USD", price_histories=[])
+    assert metrics["is_all_time_low"] is False and metrics["is_lowest_in_90_days"] is False
+    assert metrics["has_enough_history"] is False
+    assert metrics["percentile_90_days"] is None
+    assert metrics["deal_rating"] not in ("STEAL", "GREAT_DEAL")
+
+
+def test_readings_taken_within_a_day_are_not_enough_history():
+    histories = [_hist(120, days_ago=0.9), _hist(110, days_ago=0.5), _hist(100, days_ago=0.1)]
+    metrics = compute_listing_deal_metrics(current_price=95.0, original_price=None, currency="USD", price_histories=histories)
+    assert metrics["is_all_time_low"] is False and metrics["has_enough_history"] is False
 
 
 # ─────────────────────────── scheduler end-to-end ───────────────────────────

@@ -16,8 +16,10 @@ export const PriceMatchDossierModal: React.FC<PriceMatchDossierModalProps> = ({
   currencySymbol,
 }) => {
   const { themeConfig, playClickSound } = useSettings();
+  // Defensive: an answer without these fields (e.g. a product with one store) must not crash the whole product page
+  const allClaims = data?.all_claims ?? [];
   const [selectedClaim, setSelectedClaim] = useState<PriceMatchClaim | null>(
-    data.primary_claim || (data.all_claims.length > 0 ? data.all_claims[0] : null)
+    data?.primary_claim || (allClaims.length > 0 ? allClaims[0] : null)
   );
   const [copied, setCopied] = useState(false);
 
@@ -28,11 +30,11 @@ export const PriceMatchDossierModal: React.FC<PriceMatchDossierModalProps> = ({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  if (!data.is_eligible || !selectedClaim) {
+  if (!data?.is_eligible || !selectedClaim) {
     return (
       <div className="p-8 text-center rounded-2xl bg-white/[0.02] border border-dashed border-white/10 text-zinc-400 text-xs">
         <ShieldCheck className="w-8 h-8 text-zinc-500 mx-auto mb-2 opacity-50" />
-        No price match discrepancies detected across tracked stores for this item. All stores are currently aligned.
+        {data?.message || "No price match discrepancies detected across tracked stores for this item. All stores are currently aligned."}
       </div>
     );
   }

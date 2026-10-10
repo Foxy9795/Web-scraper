@@ -510,6 +510,8 @@ interface SettingsContextType {
   playClickSound: (overrideStyle?: SoundStyle) => void;
   // Creative Layout Archetypes (11 Distinct Layouts)
   layoutArchetype: LayoutArchetype;
+  /** true once the user has picked a format (saved or chosen this session); until then the home page keeps its default layout */
+  layoutArchetypeChosen: boolean;
   setLayoutArchetype: (archetype: LayoutArchetype) => void;
 }
 
@@ -539,6 +541,7 @@ const SettingsContext = createContext<SettingsContextType>({
   soundVolume: 0.5,
   playClickSound: () => {},
   layoutArchetype: "nordic-sage",
+  layoutArchetypeChosen: false,
   setLayoutArchetype: () => {},
 });
 
@@ -556,6 +559,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [soundStyle, setSoundStyleState] = useState<SoundStyle>("pop");
   const [soundVolume, setSoundVolumeState] = useState<number>(0);
   const [layoutArchetype, setLayoutArchetypeState] = useState<LayoutArchetype>("nordic-sage");
+  const [layoutArchetypeChosen, setLayoutArchetypeChosen] = useState(false);
 
   const applyBackgroundToDom = (color: string, currentTheme?: ThemeId) => {
     if (typeof document === "undefined") return;
@@ -615,6 +619,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const savedArchetype = localStorage.getItem("pricehound_layout_archetype") as LayoutArchetype;
       if (savedArchetype && ARCHETYPE_METADATA[savedArchetype]) {
         setLayoutArchetypeState(savedArchetype);
+        setLayoutArchetypeChosen(true);
       } else {
         setLayoutArchetypeState("nordic-sage");
       }
@@ -801,6 +806,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setLayoutArchetype = useCallback((archetype: LayoutArchetype) => {
     if (!ARCHETYPE_METADATA[archetype]) return;
     setLayoutArchetypeState(archetype);
+    setLayoutArchetypeChosen(true);
     try {
       localStorage.setItem("pricehound_layout_archetype", archetype);
     } catch (e) {
@@ -839,6 +845,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setSoundVolume,
         playClickSound,
         layoutArchetype,
+        layoutArchetypeChosen,
         setLayoutArchetype,
       }}
     >

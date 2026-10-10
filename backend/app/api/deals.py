@@ -77,7 +77,9 @@ async def compute_best_deals(db: AsyncSession, category: Optional[str], currency
                     "is_lowest_in_90_days": metrics["is_lowest_in_90_days"],
                     "is_all_time_low": metrics["is_all_time_low"],
                     "deal_rating": metrics["deal_rating"],
-                    "data_source": l.data_source.value
+                    "data_source": l.data_source.value,
+                    # when this price was actually read, so the UI can show a true age instead of inventing one
+                    "last_scraped_at": l.last_scraped_at.isoformat() if getattr(l, "last_scraped_at", None) else None,
                 })
 
     # Sort deals by discount percentage and deal rating

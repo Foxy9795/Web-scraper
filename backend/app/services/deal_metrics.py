@@ -44,6 +44,7 @@ def compute_listing_deal_metrics(
     hist_prices_90d = []
     verified_scrapes = 0
     provenance_weights = []
+    stamps = []   # when each stored reading was taken, to know how much real history exists
 
     for h in trusted_histories(price_histories):
         rec_time = getattr(h, "recorded_at", None)
@@ -80,8 +81,15 @@ def compute_listing_deal_metrics(
                     rec_time_aware = rec_time.replace(tzinfo=timezone.utc)
                 else:
                     rec_time_aware = rec_time.astimezone(timezone.utc)
+                stamps.append(rec_time_aware)
                 if rec_time_aware >= ninety_days_ago:
                     hist_prices_90d.append(norm_p)
+
+    # Evidence rule (also used by discount_authenticity): a "lowest ever" claim needs at least 3 earlier readings spread over 7+ days.
+    # With a single reading the current price would trivially be its own all-time low, so no such claim is made.
+    history_readings = len(hist_prices_all)
+    history_days = round((now - min(stamps)).total_seconds() / 86400, 1) if stamps else 0.0
+    enough_history = history_readings >= 3 and history_days >= 7
 
     # Include current price in the historical spectrum
     hist_prices_all.append(norm_current)
@@ -93,8 +101,8 @@ def compute_listing_deal_metrics(
     min_90d = min(hist_prices_90d)
     max_90d = max(hist_prices_90d)
 
-    is_all_time_low = norm_current <= min_all + 0.01
-    is_lowest_90d = norm_current <= min_90d + 0.01
+    is_all_time_low = enough_history and norm_current <= min_all + 0.01
+    is_lowest_90d = enough_history and norm_current <= min_90d + 0.01
 
     # Compute genuine discount percentage only if authentic original_price was scraped
     discount_pct = 0.0
@@ -102,10 +110,10 @@ def compute_listing_deal_metrics(
         discount_pct = round(((original_price - current_price) / original_price) * 100.0, 1)
 
     # Calculate 90-day price percentile (0% = lowest price, 100% = highest price)
-    if len(hist_prices_90d) > 1 and max_90d > min_90d:
+    if enough_history and len(hist_prices_90d) > 1 and max_90d > min_90d:
         percentile_90d = round(((norm_current - min_90d) / (max_90d - min_90d)) * 100.0, 1)
     else:
-        percentile_90d = 50.0
+        percentile_90d = None   # unknown, not a made-up 50%
 
     # Authentic Deal Rating
     if discount_pct >= 30.0 or (is_all_time_low and discount_pct >= 20.0):
@@ -137,6 +145,9 @@ def compute_listing_deal_metrics(
         "target_currency_price": norm_current,
         "is_lowest_in_90_days": is_lowest_90d,
         "is_all_time_low": is_all_time_low,
+        "has_enough_history": enough_history,
+        "history_readings": history_readings,
+        "history_days": history_days,
         "percentile_90_days": percentile_90d,
         "discount_percent": discount_pct,
         "historical_low_90d": min_90d,

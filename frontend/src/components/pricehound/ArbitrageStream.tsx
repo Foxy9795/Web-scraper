@@ -15,9 +15,10 @@ interface StreamItem {
   storeDomain: string;
   from: number;
   to: number;
+  currency: string;   // the currency `from` and `to` are already in (the API converted them)
   discount: number;
   image: string;
-  at: number;
+  at: number | null;   // when the price was really read; null when unknown
 }
 
 const formatAgo = (at: number, now: number) => {
@@ -61,10 +62,8 @@ export const ArbitrageStream: React.FC<{
         if (liveDeals.length > 0) {
           // Initialize stream with top 4-5 real deals
           const initialItems: StreamItem[] = liveDeals.slice(0, 5).map((d, idx) => {
-            const disc = d.discount_percent || 15;
-            const fromPrice = d.converted_original_price != null
-              ? d.converted_original_price
-              : (d.converted_price / Math.max(0.01, 1 - disc / 100));
+            const disc = d.discount_percent || 0;   // unknown stays unknown: never assume a discount
+            const fromPrice = d.converted_original_price != null ? d.converted_original_price : d.converted_price;
             const slug = d.store_domain?.split(".")[0] || d.store_name?.toLowerCase().replace(/\s+/g, "") || "amazon";
 
             return {
@@ -73,11 +72,12 @@ export const ArbitrageStream: React.FC<{
               name: d.product_title,
               store: d.store_name,
               storeDomain: slug,
-              from: Math.round(fromPrice),
-              to: Math.round(d.converted_price),
+              from: fromPrice,
+              to: d.converted_price,
+              currency: d.display_currency || currency,
               discount: Math.round(disc),
               image: d.image_url || "",
-              at: Date.now() - (idx * 24000 + 4000),
+              at: d.last_scraped_at ? Date.parse(d.last_scraped_at) : null,
             };
           });
 
@@ -106,26 +106,28 @@ export const ArbitrageStream: React.FC<{
       const nextDeal = pool[poolIndexRef.current % pool.length];
       poolIndexRef.current = (poolIndexRef.current + 1) % pool.length;
 
-      const disc = nextDeal.discount_percent || 15;
-      const fromPrice = nextDeal.converted_original_price != null
-        ? nextDeal.converted_original_price
-        : (nextDeal.converted_price / Math.max(0.01, 1 - disc / 100));
+      const disc = nextDeal.discount_percent || 0;
+      const fromPrice = nextDeal.converted_original_price != null ? nextDeal.converted_original_price : nextDeal.converted_price;
       const slug = nextDeal.store_domain?.split(".")[0] || nextDeal.store_name?.toLowerCase().replace(/\s+/g, "") || "amazon";
 
       const newItem: StreamItem = {
-        id: `stream-${nextDeal.product_id}-${slug}-${Date.now()}`,
+        id: `stream-${nextDeal.product_id}-${slug}`,
         productId: nextDeal.product_id,
         name: nextDeal.product_title,
         store: nextDeal.store_name,
         storeDomain: slug,
-        from: Math.round(fromPrice),
-        to: Math.round(nextDeal.converted_price),
+        from: fromPrice,
+        to: nextDeal.converted_price,
+        currency: nextDeal.display_currency || currency,
         discount: Math.round(disc),
         image: nextDeal.image_url || "",
-        at: Date.now(),
+        at: nextDeal.last_scraped_at ? Date.parse(nextDeal.last_scraped_at) : null,
       };
 
-      setItems((prev) => [newItem, ...prev.slice(0, 4)]);
+      // Re-adding a deal that is already on screen is not news (the feed used to repeat the same few products with fresh timestamps)
+      setItems((prev) => (prev.some((p) => p.productId === newItem.productId && p.storeDomain === newItem.storeDomain)
+        ? prev
+        : [newItem, ...prev.slice(0, 4)]));
     }, 9000);
 
     return () => clearInterval(interval);
@@ -181,7 +183,7 @@ export const ArbitrageStream: React.FC<{
           <ul className="mt-4 space-y-2.5">
             <AnimatePresence initial={false}>
               {items.map((item) => {
-                const isFresh = now - item.at < 6000;
+                const isFresh = item.at !== null && now - item.at < 6000;
                 const isTracked = trackedIds.has(item.id);
 
                 return (
@@ -222,7 +224,7 @@ export const ArbitrageStream: React.FC<{
                         <span className="capitalize font-medium truncate max-w-[90px]">{item.store}</span>
                         <span className="text-slate-600">·</span>
                         <span className="text-slate-400 font-mono text-[10px]">
-                          {formatAgo(item.at, now)}
+                          {item.at !== null ? `checked ${formatAgo(item.at, now)}` : "checked: unknown"}
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-xs font-semibold text-white group-hover:text-amber-200 transition-colors">
@@ -230,11 +232,11 @@ export const ArbitrageStream: React.FC<{
                       </p>
                       <div className="mt-1 flex items-baseline gap-2">
                         <span className="text-xs font-extrabold text-emerald-300 tabular-nums">
-                          {formatPrice(item.to)}
+                          {formatPrice(item.to, item.currency)}
                         </span>
                         {item.from > item.to && (
                           <span className="text-[10px] text-slate-500 line-through tabular-nums">
-                            {formatPrice(item.from)}
+                            {formatPrice(item.from, item.currency)}
                           </span>
                         )}
                         {item.discount > 0 && (

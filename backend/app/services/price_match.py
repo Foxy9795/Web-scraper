@@ -61,6 +61,21 @@ RETAILER_PRICE_MATCH_POLICIES: Dict[str, Dict[str, Any]] = {
 }
 
 
+def _not_eligible(message: str) -> Dict[str, Any]:
+    """The 'nothing to claim' answer. It has EVERY field the frontend reads: a short answer without all_claims used to crash the product page."""
+    return {
+        "is_eligible": False,
+        "message": message,
+        "total_claims_found": 0,
+        "best_savings_amount": 0.0,
+        "best_savings_pct": 0.0,
+        "primary_claim": None,
+        "all_claims": [],
+        "claims": [],
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 def generate_price_match_dossier(
     product_title: str,
     brand: str,
@@ -73,11 +88,7 @@ def generate_price_match_dossier(
     an official 1-Click Price Match Claim Dossier with support scripts.
     """
     if not listings or len(listings) < 2:
-        return {
-            "is_eligible": False,
-            "message": "At least 2 active store listings are required to evaluate price matching.",
-            "claims": []
-        }
+        return _not_eligible("At least 2 active store listings are required to evaluate price matching.")
 
     # Extract valid in-stock listings with verified SCRAPED_LIVE provenance
     # Stale, flagged anomaly, or unavailable data is strictly excluded from retailer match claims
@@ -95,16 +106,7 @@ def generate_price_match_dossier(
         valid_listings.append(l)
 
     if len(valid_listings) < 2:
-        return {
-            "is_eligible": False,
-            "message": "At least 2 verified in-stock live retailer listings are required to generate authentic price match claims.",
-            "total_claims_found": 0,
-            "best_savings_amount": 0.0,
-            "best_savings_pct": 0.0,
-            "primary_claim": None,
-            "all_claims": [],
-            "claims": []
-        }
+        return _not_eligible("At least 2 verified in-stock live retailer listings are required to generate authentic price match claims.")
 
     # Sort lowest to highest price
     sorted_listings = sorted(valid_listings, key=lambda x: x["converted_price"])

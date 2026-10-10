@@ -2051,7 +2051,9 @@ export default function SettingsPage() {
                       <div>
                         <div className="text-xs font-bold text-white">Pending Digest Queue</div>
                         <div className="text-[10px] text-zinc-400 mt-0.5">
-                          {digestData?.summary || "No alerts waiting in your digest queue right now."}
+                          {digestData && digestData.pending_count > 0
+                            ? `${digestData.pending_count} alert(s) waiting: ${digestData.summary?.drops_count ?? 0} price drop(s), ${digestData.summary?.restocks_count ?? 0} restock(s).`
+                            : "No alerts waiting in your digest queue right now."}
                         </div>
                       </div>
 

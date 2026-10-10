@@ -184,6 +184,8 @@ export interface DealItem {
   is_all_time_low: boolean;
   deal_rating: string;
   data_source: string;
+  /** when this price was actually read (null if unknown) */
+  last_scraped_at?: string | null;
 }
 
 export interface DealMetrics {
@@ -712,6 +714,8 @@ export interface PriceMatchData {
   primary_claim: PriceMatchClaim | null;
   all_claims: PriceMatchClaim[];
   generated_at: string;
+  /** why there is nothing to claim (for example, only one store is tracked) */
+  message?: string;
 }
 
 export interface GeoMarket {
@@ -1483,12 +1487,23 @@ export interface DigestItem {
   queued_at: string;
 }
 
+export interface DigestSummary {
+  total_items: number;
+  drops_count: number;
+  restocks_count: number;
+  subject: string;
+  html: string;      // never inject this: it contains scraped product titles
+  markdown: string;
+}
+
 export interface DigestPendingResponse {
   digest_frequency: "instant" | "daily" | "weekly" | string;
   pending_count: number;
-  summary: string;
+  summary: DigestSummary;
   items: DigestItem[];
 }
+
+export const EMPTY_DIGEST_SUMMARY: DigestSummary = { total_items: 0, drops_count: 0, restocks_count: 0, subject: "", html: "", markdown: "" };
 
 export async function getPendingDigest(): Promise<DigestPendingResponse> {
   const res = await fetch(`${API_BASE}/digest/pending`, {
@@ -1496,7 +1511,7 @@ export async function getPendingDigest(): Promise<DigestPendingResponse> {
   });
   if (!res.ok) {
     if (res.status === 401) {
-      return { digest_frequency: "instant", pending_count: 0, summary: "", items: [] };
+      return { digest_frequency: "instant", pending_count: 0, summary: EMPTY_DIGEST_SUMMARY, items: [] };
     }
     throw new Error("Failed to fetch pending digest queue");
   }
