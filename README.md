@@ -54,7 +54,7 @@ Browser extension: `chrome://extensions` → Developer mode → *Load unpacked* 
 
 ```bash
 cd backend
-pytest tests/                       # 1046 tests, all passing
+pytest tests/                       # 1243 tests (1 skipped without a Brotli decoder), all passing
 ruff check .                        # defect rules only (see ruff.toml)
 python verify_rule1_deps.py         # every import in app/ is declared in requirements.txt
 
