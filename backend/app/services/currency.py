@@ -2,7 +2,7 @@ import logging
 import re
 import time
 import httpx
-from typing import Dict, Optional, Any
+from typing import Dict, Iterable, Optional, Any, Tuple
 
 logger = logging.getLogger("pricehound.currency")
 
@@ -174,9 +174,31 @@ def get_exchange_rate_metadata() -> Dict[str, Any]:
     }
 
 
-def convert_currency(amount: float, from_currency: str, to_currency: str) -> float:
+# Codes already reported as having no rate (one warning per code, not one per price).
+_WARNED_NO_RATE: set = set()
+
+
+def get_exchange_rate(currency: Optional[str]) -> Optional[float]:
+    """Units of `currency` per 1 USD, or None when no rate is known (never a placeholder 1.0)."""
+    code = (currency or "USD").upper().strip()
+    rate = EXCHANGE_RATES.get(code)
+    if rate is None or rate <= 0:
+        return None
+    return rate
+
+
+def has_exchange_rate(currency: Optional[str]) -> bool:
+    return get_exchange_rate(currency) is not None
+
+
+def convert_currency(amount: float, from_currency: str, to_currency: str) -> Optional[float]:
     """
-    Converts a price amount from one currency to another using authoritative real-time rates.
+    Converts a price amount from one currency to another using the live rates (or the baseline table when offline).
+
+    Returns None when either currency has no known rate: an unknown code used to fall back to a rate of 1.0, which turned e.g. a
+    RUB price into the same number of dollars. Callers must treat None as "cannot compare / cannot convert" and show the native
+    price in its own currency (see `convert_or_native`), never substitute a number. A non-positive or missing amount gives 0.0 and
+    the same currency on both sides returns the amount unchanged, neither of which needs a rate.
     """
     if not amount or amount <= 0:
         return 0.0
@@ -187,21 +209,53 @@ def convert_currency(amount: float, from_currency: str, to_currency: str) -> flo
     if from_curr == to_curr:
         return round(amount, 2)
 
-    from_rate = EXCHANGE_RATES.get(from_curr)
-    to_rate = EXCHANGE_RATES.get(to_curr)
+    from_rate = get_exchange_rate(from_curr)
+    to_rate = get_exchange_rate(to_curr)
 
-    if from_rate is None or from_rate <= 0:
-        logger.warning(f"[CurrencyWarning] Unrecognized source currency code: '{from_curr}'. Defaulting rate to 1.0.")
-        from_rate = 1.0
-    if to_rate is None or to_rate <= 0:
-        logger.warning(f"[CurrencyWarning] Unrecognized target currency code: '{to_curr}'. Defaulting rate to 1.0.")
-        to_rate = 1.0
+    if from_rate is None or to_rate is None:
+        for code, rate in ((from_curr, from_rate), (to_curr, to_rate)):
+            if rate is None and code not in _WARNED_NO_RATE:
+                _WARNED_NO_RATE.add(code)
+                logger.warning(f"[CurrencyWarning] No exchange rate for currency code '{code}'; amounts in it are not converted.")
+        return None
 
     # Convert to USD first, then to target currency
     usd_amount = amount / from_rate
     target_amount = usd_amount * to_rate
 
     return round(target_amount, 2)
+
+
+def display_currency_for(listing_currencies: Iterable[Optional[str]], requested: Optional[str]) -> Tuple[str, bool]:
+    """
+    (currency to present figures in, whether it is the requested one). The requested currency is used as long as at least one listing
+    converts to it. When none does (every listing is quoted in a currency with no exchange rate to it, e.g. a RUB-only product viewed
+    in USD) the figures are given in the currency most of the listings are quoted in, so they are native amounts with a true label
+    instead of numbers converted at an invented rate.
+    """
+    wanted = (requested or "USD").upper().strip()
+    codes = [(c or "USD").upper().strip() for c in listing_currencies]
+    if not codes or any(convert_currency(1.0, code, wanted) is not None for code in codes):
+        return wanted, True
+    counts: Dict[str, int] = {}
+    for code in codes:
+        counts[code] = counts.get(code, 0) + 1
+    return max(counts, key=lambda code: counts[code]), False     # ties keep the first listing's currency
+
+
+def convert_or_native(amount: Optional[float], from_currency: Optional[str], to_currency: Optional[str]) -> Tuple[Optional[float], str]:
+    """
+    (value, currency the value is expressed in): the converted amount in `to_currency` when a rate exists, otherwise the
+    unconverted amount in its own currency. Use it where a number must be shown and the label has to stay true.
+    """
+    source = (from_currency or "USD").upper().strip()
+    target = (to_currency or "USD").upper().strip()
+    if amount is None:
+        return None, target
+    converted = convert_currency(amount, source, target)
+    if converted is None:
+        return amount, source
+    return converted, target
 
 
 def format_currency_amount(amount: Optional[float], currency: str = "USD") -> str:
@@ -326,10 +380,12 @@ class CurrencyService:
     def __init__(self):
         self._rates_cache = EXCHANGE_RATES
 
-    def get_rate(self, currency: str) -> float:
-        return self._rates_cache.get(currency.upper(), 1.0)
+    def get_rate(self, currency: str) -> Optional[float]:
+        """Units per USD, or None for a currency with no known rate (never a placeholder 1.0)."""
+        rate = self._rates_cache.get((currency or "").upper().strip())
+        return rate if rate and rate > 0 else None
 
-    def convert(self, amount: float, from_curr: str, to_curr: str) -> float:
+    def convert(self, amount: float, from_curr: str, to_curr: str) -> Optional[float]:
         return convert_currency(amount, from_curr, to_curr)
 
     def format(self, amount: float, currency: str = "USD") -> str:

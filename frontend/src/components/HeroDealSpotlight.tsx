@@ -87,8 +87,9 @@ export const HeroDealSpotlight: React.FC = () => {
   const { currencySymbol, convertPrice, currency } = useCurrency();
   const deal = FEATURED_DEALS[selectedIdx];
 
-  const displayBest = convertPrice(deal.bestPrice, "USD", currency);
-  const displayOrig = convertPrice(deal.originalPrice, "USD", currency);
+  // The source amounts are USD and the display currency is one of the supported ones, so a rate always exists.
+  const displayBest = convertPrice(deal.bestPrice, "USD", currency) ?? 0;
+  const displayOrig = convertPrice(deal.originalPrice, "USD", currency) ?? 0;
   const displaySavings = displayOrig - displayBest;
 
   return (
@@ -195,7 +196,7 @@ export const HeroDealSpotlight: React.FC = () => {
               {/* Stores List */}
               <div className="space-y-3">
                 {deal.stores.map((store) => {
-                  const storePriceConverted = convertPrice(store.price, "USD", currency);
+                  const storePriceConverted = convertPrice(store.price, "USD", currency) ?? 0;
                   const isLowest = store.isBest;
                   const diffFromBest = storePriceConverted - displayBest;
 

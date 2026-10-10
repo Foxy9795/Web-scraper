@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { IntelligenceSuiteData, fetchProductIntelligence, askGeminiForDossier } from "@/lib/api";
 import { useSettings } from "@/context/SettingsContext";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { GhostPriceRadar } from "./GhostPriceRadar";
 import { PriceMatchDossierModal } from "./PriceMatchDossierModal";
 import { GeoArbitrageRadar } from "./GeoArbitrageRadar";
@@ -34,12 +34,15 @@ type TabType = "ai_dossier" | "movement" | "ghost" | "discount_auth" | "price_ma
 
 export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId }) => {
   const { themeConfig, playClickSound } = useSettings();
-  const { currency, currencySymbol } = useCurrency();
+  const { currency, currencySymbol: requestedSymbol } = useCurrency();
 
   const [activeTab, setActiveTab] = useState<TabType>("ai_dossier");
   const [data, setData] = useState<IntelligenceSuiteData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The figures come back in the requested currency, or - when none of the product's prices has an exchange rate to it - in the store's own
+  // currency (`data.currency`, explained by `data.currency_note`). Label them with the currency they are really in.
+  const currencySymbol = data?.currency && data.currency !== currency ? getCurrencySymbol(data.currency) : requestedSymbol;
 
   useEffect(() => {
     let isMounted = true;
@@ -195,6 +198,12 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
             );
           })}
         </div>
+
+        {data?.currency_note && (
+          <div className="mb-4 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[11px] font-mono text-amber-200">
+            {data.currency_note}
+          </div>
+        )}
 
         {/* Content Area */}
         {isLoading ? (

@@ -100,12 +100,21 @@ async def search_products(
         # "Best price" = the cheapest listing AFTER converting to one currency (INR 4,999 is not cheaper than USD 60), preferring new
         # condition, and reported in that listing's own currency (the old code took min() of raw numbers and labelled it with listing #1's currency).
         pool = [l for l in priced if (l.condition or "new") == "new"] or priced
-        best_listing = min(pool, key=lambda l: convert_currency(l.current_price, l.currency or "USD", "USD"))
+        # A listing whose currency has no exchange rate cannot be ranked against the others (an unknown code used to count as 1.0 USD).
+        ranked = [(usd, l) for l in pool for usd in [convert_currency(l.current_price, l.currency or "USD", "USD")] if usd is not None]
+        if ranked:
+            best_price_usd, best_listing = min(ranked, key=lambda t: t[0])
+        else:
+            # Nothing converts: the cheapest of the listings quoted in the first listing's currency, by their own prices, with no USD figure.
+            first_curr = pool[0].currency or "USD"
+            best_listing = min((l for l in pool if (l.currency or "USD") == first_curr), key=lambda l: l.current_price)
+            best_price_usd = None
         best_price = best_listing.current_price
         base_curr = best_listing.currency or "USD"
 
-        # Apply price filters (converted to USD for fair comparison)
-        best_price_usd = convert_currency(best_price, base_curr, "USD")
+        # Apply price filters (converted to USD for fair comparison); a price that cannot be converted cannot be shown to satisfy a USD filter
+        if (min_price is not None or max_price is not None) and best_price_usd is None:
+            continue
         if min_price is not None and best_price_usd < min_price:
             continue
         if max_price is not None and best_price_usd > max_price:
@@ -137,7 +146,8 @@ async def search_products(
             currency=base_curr,
             formatted_best_price=format_price(best_price, base_curr),
             converted_best_price=conv_best,
-            converted_formatted=format_price(conv_best, pref_curr),
+            # no exchange rate to the preferred currency: the text shows the listing's own price in its own currency (it carries its symbol)
+            converted_formatted=format_price(conv_best, pref_curr) if conv_best is not None else format_price(best_price, base_curr),
             preferred_currency=pref_curr,
             deal_rating=metrics["deal_rating"],
             discount_percent=metrics["discount_percent"],

@@ -398,11 +398,12 @@ async def check_single_product(product_id: int):
                     alert_curr = getattr(alert, "currency", None) or "USD"
                     list_curr = listing.currency or "USD"
                     from app.services.currency import convert_currency
+                    # The target is in the alert's currency, so the new price is converted to it. With no exchange rate for the pair the target
+                    # cannot be checked (unknown is not a hit). A drop percentage does not depend on the currency, so it uses the listing's own prices.
                     norm_new_price = convert_currency(new_price, list_curr, alert_curr)
-                    norm_old_price = convert_currency(old_price, list_curr, alert_curr) if old_price else None
 
-                    hit_target = bool(alert.target_price and norm_new_price <= alert.target_price)
-                    hit_drop_pct = bool(norm_old_price and norm_old_price > norm_new_price and (((norm_old_price - norm_new_price) / norm_old_price * 100.0) >= min_drop_pct))
+                    hit_target = bool(alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price)
+                    hit_drop_pct = bool(old_price and old_price > new_price and (((old_price - new_price) / old_price * 100.0) >= min_drop_pct))
                     is_restock_alert = bool(not old_in_stock and new_in_stock and new_price and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
 
                     if hit_target or hit_drop_pct or is_restock_alert:
@@ -478,6 +479,7 @@ async def check_single_product(product_id: int):
                     for a in user_alerts
                     if a.target_price is not None
                 ]
+                norm_targets = [t for t in norm_targets if t is not None]   # a target with no exchange rate to the listing's currency is left out
                 lowest_target = min(norm_targets, default=None)
                 await asyncio.to_thread(
                     trigger_price_alert,

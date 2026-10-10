@@ -87,7 +87,8 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
     for sp in existing_store_products:
         if sp.current_price and sp.current_price > 0:
             price_usd = convert_currency(sp.current_price, sp.currency, "USD")
-            ref_prices_usd.append(price_usd)
+            if price_usd is not None:      # a reference price in a currency with no exchange rate cannot serve as a USD baseline
+                ref_prices_usd.append(price_usd)
 
     avg_ref_price_usd = (sum(ref_prices_usd) / len(ref_prices_usd)) if ref_prices_usd else None
 
@@ -171,6 +172,10 @@ async def auto_discover_competitors_for_product(db: AsyncSession, product_id: in
         # Price sanity check: For electronics/hardware with model numbers, tighten bounds to 0.35x - 2.5x
         if avg_ref_price_usd:
             cand_price_usd = convert_currency(price, currency, "USD")
+            if cand_price_usd is None:
+                # Its price cannot be set against the stored prices without an exchange rate, so the sanity bound cannot vouch for it: skip it.
+                logger.info(f"Skipping candidate from {domain}: no exchange rate for {currency}, price cannot be checked against the stored listings")
+                continue
             cat_lower = (product.category or "").lower()
             is_electronics = any(k in cat_lower for k in ["electron", "comput", "hardware", "cpu", "gpu", "phone", "tv", "audio"]) or any(k in product.title.lower() for k in ["ryzen", "intel", "rtx", "gtx", "radeon", "ddr5", "ddr4", "geforce"])
             min_ratio = 0.35 if is_electronics else 0.20

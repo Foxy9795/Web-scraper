@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { PriceChart } from "@/components/PriceChart";
 import { ProductImage } from "@/components/ProductImage";
-import { useCurrency } from "@/context/CurrencyContext";
-import { API_BASE, ProductDetail } from "@/lib/api";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
+import { API_BASE, ProductDetail, StoreListing } from "@/lib/api";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 
 interface ShareablePriceClientProps {
@@ -30,7 +30,13 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const { currency, currencySymbol } = useCurrency();
-  const formatPrice = (val: number) => `${currencySymbol}${val.toFixed(2)}`;
+  // Amounts are in the display currency unless a currency code says otherwise: a listing whose currency has no exchange rate is shown at its own price in its own currency.
+  const formatPrice = (val: number, code?: string | null) => `${code && code !== currency ? getCurrencySymbol(code) : currencySymbol}${val.toFixed(2)}`;
+  const listingPrice = (l?: StoreListing) =>
+    l?.converted_price != null ? formatPrice(l.converted_price)
+      : l?.native_price != null ? formatPrice(l.native_price, l.native_currency)
+        : l?.price != null ? formatPrice(l.price, l.currency)
+          : "N/A";
 
   useEffect(() => {
     async function loadData() {
@@ -161,14 +167,14 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
                 <div>
                   <span className="text-xs text-zinc-400 block mb-1">Lowest Tracked Price</span>
                   <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-                    {formatPrice(bestListing?.converted_price || 0)}
+                    {listingPrice(bestListing)}
                   </div>
                 </div>
                 {historicalLow && (
                   <div className="pl-4 border-l border-zinc-800">
                     <span className="text-xs text-zinc-400 block mb-1">90-Day Low</span>
                     <div className="text-lg font-bold text-emerald-400">
-                      {formatPrice(historicalLow)}
+                      {formatPrice(historicalLow, bestListing?.deal_metrics?.metrics_currency)}
                     </div>
                   </div>
                 )}
@@ -245,7 +251,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="font-extrabold text-white">
-                      {formatPrice(l.converted_price || l.price || 0)}
+                      {listingPrice(l)}
                     </span>
                     <a
                       href={cleanStoreUrl(l.url)}

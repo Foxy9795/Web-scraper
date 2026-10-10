@@ -47,6 +47,9 @@ cd frontend && npx tsc --noEmit && npm run build
   `is_genuine_product_pdp_url`. Never loosen these to recover a store without re-running `scripts/measure_store_coverage.py` and the 'working' count.
 * **Currency** — never default silently to USD: `currency.infer_currency_from_domain_or_text` knows country domains/subdomains, and `platform_currency` relabels markup whose
   currency contradicts the platform's own analytics amount. A page's explicit `priceCurrency` still wins unless the platform amount proves it wrong.
+  **Never convert at an invented rate:** `convert_currency` returns `None` when either currency has no rate (it used to fall back to 1.0, so RUB 5,000 became "5,000" of anything). A caller either
+  skips that amount (ranking, sums, medians, alert targets) or shows the native price in its own currency (`convert_or_native`, `display_currency_for`); the frontend's `convertPrice` returns `null`
+  and `convertOrNative` labels the amount with the currency it is really in. Tests: `tests/test_currency_unknown_rates.py`.
 * **First-party store APIs** — `scraper/official_api_resolvers.py` (Target RedSky, Best Buy priceBlocks; layer L0A) and `scraper/platform_apis.py` (Shopify `/products/<handle>.js`, layer L2B,
   only after the HTML layers failed) call a store's OWN product endpoint with a normal request. Each checks identity (response id == URL id), reports stock only when the response states it
   (Target's endpoint carries none, so stock stays unknown), takes currency from the response, and returns None when refused. These two modules call the store's own endpoint and add nothing evasive; the browser/CAPTCHA tooling lives in the layers listed under **Browser layers** below, and a store that still blocks us is covered by the extension. Tests use RECORDED responses (`tests/fixtures/official_api/`).

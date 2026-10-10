@@ -87,6 +87,10 @@ def evaluate_spec_criteria(
 
     # 1. Price ceiling check with currency conversion
     norm_price = convert_currency(price, currency, target_currency)
+    if target_price > 0 and norm_price is None:
+        # Unknown is not a match: with no exchange rate the price cannot be checked against the ceiling.
+        reasons.append(f"Price {price:.2f} {currency} cannot be compared with the {target_currency} target: no exchange rate")
+        return False, {"matched": False, "reasons": reasons, "extracted_specs": extracted}
     if target_price > 0 and norm_price > target_price:
         reasons.append(f"Price {target_currency} {norm_price:.2f} exceeds target {target_currency} {target_price:.2f}")
         return False, {"matched": False, "reasons": reasons, "extracted_specs": extracted}

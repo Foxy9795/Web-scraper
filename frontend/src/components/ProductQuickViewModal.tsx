@@ -19,7 +19,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { ProductDetail, fetchProductDetail, getOptimizedImageUrl } from "@/lib/api";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 import { ProductImage } from "./ProductImage";
@@ -258,13 +258,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 <PriceChart
                   data={
                     detail.price_history && detail.price_history.length > 1
-                      ? detail.price_history.map((h) => h.converted_price || h.price)
+                      ? detail.price_history.map((h) => h.converted_price).filter((p): p is number => typeof p === "number" && p > 0)
                       : undefined
                   }
-                  currentPrice={detail.best_price}
+                  currentPrice={detail.best_price ?? undefined}
                   originalPrice={
                     detail.listings && detail.listings[0]
-                      ? detail.listings[0].converted_original_price || detail.listings[0].converted_price
+                      ? detail.listings[0].converted_original_price || detail.listings[0].converted_price || undefined
                       : undefined
                   }
                 />
@@ -319,9 +319,14 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                         <div className="flex items-center gap-3 flex-shrink-0">
                           <div className="flex flex-col items-end">
                             <span className="text-sm sm:text-base font-extrabold text-white">
-                              {l.converted_formatted || `${currencySymbol}${l.converted_price?.toFixed(2)}`}
+                              {l.converted_formatted || (
+                                l.converted_price != null
+                                  ? `${currencySymbol}${l.converted_price.toFixed(2)}`
+                                  // no exchange rate to the display currency: the store's own price in its own currency
+                                  : `${getCurrencySymbol(l.native_currency)}${(l.native_price ?? 0).toFixed(2)}`
+                              )}
                             </span>
-                            {l.native_currency !== currency && (
+                            {l.converted_price != null && l.native_currency !== currency && (
                               <span className="text-[10px] text-zinc-400 font-mono">
                                 ({l.native_currency} {l.native_price?.toFixed(2)})
                               </span>

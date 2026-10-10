@@ -43,6 +43,7 @@ def compute_bundle_pricing(
         available_listings_count = 0
 
         product_stores = {}
+        unconverted_listings: List[Dict[str, Any]] = []   # priced in a currency with no exchange rate: shown in their own currency, not summed
 
         if prod and prod.listings:
             valid_listings = [
@@ -60,7 +61,17 @@ def compute_bundle_pricing(
                     s_name = l.store.name if l.store else "Retailer"
                     s_domain = l.store.domain if l.store else ""
                     s_tier = l.store.tier.value if l.store else "tier_b"
-                    
+
+                    if c_price is None:
+                        unconverted_listings.append({
+                            "store_name": s_name,
+                            "store_domain": s_domain,
+                            "url": l.url,
+                            "native_price": l.current_price,
+                            "native_currency": l.currency,
+                        })
+                        continue
+
                     converted_listings.append({
                         "listing_id": l.id,
                         "store_name": s_name,
@@ -82,14 +93,15 @@ def compute_bundle_pricing(
                         "in_stock": l.in_stock,
                     }
 
-                converted_listings.sort(key=lambda x: x["price"])
-                cheapest = converted_listings[0]
-                best_price = cheapest["price"]
-                best_store_name = cheapest["store_name"]
-                best_store_domain = cheapest["store_domain"]
-                best_url = cheapest["url"]
-                best_original_price = cheapest["original_price"]
-                in_stock = cheapest["in_stock"]
+                if converted_listings:
+                    converted_listings.sort(key=lambda x: x["price"])
+                    cheapest = converted_listings[0]
+                    best_price = cheapest["price"]
+                    best_store_name = cheapest["store_name"]
+                    best_store_domain = cheapest["store_domain"]
+                    best_url = cheapest["url"]
+                    best_original_price = cheapest["original_price"]
+                    in_stock = cheapest["in_stock"]
 
         # If no store listing found, fallback gracefully
         unit_price = best_price if best_price is not None else 0.0
@@ -125,6 +137,7 @@ def compute_bundle_pricing(
             "best_url": best_url,
             "in_stock": in_stock,
             "available_listings_count": available_listings_count,
+            "unconverted_listings": unconverted_listings,
         })
 
     # Finalize single-store basket comparisons

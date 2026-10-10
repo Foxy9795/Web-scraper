@@ -347,7 +347,7 @@ Caveats: 40 URLs is a spot check, not coverage; the sample over-represents bad r
 * Consensus engine (`html_product_engine.py`) still merges fields across candidates; `schemer_extractor`, `adaptive_locator`, `embedded_state_extractor` and `base_parser` still use "first price on the page"
   heuristics. They now sit behind the gate, which catches the worst outputs, not subtle ones (e.g. a related product's price on a real product page).
 * `entity_matcher` threshold left at 0.35: raising it to 0.5 rejected a genuine match ("Xbox Series X 1TB" vs "Microsoft Xbox Series X Video Game Console Black") and I did not tune it further.
-* `convert_currency` still uses a static FX table when the live fetch fails; unknown currencies convert at 1.0.
+* `convert_currency` still uses a static FX table when the live fetch fails. A currency with no rate in it (RUB is not in the baseline) now converts to `None` instead of 1.0 and every caller shows the store's own price in its own currency (`tests/test_currency_unknown_rates.py`). The baseline rates are approximate and not refreshed by hand (ARS and TRY in particular have moved a lot); RUB was left out on purpose because there is no checkable source for it in the tree (the live FX fetch supplies it).
 * No change to any existing database: I only ran the audit on a copy. Run `python scripts/audit_listings.py <db>` and then `--apply` on a copy of your own data if you want the 86 listings quarantined.
 * Phase 2 of the plan (extruct/price-parser/babel, per-field consensus, self-healing selectors, verify-only LLM layer, retry/backoff, adaptive scheduling) has not been started.
 

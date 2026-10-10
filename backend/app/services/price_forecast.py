@@ -49,7 +49,12 @@ def calculate_price_forecast(
         }
 
     norm_current = convert_currency(current_price, currency, target_currency)
-    
+    if norm_current is None:
+        # No exchange rate for the pair: forecast in the listing's own currency (the result's `currency` says so; readings quoted in
+        # another currency are skipped) rather than treat a native amount as if it were in the display currency.
+        target_currency = (currency or "USD").upper().strip()
+        norm_current = float(current_price)
+
     # 1. Parse and sort authentic historical price points
     cleaned_points: List[Dict[str, Any]] = []
     for h in trusted_histories(price_histories):
@@ -64,8 +69,8 @@ def calculate_price_forecast(
 
         if p_float > 0 and rec_time:
             norm_p = convert_currency(p_float, curr, target_currency)
-            # Outlier filter (0.1x to 10x current price)
-            if 0.10 * norm_current <= norm_p <= 10.0 * norm_current:
+            # Outlier filter (0.1x to 10x current price); a reading in a currency with no rate cannot be compared at all
+            if norm_p is not None and 0.10 * norm_current <= norm_p <= 10.0 * norm_current:
                 if rec_time.tzinfo is None:
                     rec_time_aware = rec_time.replace(tzinfo=timezone.utc)
                 else:

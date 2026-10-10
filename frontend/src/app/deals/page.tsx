@@ -6,7 +6,7 @@ import { api, DealItem } from "@/lib/api";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 import { ProductImage } from "@/components/ProductImage";
 import { StoreLogo } from "@/components/StoreLogo";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import {
   Flame,
@@ -21,7 +21,7 @@ import {
 import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 
 export default function DealsPage() {
-  const { currency, currencySymbol, convertPrice } = useCurrency();
+  const { currency, convertOrNative } = useCurrency();
   const { playClickSound } = useSettings();
   const [deals, setDeals] = useState<DealItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -106,7 +106,8 @@ export default function DealsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {deals.map((deal, idx) => {
               const isSteal = deal.deal_rating === "STEAL" || deal.discount_percent >= 30;
-              const convertedPrice = convertPrice(deal.native_price, deal.native_currency, currency);
+              // In the display currency when there is an exchange rate, otherwise the store's own price in its own currency.
+              const shownPrice = convertOrNative(deal.native_price, deal.native_currency, currency);
 
               return (
                 <div
@@ -160,7 +161,7 @@ export default function DealsPage() {
                   <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-end justify-between">
                     <div>
                       <div className="text-xl sm:text-2xl font-bold text-white font-mono tracking-tight">
-                        {currencySymbol}{convertedPrice.toFixed(2)}
+                        {getCurrencySymbol(shownPrice.currency)}{shownPrice.value.toFixed(2)}
                       </div>
                       {deal.discount_percent > 0 && (
                         <div className="text-xs font-mono font-bold text-emerald-400 flex items-center gap-1 mt-0.5">

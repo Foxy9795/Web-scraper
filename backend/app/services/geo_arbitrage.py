@@ -92,6 +92,26 @@ COUNTRY_MARKET_PROFILES = [
 ]
 
 
+def unavailable_geo_arbitrage(user_currency: str, reason: str) -> Dict[str, Any]:
+    """The radar's shape for a product it cannot model (e.g. its price has no exchange rate to USD): no markets, no figures, the reason."""
+    return {
+        "has_arbitrage": False,
+        "available": False,
+        "user_currency": user_currency,
+        "local_baseline_cost": None,
+        "best_global_market": None,
+        "best_global_flag": None,
+        "best_landed_cost": None,
+        "max_global_savings": 0.0,
+        "max_global_savings_pct": 0.0,
+        "actionable_insight": reason,
+        "markets": [],
+        "is_estimate": True,
+        "disclaimer": "Not modelled: the radar needs the price in a currency with a known exchange rate.",
+        "calculated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 def calculate_geo_arbitrage(
     product_title: str,
     base_price_usd: float,
@@ -109,8 +129,13 @@ def calculate_geo_arbitrage(
     # real domestic price). No random/hash jitter is added, and the result is labelled as an estimate below.
     variance_factor = 1.0
 
-    # Baseline domestic price in user currency
+    # Baseline domestic price in user currency. The model runs in USD, so a display currency with no exchange rate is reported in USD
+    # (and says so in `user_currency`) instead of presenting USD amounts under that currency's name.
+    user_currency = (user_currency or "USD").upper().strip()
     local_baseline_user_curr = convert_currency(base_price_usd, "USD", user_currency)
+    if local_baseline_user_curr is None:
+        user_currency = "USD"
+        local_baseline_user_curr = convert_currency(base_price_usd, "USD", "USD")
 
     markets: List[Dict[str, Any]] = []
 
@@ -122,7 +147,9 @@ def calculate_geo_arbitrage(
         retailer = m["retailer_example"]
 
         # Base market price in native currency
-        native_rate = EXCHANGE_RATES.get(curr, 1.0)
+        native_rate = EXCHANGE_RATES.get(curr)
+        if not native_rate or native_rate <= 0:
+            continue    # a market whose currency has no rate cannot be modelled (an unknown code used to count as 1.0 USD)
         native_price_raw = (base_price_usd * m["price_factor"] * variance_factor) * native_rate
         native_price = round(native_price_raw, 0 if curr in ["JPY", "INR", "KRW"] else 2)
 
@@ -174,6 +201,9 @@ def calculate_geo_arbitrage(
             "vat_note": f"{vat_pct}% VAT Refund" if vat_pct > 0 else "No VAT Refund",
         })
 
+    if not markets:
+        return unavailable_geo_arbitrage(user_currency, "No market could be modelled: none of the market currencies has an exchange rate.")
+
     # Sort markets by total landed cost
     sorted_markets = sorted(markets, key=lambda x: x["total_landed_cost"])
     best_market = sorted_markets[0]
@@ -193,7 +223,7 @@ def calculate_geo_arbitrage(
         "max_global_savings_pct": best_market["net_savings_pct"],
         "actionable_insight": (
             f"Estimate: importing from {best_market['flag']} {best_market['country_name']} ({best_market['retailer']}) may save "
-            f"{CURRENCY_SYMBOLS.get(user_currency, '$')}{best_market['net_savings_amount']:.2f} ({best_market['net_savings_pct']}%) "
+            f"{CURRENCY_SYMBOLS.get(user_currency, user_currency + ' ')}{best_market['net_savings_amount']:.2f} ({best_market['net_savings_pct']}%) "
             f"after freight and customs (modelled, not a live quote)."
         ) if has_arbitrage else "Domestic pricing is currently the most cost-effective option after global freight.",
         "markets": sorted_markets,

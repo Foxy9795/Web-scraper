@@ -136,13 +136,13 @@ class AuditEngine:
 
         outliers = []
         for p in products:
-            valid_listings = [l for l in p.listings if l.current_price and l.current_price > 0]
-            if len(valid_listings) >= 3:
-                prices_usd = [convert_currency(l.current_price, l.currency, "USD") for l in valid_listings]
-                med = statistics.median(prices_usd)
+            # A listing whose currency has no exchange rate cannot be compared with the others, so it is left out (not counted as USD).
+            priced = [(l, convert_currency(l.current_price, l.currency, "USD")) for l in p.listings if l.current_price and l.current_price > 0]
+            priced = [(l, p_usd) for l, p_usd in priced if p_usd is not None]
+            if len(priced) >= 3:
+                med = statistics.median(p_usd for _, p_usd in priced)
                 if med > 0:
-                    for l in valid_listings:
-                        p_usd = convert_currency(l.current_price, l.currency, "USD")
+                    for l, p_usd in priced:
                         ratio = p_usd / med
                         if ratio > 3.5 or ratio < 0.25:
                             outliers.append({

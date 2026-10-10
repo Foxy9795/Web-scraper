@@ -58,9 +58,10 @@ export interface ProductItem {
   store_slug?: string;
   store_tier?: string;
   stock_count?: number;
-  best_price?: number;
+  /** In `display_currency`; null when no listing could be converted to it (no exchange rate) - then `native_price` / `native_currency` carry the price. */
+  best_price?: number | null;
   original_price?: number;
-  original_price_converted?: number;
+  original_price_converted?: number | null;
   native_price?: number;
   native_original_price?: number;
   native_currency?: string;
@@ -86,8 +87,9 @@ export interface StoreListing {
   native_price?: number;
   native_original_price?: number;
   native_currency: string;
-  converted_price?: number;
-  converted_original_price?: number;
+  /** null when the listing's currency has no exchange rate to `display_currency`; `native_price` is then the price to show. */
+  converted_price?: number | null;
+  converted_original_price?: number | null;
   converted_formatted?: string;
   discount_percent?: number;
   display_currency: string;
@@ -136,7 +138,8 @@ export interface PriceHistoryPoint {
   listing_id: number;
   store_name: string;
   price: number;
-  converted_price: number;
+  /** null when `currency` has no exchange rate to the display currency (the point is then left off the charts) */
+  converted_price: number | null;
   currency: string;
   is_primary?: boolean;
   data_source: string;
@@ -158,7 +161,10 @@ export interface ProductDetail {
   price_history: PriceHistoryPoint[];
   display_currency: string;
   in_stock?: boolean;
-  best_price?: number;
+  /** null when no listing converts to `display_currency`; `native_best_price` / `native_best_currency` then hold the cheapest listing's own price. */
+  best_price?: number | null;
+  native_best_price?: number | null;
+  native_best_currency?: string | null;
   formatted_best_price?: string;
   stores_count?: number;
 }
@@ -175,9 +181,10 @@ export interface DealItem {
   native_price: number;
   native_original_price?: number;
   native_currency: string;
-  converted_price: number;
+  /** null when the listing's currency has no exchange rate to `display_currency`; show `native_price` in `native_currency` then. */
+  converted_price: number | null;
   original_price?: number;
-  converted_original_price?: number;
+  converted_original_price?: number | null;
   display_currency: string;
   discount_percent: number;
   is_lowest_in_90_days: boolean;
@@ -1000,10 +1007,13 @@ export interface CompareRow {
   title?: string;
   currency?: string;
   price?: number;
-  price_converted?: number;
+  /** null when the page's currency has no exchange rate to the display currency; `price` / `currency` always carry the page's own amount. */
+  price_converted?: number | null;
   in_stock?: boolean | null;
   shipping_stated?: boolean;
+  shipping?: number | null;
   shipping_converted?: number | null;
+  landed?: number | null;
   landed_converted?: number | null;
   same_product?: boolean;
   difference?: string | null;
@@ -1012,6 +1022,7 @@ export interface CompareRow {
 export interface CompareResponse {
   rows: CompareRow[];
   summary: {
+    /** The currency the summary's figures are in: the requested one, or the pages' own currency when no exchange rate existed. */
     display_currency: string;
     read: number;
     failed: number;
@@ -1047,7 +1058,13 @@ export async function compareStoreLinks(urls: string[], currency: string = "USD"
 export interface IntelligenceSuiteData {
   product_id: number;
   product_title: string;
+  /** The currency every figure below is in: the requested one, or the store's own currency when no exchange rate existed. */
   currency: string;
+  requested_currency?: string;
+  /** Set when `currency` is not the requested one (says why); otherwise null. */
+  currency_note?: string | null;
+  /** Priced listings that could not be converted to `currency` (no exchange rate), at their own price in their own currency. */
+  unconverted_listings?: { store_name: string; store_domain: string; native_price: number; native_currency: string; url: string; in_stock: boolean }[];
   ghost_pricing: GhostPricingData;
   price_match: PriceMatchData;
   geo_arbitrage: GeoArbitrageData;

@@ -205,6 +205,21 @@ def _collect_all_product_nodes(data: Any) -> List[Dict[str, Any]]:
     return found
 
 
+def _cheapest_offer(offers: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    The cheapest of several parsed offers. Offers quoted in one currency are ranked by their own prices (no rate involved). Offers in
+    different currencies are ranked in USD. An offer whose currency has no known exchange rate cannot be shown to be cheaper than anything
+    (an unknown code used to count as 1.0 USD, so RUB 90 beat USD 2), so it only wins when no offer can be ranked, and then the page's
+    first offer is kept rather than a guess.
+    """
+    if len({o["currency"] for o in offers}) == 1:
+        return min(offers, key=lambda o: o["price"])
+    rankable = [o for o in offers if o["norm_usd"] is not None]
+    if rankable:
+        return min(rankable, key=lambda o: o["norm_usd"])
+    return offers[0]
+
+
 def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional[ScrapedData]:
     """Extracts and sanitizes ScrapedData from a schema.org Product node."""
     title = _as_plain_text(node.get("name") or node.get("headline"))
@@ -317,10 +332,7 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
 
     # Filter in-stock offers first
     in_stock_offers = [o for o in parsed_offers if o["in_stock"]]
-    if in_stock_offers:
-        winning_offer = min(in_stock_offers, key=lambda o: o["norm_usd"])
-    else:
-        winning_offer = min(parsed_offers, key=lambda o: o["norm_usd"])
+    winning_offer = _cheapest_offer(in_stock_offers or parsed_offers)
 
     price = winning_offer["price"]
     original_price = winning_offer["original_price"]

@@ -23,7 +23,7 @@ import {
   Layers,
 } from "lucide-react";
 import { useSettings, ACTIVE_THEMES, ThemeId } from "@/context/SettingsContext";
-import { useCurrency, SUPPORTED_CURRENCIES } from "@/context/CurrencyContext";
+import { useCurrency, SUPPORTED_CURRENCIES, getCurrencySymbol } from "@/context/CurrencyContext";
 import { fetchProducts, ProductItem, fetchStores, StoreItem } from "@/lib/api";
 
 interface CommandPaletteProps {
@@ -201,7 +201,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       .map((p) => ({
         id: `product-${p.id}`,
         title: p.title,
-        subtitle: `${p.category} • ${p.store_count} stores • Best: ${currencySymbol}${p.best_price?.toLocaleString() || "N/A"}`,
+        subtitle: `${p.category} • ${p.store_count} stores • Best: ${p.best_price ? `${currencySymbol}${p.best_price.toLocaleString()}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toLocaleString()}` : "N/A"}`,
         category: "Catalog Products",
         icon: ShoppingBag,
         action: () => router.push(`/products/${p.id}`),

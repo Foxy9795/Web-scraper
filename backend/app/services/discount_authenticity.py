@@ -27,7 +27,14 @@ def analyze_discount_authenticity(
     Computes authentic discount provenance and verifies if advertised promotions are genuine or inflated.
     """
     norm_current = convert_currency(current_price, currency, target_currency)
-    norm_original = convert_currency(original_price, currency, target_currency) if original_price else None
+    if norm_current is None:
+        # No exchange rate for the pair: judge the discount in the listing's own currency (the result's `currency` says so) instead of
+        # comparing a native amount with converted history or guessing a rate.
+        target_currency = (currency or "USD").upper().strip()
+        norm_current = float(current_price)
+        norm_original = float(original_price) if original_price else None
+    else:
+        norm_original = convert_currency(original_price, currency, target_currency) if original_price else None
 
     # Parse real historical data points
     now = datetime.now(timezone.utc)
@@ -47,6 +54,8 @@ def analyze_discount_authenticity(
 
         if p_val > 0:
             norm_p = convert_currency(p_val, curr, target_currency)
+            if norm_p is None:
+                continue    # a reading in a currency with no rate cannot be compared with the current price
             # Outlier sanity filter
             if norm_current > 0 and (norm_p < 0.1 * norm_current or norm_p > 10.0 * norm_current):
                 continue

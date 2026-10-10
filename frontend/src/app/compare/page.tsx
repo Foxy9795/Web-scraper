@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Loader2, Scale, ExternalLink, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { compareStoreLinks, CompareResponse } from "@/lib/api";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 
 export default function ComparePage() {
   const { currency, currencySymbol } = useCurrency();
@@ -13,7 +13,9 @@ export default function ComparePage() {
   const [result, setResult] = useState<CompareResponse | null>(null);
 
   const links = Array.from(new Set(text.split(/\s+/).map((l) => l.trim()).filter(Boolean)));
-  const money = (n: number | null | undefined) => (n === null || n === undefined ? "—" : `${currencySymbol}${n.toFixed(2)}`);
+  // Amounts are in the display currency unless a currency code says otherwise (a page whose currency has no exchange rate is shown in its own).
+  const money = (n: number | null | undefined, code?: string | null) =>
+    n === null || n === undefined ? "—" : `${code && code !== currency ? getCurrencySymbol(code) : currencySymbol}${n.toFixed(2)}`;
 
   async function run(e: React.FormEvent) {
     e.preventDefault();
@@ -74,10 +76,10 @@ export default function ComparePage() {
             {result.summary.cheapest_url ? (
               <>
                 <p className="text-white">
-                  Cheapest: <span className="font-bold">{money(result.summary.cheapest_price)}</span> — {result.rows.find((r) => r.url === result.summary.cheapest_url)?.store_domain}
+                  Cheapest: <span className="font-bold">{money(result.summary.cheapest_price, result.summary.display_currency)}</span> — {result.rows.find((r) => r.url === result.summary.cheapest_url)?.store_domain}
                 </p>
                 <p className="mt-1 text-zinc-400 text-xs">
-                  Spread between the stores: {money(result.summary.spread_amount)} ({result.summary.spread_percent}%).
+                  Spread between the stores: {money(result.summary.spread_amount, result.summary.display_currency)} ({result.summary.spread_percent}%).
                   {result.summary.shipping_unstated_for ? ` Shipping is not stated by ${result.summary.shipping_unstated_for} store page(s), so it is not included.` : ""}
                   {result.summary.cheapest_landed_url && result.summary.cheapest_landed_url !== result.summary.cheapest_url ? " Counting shipping, a different store is cheapest." : ""}
                 </p>
@@ -110,9 +112,9 @@ export default function ComparePage() {
                         Open <ExternalLink className="w-3 h-3" />
                       </a>
                     </td>
-                    <td className="px-3 py-3 text-right font-mono text-white">{r.ok ? money(r.price_converted) : "—"}</td>
-                    <td className="px-3 py-3 text-right font-mono text-zinc-300">{r.ok ? (r.shipping_stated ? money(r.shipping_converted) : <span className="text-zinc-400">not stated</span>) : "—"}</td>
-                    <td className="px-3 py-3 text-right font-mono text-zinc-300">{r.ok && r.landed_converted !== null ? money(r.landed_converted) : "—"}</td>
+                    <td className="px-3 py-3 text-right font-mono text-white">{r.ok ? (r.price_converted != null ? money(r.price_converted) : money(r.price, r.currency)) : "—"}</td>
+                    <td className="px-3 py-3 text-right font-mono text-zinc-300">{r.ok ? (r.shipping_stated ? (r.shipping_converted != null ? money(r.shipping_converted) : money(r.shipping, r.currency)) : <span className="text-zinc-400">not stated</span>) : "—"}</td>
+                    <td className="px-3 py-3 text-right font-mono text-zinc-300">{r.ok ? (r.landed_converted != null ? money(r.landed_converted) : r.landed != null ? money(r.landed, r.currency) : "—") : "—"}</td>
                     <td className="px-5 py-3 text-xs">
                       {!r.ok ? (
                         <span className="inline-flex items-center gap-1 text-zinc-400"><XCircle className="w-3.5 h-3.5" /> Could not read a price</span>

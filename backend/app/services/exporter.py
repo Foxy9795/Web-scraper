@@ -83,14 +83,19 @@ def generate_deals_csv(deals: List[Dict[str, Any]]) -> str:
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
     writer.writerow(["Product ID", "Title", "Category", "Store", "Price", "Original Price", "Currency", "Discount %", "Lowest In 90 Days", "All-Time Low", "Deal Rating", "Product URL", "Data Source"])
     for d in deals:
+        # A listing whose currency has no exchange rate to the display currency is exported at its own price in its own currency.
+        converted = d.get("converted_price") is not None
+        price = d.get("converted_price") if converted else d.get("native_price")
+        original = d.get("converted_original_price") if converted else d.get("native_original_price")
+        currency = d.get("display_currency", "") if converted else (d.get("native_currency") or d.get("display_currency", ""))
         writer.writerow([
             d.get("product_id", ""),
             safe_cell(d.get("product_title", "")),
             safe_cell(d.get("category") or ""),
             safe_cell(d.get("store_name", "")),
-            "" if d.get("converted_price") is None else d.get("converted_price"),
-            "" if d.get("converted_original_price") is None else d.get("converted_original_price"),
-            d.get("display_currency", ""),
+            "" if price is None else price,
+            "" if original is None else original,
+            currency,
             d.get("discount_percent", ""),
             bool(d.get("is_lowest_in_90_days")),
             bool(d.get("is_all_time_low")),

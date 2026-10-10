@@ -51,7 +51,9 @@ def calculate_url_trust_score(
     if current_price > 0:
         # Normalize to USD for cross-currency price sanity checks
         usd_price = convert_currency(current_price, currency, "USD")
-        if 0.50 <= usd_price <= 30000.0:
+        if usd_price is None:
+            reasons.append(f"Price magnitude not checked: no exchange rate for {(currency or 'USD').upper()}")
+        elif 0.50 <= usd_price <= 30000.0:
             reasons.append("Price within standard commercial consumer bounds")
         elif usd_price < 0.10 or usd_price > 100000.0:
             score -= 20

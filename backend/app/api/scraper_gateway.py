@@ -66,7 +66,7 @@ async def _require_public_http_url(url: str) -> str:
 
 
 def _convert(amount: Optional[float], from_currency: Optional[str], to_currency: str) -> Optional[float]:
-    """Converts a scraped amount into the caller's target currency (None stays None)."""
+    """Converts a scraped amount into the caller's target currency (None stays None, and so does an amount with no exchange rate to it)."""
     if amount is None:
         return None
     source = (from_currency or to_currency or "USD").upper()
@@ -74,9 +74,10 @@ def _convert(amount: Optional[float], from_currency: Optional[str], to_currency:
     if source == target:
         return amount
     try:
-        return round(convert_currency(amount, source, target), 2)
+        converted = convert_currency(amount, source, target)
     except Exception:
         return None
+    return None if converted is None else round(converted, 2)
 
 
 @router.post("/extract")

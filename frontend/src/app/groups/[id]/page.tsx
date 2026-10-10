@@ -34,7 +34,7 @@ import {
 import { BundleOptimizationCard } from "@/components/BundleOptimizationCard";
 import { ProductImage } from "@/components/ProductImage";
 import { cleanStoreUrl } from "@/lib/urlUtils";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 
 export default function GroupDetailPage() {
@@ -409,7 +409,7 @@ export default function GroupDetailPage() {
                       <div className="truncate">
                         <div className="text-xs font-semibold text-white truncate">{p.title}</div>
                         <div className="text-[10px] text-zinc-400">
-                          {p.best_price ? `${currencySymbol}${p.best_price.toFixed(2)}` : "Untracked"}
+                          {p.best_price ? `${currencySymbol}${p.best_price.toFixed(2)}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toFixed(2)}` : "Untracked"}
                         </div>
                       </div>
                     </div>

@@ -16,7 +16,7 @@ import { Line } from "react-chartjs-2";
 import { PriceHistoryPoint } from "@/lib/api";
 import { Sparkles, Layers } from "lucide-react";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { parseUTCDate } from "@/lib/dateUtils";
 
 ChartJS.register(
@@ -56,6 +56,17 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const [timeRange, setTimeRange] = useState<"all" | "30d" | "7d" | "24h">("all");
 
   const safeHistory = useMemo(() => (Array.isArray(history) ? history : []), [history]);
+
+  // A chart is drawn in one currency. When the readings all share a currency that has no exchange rate to the display currency, the chart is drawn
+  // in that currency and labelled with it; readings are never plotted at an invented rate (and are left off when currencies are mixed).
+  const nativeChartCurrency = useMemo(() => {
+    const codes = new Set(safeHistory.map((h) => (h.currency || "USD").toUpperCase()));
+    if (codes.size !== 1) return null;
+    const only = Array.from(codes)[0];
+    return convertPrice(1, only, currency) === null ? only : null;
+  }, [safeHistory, convertPrice, currency]);
+  const chartCurrency = nativeChartCurrency ?? currency;
+  const chartSymbol = nativeChartCurrency ? getCurrencySymbol(nativeChartCurrency) : currencySymbol;
 
   // 1. Sort all history points chronologically
   const sorted = useMemo(() => {
@@ -148,13 +159,15 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     for (const h of filteredHistory) {
       const sName = h.store_name || "Retailer";
       const canonicalTime = timelineData.coalescedMap.get(h.recorded_at) || h.recorded_at;
-      const effectivePrice = convertPrice(h.price, h.currency || "USD", currency);
+      const effectivePrice = convertPrice(h.price, h.currency || "USD", chartCurrency);
+      // No exchange rate for this reading's currency: it cannot be drawn on a chart in the display currency (never plotted at an invented rate).
+      if (effectivePrice === null) continue;
       if (!groups[sName]) {
         groups[sName] = {
           pointsByTime: new Map(),
           isPrimary: Boolean(h.is_primary),
           latestPrice: effectivePrice,
-          currency: currency,
+          currency: chartCurrency,
         };
       }
       groups[sName].pointsByTime.set(canonicalTime, effectivePrice);
@@ -169,7 +182,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     }
 
     return groups;
-  }, [filteredHistory, timelineData, convertPrice, currency]);
+  }, [filteredHistory, timelineData, convertPrice, chartCurrency]);
 
   const storeNames = Object.keys(storeGroups);
   const spotlightStore = hoveredStore || activeFilterStore;
@@ -326,7 +339,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           label: (context: any) => {
             const val =
               context.parsed.y !== null
-                ? `${currencySymbol}${context.parsed.y.toFixed(2)}`
+                ? `${chartSymbol}${context.parsed.y.toFixed(2)}`
                 : "N/A";
             return ` ${val}`;
           },
@@ -354,11 +367,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         ticks: {
           color: isLightMode ? "#475569" : "#64748b",
           font: { size: 11, family: "-apple-system, sans-serif" },
-          callback: (value: any) => `${currencySymbol}${value}`,
+          callback: (value: any) => `${chartSymbol}${value}`,
         },
       },
     },
-  }), [isLightMode, currencySymbol]);
+  }), [isLightMode, chartSymbol]);
 
   if (safeHistory.length === 0) {
     return (
@@ -431,7 +444,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   {isPrimary ? `★ ${storeName}` : storeName}
                 </span>
                 <span className="font-mono text-[10px] opacity-80">
-                  {currencySymbol}
+                  {chartSymbol}
                   {typeof group.latestPrice === "number" ? group.latestPrice.toFixed(2) : "0.00"}
                 </span>
               </button>

@@ -76,10 +76,15 @@ export default function HomeClient() {
     const list = [...products];
     if (sortBy === "discount") {
       return list.sort((a, b) => (b.discount_percent || 0) - (a.discount_percent || 0));
-    } else if (sortBy === "price_asc") {
-      return list.sort((a, b) => (a.best_price || 0) - (b.best_price || 0));
-    } else if (sortBy === "price_desc") {
-      return list.sort((a, b) => (b.best_price || 0) - (a.best_price || 0));
+    } else if (sortBy === "price_asc" || sortBy === "price_desc") {
+      // A product with no converted price (its currency has no exchange rate) cannot be ranked: it goes last in either direction, never first as "0".
+      const direction = sortBy === "price_asc" ? 1 : -1;
+      return list.sort((a, b) => {
+        if (!a.best_price && !b.best_price) return 0;
+        if (!a.best_price) return 1;
+        if (!b.best_price) return -1;
+        return direction * (a.best_price - b.best_price);
+      });
     } else if (sortBy === "stores") {
       return list.sort((a, b) => (b.store_count || 1) - (a.store_count || 1));
     }

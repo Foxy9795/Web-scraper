@@ -36,8 +36,14 @@ def compute_listing_deal_metrics(
     now = datetime.now(timezone.utc)
     ninety_days_ago = now - timedelta(days=90)
 
-    # Convert current price to target currency for comparisons
+    # Convert current price to target currency for comparisons. With no exchange rate for the pair the metrics are computed in the
+    # listing's own currency instead (readings quoted in another currency are skipped) and `target_currency_price` stays None,
+    # so a native amount is never presented as a converted one.
     norm_current = convert_currency(current_price, currency, target_currency)
+    converted = norm_current is not None
+    if not converted:
+        target_currency = (currency or "USD").upper().strip()
+        norm_current = float(current_price)
 
     # Filter real recorded price histories
     hist_prices_all = []
@@ -59,6 +65,8 @@ def compute_listing_deal_metrics(
 
         if p_float > 0:
             norm_p = convert_currency(p_float, curr, target_currency)
+            if norm_p is None:
+                continue    # a reading in a currency with no rate cannot be compared with the current price
             # Outlier Sanity Filter: reject extreme anomalies (< 0.1x or > 10x current price)
             if norm_current > 0 and (norm_p < 0.10 * norm_current or norm_p > 10.0 * norm_current):
                 continue
@@ -142,7 +150,8 @@ def compute_listing_deal_metrics(
 
     return {
         "current_price": current_price,
-        "target_currency_price": norm_current,
+        "target_currency_price": norm_current if converted else None,
+        "metrics_currency": target_currency,
         "is_lowest_in_90_days": is_lowest_90d,
         "is_all_time_low": is_all_time_low,
         "has_enough_history": enough_history,

@@ -42,12 +42,14 @@ def compute_purchase_retrospective(
             converted = []
             for l in valid:
                 c_price = convert_currency(l.current_price, l.currency, p_curr)
-                converted.append((c_price, l))
-            converted.sort(key=lambda x: x[0])
-            current_lowest = converted[0][0]
-            best_l = converted[0][1]
-            lowest_store_name = best_l.store.name if best_l.store else "Retailer"
-            lowest_url = best_l.url
+                if c_price is not None:      # a listing in a currency with no exchange rate to the purchase currency cannot be compared
+                    converted.append((c_price, l))
+            if converted:
+                converted.sort(key=lambda x: x[0])
+                current_lowest = converted[0][0]
+                best_l = converted[0][1]
+                lowest_store_name = best_l.store.name if best_l.store else "Retailer"
+                lowest_url = best_l.url
 
     # If no in-stock listing found, use purchase price as baseline
     if current_lowest is None:

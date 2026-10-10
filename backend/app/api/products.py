@@ -178,9 +178,17 @@ async def list_products(
 
         for l in valid_listings:
             norm_price = convert_currency(l.current_price, l.currency, currency)
+            if norm_price is None:      # no exchange rate to the display currency: cannot be ranked against the others
+                continue
             if best_price is None or norm_price < best_price:
                 best_price = norm_price
                 best_listing = l
+
+        if best_listing is None and valid_listings:
+            # Nothing converts to the display currency (e.g. a RUB-only product): show the cheapest listing quoted in one currency as its
+            # native price. `best_price` stays None so no converted figure is implied; `native_price` / `native_currency` carry the amount.
+            first_currency = valid_listings[0].currency
+            best_listing = min((l for l in valid_listings if l.currency == first_currency), key=lambda l: l.current_price)
 
         deal_metrics = None
         if best_listing:
@@ -212,7 +220,11 @@ async def list_products(
             "best_price": best_price,
             "currency": currency,
             "in_stock": has_in_stock,
-            "formatted_best_price": format_price(best_price, currency) if best_price else "N/A",
+            "formatted_best_price": (
+                format_price(best_price, currency) if best_price
+                else format_price(best_listing.current_price, best_listing.currency) if best_listing
+                else "N/A"
+            ),
             "original_price": best_listing.original_price if best_listing else None,
             "original_price_converted": convert_currency(best_listing.original_price, best_listing.currency, currency) if (best_listing and best_listing.original_price) else None,
             "native_price": best_listing.current_price if best_listing else None,
@@ -224,8 +236,10 @@ async def list_products(
             "is_lowest_in_90_days": deal_metrics["is_lowest_in_90_days"] if deal_metrics else False,
             "is_all_time_low": deal_metrics["is_all_time_low"] if deal_metrics else False,
             "price_history_preview": [
-                convert_currency(h.price, h.currency, currency)
-                for h in sorted(best_listing.price_histories, key=lambda x: x.recorded_at)
+                p for p in (
+                    convert_currency(h.price, h.currency, currency)
+                    for h in sorted(best_listing.price_histories, key=lambda x: x.recorded_at)
+                ) if p is not None      # a reading in a currency with no exchange rate is left out, not shown as a converted figure
             ] if (best_listing and best_listing.price_histories) else [],
         })
 
@@ -325,7 +339,13 @@ async def get_product_detail(
     in_stock_prices = [l["converted_price"] for l in listings_out if l.get("in_stock") and l.get("converted_price")]
     all_prices = [l["converted_price"] for l in listings_out if l.get("converted_price")]
     best_pr = min(in_stock_prices) if in_stock_prices else (min(all_prices) if all_prices else None)
-    product_in_stock = any(bool(l.get("in_stock")) for l in listings_out if l.get("converted_price"))
+    product_in_stock = any(bool(l.get("in_stock")) for l in listings_out if l.get("native_price"))
+    # When no listing converts to the display currency, the cheapest listing of the first priced currency is reported as its own native price.
+    native_best = None
+    if best_pr is None:
+        priced_native = [l for l in listings_out if l.get("native_price")]
+        if priced_native:
+            native_best = min((l for l in priced_native if l["native_currency"] == priced_native[0]["native_currency"]), key=lambda l: l["native_price"])
     return {
         "id": product.id,
         "title": product.title,
@@ -340,7 +360,13 @@ async def get_product_detail(
         "best_price": best_pr,
         "in_stock": product_in_stock,
         "currency": currency,
-        "formatted_best_price": format_price(best_pr, currency) if best_pr else "N/A",
+        "formatted_best_price": (
+            format_price(best_pr, currency) if best_pr
+            else format_price(native_best["native_price"], native_best["native_currency"]) if native_best
+            else "N/A"
+        ),
+        "native_best_price": native_best["native_price"] if native_best else None,
+        "native_best_currency": native_best["native_currency"] if native_best else None,
         "listings": listings_out,
         "prices": listings_out,
         "price_history": all_histories_out,
@@ -445,14 +471,17 @@ async def compare_store_links(request: Request, req: CompareLinksSchema, _curren
         if not data or not data.price or data.price <= 0:
             return {**row, "ok": False, "error": "A verified price could not be read from this page."}
         shipping = data.shipping_cost
+        # `*_converted` is None when the page's currency has no exchange rate to the display currency; `price` / `currency` always carry the native amount.
         row.update({
             "ok": True, "title": data.title, "currency": data.currency, "price": data.price, "image_url": data.image_url, "layer_used": layer,
-            "price_converted": round(convert_currency(data.price, data.currency, target), 2),
+            "price_converted": convert_currency(data.price, data.currency, target),
             "in_stock": data.in_stock if data.in_stock_known else None,
             "shipping_stated": shipping is not None,
-            "shipping_converted": round(convert_currency(shipping, data.currency, target), 2) if shipping is not None else None,
+            "shipping": shipping,
+            "shipping_converted": convert_currency(shipping, data.currency, target) if shipping is not None else None,
         })
-        row["landed_converted"] = round(row["price_converted"] + row["shipping_converted"], 2) if shipping is not None else None
+        row["landed_converted"] = round(row["price_converted"] + row["shipping_converted"], 2) if (shipping is not None and row["price_converted"] is not None and row["shipping_converted"] is not None) else None
+        row["landed"] = round(data.price + shipping, 2) if shipping is not None else None
         return row
 
     rows = list(await asyncio.gather(*(read(u) for u in urls)))
@@ -466,17 +495,24 @@ async def compare_store_links(request: Request, req: CompareLinksSchema, _curren
             r["same_product"], r["difference"] = reason is None, reason
     comparable = [r for r in good if r["same_product"]]
     summary: Dict[str, Any] = {"display_currency": target, "read": len(good), "failed": len(rows) - len(good), "comparable": len(comparable), "cheapest_url": None}
-    if len(comparable) >= 2:
-        cheapest = min(comparable, key=lambda r: r["price_converted"])
-        priciest = max(comparable, key=lambda r: r["price_converted"])
+    # Rank in the display currency. A page whose currency has no exchange rate cannot be ranked against the others; if the comparable pages all
+    # quote the same currency they are ranked by their own prices and the summary says which currency its figures are in.
+    rankable = [r for r in comparable if r["price_converted"] is not None]
+    price_key, landed_key, summary_currency = "price_converted", "landed_converted", target
+    if len(rankable) < 2 and len(comparable) >= 2 and len({r["currency"] for r in comparable}) == 1:
+        rankable, price_key, landed_key, summary_currency = comparable, "price", "landed", comparable[0]["currency"]
+    if len(rankable) >= 2:
+        cheapest = min(rankable, key=lambda r: r[price_key])
+        priciest = max(rankable, key=lambda r: r[price_key])
         summary.update({
-            "cheapest_url": cheapest["url"], "cheapest_price": cheapest["price_converted"], "spread_amount": round(priciest["price_converted"] - cheapest["price_converted"], 2),
-            "spread_percent": round((priciest["price_converted"] - cheapest["price_converted"]) / priciest["price_converted"] * 100, 1),
-            "shipping_unstated_for": sum(1 for r in comparable if not r["shipping_stated"]),
+            "display_currency": summary_currency, "ranked": len(rankable),
+            "cheapest_url": cheapest["url"], "cheapest_price": cheapest[price_key], "spread_amount": round(priciest[price_key] - cheapest[price_key], 2),
+            "spread_percent": round((priciest[price_key] - cheapest[price_key]) / priciest[price_key] * 100, 1),
+            "shipping_unstated_for": sum(1 for r in rankable if not r["shipping_stated"]),
         })
-        landed = [r for r in comparable if r["landed_converted"] is not None]
-        if len(landed) == len(comparable):
-            summary["cheapest_landed_url"] = min(landed, key=lambda r: r["landed_converted"])["url"]
+        landed = [r for r in rankable if r[landed_key] is not None]
+        if len(landed) == len(rankable):
+            summary["cheapest_landed_url"] = min(landed, key=lambda r: r[landed_key])["url"]
     return {"rows": rows, "summary": summary}
 
 
@@ -522,16 +558,16 @@ async def get_live_variants(
         for variant in summary["variants"]:
             for field in ("price", "original_price"):
                 value = variant.get(field)
-                variant[f"{field}_converted"] = round(convert_currency(value, variant.get("currency") or source_currency, target), 2) if value is not None and (variant.get("currency") or source_currency) else None
+                variant[f"{field}_converted"] = convert_currency(value, variant.get("currency") or source_currency, target) if value is not None and (variant.get("currency") or source_currency) else None
         for key in ("min_price", "max_price"):
-            summary[f"{key}_converted"] = round(convert_currency(summary[key], source_currency, target), 2) if summary[key] is not None and source_currency else None
+            summary[f"{key}_converted"] = convert_currency(summary[key], source_currency, target) if summary[key] is not None and source_currency else None
         summary["currency"] = source_currency
         summary["currency_from_listing"] = bool(not matrix.currency)
         payload.update(summary)
         payload["has_variants"] = True
     extras = extract_offer_extras(html)
     for tier in extras["volume_tiers"]:
-        tier["unit_price_converted"] = round(convert_currency(tier["unit_price"], listing.currency, target), 2) if listing.currency else None
+        tier["unit_price_converted"] = convert_currency(tier["unit_price"], listing.currency, target) if listing.currency else None
     payload["extras"] = extras
     payload["listing_currency"] = listing.currency
     if len(_VARIANT_CACHE) > 200:

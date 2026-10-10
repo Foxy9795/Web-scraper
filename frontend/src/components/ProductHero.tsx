@@ -8,7 +8,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { AddToGroupModal } from "@/components/AddToGroupModal";
 import { ImageZoomModal } from "@/components/ImageZoomModal";
 import { Sparkles, Flame, Info, ExternalLink, Share2, Check, ShieldCheck, FolderPlus, Heart, ChevronLeft, ChevronRight, ZoomIn, AlertCircle } from "lucide-react";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 
@@ -35,7 +35,7 @@ export function ProductHero({
   springTransition,
   onInspectListing,
 }: ProductHeroProps) {
-  const { convertPrice } = useCurrency();
+  const { convertOrNative } = useCurrency();
   const { imageStagingStyle, playClickSound } = useSettings();
   const isWhiteStaging = imageStagingStyle === "scraped-white";
   const [copiedShare, setCopiedShare] = useState(false);
@@ -313,7 +313,7 @@ export function ProductHero({
           </h1>
 
           {/* Best Price Spotlight with Price, MRP and Discount % */}
-          {bestListing && bestListing.converted_price != null ? (
+          {bestListing && (bestListing.converted_price != null || bestListing.native_price != null) ? (
             <motion.div
               whileHover={animationStyle === "reduced" ? {} : { scale: 1.015 }}
               transition={springTransition}
@@ -370,10 +370,13 @@ export function ProductHero({
               {(() => {
                 const bestNativePrice = bestListing?.native_price ?? bestListing?.converted_price ?? 0;
                 const bestNativeCurr = bestListing?.native_currency || "USD";
-                const displayBestPrice = convertPrice(bestNativePrice, bestNativeCurr, currency);
+                // In the display currency when there is an exchange rate; otherwise the store's own price in its own currency (never a guessed conversion).
+                const bestShown = convertOrNative(bestNativePrice, bestNativeCurr, currency);
+                const displayBestPrice = bestShown.value;
+                const shownSymbol = bestShown.converted ? currencySymbol : getCurrencySymbol(bestShown.currency);
 
                 const bestNativeMrp = bestListing?.native_original_price ?? bestListing?.native_price ?? bestListing?.converted_original_price ?? bestListing?.converted_price ?? 0;
-                const displayBestMrp = convertPrice(bestNativeMrp, bestNativeCurr, currency);
+                const displayBestMrp = convertOrNative(bestNativeMrp, bestNativeCurr, currency).value;
 
                 return (
                   <div className="flex flex-wrap items-baseline gap-6 mt-2">
@@ -384,7 +387,7 @@ export function ProductHero({
                         </div>
                         {displayBestPrice > 0 ? (
                           <span className="text-xs text-zinc-500 font-mono mt-1 line-through">
-                            Last known price: {currencySymbol}{displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({bestListing.store_name})
+                            Last known price: {shownSymbol}{displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({bestListing.store_name})
                           </span>
                         ) : null}
                       </div>
@@ -393,13 +396,13 @@ export function ProductHero({
                         <div className="flex flex-col">
                           <div className="flex items-baseline gap-1">
                             <span className={`text-2xl sm:text-3xl font-extrabold ${themeConfig.accentText}`}>
-                              {currencySymbol}
+                              {shownSymbol}
                             </span>
                             <span className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-mono">
                               {displayBestPrice > 0 ? displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}
                             </span>
                           </div>
-                          {bestListing?.native_currency && bestListing.native_currency !== currency && bestListing.native_price ? (
+                          {bestShown.converted && bestListing?.native_currency && bestListing.native_currency !== currency && bestListing.native_price ? (
                             <span className="text-xs text-zinc-400 font-mono mt-0.5">
                               {bestListing.native_currency} {bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
@@ -416,11 +419,11 @@ export function ProductHero({
                                   : "text-zinc-300"
                               }`}
                             >
-                              {currencySymbol}
+                              {shownSymbol}
                               {displayBestMrp.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
                           </div>
-                          {bestListing?.native_currency && bestListing.native_currency !== currency && (bestListing.native_original_price || bestListing.native_price) ? (
+                          {bestShown.converted && bestListing?.native_currency && bestListing.native_currency !== currency && (bestListing.native_original_price || bestListing.native_price) ? (
                             <span className="text-xs text-zinc-500 font-mono mt-0.5">
                               {bestListing.native_currency} {(bestListing.native_original_price ?? bestListing.native_price ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                             </span>
@@ -523,7 +526,7 @@ export function ProductHero({
         product={{
           id: product.id,
           title: product.title,
-          price: bestListing?.converted_price ?? product.listings?.[0]?.converted_price,
+          price: bestListing?.converted_price ?? product.listings?.[0]?.converted_price ?? undefined,
           image_url: product.image_url,
         }}
       />

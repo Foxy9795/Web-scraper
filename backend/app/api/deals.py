@@ -31,6 +31,13 @@ async def get_best_deals_right_now(
     return await compute_best_deals(db, category, currency, limit)
 
 
+def deal_price_and_currency(d: Dict[str, Any]) -> tuple:
+    """(price, currency) to print for a deal: the converted price in the display currency, or - when the listing's currency has no exchange rate - its native price in its own currency."""
+    if d.get("converted_price") is not None:
+        return d["converted_price"], d.get("display_currency", "USD")
+    return d.get("native_price"), d.get("native_currency") or "USD"
+
+
 async def compute_best_deals(db: AsyncSession, category: Optional[str], currency: str, limit: int) -> Dict[str, Any]:
     """The deals calculation shared by the JSON/RSS feeds and the CSV export."""
     stmt = select(Product).options(
@@ -127,8 +134,7 @@ async def get_deals_rss_feed(
         rating_badge = d.get("deal_rating", "DEAL")
         disc = d.get("discount_percent", 0.0)
         p_title = d.get("product_title", "Product")
-        p_curr = d.get("display_currency", "USD")
-        p_price = d.get("converted_price", 0.0)
+        p_price, p_curr = deal_price_and_currency(d)
         store = d.get("store_name", "Retailer")
         link = d.get("url", "https://pricehound.local")
         guid = f"pricehound-deal-{d.get('product_id')}-{d.get('store_domain')}-{p_price}"
@@ -186,8 +192,7 @@ async def get_deals_json_feed(
         rating_badge = d.get("deal_rating", "DEAL")
         disc = d.get("discount_percent", 0.0)
         p_title = d.get("product_title", "Product")
-        p_curr = d.get("display_currency", "USD")
-        p_price = d.get("converted_price", 0.0)
+        p_price, p_curr = deal_price_and_currency(d)
         store = d.get("store_name", "Retailer")
         link = d.get("url", "https://pricehound.local")
         guid = f"pricehound-deal-{d.get('product_id')}-{d.get('store_domain')}-{p_price}"

@@ -146,7 +146,12 @@ async def get_spec_alert_matches(
                     "price": l.current_price,
                     "currency": l.currency or "USD",
                     "normalized_price": details.get("normalized_price"),
-                    "formatted_price": format_currency_amount(details.get("normalized_price", l.current_price), alert.currency),
+                    # no exchange rate for the listing's currency: show its own price in its own currency, never "$0.00"
+                    "formatted_price": (
+                        format_currency_amount(details["normalized_price"], alert.currency)
+                        if details.get("normalized_price") is not None
+                        else format_currency_amount(l.current_price, l.currency or "USD")
+                    ),
                     "url": l.url,
                     "extracted_specs": details.get("extracted_specs", {})
                 })

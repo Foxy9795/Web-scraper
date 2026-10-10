@@ -21,6 +21,14 @@ interface StreamItem {
   at: number | null;   // when the price was really read; null when unknown
 }
 
+/** A deal's prices as the stream shows them: converted to the display currency, or - when its currency has no exchange rate - the store's own price in its own currency. */
+const dealAmounts = (d: DealItem, fallbackCurrency: string) => {
+  if (d.converted_price != null) {
+    return { from: d.converted_original_price != null ? d.converted_original_price : d.converted_price, to: d.converted_price, currency: d.display_currency || fallbackCurrency };
+  }
+  return { from: d.native_original_price ?? d.native_price, to: d.native_price, currency: d.native_currency || fallbackCurrency };
+};
+
 const formatAgo = (at: number, now: number) => {
   const s = Math.max(1, Math.floor((now - at) / 1000));
   if (s < 60) return `${s}s ago`;
@@ -63,7 +71,7 @@ export const ArbitrageStream: React.FC<{
           // Initialize stream with top 4-5 real deals
           const initialItems: StreamItem[] = liveDeals.slice(0, 5).map((d, idx) => {
             const disc = d.discount_percent || 0;   // unknown stays unknown: never assume a discount
-            const fromPrice = d.converted_original_price != null ? d.converted_original_price : d.converted_price;
+            const amounts = dealAmounts(d, currency);
             const slug = d.store_domain?.split(".")[0] || d.store_name?.toLowerCase().replace(/\s+/g, "") || "amazon";
 
             return {
@@ -72,9 +80,9 @@ export const ArbitrageStream: React.FC<{
               name: d.product_title,
               store: d.store_name,
               storeDomain: slug,
-              from: fromPrice,
-              to: d.converted_price,
-              currency: d.display_currency || currency,
+              from: amounts.from,
+              to: amounts.to,
+              currency: amounts.currency,
               discount: Math.round(disc),
               image: d.image_url || "",
               at: d.last_scraped_at ? Date.parse(d.last_scraped_at) : null,
@@ -107,7 +115,7 @@ export const ArbitrageStream: React.FC<{
       poolIndexRef.current = (poolIndexRef.current + 1) % pool.length;
 
       const disc = nextDeal.discount_percent || 0;
-      const fromPrice = nextDeal.converted_original_price != null ? nextDeal.converted_original_price : nextDeal.converted_price;
+      const amounts = dealAmounts(nextDeal, currency);
       const slug = nextDeal.store_domain?.split(".")[0] || nextDeal.store_name?.toLowerCase().replace(/\s+/g, "") || "amazon";
 
       const newItem: StreamItem = {
@@ -116,9 +124,9 @@ export const ArbitrageStream: React.FC<{
         name: nextDeal.product_title,
         store: nextDeal.store_name,
         storeDomain: slug,
-        from: fromPrice,
-        to: nextDeal.converted_price,
-        currency: nextDeal.display_currency || currency,
+        from: amounts.from,
+        to: amounts.to,
+        currency: amounts.currency,
         discount: Math.round(disc),
         image: nextDeal.image_url || "",
         at: nextDeal.last_scraped_at ? Date.parse(nextDeal.last_scraped_at) : null,

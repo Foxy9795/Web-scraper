@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ProductItem } from "@/lib/api";
 import { Plus, Zap, Sparkles, ChevronLeft, ChevronRight, CheckCircle2, Flame } from "lucide-react";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { StoreMark } from "@/components/pricehound/atoms";
 import { ProductImage } from "./ProductImage";
 
@@ -20,7 +20,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
   currencySymbol,
   onQuickView,
 }) => {
-  const { currency, convertPrice } = useCurrency();
+  const { currency, convertOrNative } = useCurrency();
   const { backgroundColor, playClickSound, imageStagingStyle } = useSettings();
   const isLightMode = isColorLight(backgroundColor);
   const isWhiteStaging = imageStagingStyle === "scraped-white";
@@ -65,17 +65,18 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
   };
 
   // Dynamic real prices from database
-  const lowPrice = convertPrice(
-    product.best_price ?? product.native_price ?? 0,
-    product.display_currency || "USD",
-    currency
-  );
-
-  const highPrice = convertPrice(
-    product.original_price_converted ?? product.original_price ?? product.native_original_price ?? lowPrice,
-    product.display_currency || "USD",
-    currency
-  );
+  // `best_price` is in the currency the list was requested in. It is null when no listing could be converted to it (no exchange rate);
+  // then the cheapest listing's own price is shown in its own currency instead of a converted figure.
+  const priceIsNative = product.best_price === null || product.best_price === undefined;
+  const lowShown = priceIsNative
+    ? convertOrNative(product.native_price ?? 0, product.native_currency || "USD", currency)
+    : convertOrNative(product.best_price, product.display_currency || "USD", currency);
+  const highShown = priceIsNative
+    ? convertOrNative(product.native_original_price ?? product.original_price ?? 0, product.native_currency || "USD", currency)
+    : convertOrNative(product.original_price_converted ?? product.best_price ?? 0, product.display_currency || "USD", currency);
+  const lowPrice = lowShown.value;
+  const highPrice = highShown.value;
+  const priceSymbol = lowShown.converted ? currencySymbol : getCurrencySymbol(lowShown.currency);
 
   const isOutOfStock = product.in_stock === false;
   const discountPercent = Math.round(product.discount_percent || 0);
@@ -212,11 +213,11 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
           {/* Price Block */}
           <div className="mt-2 flex flex-col">
             <span className="text-2xl sm:text-3xl font-black text-white tabular-nums tracking-tight">
-              {currencySymbol}{lowPrice > 0 ? lowPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : "N/A"}
+              {priceSymbol}{lowPrice > 0 ? lowPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 }) : "N/A"}
             </span>
             {highPrice > lowPrice && (
               <span className="text-xs text-slate-400 line-through tabular-nums mt-0.5">
-                {currencySymbol}{highPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+                {priceSymbol}{highPrice.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
               </span>
             )}
           </div>

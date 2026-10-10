@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Sparkles, FolderPlus, AlertCircle, Check } from "lucide-react";
 import { ProductItem, createGroup, fetchProducts } from "@/lib/api";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 
 interface CreateGroupModalProps {
@@ -276,7 +276,7 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
                           <div className="text-xs font-semibold truncate">{p.title}</div>
                           <div className="text-[10px] text-zinc-400">
                             {p.brand ? `${p.brand} • ` : ""}
-                            {p.best_price ? `${currencySymbol}${p.best_price.toFixed(2)}` : "Untracked"}
+                            {p.best_price ? `${currencySymbol}${p.best_price.toFixed(2)}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toFixed(2)}` : "Untracked"}
                           </div>
                         </div>
                       </div>

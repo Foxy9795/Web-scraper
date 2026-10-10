@@ -11,11 +11,11 @@ from app.core.rate_limit import limiter
 from app.models.user import User
 from app.models.product import Product
 from app.models.store_product import StoreProduct
-from app.services.currency import convert_currency
+from app.services.currency import convert_currency, display_currency_for
 from app.services.price_sanity import trusted_histories
 from app.services.ghost_pricing import analyze_ghost_pricing
 from app.services.price_match import generate_price_match_dossier
-from app.services.geo_arbitrage import calculate_geo_arbitrage
+from app.services.geo_arbitrage import calculate_geo_arbitrage, unavailable_geo_arbitrage
 from app.services.spec_intelligence import extract_spec_intelligence
 from app.services.depreciation import calculate_tco_and_depreciation
 from app.services.discount_authenticity import analyze_discount_authenticity
@@ -52,6 +52,35 @@ async def _get_product_with_listings(product_id: int, db: AsyncSession) -> Produ
     return product
 
 
+def _analysis_currency(product: Product, requested: str) -> Tuple[str, Optional[str]]:
+    """
+    (currency to run the analysis in, note for the response). The requested currency when at least one priced listing converts to it;
+    otherwise the listings' own currency, so a product whose prices have no exchange rate (e.g. RUB viewed in USD) is analysed in its
+    native amounts under their true label instead of at an invented rate.
+    """
+    priced = [sp for sp in (getattr(product, "listings", []) or []) if sp.current_price and sp.current_price > 0]
+    used, is_requested = display_currency_for([sp.currency for sp in priced], requested)
+    if is_requested:
+        return used, None
+    return used, f"No exchange rate between {used} and {requested}: the figures are in {used} (the store's own currency), not converted."
+
+
+def _unconverted_listings(product: Product, user_curr: str) -> list:
+    """Priced listings that cannot be expressed in `user_curr` (no exchange rate), as native prices in their own currency."""
+    out = []
+    for sp in getattr(product, "listings", []) or []:
+        if sp.current_price and sp.current_price > 0 and convert_currency(sp.current_price, sp.currency, user_curr) is None:
+            out.append({
+                "store_name": sp.store.name if sp.store else "Retailer",
+                "store_domain": sp.store.domain if sp.store else "",
+                "native_price": sp.current_price,
+                "native_currency": sp.currency,
+                "url": sp.url,
+                "in_stock": sp.in_stock,
+            })
+    return out
+
+
 def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
     """The inputs of the deal dossier, all in the display currency (a store's list price is converted like its current price)."""
     best, best_original, priced, histories = 0.0, None, 0, []
@@ -59,12 +88,14 @@ def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
         if sp.current_price and sp.current_price > 0:
             priced += 1
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            if converted is None:
+                continue        # no exchange rate: this listing cannot be compared with the others (it is reported as unconverted)
             histories.extend(sp.price_histories or [])
             if best == 0.0 or converted < best:
                 best = converted
                 best_original = convert_currency(sp.original_price, sp.currency, user_curr) if sp.original_price else None
     trusted = [h for h in trusted_histories(histories) if h.price]
-    readings = [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in trusted]
+    readings = [r for r in (convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr) for h in trusted) if r is not None]
     stamps = [h.recorded_at.replace(tzinfo=None) for h in trusted if getattr(h, "recorded_at", None)]
     span_days = (max(stamps) - min(stamps)).total_seconds() / 86400 if len(stamps) > 1 else 0.0
     return {
@@ -101,8 +132,9 @@ async def get_full_intelligence_suite(
     - Review Quality Drift & Sentiment Delta Radar
     - Cross-Store Real-Time Arbitrage Opportunities
     """
-    user_curr = (currency or "USD").upper().strip()
-    cache_key = (product_id, user_curr)
+    requested_curr = (currency or "USD").upper().strip()
+    user_curr = requested_curr
+    cache_key = (product_id, requested_curr)
     now = time.time()
 
     # Check cache
@@ -112,6 +144,9 @@ async def get_full_intelligence_suite(
             return cached_val
 
     product = await _get_product_with_listings(product_id, db)
+    # Every figure below is in `user_curr`: the requested currency, or - when no listing has an exchange rate to it - the listings' own currency.
+    user_curr, currency_note = _analysis_currency(product, requested_curr)
+    unconverted_listings = _unconverted_listings(product, user_curr)
 
     # Find best active listing price & gather all listings
     listings_data = []
@@ -127,7 +162,9 @@ async def get_full_intelligence_suite(
     for sp in product_listings:
         if sp.current_price and sp.current_price > 0:
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
-            usd_p = convert_currency(sp.current_price, sp.currency, "USD")
+            if converted is None:
+                continue        # no exchange rate: listed under `unconverted_listings` with its native price instead
+            usd_p = convert_currency(sp.current_price, sp.currency, "USD")      # None when the currency has no rate to USD
             store_name = sp.store.name if sp.store else "Retailer"
             store_domain = sp.store.domain if sp.store else ""
 
@@ -174,12 +211,16 @@ async def get_full_intelligence_suite(
     )
 
     # 3. Global Geo-Arbitrage & Import Duty Radar
-    geo_arbitrage_data = calculate_geo_arbitrage(
-        product_title=product.title,
-        base_price_usd=base_price_usd,
-        user_currency=user_curr,
-        category=product.category or ""
-    )
+    if base_price_usd:
+        geo_arbitrage_data = calculate_geo_arbitrage(
+            product_title=product.title,
+            base_price_usd=base_price_usd,
+            user_currency=user_curr,
+            category=product.category or ""
+        )
+    else:
+        # The model works from the USD price; with no exchange rate to USD there is no honest base to model from.
+        geo_arbitrage_data = unavailable_geo_arbitrage(user_curr, "Not modelled: there is no exchange rate from this product's currency to USD.")
 
     # 4. Shrinkflation & Spec Metric Cost
     spec_data = extract_spec_intelligence(
@@ -249,14 +290,18 @@ async def get_full_intelligence_suite(
     ai_dossier = google_ai_studio.cached_or_heuristic(**facts)
 
     # 12. Price movement: speed, volatility and unusual-price score, each only when the recorded history supports it
-    movement_points = [(h.recorded_at, convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr))
-                       for h in trusted_histories(all_price_histories) if h.price and getattr(h, "recorded_at", None)]
+    movement_points = [(h.recorded_at, p)
+                       for h in trusted_histories(all_price_histories) if h.price and getattr(h, "recorded_at", None)
+                       for p in [convert_currency(h.price, getattr(h, "currency", user_curr) or user_curr, user_curr)] if p is not None]
     price_movement = analyze_price_movement(movement_points, best_price_user_curr)
 
     response_payload = {
         "product_id": product.id,
         "product_title": product.title,
         "currency": user_curr,
+        "requested_currency": requested_curr,
+        "currency_note": currency_note,
+        "unconverted_listings": unconverted_listings,
         "ghost_pricing": ghost_data,
         "price_match": price_match_data,
         "geo_arbitrage": geo_arbitrage_data,
@@ -296,13 +341,14 @@ async def ask_gemini_for_dossier(
     """
     if not google_ai_studio.is_configured():
         raise HTTPException(status_code=409, detail="Gemini is not set up: add GEMINI_API_KEY to backend/.env (ENABLE_GEMINI must not be false).")
-    user_curr = (currency or "USD").upper().strip()
+    requested_curr = (currency or "USD").upper().strip()
     product = await _get_product_with_listings(product_id, db)
+    user_curr, _note = _analysis_currency(product, requested_curr)
     facts = _deal_facts(product, user_curr)
     if facts["current_price"] <= 0:
         raise HTTPException(status_code=409, detail="No priced listing yet; there is nothing to analyse.")
     result = await google_ai_studio.analyze_deal(use_ai=True, **facts)
-    _INTELLIGENCE_CACHE.pop((product_id, user_curr), None)   # let the next suite load pick up the cached answer
+    _INTELLIGENCE_CACHE.pop((product_id, requested_curr), None)   # let the next suite load pick up the cached answer
     return result
 
 
@@ -317,12 +363,15 @@ async def get_price_forecast_endpoint(
     """Returns standalone price trend projection and buy/wait recommendations."""
     user_curr = (currency or "USD").upper().strip()
     product = await _get_product_with_listings(product_id, db)
-    
+    user_curr, _note = _analysis_currency(product, user_curr)    # the listings' own currency when none has a rate to the requested one
+
     best_price = 0.0
     all_histories = []
     for sp in (product.listings or []):
         if sp.current_price and sp.current_price > 0:
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            if converted is None:
+                continue
             if best_price == 0.0 or converted < best_price:
                 best_price = converted
             if sp.price_histories:
@@ -349,11 +398,14 @@ async def get_product_variant_matrix_endpoint(
     """Returns multi-variant pricing grid (Storage, RAM, Color, Size)."""
     user_curr = (currency or "USD").upper().strip()
     product = await _get_product_with_listings(product_id, db)
+    user_curr, _note = _analysis_currency(product, user_curr)
 
     listings_data = []
     for sp in (product.listings or []):
         if sp.current_price and sp.current_price > 0:
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
+            if converted is None:
+                continue
             store_name = sp.store.name if sp.store else "Retailer"
             listings_data.append({
                 "store_name": store_name,

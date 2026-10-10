@@ -58,13 +58,54 @@ export const EXCHANGE_RATES: Record<string, number> = {
   PKR: 278.5,
   BDT: 119.8,
   NGN: 1560.0,
+  // The rest of the backend's baseline table (backend/app/services/currency.py), so a store priced in one of these is not left unconverted.
+  CLP: 945.0,
+  COP: 4120.0,
+  PEN: 3.78,
+  QAR: 3.64,
+  KWD: 0.308,
+  BHD: 0.377,
+  OMR: 0.385,
+  LKR: 298.0,
+  KES: 129.5,
+  GHS: 15.8,
+  MAD: 9.92,
+  UAH: 41.2,
+  KZT: 482.0,
+  BGN: 1.81,
+  RON: 4.6,
+  RSD: 108.5,
+  ISK: 138.0,
+  JOD: 0.709,
+  CRC: 518.0,
+  UYU: 40.5,
+  DZD: 133.5,
+  IQD: 1310.0,
+  TND: 3.12,
+  ARS: 980.0,
 };
+
+/** True when there is an exchange rate for the currency. A currency without one (e.g. RUB) is never converted, only shown as it is. */
+export const hasExchangeRate = (code?: string | null): boolean => {
+  const rate = EXCHANGE_RATES[(code || "USD").toUpperCase().trim()];
+  return typeof rate === "number" && rate > 0;
+};
+
+/** An amount shown in `currency`: `converted` is false when no exchange rate existed and the amount is the original one in its own currency. */
+export interface ShownAmount {
+  value: number;
+  currency: string;
+  converted: boolean;
+}
 
 interface CurrencyContextType {
   currency: string;
   setCurrency: (currency: string) => void;
   currencySymbol: string;
-  convertPrice: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => number;
+  /** The amount in `toCurrency`, or null when either currency has no exchange rate (never a guessed number). 0 for a missing amount. */
+  convertPrice: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => number | null;
+  /** The amount in `toCurrency` when a rate exists, otherwise the unconverted amount in its own currency; `currency` always names the currency of `value`. */
+  convertOrNative: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => ShownAmount;
   formatPrice: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => string;
 }
 
@@ -73,12 +114,16 @@ const CurrencyContext = createContext<CurrencyContextType>({
   setCurrency: () => {},
   currencySymbol: "$",
   convertPrice: () => 0,
+  convertOrNative: () => ({ value: 0, currency: "USD", converted: true }),
   formatPrice: () => "$0.00",
 });
 
 export const getCurrencySymbol = (c: string): string => {
   const found = SUPPORTED_CURRENCIES.find((item) => item.code === (c || "").toUpperCase());
-  return found ? found.symbol : "$";
+  // An unlisted currency is labelled with its own code; falling back to "$" would present e.g. RUB amounts as dollars.
+  if (found) return found.symbol;
+  const code = (c || "").toUpperCase().trim();
+  return code ? `${code} ` : "$";
 };
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -109,7 +154,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const convertPrice = (amount?: number | null, fromCurrency?: string, toCurrency?: string): number => {
+  const convertPrice = (amount?: number | null, fromCurrency?: string, toCurrency?: string): number | null => {
     if (amount === undefined || amount === null || isNaN(amount) || amount <= 0) {
       return 0;
     }
@@ -120,28 +165,29 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return amount;
     }
 
-    const fromRate = EXCHANGE_RATES[fromCurr];
-    const toRate = EXCHANGE_RATES[toCurr];
-
-    if (!fromRate) {
-      console.warn(`[CurrencyWarning] Unrecognized source currency code: '${fromCurr}'. Defaulting to 1.0.`);
-    }
-    if (!toRate) {
-      console.warn(`[CurrencyWarning] Unrecognized target currency code: '${toCurr}'. Defaulting to 1.0.`);
+    // No rate, no number: an unknown currency used to count as 1.0, which showed e.g. 5,000 RUB as 5,000 dollars.
+    if (!hasExchangeRate(fromCurr) || !hasExchangeRate(toCurr)) {
+      return null;
     }
 
-    const effectiveFrom = fromRate || 1.0;
-    const effectiveTo = toRate || 1.0;
+    const usdAmount = amount / EXCHANGE_RATES[fromCurr];
+    return usdAmount * EXCHANGE_RATES[toCurr];
+  };
 
-    const usdAmount = amount / effectiveFrom;
-    return usdAmount * effectiveTo;
+  const convertOrNative = (amount?: number | null, fromCurrency?: string, toCurrency?: string): ShownAmount => {
+    const fromCurr = (fromCurrency || "USD").toUpperCase().trim();
+    const toCurr = (toCurrency || currency).toUpperCase().trim();
+    const converted = convertPrice(amount, fromCurr, toCurr);
+    if (converted === null) {
+      return { value: amount ?? 0, currency: fromCurr, converted: false };
+    }
+    return { value: converted, currency: toCurr, converted: true };
   };
 
   const formatPrice = (amount?: number | null, fromCurrency?: string, toCurrency?: string): string => {
-    const converted = convertPrice(amount, fromCurrency, toCurrency);
-    const targetCurr = (toCurrency || currency).toUpperCase().trim();
-    const symbol = getCurrencySymbol(targetCurr);
-    return `${symbol}${converted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const shown = convertOrNative(amount, fromCurrency, toCurrency);
+    const symbol = getCurrencySymbol(shown.currency);
+    return `${symbol}${shown.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
   if (!ready) return null;
@@ -153,6 +199,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCurrency,
         currencySymbol: getCurrencySymbol(currency),
         convertPrice,
+        convertOrNative,
         formatPrice,
       }}
     >

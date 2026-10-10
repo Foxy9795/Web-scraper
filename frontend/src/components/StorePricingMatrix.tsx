@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
 import { ProvenanceBadge } from "@/components/ProvenanceBadge";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 import {
   Store as StoreIcon,
@@ -124,25 +124,25 @@ export function StorePricingMatrix({
   onAutoDiscover,
   onSelectListing,
 }: StorePricingMatrixProps) {
-  const { convertPrice } = useCurrency();
+  const { convertPrice, convertOrNative } = useCurrency();
   const [showAllStores, setShowAllStores] = useState(false);
 
   // Filter listings with verified live/scraped data
   const liveListings = sortedListings.filter(
-    (l) => l.converted_price && l.converted_price > 0 && l.data_source !== "unavailable"
+    (l) => (l.native_price ?? l.converted_price ?? 0) > 0 && l.data_source !== "unavailable"
   );
   const displayedListings = showAllStores
     ? sortedListings
     : (liveListings.length > 0 ? liveListings : sortedListings);
 
-  // Compute price spread across live listings in current display currency
+  // Compute price spread across live listings in current display currency (a listing whose currency has no exchange rate is not part of it)
   const convertedLivePrices = liveListings
     .map((l) => {
       const p = l.native_price ?? l.converted_price ?? 0;
       const c = l.native_currency || "USD";
       return convertPrice(p, c, currency);
     })
-    .filter((p) => p > 0);
+    .filter((p): p is number => p !== null && p > 0);
 
   const minPrice = convertedLivePrices.length > 0 ? Math.min(...convertedLivePrices) : 0;
   const maxPrice = convertedLivePrices.length > 0 ? Math.max(...convertedLivePrices) : 0;
@@ -353,10 +353,13 @@ export function StorePricingMatrix({
                     {(() => {
                       const listingNativePrice = listing.native_price ?? listing.converted_price ?? 0;
                       const listingNativeCurr = listing.native_currency || "USD";
-                      const displayPrice = convertPrice(listingNativePrice, listingNativeCurr, currency);
+                      // In the display currency when there is an exchange rate; otherwise the store's own price in its own currency.
+                      const priceShown = convertOrNative(listingNativePrice, listingNativeCurr, currency);
+                      const displayPrice = priceShown.value;
+                      const rowSymbol = priceShown.converted ? currencySymbol : getCurrencySymbol(priceShown.currency);
 
                       const listingNativeMrp = listing.native_original_price ?? listing.native_price ?? listing.converted_original_price ?? listing.converted_price ?? 0;
-                      const displayMrp = convertPrice(listingNativeMrp, listingNativeCurr, currency);
+                      const displayMrp = convertOrNative(listingNativeMrp, listingNativeCurr, currency).value;
 
                       return (
                         <>
@@ -364,15 +367,15 @@ export function StorePricingMatrix({
                             {displayPrice > 0 ? (
                               <div className="flex flex-col">
                                 <span className={idx === 0 ? "text-emerald-400 font-black" : "text-white"}>
-                                  {currencySymbol}
+                                  {rowSymbol}
                                   {displayPrice.toFixed(2)}
                                 </span>
-                                {minPrice > 0 && displayPrice > minPrice && (
+                                {priceShown.converted && minPrice > 0 && displayPrice > minPrice && (
                                   <span className="text-[10px] text-amber-400/90 font-medium tracking-tight">
                                     +{currencySymbol}{(displayPrice - minPrice).toFixed(2)} (+{(((displayPrice - minPrice) / minPrice) * 100).toFixed(0)}%)
                                   </span>
                                 )}
-                                {listing.native_currency && listing.native_currency !== currency && listing.native_price ? (
+                                {priceShown.converted && listing.native_currency && listing.native_currency !== currency && listing.native_price ? (
                                   <span className="text-[11px] text-zinc-500 font-normal">
                                     {listing.native_currency} {listing.native_price.toFixed(2)}
                                   </span>
@@ -393,10 +396,10 @@ export function StorePricingMatrix({
                                       : "text-zinc-300 font-medium"
                                   }
                                 >
-                                  {currencySymbol}
+                                  {rowSymbol}
                                   {displayMrp.toFixed(2)}
                                 </span>
-                                {listing.native_currency && listing.native_currency !== currency && (listing.native_original_price || listing.native_price) ? (
+                                {priceShown.converted && listing.native_currency && listing.native_currency !== currency && (listing.native_original_price || listing.native_price) ? (
                                   <span className="text-[11px] text-zinc-500 font-normal">
                                     {listing.native_currency} {(listing.native_original_price ?? listing.native_price ?? 0).toFixed(2)}
                                   </span>

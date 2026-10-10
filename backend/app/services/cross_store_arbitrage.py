@@ -44,6 +44,8 @@ def detect_cross_store_arbitrage(
 
         curr = l.get("currency") or "USD"
         norm_price = convert_currency(price_f, curr, user_currency)
+        if norm_price is None:
+            continue    # no exchange rate between this store's currency and the display currency: it cannot be compared
         store_name = l.get("store_name") or l.get("store", {}).get("name") or "Retailer"
         store_domain = l.get("store_domain") or l.get("store", {}).get("domain") or ""
         url = l.get("url") or ""

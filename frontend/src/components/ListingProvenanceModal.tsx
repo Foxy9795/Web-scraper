@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/dateUtils";
 import { cleanStoreUrl } from "@/lib/urlUtils";
+import { getCurrencySymbol } from "@/context/CurrencyContext";
 import {
   ShieldCheck,
   ShoppingBag,
@@ -197,9 +198,12 @@ export function ListingProvenanceModal({
                 <div className={`text-lg font-black ${themeConfig.accentText} mt-0.5`}>
                   {selectedListing.converted_price
                     ? `${currencySymbol}${selectedListing.converted_price.toFixed(2)}`
-                    : "N/A"}
+                    : selectedListing.native_price
+                      // no exchange rate to the display currency: the store's own price in its own currency
+                      ? `${getCurrencySymbol(selectedListing.native_currency)}${selectedListing.native_price.toFixed(2)}`
+                      : "N/A"}
                 </div>
-                {selectedListing.native_currency !== currency && selectedListing.native_price && (
+                {selectedListing.converted_price && selectedListing.native_currency !== currency && selectedListing.native_price && (
                   <div className="text-[9px] text-zinc-500 font-mono">
                     {selectedListing.native_currency} {selectedListing.native_price.toFixed(2)}
                   </div>
@@ -213,10 +217,12 @@ export function ListingProvenanceModal({
                     ? "text-zinc-400 line-through"
                     : "text-zinc-200"
                 }`}>
-                  {currencySymbol}
-                  {(selectedListing.converted_original_price || selectedListing.converted_price || 0).toFixed(2)}
+                  {selectedListing.converted_price ? currencySymbol : getCurrencySymbol(selectedListing.native_currency)}
+                  {selectedListing.converted_price
+                    ? (selectedListing.converted_original_price || selectedListing.converted_price || 0).toFixed(2)
+                    : (selectedListing.native_original_price || selectedListing.native_price || 0).toFixed(2)}
                 </div>
-                {selectedListing.native_currency !== currency && (
+                {selectedListing.converted_price && selectedListing.native_currency !== currency && (
                   <div className="text-[9px] text-zinc-500 font-mono">
                     {selectedListing.native_currency} {(selectedListing.native_original_price || selectedListing.native_price || 0).toFixed(2)}
                   </div>

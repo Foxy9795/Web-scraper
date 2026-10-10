@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { StoreListing } from "@/lib/api";
-import { useCurrency } from "@/context/CurrencyContext";
+import { useCurrency, getCurrencySymbol, ShownAmount } from "@/context/CurrencyContext";
 import { cleanStoreUrl } from "@/lib/urlUtils";
 import { ExternalLink, CheckCircle2, XCircle, ArrowRightLeft, ShieldCheck, Zap } from "lucide-react";
 
@@ -17,7 +17,7 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
   currency,
   currencySymbol,
 }) => {
-  const { convertPrice } = useCurrency();
+  const { convertOrNative } = useCurrency();
 
   // Filter listings with valid prices
   const validListings = listings.filter((l) => (l.native_price || l.converted_price || 0) > 0);
@@ -30,12 +30,19 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
   const listingA = validListings.find((l) => l.id === storeAId) || validListings[0];
   const listingB = validListings.find((l) => l.id === storeBId) || validListings[1];
 
-  const priceA = convertPrice(listingA.native_price ?? listingA.converted_price ?? 0, listingA.native_currency || "USD", currency);
-  const priceB = convertPrice(listingB.native_price ?? listingB.converted_price ?? 0, listingB.native_currency || "USD", currency);
+  // Each price in the display currency when there is an exchange rate, otherwise the store's own price in its own currency.
+  const shownFor = (l: StoreListing): ShownAmount => convertOrNative(l.native_price ?? l.converted_price ?? 0, l.native_currency || "USD", currency);
+  const symbolOf = (shown: ShownAmount): string => (shown.converted ? currencySymbol : getCurrencySymbol(shown.currency));
+  const shownA = shownFor(listingA);
+  const shownB = shownFor(listingB);
+  const priceA = shownA.value;
+  const priceB = shownB.value;
 
+  // A verdict needs both prices in one currency; without an exchange rate they are shown side by side but not ranked.
+  const comparable = shownA.currency === shownB.currency;
   const priceDiff = Math.abs(priceA - priceB);
-  const isTied = priceDiff < 0.01;
-  const winner = isTied ? null : priceA < priceB ? listingA : listingB;
+  const isTied = comparable && priceDiff < 0.01;
+  const winner = !comparable || isTied ? null : priceA < priceB ? listingA : listingB;
 
   return (
     <div className="w-full rounded-2xl bg-[#121215] border border-white/[0.08] p-5 shadow-xl my-6">
@@ -52,13 +59,17 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
 
         {/* Verdict Badge */}
         <div>
-          {isTied ? (
+          {!comparable ? (
+            <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-zinc-500/15 text-zinc-300 border border-white/10">
+              NO EXCHANGE RATE: PRICES NOT COMPARED
+            </span>
+          ) : isTied ? (
             <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-              PRICES TIED ({currencySymbol}{priceA.toFixed(2)})
+              PRICES TIED ({symbolOf(shownA)}{priceA.toFixed(2)})
             </span>
           ) : winner ? (
             <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              {winner.store_name} IS {currencySymbol}{priceDiff.toFixed(2)} CHEAPER
+              {winner.store_name} IS {symbolOf(shownA)}{priceDiff.toFixed(2)} CHEAPER
             </span>
           ) : null}
         </div>
@@ -77,7 +88,7 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
             >
               {validListings.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.store_name} ({currencySymbol}{convertPrice(l.native_price ?? l.converted_price ?? 0, l.native_currency || "USD", currency).toFixed(2)})
+                  {l.store_name} ({symbolOf(shownFor(l))}{shownFor(l).value.toFixed(2)})
                 </option>
               ))}
             </select>
@@ -86,9 +97,9 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
           <div className="flex items-baseline justify-between mb-2">
             <div>
               <span className="text-2xl font-black font-mono text-white tracking-tight">
-                {currencySymbol}{priceA.toFixed(2)}
+                {symbolOf(shownA)}{priceA.toFixed(2)}
               </span>
-              {listingA.native_currency !== currency && (
+              {shownA.converted && listingA.native_currency !== currency && (
                 <span className="block text-[11px] font-mono text-zinc-400">
                   {listingA.native_currency} {(listingA.native_price ?? 0).toFixed(2)}
                 </span>
@@ -135,7 +146,7 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
             >
               {validListings.map((l) => (
                 <option key={l.id} value={l.id}>
-                  {l.store_name} ({currencySymbol}{convertPrice(l.native_price ?? l.converted_price ?? 0, l.native_currency || "USD", currency).toFixed(2)})
+                  {l.store_name} ({symbolOf(shownFor(l))}{shownFor(l).value.toFixed(2)})
                 </option>
               ))}
             </select>
@@ -144,9 +155,9 @@ export const StoreVersusComparator: React.FC<StoreVersusComparatorProps> = ({
           <div className="flex items-baseline justify-between mb-2">
             <div>
               <span className="text-2xl font-black font-mono text-white tracking-tight">
-                {currencySymbol}{priceB.toFixed(2)}
+                {symbolOf(shownB)}{priceB.toFixed(2)}
               </span>
-              {listingB.native_currency !== currency && (
+              {shownB.converted && listingB.native_currency !== currency && (
                 <span className="block text-[11px] font-mono text-zinc-400">
                   {listingB.native_currency} {(listingB.native_price ?? 0).toFixed(2)}
                 </span>
