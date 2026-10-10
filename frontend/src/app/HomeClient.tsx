@@ -63,6 +63,7 @@ export default function HomeClient() {
 
   useEffect(() => {
     loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loadData is recreated every render and reads products.length; adding it would refetch in a loop. This effect is meant to run only when these inputs change.
   }, [selectedCategory, currency]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {

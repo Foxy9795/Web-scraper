@@ -5,8 +5,6 @@ multi-image galleries, and review metadata from raw e-commerce HTML and JSON-LD 
 Similar to Crawl4AI, Firecrawl, and Diffbot Product APIs.
 """
 
-import re
-import json
 import logging
 from typing import Dict, Any, List, Optional
 from bs4 import BeautifulSoup

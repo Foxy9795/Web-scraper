@@ -1,14 +1,12 @@
 import asyncio
 import json
 import logging
-import re
 import time
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
-from urllib.parse import urlparse
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, Field
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -22,17 +20,16 @@ from app.models.price_history import PriceHistory
 from app.models.enums import DataSource, StoreTier, StoreStatus, CountryCode
 from app.scraper import offer_details
 from app.scraper.cascade import FORCE_FRESH, ScraperCascade
-from app.scraper.dedup import calculate_token_similarity
 from app.scraper.variant_matrix import extract_variant_matrix
 from app.scraper.offer_extras import extract_offer_extras
 from app.scraper.entity_invariants import conflict as product_conflict
 from app.services.deal_metrics import compute_listing_deal_metrics
 from app.services.currency import convert_currency, format_price
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
-from app.services.image_resolver import resolve_best_product_image, is_valid_product_image_url, is_safe_url_host_async
+from app.services.image_resolver import is_valid_product_image_url, is_safe_url_host_async
 from app.services.product_ingestion import ProductIngestionService
 from app.services.price_sanity import is_price_anomalous
-from app.api.auth import get_current_user, get_optional_current_user, require_admin_user
+from app.api.auth import get_current_user, require_admin_user
 from app.models.user import User
 
 logger = logging.getLogger("pricehound.api.products")
@@ -579,7 +576,6 @@ async def delete_product(
     Permanently deletes a tracked product and its associated listings, price histories, reviews, and alerts.
     """
     from app.models.alert import PriceAlert, WatchlistItem
-    from app.models.review import Review
     from app.models.product_group import ProductGroupItem
     from app.models.wishlist import Wishlist
 

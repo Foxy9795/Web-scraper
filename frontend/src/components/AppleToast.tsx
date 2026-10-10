@@ -18,6 +18,9 @@ export function showAppleToast(detail: ToastEventDetail) {
   }
 }
 
+// A fixed lookup (not a component picked by a function during render)
+const TOAST_ICONS = { error: AlertCircle, warning: AlertCircle, info: Info, success: CheckCircle2 } as const;
+
 export const AppleToast: React.FC = () => {
   const { themeConfig, animationStyle } = useSettings();
   const [toast, setToast] = useState<(ToastEventDetail & { id: number }) | null>(null);
@@ -45,14 +48,7 @@ export const AppleToast: React.FC = () => {
 
   if (!toast) return null;
 
-  const getIcon = () => {
-    if (toast.type === "error") return AlertCircle;
-    if (toast.type === "warning") return AlertCircle;
-    if (toast.type === "info") return Info;
-    return CheckCircle2;
-  };
-
-  const Icon = getIcon();
+  const Icon = TOAST_ICONS[toast.type ?? "success"];
 
   const getColorStyles = () => {
     if (toast.type === "error") {

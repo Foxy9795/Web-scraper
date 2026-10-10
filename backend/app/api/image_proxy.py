@@ -1,7 +1,6 @@
 import asyncio
 import io
 import re
-import time
 import logging
 from collections import OrderedDict
 from typing import Optional, Tuple
@@ -17,7 +16,6 @@ from app.core.config import settings
 from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA
 from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url, is_safe_url_host_async
 from app.core.rate_limit import limiter
-from app.scraper.browser_identity import CHROME_PREV_TARGET
 
 logger = logging.getLogger("pricehound.api.image_proxy")
 router = APIRouter(prefix="/images", tags=["Image Proxy"])

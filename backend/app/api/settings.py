@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.api.auth import get_current_user, require_current_user_id
+from app.api.auth import get_current_user
 from app.models.user import User
 
 router = APIRouter(prefix="/settings", tags=["settings"])

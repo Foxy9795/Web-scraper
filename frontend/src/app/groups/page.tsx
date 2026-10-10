@@ -63,6 +63,7 @@ export default function GroupsPage() {
 
   useEffect(() => {
     loadData(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the currency or login state changes; loadData is recreated every render.
   }, [currency, isAuthenticated]);
 
   const handleDeleteGroup = async (e: React.MouseEvent, id: number) => {

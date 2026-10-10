@@ -120,7 +120,7 @@ def analyze_review_sentiment_drift(
         drift_label = "Quality Stable"
         badge_color = "emerald"
         warning_flag = False
-        summary = f"Product quality and customer satisfaction remain consistent across historical batches."
+        summary = "Product quality and customer satisfaction remain consistent across historical batches."
 
     return {
         "product_title": product_title,

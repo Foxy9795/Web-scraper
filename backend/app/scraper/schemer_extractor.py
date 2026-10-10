@@ -10,8 +10,7 @@ Inspired by the Schemer (211M) typed extractive architecture:
 
 import re
 import logging
-from typing import Optional, Tuple, Dict, Any, List
-from urllib.parse import urlparse
+from typing import Optional, Tuple, Any, List
 from bs4 import BeautifulSoup
 
 from app.scraper.base_parser import ScrapedData, parse_numeric_price

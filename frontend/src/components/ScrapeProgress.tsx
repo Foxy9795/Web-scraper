@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Radar } from "lucide-react";
 
@@ -19,7 +19,7 @@ interface ScrapeProgressProps {
 export const ScrapeProgress: React.FC<ScrapeProgressProps> = ({ stage, finished = false }) => {
   const [steps, setSteps] = useState<string[]>([]);
   const [seconds, setSeconds] = useState(0);
-  const started = useRef(Date.now());
+  const [startedAt] = useState(() => Date.now());
 
   useEffect(() => {
     if (!stage) return;
@@ -28,9 +28,9 @@ export const ScrapeProgress: React.FC<ScrapeProgressProps> = ({ stage, finished 
 
   useEffect(() => {
     if (finished) return;
-    const id = setInterval(() => setSeconds(Math.floor((Date.now() - started.current) / 1000)), 250);
+    const id = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
     return () => clearInterval(id);
-  }, [finished]);
+  }, [finished, startedAt]);
 
   return (
     <div className="rounded-xl border border-accent/25 bg-accent/[0.06] p-4 overflow-hidden relative">

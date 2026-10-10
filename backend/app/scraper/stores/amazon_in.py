@@ -1,5 +1,4 @@
 from typing import Optional
-from bs4 import BeautifulSoup
 from app.scraper.stores.amazon_us import AmazonUSParser
 from app.scraper.base_parser import ScrapedData
 

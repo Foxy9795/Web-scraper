@@ -7,7 +7,7 @@ import re
 import json
 import time
 import urllib.parse
-from typing import Optional, Tuple, Dict, Any, List
+from typing import Optional, Tuple, Dict, List
 from urllib.parse import urlparse
 import httpx
 from bs4 import BeautifulSoup
@@ -25,18 +25,15 @@ from app.scraper.proxy_rotator import proxy_manager
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.polite_scraper import circuit_breaker, scrape_lock_manager, rate_limiter, robots_policy, scrape_cache
 from app.scraper.adaptive_locator import adaptive_locator
-from app.scraper.schemer_extractor import schemer_extractor
-from app.scraper.flaresolverr_bridge import flaresolverr_bridge
 from app.scraper.captcha_sidecar_bridge import captcha_sidecar
 from app.scraper.akamai_sensor import akamai_sensor
-from app.scraper.antibot_detector import antibot_detector, AntiBotDiagnosis
+from app.scraper.antibot_detector import antibot_detector
 from app.scraper.ad_blocker import ad_blocker
 from app.scraper.browser_profile_storage import browser_profile_storage
 from app.scraper.managed_scraper_bridge import managed_scraper
 from app.scraper.smart_header_generator import SmartHeaderGenerator
-from app.scraper.resilient_schema_extractor import ResilientSchemaExtractor
 from app.scraper.diagnostic_logger import diagnostic_collector, ScrapeDiagnostic, FailureReason
-from app.scraper.newegg_solver import newegg_solver, extract_newegg_item_id
+from app.scraper.newegg_solver import newegg_solver
 from app.scraper.response_classifier import ResponseCategory, ResponseClassifier
 from app.scraper.session_manager import session_manager
 from app.scraper.autoscaled_pool import autoscaled_pool
@@ -44,6 +41,21 @@ from app.scraper.html_product_engine import extract_from_html
 from app.scraper import offer_details, selector_memory
 from app.scraper.corroboration import assess as assess_corroboration, CONFLICT as CORROBORATION_CONFLICT
 from app.scraper import browser_setup
+from app.scraper.cascade_data import (  # noqa: F401  (re-exported: other modules and tests import these from cascade)
+    STRICT_CHALLENGE_SIGNATURES,
+    CHALLENGE_SIGNATURES,
+    HARD_ANTI_BOT_DOMAINS,
+    STORE_SEARCH_ENDPOINTS,
+    STORE_SEARCH_PRICE_SELECTORS,
+    STORE_SEARCH_TITLE_SELECTORS,
+    STORE_SEARCH_IMAGE_SELECTORS,
+)
+from app.scraper.cascade_helpers import (  # noqa: F401
+    _strip_scripts_and_styles,
+    is_challenge_page,
+    _extract_amazon_asin_or_keywords,
+    _extract_keywords_from_url,
+)
 from app.scraper.fetch_policy import get_with_retry, parse_retry_after, retry_optional, redirect_is_suspicious, retry_after_registry, retry_fetch
 from app.scraper.trust import (
     validate_scraped, detect_page_currency, PAGE_STRUCTURED, PAGE_DOM, OFFICIAL_API, SEARCH_CARD, THIRD_PARTY_READER,
@@ -109,326 +121,9 @@ _PROXY_USED: contextvars.ContextVar = contextvars.ContextVar("pricehound_proxy_u
 # (gate rejection, no price selector) must not trip the breaker for the whole domain.
 BLOCKING_FAILURES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED", "HTTP_NON_200", "DNS_OR_NETWORK_ERROR", "TIMEOUT", "EMPTY_RESPONSE_BODY"})
 
-# Signatures indicating an anti-bot challenge or block page.
-# IMPORTANT: These are matched against VISIBLE TEXT ONLY (stripped of <script>/<style>) for large pages
-# to prevent false positives from minified JS variables like `this.blocked=!1`.
-CHALLENGE_SIGNATURES = [
-    r"<title>[^<]*(?:just a moment\.\.\.|attention required|robot check|security measure|access denied|\bblocked\b)[^<]*</title>",
-    r"cf-browser-verification",
-    r"checking your browser before accessing",
-    r"access to this page has been denied",
-    r"enter the characters you see below",
-    r"robot check",
-    r"api-services-support@amazon\.com",
-    r"please verify you are a human",
-    r"shield\.target\.com",
-    r"sec-cpt-if",
-]
-
-# Strict signatures that only trigger on small/challenge-only pages (<10K chars).
-# These are too broad for large SPA pages where JS bundles contain "blocked" or "px-captcha" or "access denied" innocuously.
-STRICT_CHALLENGE_SIGNATURES = [
-    r"access denied",
-    r"blocked",
-    r"perimeterx",
-    r"px-captcha",
-]
 
 # Global process semaphore for headless browser automation (allows controlled concurrency on Windows)
 _BROWSER_PROCESS_LOCK = asyncio.Semaphore(3)
-
-
-# Domains that consistently block plain HTTP and must skip Layer 1 directly to Layer 2 (TLS Impersonation) or Layer 4 (Headless Stealth)
-# Enforces HTTP/2 and avoids burning IP reputation on Kasada, PerimeterX, Akamai, and DataDome targets
-HARD_ANTI_BOT_DOMAINS = {
-
-    "amazon.com",
-    "amazon.in",
-    "amazon.co.uk",
-    "amazon.ca",
-    "amazon.de",
-    "amazon.fr",
-    "amazon.es",
-    "amazon.it",
-    "amazon.co.jp",
-    "amazon.com.au",
-    "walmart.com",
-    "target.com",
-    "nike.com",
-    "nike.in",
-    "flipkart.com",
-    "bestbuy.com",
-    "costco.com",
-    "newegg.com",
-    "bhphotovideo.com",
-    "croma.com",
-    "reliancedigital.in",
-    "ebay.com",
-    "direct.playstation.com",
-
-    "footlocker.com",
-    "kidsfootlocker.com",
-    "champssports.com",
-    "homedepot.com",
-    "lowes.com",
-    "sephora.com",
-    "ulta.com",
-    "wayfair.com",
-    "nordstrom.com",
-    "nordstromrack.com",
-    "saksfifthavenue.com",
-    "saksoff5th.com",
-    "neimanmarcus.com",
-    "bloomingdales.com",
-    "macys.com",
-    "kohls.com",
-    "gamestop.com",
-    "dickssportinggoods.com",
-    "microcenter.com",
-    "adorama.com",
-    "vijaysales.com",
-    "dell.com",
-}
-
-# ── STORE SEARCH ENDPOINTS ──────────────────────────────────────────────────
-# Maps enterprise domain → search URL template. {q} is replaced with encoded keywords.
-# These search pages are deliberately less WAF-protected because search engines must crawl them.
-STORE_SEARCH_ENDPOINTS = {
-    "walmart.com":       "https://www.walmart.com/search?q={q}",
-    "bestbuy.com":       "https://www.bestbuy.com/site/searchpage.jsp?st={q}",
-    "flipkart.com":      "https://www.flipkart.com/search?q={q}",
-    "nike.com":          "https://www.nike.com/w?q={q}",
-    "nike.in":           "https://www.nike.com/in/w?q={q}",
-    "newegg.com":        "https://www.newegg.com/p/pl?d={q}",
-    "bhphotovideo.com":  "https://www.bhphotovideo.com/c/search?Ntt={q}&N=0&InitialSearch=yes",
-    "target.com":        "https://www.target.com/s?searchTerm={q}",
-    "costco.com":        "https://www.costco.com/CatalogSearch?keyword={q}",
-    "croma.com":         "https://www.croma.com/searchB?q={q}",
-    "reliancedigital.in":"https://www.reliancedigital.in/search?q={q}",
-    "myntra.com":        "https://www.myntra.com/{q}",
-    "ajio.com":          "https://www.ajio.com/search/?text={q}",
-    "ebay.com":          "https://www.ebay.com/sch/i.html?_nkw={q}",
-    "currys.co.uk":      "https://www.currys.co.uk/search/{q}",
-    "argos.co.uk":       "https://www.argos.co.uk/search/{q}",
-    "jdsports.com":      "https://www.jdsports.com/search/{q}",
-    "footlocker.com":    "https://www.footlocker.com/search?query={q}",
-    "nordstrom.com":     "https://www.nordstrom.com/sr?keyword={q}",
-    "dickssportinggoods.com": "https://www.dickssportinggoods.com/search?searchTerm={q}",
-    "adorama.com":       "https://www.adorama.com/l/?searchinfo={q}",
-    "microcenter.com":   "https://www.microcenter.com/search/search_results.aspx?N=&cat=&Ntt={q}",
-    "homedepot.com":     "https://www.homedepot.com/s/{q}?NCNI-5",
-    "lowes.com":         "https://www.lowes.com/search?searchTerm={q}",
-    "sephora.com":       "https://www.sephora.com/search?keyword={q}",
-    "ulta.com":          "https://www.ulta.com/search?text={q}",
-    "gamestop.com":      "https://www.gamestop.com/search/?q={q}",
-    "tatacliq.com":      "https://www.tatacliq.com/search/?searchCategory=all&text={q}",
-    "vijaysales.com":    "https://www.vijaysales.com/search/{q}",
-    "mediamarkt.de":     "https://www.mediamarkt.de/de/search.html?query={q}",
-    "otto.de":           "https://www.otto.de/suche/{q}/",
-    "boulanger.com":     "https://www.boulanger.com/resultats?tr={q}",
-    "fnac.com":          "https://www.fnac.com/SearchResult/ResultList.aspx?SCat=0&Search={q}",
-    "yodobashi.com":     "https://www.yodobashi.com/?word={q}",
-    "biccamera.com":     "https://www.biccamera.com/bc/main/?q={q}",
-    "allbirds.com":      "https://www.allbirds.com/search?q={q}",
-    "decathlon.com":     "https://www.decathlon.com/search?q={q}",
-    "lululemon.com":     "https://shop.lululemon.com/c/search/_/N-1z140v3?Ntt={q}",
-    "asus.com":          "https://www.asus.com/us/searchresult?searchType=products&searchKey={q}",
-    "adidas.com":        "https://www.adidas.com/us/search?q={q}",
-    "puma.com":          "https://us.puma.com/us/en/search?q={q}",
-    "underarmour.com":   "https://www.underarmour.com/en-us/search/?q={q}",
-    "dell.com":          "https://www.dell.com/en-us/search/{q}",
-    "lenovo.com":        "https://www.lenovo.com/us/en/search?fq=&textSearch={q}",
-    "hp.com":            "https://www.hp.com/us-en/shop/sitesearch?keyword={q}",
-    "samsung.com":       "https://www.samsung.com/us/search/searchMain/?listType=g&searchTerm={q}",
-    "bose.com":          "https://www.bose.com/search?q={q}",
-    "sonos.com":         "https://www.sonos.com/en-us/shop/search?q={q}",
-    "steampowered.com":  "https://store.steampowered.com/search/?term={q}",
-    "macys.com":         "https://www.macys.com/shop/featured/{q}",
-    "kohls.com":         "https://www.kohls.com/search.jsp?search={q}",
-    "wayfair.com":       "https://www.wayfair.com/keyword.php?keyword={q}",
-    "ikea.com":          "https://www.ikea.com/us/en/search/?q={q}",
-    "zara.com":          "https://www.zara.com/us/en/search?searchTerm={q}",
-    "hm.com":            "https://www.hm.com/en_us/search-results.html?q={q}",
-    "asos.com":          "https://www.asos.com/us/search/?q={q}",
-    "uniqlo.com":        "https://www.uniqlo.com/us/en/search/?q={q}",
-    "gap.com":           "https://www.gap.com/browse/search.do?searchText={q}",
-    "oldnavy.gap.com":   "https://oldnavy.gap.com/browse/search.do?searchText={q}",
-    "rei.com":           "https://www.rei.com/search?q={q}",
-    "samsclub.com":      "https://www.samsclub.com/s/{q}",
-    "nykaa.com":         "https://www.nykaa.com/search/result/?q={q}",
-    "decathlon.in":      "https://www.decathlon.in/search?q={q}",
-    "chewy.com":         "https://www.chewy.com/s?query={q}",
-    "petco.com":         "https://www.petco.com/shop/en/petcostore/search?query={q}",
-    "autozone.com":      "https://www.autozone.com/searchresult?searchText={q}",
-    "overstock.com":     "https://www.overstock.com/search?keywords={q}",
-}
-
-
-
-# CSS selectors for extracting price from each store's search results page
-STORE_SEARCH_PRICE_SELECTORS = {
-    "walmart.com":       ["span[itemprop='price']", "div[data-testid='unified-global-product-price']", "[data-testid='ugpp-main-price']", "[data-testid='price-wrap']", "div[data-automation-id='product-price'] span.w_iUH7", "div[data-automation-id='product-price']", "[itemprop='price']"],
-    "bestbuy.com":       ["div.priceView-hero-price span", ".priceView-customer-price span", "[data-testid='customer-price'] span", "span[aria-hidden='true']", ".price-block span"],
-    "flipkart.com":      ["div._30jeq3._1_WHN1", "div._30jeq3", "div._25b18c div._30jeq3"],
-    "nike.com":          ["div[data-testid='product-price']", ".product-price", ".css-b9fpep"],
-    "nike.in":           ["div[data-testid='product-price']", ".product-price"],
-    "newegg.com":        ["li.price-current", ".price-current strong", ".item-action .price-current"],
-    "bhphotovideo.com":  ["span[data-selenium='pricingPrice']", ".price_1DPoS", "[itemprop='price']"],
-    "target.com":        ["[data-test='product-price']", "div[data-test='@web/Price/PriceFull'] span", "span[data-test='current-price']", "span[data-test='current-price'] span", ".styles__CurrentPriceFontSize"],
-    "costco.com":        ["div.price", ".your-price span", "[automation-id='itemPriceOutput']"],
-    "samsclub.com":      ["span.Price-characteristic", "[data-automation-id='product-price']", ".sc-channel-price", ".price"],
-    "ebay.com":          ["span.s-item__price", ".s-item__price .BOLD"],
-    "croma.com":         [".amount", ".new-price", ".product-price"],
-    "reliancedigital.in":[".TextWeb__Text-sc-1cyx778-0", ".gDkWGO", ".price"],
-    "myntra.com":        [".product-discountedPrice", ".product-price"],
-    "ajio.com":          [".price", ".orginal-price"],
-    "currys.co.uk":      ["span[data-product='price']", ".price", "[data-component='product-card-price']"],
-    "argos.co.uk":       [".product-price", "[data-test='component-product-card-price']"],
-    "jdsports.com":      [".price", ".itemPrice", "[data-e2e='product-listing-price']"],
-    "footlocker.com":    [".ProductPrice", ".product-price"],
-    "nordstrom.com":     ["span.bSEjt", ".Zl30u span", "[data-element-id='sale-price']"],
-    "dickssportinggoods.com": [".price-column", ".product-price", "[data-testid='product-price']"],
-    "adorama.com":       [".item-price", ".price"],
-    "microcenter.com":   [".price span", ".result_price"],
-    "homedepot.com":     ["div.price-format__large span", "div[data-testid='product-price'] span", ".price-format__main-price"],
-    "lowes.com":         ["span[data-selector='price-regular']", ".price-item", ".item-price"],
-    "sephora.com":       ["span[data-at='price']", "b.css-0", ".css-142f1f0"],
-    "ulta.com":          ["span.Text-ds--title-6", ".ProductPricing span", "span.price"],
-    "gamestop.com":      ["span.actual-price", "span.price", ".product-price"],
-    "tatacliq.com":      ["div.ProductDescription__discount", "h3.ProductDescription__boldText", "div.ProductDetailsMainCard__price span", "span.ProductPrice__price", ".actual-price"],
-    "vijaysales.com":    [".clsPriceSection span.amount", ".vjs-price", ".pr-price"],
-    "nykaa.com":         ["div.css-1d0jf8e", "span.css-111z9ua", "span.css-1yjfidh", ".product-price", ".price"],
-    "decathlon.in":      [".product-price", ".price", ".price-container"],
-    "decathlon.com":     [".product-price", ".price", ".price-container"],
-    "mediamarkt.de":     ["[data-test='mms-branded-price']", ".price", "span[itemprop='price']"],
-    "otto.de":           [".find_tile__priceValue", ".price__regular"],
-    "boulanger.com":     [".price__amount", ".fix-price"],
-    "fnac.com":          [".userPrice", ".f-priceBox__price"],
-    "yodobashi.com":     [".pNum", ".productPrice"],
-    "biccamera.com":     [".bcs_price", ".val"],
-    "adidas.com":        [".gl-price-item", ".gl-price", "[data-auto-id='gl-price-item']", ".price"],
-    "puma.com":          ["[data-test-id='item-price']", ".whitespace-nowrap", ".price"],
-    "underarmour.com":   [".bfx-price", ".b-price-value", "[itemprop='price']", ".price"],
-    "dell.com":          [".ps-orig-price", ".ps-dell-price", "[data-testid='sharedPSPrice']", ".price"],
-    "lenovo.com":        [".pricingSummary-price", ".final-price", ".saleprice", ".price"],
-    "hp.com":            [".price-wrapper .price", ".hp-price", ".price"],
-    "samsung.com":       [".product-card-v2__price", ".s-price", ".price"],
-    "bose.com":          [".bose-price", ".product-price", ".price"],
-    "sonos.com":         [".product-price", ".price"],
-    "steampowered.com":  [".discount_final_price", ".game_purchase_price", ".search_price"],
-    "macys.com":         [".lowest-sale-price", ".pricing-info .price", ".price"],
-    "kohls.com":         [".prod_price_amount", ".money", ".pdp-product-price"],
-    "wayfair.com":       ["span[class*='_16fu6t1']", ".Pl-Box--Numeric", "[data-hb-id='Price']", ".price"],
-    "ikea.com":          [".pip-price__integer", ".pip-temp-price__sr-text", ".price"],
-    "zara.com":          [".price-current__amount", ".money-amount__main", ".price"],
-    "hm.com":            [".item-price", ".price", "span.heading-m"],
-    "asos.com":          ["[data-testid='current-price']", "span._2qTJb", ".price"],
-    "uniqlo.com":        [".fr-price-currency-standard", ".fr-price-integer", ".price"],
-    "gap.com":           [".product-price", ".product-card-price"],
-    "oldnavy.gap.com":   [".product-price", ".product-card-price"],
-    "rei.com":           [".price-value", ".item-price", ".price"],
-    "chewy.com":         [".ga-eCommerce-price", ".kib-product-price", ".price"],
-    "petco.com":         [".price-value", ".product-price"],
-    "autozone.com":      [".pricing-info", ".item-price"],
-    "overstock.com":     [".money", ".price"],
-}
-
-# CSS selectors for extracting title from each store's search results page
-STORE_SEARCH_TITLE_SELECTORS = {
-    "walmart.com":       ["span[data-automation-id='product-title']", "a.product-title-link span"],
-    "bestbuy.com":       ["h4.sku-title a", ".sku-title", "h4.sku-header a", "a.sku-link", "h3.product-title"],
-    "flipkart.com":      ["div._4rR01T", "a.s1Q9rs", "a.IRpwTa", "div.KzDlHZ", "div.wjcEIp", "a._1fQZEK"],
-    "nike.com":          ["div.product-card__title", ".product-card__subtitle", ".product-card__link-overlay"],
-    "nike.in":           ["div.product-card__title", ".product-card__subtitle", "a.product-card__link-overlay"],
-    "newegg.com":        ["a.item-title", ".item-info a"],
-    "bhphotovideo.com":  ["span[data-selenium='miniProductPageName']", "h3[data-selenium='miniProductPageTitle']", "a[data-selenium='miniProductPageLink']"],
-    "target.com":        ["a[data-test='product-title']", "div[data-test='product-title']", "a.styles__StyledTitleLink"],
-    "costco.com":        ["span.description a", "a[automation-id='productDescriptionLink_0']"],
-    "ebay.com":          ["div.s-item__title span", ".s-item__title"],
-    "croma.com":         [".product-title", "h3.product-title a", ".product-title a"],
-    "reliancedigital.in":[".pdp__title", "h2.sp__name", ".sp__name"],
-    "myntra.com":        [".product-product", ".product-brand"],
-    "ajio.com":          [".nameCls", ".brand"],
-    "currys.co.uk":      ["span[data-product='name']", ".product-title"],
-    "argos.co.uk":       ["a[data-test='component-product-card-title']", ".product-title"],
-    "jdsports.com":      [".itemTitle", "[data-e2e='product-listing-name']"],
-    "footlocker.com":    [".ProductName-primary", ".ProductName"],
-    "nordstrom.com":     ["h3[data-element-id='product-title']", ".L1h_5"],
-    "dickssportinggoods.com": ["a.product-title", "[data-testid='product-title']"],
-    "adorama.com":       [".item-name", "h2 a", ".item-title a"],
-    "microcenter.com":   [".pDescription a", "h2 a", ".result_title a"],
-    "homedepot.com":     ["h1[data-testid='product-header-title']", "span.product-pod__title"],
-    "lowes.com":         ["span[data-selector='item-desc']", "h1.product-title"],
-    "sephora.com":       ["span[data-at='product_name']", "span.css-11440d1"],
-    "ulta.com":          ["h1.Text-ds--title-5", "span.Text-ds--body-2"],
-    "gamestop.com":      [".product-tile-title", "h3.product-name"],
-    "tatacliq.com":      ["h1.ProductDetailsMainCard__productName", "div.ProductDescription__productName"],
-    "vijaysales.com":    ["h1.product-title", ".clsProductTitle", "h2.product-name"],
-    "mediamarkt.de":     ["[data-test='product-title']", "h2 a"],
-    "otto.de":           [".find_tile__name", "a.find_tile__productLink"],
-    "boulanger.com":     [".product-list__item-title a", ".keyfeatures__title"],
-    "fnac.com":          [".Article-title a", ".f-product__title"],
-    "yodobashi.com":     [".pName a", ".pName"],
-    "biccamera.com":     [".bcs_title a", ".bcs_title"],
-    "adidas.com":        [".glass-product-card__title", "p[data-auto-id='product-card-title']", ".product-card__title", "h3"],
-    "puma.com":          ["[data-test-id='item-title']", "h3", ".product-tile-title"],
-    "underarmour.com":   [".b-tile-name a", ".product-name", "h3 a"],
-    "dell.com":          [".ps-title a", "h3.ps-title", "h3 a"],
-    "lenovo.com":        [".product-title a", "h3.card-title", "a.card-title"],
-    "hp.com":            [".product-item-link", "a.product-name"],
-    "samsung.com":       [".product-card-v2__name", "h3.s-title"],
-    "bose.com":          [".product-card__title", "h3 a"],
-    "sonos.com":         [".product-title", "h3"],
-    "steampowered.com":  [".title", "span.title"],
-    "macys.com":         [".productDescLink", ".product-title"],
-    "kohls.com":         [".prod_nameBlock a", ".pdp-product-title"],
-    "wayfair.com":       ["[data-hb-id='ProductName']", "h2"],
-    "ikea.com":          [".pip-header-section__title--small", ".pip-compact-price-package__title"],
-    "zara.com":          [".product-grid-product-info__name", ".product-name"],
-    "hm.com":            [".item-heading a", "h2 a"],
-    "asos.com":          ["[data-testid='product-title']", "p._3J74x"],
-    "uniqlo.com":        [".fr-product-card__title", "h2"],
-    "gap.com":           [".product-card__name", "h2"],
-    "oldnavy.gap.com":   [".product-card__name", "h2"],
-    "rei.com":           [".container-product-card__title", "h2 a"],
-    "chewy.com":         [".kib-product-title", "h2 a"],
-    "petco.com":         [".product-name", "h2 a"],
-    "autozone.com":      [".product-name", "h2 a"],
-    "overstock.com":     [".product-title", "h2 a"],
-}
-
-
-# CSS selectors for extracting product image from search results
-STORE_SEARCH_IMAGE_SELECTORS = {
-    "walmart.com":       ["img[data-testid='productTileImage']", ".search-result-gridview-item img"],
-    "bestbuy.com":       ["img.product-image", ".sku-image img"],
-    "flipkart.com":      ["img._396cs4", "img._2r_T1I"],
-    "nike.com":          ["img.product-card__hero-image", ".product-card__body img"],
-    "nike.in":           ["img.product-card__hero-image", ".product-card__body img"],
-    "newegg.com":        ["a.item-img img", ".item-img img"],
-    "bhphotovideo.com":  ["img[data-selenium='miniProductPageImg']", ".image_3MFGZ img"],
-    "target.com":        ["picture img", ".styles__StyledImage img"],
-    "costco.com":        ["img.img-responsive", ".product-image img"],
-    "ebay.com":          [".s-item__image img", ".s-item__image-wrapper img"],
-    "croma.com":         [".product-img img", ".img-responsive img"],
-    "reliancedigital.in":[".img-responsive", "img.product-image"],
-    "myntra.com":        ["picture.img-responsive img", ".image-grid-image"],
-    "ajio.com":          ["img.rilrtl-lazy-img", ".imgContainer img"],
-    "currys.co.uk":      [".product-image img", "picture img"],
-    "argos.co.uk":       ["picture img", "[data-test='component-product-card-image'] img"],
-    "jdsports.com":      [".itemImage img", "picture img"],
-    "footlocker.com":    [".ProductCard-image img", "img.ProductImage-image"],
-    "nordstrom.com":     ["img.Image-image", "picture img"],
-    "dickssportinggoods.com": [".rs-product-card__image img", "picture img"],
-    "adorama.com":       [".item-img img", ".main-image img"],
-    "microcenter.com":   [".result_image img", "img.productImage"],
-    "mediamarkt.de":     ["img[data-test='product-image']", "picture img"],
-    "otto.de":           [".find_tile__productImage", "img.find_tile__image"],
-    "boulanger.com":     ["img.product-list__item-image", ".picture img"],
-    "fnac.com":          ["img.Article-itemVisual", ".f-product__image img"],
-    "yodobashi.com":     [".pImg img", ".img img"],
-    "biccamera.com":     [".bcs_item img", ".bcs_image img"],
-}
 
 
 # Realistic desktop User-Agents for rotation
@@ -447,142 +142,6 @@ TLS_IMPERSONATE_PROFILES = [
     "safari17_0",
     "edge101",
 ]
-
-
-def _strip_scripts_and_styles(html: str) -> str:
-    """Remove <script> and <style> blocks to get only visible text for challenge detection."""
-    cleaned = re.sub(r'<script[^>]*>.*?</script>', '', html, flags=re.DOTALL | re.IGNORECASE)
-    cleaned = re.sub(r'<style[^>]*>.*?</style>', '', cleaned, flags=re.DOTALL | re.IGNORECASE)
-    return cleaned
-
-
-def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict] = None) -> bool:
-    """
-    Detects whether the returned HTML is an anti-bot challenge / captcha / block page.
-    Delegates to the enterprise antibot_detector engine with two-tier regex fallback.
-    """
-    diagnosis = antibot_detector.diagnose(html=html, status_code=status_code, headers=headers)
-    if diagnosis.is_blocked:
-        return True
-
-    if status_code in [403, 429, 503]:
-        return True
-    if not html or len(html) < 400:
-        return True
-
-    html_lower = html.lower()
-    is_large_page = len(html) > 10000
-
-    search_target = html_lower
-    if is_large_page:
-        # Strip script and style tags to prevent CDN analytics scripts from causing false positives
-        search_target = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', html_lower, flags=re.DOTALL)
-
-    # Core signatures: check against stripped text for large pages
-    for sig in CHALLENGE_SIGNATURES:
-        if re.search(sig, search_target if not sig.startswith("<title") else html_lower):
-            return True
-
-    # Broad terms such as "blocked" and "perimeter" are only reliable on
-    # small interstitial pages. Provider-specific checks above handle large
-    # challenge documents without flagging legitimate product copy.
-    if not is_large_page:
-        for sig in STRICT_CHALLENGE_SIGNATURES:
-            if re.search(sig, html_lower):
-                return True
-
-    return False
-
-
-
-def _extract_amazon_asin_or_keywords(url: str) -> Tuple[str, str]:
-    """Extracts ASIN (e.g. B0...) and fallback title keywords from Amazon URLs."""
-    m = re.search(r"/(?:dp|gp/product|p|product)/([A-Z0-9]{10})", url, re.IGNORECASE)
-    asin = m.group(1).upper() if m else ""
-    if not asin:
-        m2 = re.search(r"/([A-Z0-9]{10})(?:[/?]|$)", url)
-        asin = m2.group(1).upper() if m2 else ""
-
-    parsed = urlparse(url)
-    query_params = urllib.parse.parse_qs(parsed.query)
-    for key in ["k", "keywords", "field-keywords", "q", "query"]:
-        if key in query_params and query_params[key][0]:
-            return asin, query_params[key][0].replace("+", " ")
-
-    slug = parsed.path.strip("/").split("/")[0].replace("-", " ")
-    if slug == "s":
-        slug = ""
-    return asin, slug
-
-
-
-def _extract_keywords_from_url(url: str) -> str:
-    """
-    Extracts human-readable product keywords from any e-commerce URL path.
-    Works for Walmart, Nike, Best Buy, Flipkart, Newegg, B&H Photo, Amazon, etc.
-    
-    Examples:
-        /ip/Sony-WH-1000XM5-.../141014169 → "Sony WH 1000XM5 Wireless Noise Canceling Headphones"
-        /t/vomero-18-mens-road-running-shoes-wid → "vomero 18 mens road running shoes"
-        /sony-wh-1000xm5-active-noise-.../p/itm5e4905cf71ba8 → "sony wh 1000xm5 active noise cancellation"
-        /dp/B09XS7JWHH → "B09XS7JWHH" (ASIN used as search keyword)
-    """
-    parsed = urlparse(url)
-    path = parsed.path.strip("/")
-
-    # Also extract query parameters (many stores put search keywords in query parameters)
-    query_params = urllib.parse.parse_qs(parsed.query)
-    for key in ["q", "query", "name", "searchTerm", "keyword", "keywords", "k", "st", "_nkw", "d", "Ntt", "text", "term", "searchText", "search", "search_query"]:
-        if key in query_params and query_params[key] and query_params[key][0].strip():
-            return query_params[key][0].strip().replace("+", " ")
-
-
-    # Remove file extensions
-    path = re.sub(r"\.(html|htm|php|asp|aspx|jsp|p)$", "", path)
-
-    # Split path into segments
-    segments = [s for s in path.split("/") if s]
-
-    # Filter out short/ID-like segments and path noise
-    candidates = []
-    for seg in segments:
-        # Skip pure numeric segments and common path prefixes
-        if re.match(r"^[0-9]+$", seg):
-            continue
-        if seg.lower() in {"dp", "ip", "gp", "product", "p", "c", "t", "w", "s", "site", "itm", "pd", "pdp", "search", "searchpage", "buy"}:
-            continue
-        if re.match(r"^itm[a-f0-9]+$", seg, re.IGNORECASE):
-            continue
-        candidates.append(seg)
-
-    if not candidates:
-        # Check for Amazon-style ASIN or eBay item ID
-        for i, seg in enumerate(segments):
-            if seg.lower() in {"dp", "gp"} and i + 1 < len(segments):
-                asin = segments[i + 1]
-                if re.match(r"^[A-Z0-9]{10}$", asin, re.IGNORECASE):
-                    return asin.upper()
-            if seg.lower() == "itm" and i + 1 < len(segments):
-                return segments[i + 1]
-        return ""
-
-    # Pick the longest descriptive segment (most likely the product slug)
-    best = max(candidates, key=len)
-    best = re.sub(r"\.product\.\d+", "", best, flags=re.IGNORECASE)
-    best = re.sub(r"\.p\.\d+", "", best, flags=re.IGNORECASE)
-
-    # If the only candidate is an ASIN or Newegg ID, return it directly
-    if re.match(r"^[A-Z0-9]{10}$", best, re.IGNORECASE) or re.match(r"^N[0-9E]+$", best):
-        return best.upper()
-
-    # Clean up: replace hyphens, underscores with spaces; remove trailing IDs
-    cleaned = re.sub(r"[-_/.]+", " ", best)
-    # Remove trailing numeric IDs like /141014169 or /6505727
-    cleaned = re.sub(r"\s+\d{5,}$", "", cleaned)
-    # Remove leading/trailing generic terms
-    cleaned = re.sub(r"\b(REG|reg|SKU|sku|product|prod)\b", "", cleaned, flags=re.IGNORECASE)
-
-    return cleaned.strip()
 
 
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
@@ -1642,7 +1201,6 @@ class ScraperCascade:
         return None
 
 
-
     async def _layer_6_managed_api(self, url: str, domain: str, active_parser: BaseStoreParser) -> Optional[ScrapedData]:
         """
         Optional automated fallback for enterprise stores when a managed
@@ -1661,7 +1219,6 @@ class ScraperCascade:
                 )
             return data
         return None
-
 
 
     async def _layer_1_httpx(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
@@ -1961,7 +1518,6 @@ class ScraperCascade:
             orig_price_el = target_card.select_one("span.a-price.a-text-price span.a-offscreen")
             img_el = target_card.select_one("img.s-image")
             rating_el = target_card.select_one("span.a-icon-alt")
-            reviews_el = target_card.select_one("span.a-size-base.s-underline-text")
 
             if not title_el:
                 return None
@@ -2002,8 +1558,6 @@ class ScraperCascade:
                     except Exception as e:
                         logger.debug(f"Amazon DP fallback error: {e}")
                 return None
-
-
 
 
             # Smart currency detection: check price text symbols FIRST (handles geo-redirects),
@@ -2948,8 +2502,6 @@ class ScraperCascade:
         except Exception as e:
             _log_layer_error("L4C", f"zendriver for {url}", e)
             return None
-
-
 
 
 scraper_cascade = ScraperCascade()

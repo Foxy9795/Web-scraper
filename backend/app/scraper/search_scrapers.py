@@ -510,7 +510,6 @@ async def search_flipkart_live(query: str) -> List[Dict[str, Any]]:
                 t_el = c.select_one("div.RG5Slk, div.KzDlHZ, div._4rR01T, a.wjcEIp, a.s1Q9rs, a.IRpwTa")
                 p_el = c.select_one("div.hZ3P6w, div.Nx9bqj, div._30jeq3, div.hl05eU, div.Nx9bqj.CxhGGd")
                 orig_p_el = c.select_one("div.kRYCnD, div.yRaY8j, div._3I9_wc, div._25b18c strike, div.yRaY8j.A68aAq, strike")
-                disc_el = c.select_one("div.UkUFwK span, div._3Ay6Sb span, span._3Ay6Sb")
                 a_el = c.select_one("a.k7wcnx, a.CGtC5Q, a.wjcEIp, a._1fQZEK, a[href*='/p/']")
                 img_el = c.select_one("img.UCc1lI, img.DByuf4, img._396cs4, img")
                 rating_el = c.select_one("div.MKiFS6, div._3LWZlK")

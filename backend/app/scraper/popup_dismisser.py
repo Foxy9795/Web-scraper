@@ -7,7 +7,6 @@ and executes humanized micro-scrolling to trigger lazy-loaded product content.
 import asyncio
 import logging
 import random
-from typing import Optional, List
 
 logger = logging.getLogger("pricehound.popup_dismisser")
 

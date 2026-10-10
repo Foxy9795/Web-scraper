@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 1017 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
+cd backend && pytest tests/            # 1020 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build
@@ -99,7 +99,8 @@ cd frontend && npx tsc --noEmit && npm run build
 * **Exports and downloads** — every CSV cell built from scraped text goes through `exporter.safe_cell` (spreadsheet formula injection). A browser `<a href>` cannot send the login token, so the frontend downloads authenticated files with `downloadWithAuth()` (`lib/api.ts`), never a plain link. Unknown prices export as blank, never 0. Tests: `tests/test_exports.py`.
 * **Background jobs** — start fire-and-forget work with `integrations._spawn_background` (asyncio only holds a weak reference to a task, and a dropped one can be garbage-collected mid-run); starting a whole-catalog scrape is admin-only. Windows `.bat` files must be CRLF and ASCII, with no `&` or `)` in echo text inside blocks (`.gitattributes` enforces the line endings).
 * **Dependencies** — `pip-audit` gates CI. `curl-cffi` must stay >= 0.15 (older versions are vulnerable and only impersonate 2024 browsers). JWTs use PyJWT, not python-jose.
-* **Frontend** — `next build` ignores TypeScript errors (`next.config.mjs`); run `npx tsc --noEmit` yourself.
+* **Frontend** — `next build` ignores TypeScript errors (`next.config.mjs`); run `npx tsc --noEmit` yourself. `npm run lint` must have 0 errors (CI gate); read the clock and `Math.random()` only in effects, handlers or lazy `useState(() => ...)`, never during render. See `eslint.config.mjs` for the two rules deliberately relaxed and why.
+* **cascade.py layout** — constant tables live in `scraper/cascade_data.py` and pure helpers in `scraper/cascade_helpers.py`; `cascade.py` re-exports them, so `from app.scraper.cascade import is_challenge_page` still works. Methods that tests patch through module globals (`scrape`, `_execute_cascade_inner`) stay in `cascade.py`.
 * **Extension** — never interpolate backend data into `innerHTML` without `escapeHtml`; backend calls from
   retailer pages go through the service worker relay.
 

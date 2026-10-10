@@ -10,7 +10,6 @@ human sessions on retail targets (Amazon, Nike, Best Buy, Walmart, Newegg).
 import os
 import shutil
 import logging
-from typing import Optional
 
 from app.core.config import settings
 

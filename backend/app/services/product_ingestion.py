@@ -1,5 +1,4 @@
 import logging
-import re
 from datetime import datetime, timezone
 from typing import Tuple, Optional
 from sqlalchemy import select, or_

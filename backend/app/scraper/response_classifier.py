@@ -2,8 +2,7 @@ import re
 import logging
 from enum import Enum
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, List
-from bs4 import BeautifulSoup
+from typing import Optional, Dict
 
 logger = logging.getLogger("pricehound.response_classifier")
 

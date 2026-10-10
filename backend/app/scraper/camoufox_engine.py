@@ -1,9 +1,7 @@
 import asyncio
 import json
 import logging
-import re
 from typing import Optional, Dict, Any, List, Tuple
-from bs4 import BeautifulSoup
 
 from app.scraper.base_parser import ScrapedData
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
@@ -120,7 +118,7 @@ class CamoufoxScraperEngine:
 
         # 3. Check for Turnstile / Cloudflare / Kasada PoW computation
         try:
-            from app.scraper.pacer import simulate_human_mouse_movement, simulate_human_scroll
+            from app.scraper.pacer import simulate_human_mouse_movement
             for _ in range(8):
                 content = await page.content()
                 if not any(k in content for k in ["Just a moment...", "Attention Required", "Checking your browser", "cf-turnstile", "kpsdk"]):

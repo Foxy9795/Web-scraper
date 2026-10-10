@@ -1,5 +1,4 @@
 import logging
-import sqlite3
 from typing import AsyncGenerator
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession

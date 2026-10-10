@@ -1,13 +1,13 @@
 from typing import List, Dict, Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select, delete
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.api.auth import get_current_user, require_current_user_id
+from app.api.auth import get_current_user
 from app.models.user import User
 from app.models.wishlist import Wishlist
 from app.models.product import Product
@@ -217,7 +217,7 @@ async def claim_shared_wishlist_item(
 
     return {
         "success": True,
-        "message": f"Successfully claimed! Others will see this item is taken.",
+        "message": "Successfully claimed! Others will see this item is taken.",
         "product_id": product_id,
         "is_claimed": True
     }

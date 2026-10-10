@@ -1,6 +1,4 @@
-import re
-import hashlib
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 from datetime import datetime, timezone
 from app.services.currency import convert_currency, EXCHANGE_RATES, CURRENCY_SYMBOLS
 

@@ -11,7 +11,7 @@ Extracts product data across all major metadata specifications:
 import json
 import re
 import logging
-from typing import Optional, List, Dict, Any
+from typing import Optional
 from bs4 import BeautifulSoup
 
 from app.scraper.base_parser import ScrapedData

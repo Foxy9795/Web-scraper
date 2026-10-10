@@ -34,7 +34,7 @@ export const ArbitrageStream: React.FC<{
 }> = ({ onOpenTrackModal, className = "" }) => {
   const { currency, formatPrice } = useCurrency();
   const [items, setItems] = useState<StreamItem[]>([]);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [trackedIds, setTrackedIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
 

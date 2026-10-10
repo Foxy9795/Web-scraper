@@ -4,10 +4,10 @@ import logging
 import os
 import re
 import urllib.parse
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Any, Optional
 from curl_cffi.requests import AsyncSession
 
-from app.scraper.base_parser import ScrapedData, parse_numeric_price
+from app.scraper.base_parser import ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.browser_profiles import get_random_profile
 

@@ -9,7 +9,6 @@ Supports:
 """
 
 import logging
-from typing import Dict, Any, Optional
 import httpx
 from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession

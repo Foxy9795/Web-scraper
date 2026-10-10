@@ -24,8 +24,8 @@ from app.scraper.stores.argos import ArgosParser
 from app.scraper.stores.sephora import SephoraUSParser
 from app.scraper.stores.samsclub import SamsClubParser
 from app.scraper.stores.shopify_universal import ShopifyUniversalParser
-from app.scraper.stores.woocommerce_universal import WooCommerceUniversalParser
-from app.scraper.stores.magento_universal import MagentoUniversalParser
+from app.scraper.stores.woocommerce_universal import WooCommerceUniversalParser as WooCommerceUniversalParser
+from app.scraper.stores.magento_universal import MagentoUniversalParser as MagentoUniversalParser
 from app.scraper.stores.generic import GenericStoreParser
 
 PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {

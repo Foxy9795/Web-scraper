@@ -68,6 +68,7 @@ export default function AuditPage() {
 
   useEffect(() => {
     loadData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount; loadData is recreated every render.
   }, []);
 
   const springTransition =

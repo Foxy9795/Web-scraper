@@ -10,7 +10,6 @@ max_concurrency to maximize throughput without system freeze or thrashing.
 import time
 import asyncio
 import logging
-from typing import Optional
 
 logger = logging.getLogger("pricehound.autoscaled_pool")
 

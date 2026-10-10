@@ -5,7 +5,7 @@ import logging
 from typing import Optional, Dict, Any
 from dataclasses import asdict
 from app.core.config import settings
-from app.scraper.base_parser import ScrapedData, extract_domain
+from app.scraper.base_parser import ScrapedData
 from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.polite_scraper")

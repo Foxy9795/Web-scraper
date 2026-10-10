@@ -3,8 +3,8 @@ custom_extractor.py — API Router for Custom CSS/XPath/Regex Rule-Based Scrapin
 Allows users to monitor arbitrary websites by configuring visual/DOM selectors.
 """
 
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from typing import Optional
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from datetime import datetime, timezone
@@ -13,7 +13,7 @@ import urllib.parse
 from app.api.auth import get_current_user
 from app.core.database import get_db
 from app.core.rate_limit import limiter
-from app.services.custom_rule_extractor import execute_custom_rules_on_html, test_live_custom_rule
+from app.services.custom_rule_extractor import test_live_custom_rule
 from app.services.matching import resolve_or_create_product
 from app.models.store_product import StoreProduct
 from app.models.store import Store

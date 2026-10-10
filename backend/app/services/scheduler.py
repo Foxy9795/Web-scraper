@@ -18,7 +18,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.scraper import offer_details
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
@@ -511,7 +511,7 @@ async def scrape_all_active_catalog():
     """
     Periodic job: Scrapes all active products every 6 hours with randomized delays.
     """
-    logger.info(f"[Scheduler] Starting periodic 6-hour catalog scrape run...")
+    logger.info("[Scheduler] Starting periodic 6-hour catalog scrape run...")
     try:
         from app.core.database import AsyncSessionLocal
         from app.models.product import Product

@@ -8,7 +8,7 @@ types, and determines optimal cascade escalation routes without full browser exe
 
 import re
 from dataclasses import dataclass
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, List
 
 
 @dataclass
@@ -109,7 +109,6 @@ class AntiBotDetector:
         headers_dict = {k.lower(): str(v).lower() for k, v in (headers or {}).items()}
         cookies_dict = {k.lower(): str(v).lower() for k, v in (cookies or {}).items()}
         html_str = html or ""
-        indicators = []
 
         # 1. Header and Status-Code Checks
         server_header = headers_dict.get("server", "")

@@ -6,7 +6,7 @@ against product listings by tokenizing and parsing technical specifications.
 """
 
 import re
-from typing import Dict, Any, Tuple, Optional
+from typing import Dict, Any, Tuple
 from app.services.currency import convert_currency
 
 

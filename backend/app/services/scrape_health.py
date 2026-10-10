@@ -1,11 +1,10 @@
 from datetime import datetime, timezone
 from typing import Dict, Any, List
-from sqlalchemy import select, func, desc
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.store import Store
-from app.models.store_product import StoreProduct
 from app.models.scrape_attempt import ScrapeAttempt
 
 
@@ -30,7 +29,6 @@ async def compute_scrape_health_report(db: AsyncSession) -> Dict[str, Any]:
 
     for store in stores:
         listings = store.listings or []
-        listing_ids = [l.id for l in listings]
 
         # Query scrape_attempts for this store
         stmt_attempts = (

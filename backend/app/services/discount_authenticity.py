@@ -142,7 +142,7 @@ def analyze_discount_authenticity(
         verdict = "ALL_TIME_LOW"
         verdict_label = "Verified All-Time Low"
         badge_color = "emerald"
-        explanation = f"Current price matches or beats the lowest recorded price in tracking history."
+        explanation = "Current price matches or beats the lowest recorded price in tracking history."
     else:
         verdict = "MODEST_PROMOTION"
         verdict_label = "Standard Market Price"

@@ -12,7 +12,7 @@ Extracts structured product data directly from serialized framework state trees:
 import json
 import re
 import logging
-from typing import Optional, Dict, Any, List
+from typing import Optional, Any
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url

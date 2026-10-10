@@ -6,7 +6,6 @@ Backs up the SQLite database and JSON catalog dumps to Google Drive.
 
 import json
 import os
-import io
 import logging
 
 from app.core.config import settings as app_settings

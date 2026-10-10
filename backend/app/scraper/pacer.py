@@ -83,7 +83,7 @@ def generate_bezier_points(
         t_eased = t * t * (3.0 - 2.0 * t)
 
         cx = (1 - t_eased)**3 * x0 + 3 * (1 - t_eased)**2 * t_eased * x1 + 3 * (1 - t_eased) * t_eased**2 * x2 + t_eased**3 * x3
-        cy = (1 - t_eased)**3 * y0 + 3 * (1 - t_eased)**2 * t_eased * y1 + 3 * (1 - t_eased) * t_eased**2 * x2 + t_eased**3 * x3
+        cy = (1 - t_eased)**3 * y0 + 3 * (1 - t_eased)**2 * t_eased * y1 + 3 * (1 - t_eased) * t_eased**2 * y2 + t_eased**3 * y3
 
         jitter_x = random.gauss(0, 0.8)
         jitter_y = random.gauss(0, 0.8)
@@ -280,7 +280,7 @@ async def wait_for_interstitial_and_transition(page, domain: str, max_wait_secon
                             await page.mouse.down()
                             await asyncio.sleep(4.2)
                             await page.mouse.up()
-                            logger.info(f"[Pacer] Released Press & Hold. Waiting for transition...")
+                            logger.info("[Pacer] Released Press & Hold. Waiting for transition...")
                             await asyncio.sleep(2.0)
                 except Exception as px_err:
                     logger.debug(f"[Pacer PX solver error] {px_err}")

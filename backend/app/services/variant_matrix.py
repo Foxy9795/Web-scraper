@@ -10,8 +10,7 @@ Extracts variant parameters from product listings and computes:
 """
 
 import re
-from typing import List, Dict, Any, Optional
-from app.services.currency import convert_currency
+from typing import List, Dict, Any
 
 
 def extract_variant_attributes(title: str) -> Dict[str, str]:
@@ -36,7 +35,6 @@ def extract_variant_attributes(title: str) -> Dict[str, str]:
         variants["ram"] = f"{ram_match.group(1)}GB RAM"
 
     # 3. Shoe / Apparel Size (e.g. US 9, US 10.5, Size 9, Size M, XL)
-    size_match = re.search(r"\b(us\s*)?(\d{1,2}(\.5)?)\s*(men|women|m|w)?\b", t)
     if any(term in t for term in ["shoe", "sneaker", "boot", "runner", "dunk", "air jordan"]):
         shoe_match = re.search(r"\b(size\s*)?(us\s*)?([4-9]|1[0-5])(\.5)?\b", t)
         if shoe_match:

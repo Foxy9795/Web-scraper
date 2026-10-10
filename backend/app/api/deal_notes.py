@@ -5,11 +5,10 @@ Enables human-verified community tips per listing (e.g. in-store price match rep
 expired coupon alerts, promo code verifications) with upvotes and 'Worked for me' tallies.
 """
 
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select, delete
-from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db

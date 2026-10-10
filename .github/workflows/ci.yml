@@ -106,6 +106,10 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # ESLint (flat config, eslint.config.mjs): errors fail the build; the documented set-state-in-effect warnings do not.
+      - name: Lint
+        run: npm run lint
+
       # Production dependencies only: the remaining advisories are in build-time tooling (Tailwind 3 internals, the lint plugin).
       - name: Dependency audit (npm audit, production deps)
         run: npm audit --omit=dev --audit-level=high

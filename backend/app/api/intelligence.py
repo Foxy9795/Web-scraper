@@ -1,5 +1,5 @@
 import time
-from typing import Optional, Dict, Any, Tuple, List
+from typing import Optional, Dict, Any, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -11,7 +11,6 @@ from app.core.rate_limit import limiter
 from app.models.user import User
 from app.models.product import Product
 from app.models.store_product import StoreProduct
-from app.models.price_history import PriceHistory
 from app.services.currency import convert_currency
 from app.services.price_sanity import trusted_histories
 from app.services.ghost_pricing import analyze_ghost_pricing

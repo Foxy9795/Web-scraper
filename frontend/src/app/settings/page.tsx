@@ -264,6 +264,7 @@ export default function SettingsPage() {
     return () => {
       isMounted = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- setCurrency comes from context and is recreated every render; this runs once when the saved value changes.
   }, []);
 
   // ── Handler Methods for New Settings Options ──
@@ -712,7 +713,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-label={`Open ${tab.label} settings`}
                     data-active={isCurrent ? "true" : "false"}
-                    aria-selected={isCurrent}
+                    aria-current={isCurrent ? "true" : undefined}
                     onClick={() => onTabSelect(tab.id)}
                     className={`apple-button flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all ${
                       isCurrent
@@ -746,7 +747,7 @@ export default function SettingsPage() {
                     type="button"
                     aria-label={`Open ${tab.label} settings`}
                     data-active={isCurrent ? "true" : "false"}
-                    aria-selected={isCurrent}
+                    aria-current={isCurrent ? "true" : undefined}
                     onClick={() => {
                       if (isCurrent) return;
                       onTabSelect(tab.id);

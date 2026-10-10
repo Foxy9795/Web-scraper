@@ -9,7 +9,7 @@ and correctly resolve brand-ecosystem relationships.
 
 import re
 import logging
-from typing import Dict, Any, List, Optional, Tuple, Set
+from typing import Dict, Optional, Tuple, Set
 
 logger = logging.getLogger("pricehound.entity_matcher")
 

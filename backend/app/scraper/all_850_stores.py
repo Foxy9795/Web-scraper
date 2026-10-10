@@ -12,9 +12,8 @@ import urllib.parse
 import logging
 from enum import Enum
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Any, Tuple
+from typing import Dict, List, Optional, Any
 from bs4 import BeautifulSoup
-from curl_cffi.requests import AsyncSession
 
 from app.models.enums import CountryCode, StoreTier
 from app.scraper.base_parser import ScrapedData, parse_numeric_price

@@ -11,8 +11,8 @@ import io
 import csv
 import secrets
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from typing import Dict, Any
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,7 +27,6 @@ from app.models.product import Product
 from app.models.alert import PriceAlert
 from app.models.wishlist import Wishlist
 from app.models.store_product import StoreProduct
-from app.models.price_history import PriceHistory
 
 router = APIRouter(tags=["Personal Data API"])
 

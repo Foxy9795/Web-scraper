@@ -15,16 +15,15 @@ import re
 import json
 import logging
 import urllib.parse
-from typing import Optional, Dict, Any, Tuple, List
+from typing import Optional, Tuple
 from bs4 import BeautifulSoup
 from curl_cffi.requests import AsyncSession
-from rapidfuzz import fuzz
 
 from app.core.config import settings
 from app.scraper.fetch_policy import get_with_retry
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.services.currency import infer_currency_from_domain_or_text
-from app.services.image_resolver import upgrade_cdn_image_url, is_valid_product_image_url
+from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_SEC_CH_UA
 
 logger = logging.getLogger("pricehound.enterprise_resolvers")

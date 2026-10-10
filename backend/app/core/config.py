@@ -219,8 +219,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("CRITICAL SECURITY ERROR: Production deployment requires a non-empty SECRET_KEY.")
             if key in INSECURE_DEFAULT_SECRET_KEYS or any(sub in key.lower() for sub in INSECURE_SUBSTRINGS):
                 raise RuntimeError(
-                    f"CRITICAL SECURITY ERROR: Production deployment is using a known insecure default or placeholder SECRET_KEY. "
-                    f"Generate a strong, random key using `openssl rand -hex 32`."
+                    "CRITICAL SECURITY ERROR: Production deployment is using a known insecure default or placeholder SECRET_KEY. "
+                    "Generate a strong, random key using `openssl rand -hex 32`."
                 )
             if len(key) < 32:
                 raise RuntimeError(

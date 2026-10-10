@@ -1,6 +1,5 @@
 import json
 import re
-from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData
 from app.scraper.price_sanitizer import UniversalPriceSanitizer

@@ -3,12 +3,9 @@ Unified Newegg, Costco, and B&H Photo Store Parsers.
 Directly integrates dedicated parser logic to eliminate duplicate selector lists.
 """
 from typing import Optional
-from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData
 from app.scraper.parsers.newegg import NeweggParser as DedicatedNeweggParser
-from app.scraper.parsers.costco import CostcoParser as DedicatedCostcoParser
-from app.scraper.parsers.bhphoto import BHPhotoParser as DedicatedBHPhotoParser
-from app.scraper.newegg_solver import newegg_solver, extract_newegg_item_id
+from app.scraper.newegg_solver import newegg_solver
 
 
 class NeweggStoreParser(BaseStoreParser):
@@ -35,7 +32,5 @@ class NeweggStoreParser(BaseStoreParser):
 
 
 # Backward compatibility aliases and canonical re-exports
-from app.scraper.stores.costco import CostcoParser
-from app.scraper.stores.bhphoto import BHPhotoParser
 NeweggParser = NeweggStoreParser
 

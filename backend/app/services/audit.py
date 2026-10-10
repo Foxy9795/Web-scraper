@@ -8,7 +8,6 @@ from sqlalchemy.orm import selectinload
 from app.models.store import Store
 from app.models.product import Product
 from app.models.store_product import StoreProduct
-from app.models.price_history import PriceHistory
 from app.models.enums import DataSource
 from app.scraper.dedup import calculate_token_similarity
 from app.services.currency import convert_currency

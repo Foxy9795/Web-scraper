@@ -9,9 +9,8 @@ Provides:
 
 import csv
 import io
-import json
 from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 
 
 def safe_cell(value: Any) -> Any:

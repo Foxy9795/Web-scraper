@@ -41,19 +41,6 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
   const [newIcon, setNewIcon] = useState("📦");
   const [newBudget, setNewBudget] = useState("");
 
-  useEffect(() => {
-    if (isOpen) {
-      loadGroups();
-      setQuantity(1);
-      setNotes("");
-      setError(null);
-      setSuccessMsg(null);
-      setIsCreatingNew(false);
-      setNewName("");
-      setNewBudget("");
-    }
-  }, [isOpen, currency]);
-
   const loadGroups = async () => {
     setIsLoading(true);
     try {
@@ -70,6 +57,20 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      loadGroups();
+      setQuantity(1);
+      setNotes("");
+      setError(null);
+      setSuccessMsg(null);
+      setIsCreatingNew(false);
+      setNewName("");
+      setNewBudget("");
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload when the modal opens or the currency changes; loadGroups is recreated every render.
+  }, [isOpen, currency]);
 
   const handleAdd = async () => {
     if (!product) return;

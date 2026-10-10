@@ -16,7 +16,7 @@ import os
 import logging
 
 from app.core.config import settings as app_settings
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -280,7 +280,6 @@ def trigger_cross_store_arbitrage_alert(arbitrage_data: Dict[str, Any]) -> Dict[
     cheaper_price = arbitrage_data.get("lowest_price", 0.0)
     cheaper_url = arbitrage_data.get("lowest_store_url", "")
     curr = arbitrage_data.get("user_currency", "USD")
-    curr_sym = "$" if curr == "USD" else ("₹" if curr == "INR" else f"{curr} ")
 
     toast_ok = send_desktop_toast(
         title=f"Arbitrage Alert: {title[:45]}",

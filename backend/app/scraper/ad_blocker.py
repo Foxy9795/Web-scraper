@@ -9,7 +9,6 @@ Whitelists essential anti-bot verification frames (Turnstile, Akamai, Kasada, Pe
 
 import re
 import logging
-from typing import Set
 
 logger = logging.getLogger("pricehound.ad_blocker")
 

@@ -1,5 +1,5 @@
 import time
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select, func, case
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +12,6 @@ from app.core.rate_limit import limiter
 from app.models.store import Store
 from app.models.store_product import StoreProduct
 from app.models.scrape_attempt import ScrapeAttempt
-from app.models.enums import StoreStatus, StoreTier, CountryCode
 
 router = APIRouter(prefix="/stores", tags=["Stores"])
 
@@ -109,7 +108,6 @@ async def list_stores(
     for r in rows:
         store_id = r[0]
         attempt = attempts_map.get(store_id, {})
-        has_test = "last_test_success" in attempt
 
         # Apply test_status filter if requested
         if test_status and test_status.lower() != "all":

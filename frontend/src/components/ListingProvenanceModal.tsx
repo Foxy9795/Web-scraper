@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
 import { formatLocalDateTime } from "@/lib/dateUtils";
@@ -34,6 +34,8 @@ export function ListingProvenanceModal({
   springTransition,
   onClose,
 }: ListingProvenanceModalProps) {
+  // Captured once when the modal mounts: reading the clock during render is impure (react-hooks/purity)
+  const [openedAt] = useState(() => Date.now());
   // Dynamically calculate provenance confidence score based on scrape recency and data source
   const calculateConfidence = () => {
     if (!selectedListing) return { score: 0, label: "Unavailable", color: "text-rose-400" };
@@ -45,7 +47,7 @@ export function ListingProvenanceModal({
 
     let baseScore = 95;
     if (selectedListing.last_scraped_at) {
-      const hoursAgo = (Date.now() - new Date(selectedListing.last_scraped_at).getTime()) / (1000 * 60 * 60);
+      const hoursAgo = (openedAt - new Date(selectedListing.last_scraped_at).getTime()) / (1000 * 60 * 60);
       if (hoursAgo < 1) baseScore = 99;
       else if (hoursAgo < 6) baseScore = 96;
       else if (hoursAgo < 24) baseScore = 92;
@@ -176,7 +178,7 @@ export function ListingProvenanceModal({
                   </div>
                 )}
                 {selectedListing.price_offer_expired && (
-                  <div className="text-[10px] text-rose-300 mt-0.5">The store's price offer has expired ({selectedListing.price_valid_until})</div>
+                  <div className="text-[10px] text-rose-300 mt-0.5">The store&apos;s price offer has expired ({selectedListing.price_valid_until})</div>
                 )}
                 {(selectedListing.price_source || selectedListing.price_corroboration) && (
                   <div className="text-[10px] text-zinc-400 mt-0.5">

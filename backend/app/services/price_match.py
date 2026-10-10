@@ -1,5 +1,4 @@
-import re
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 from datetime import datetime, timezone
 
 # Official Retailer Price Match Guarantee Policies Database
@@ -138,7 +137,6 @@ def generate_price_match_dossier(
             is_competitor_qualified = any(q in lowest_domain for q in qualifying) or len(qualifying) == 0
 
         # Generate Custom Copy-Paste Chat Script
-        clean_model = model_or_sku if model_or_sku else (f"{brand} {product_title[:35]}" if brand else product_title[:45])
         
         chat_script = (
             f"Hello, I would like to request a Price Match under your {policy['name'] if policy else 'Price Match Guarantee'}.\n\n"

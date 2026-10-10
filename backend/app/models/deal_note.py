@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from typing import Optional, List
+from datetime import datetime
+from typing import List
 from sqlalchemy import Integer, String, Boolean, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin, utc_now

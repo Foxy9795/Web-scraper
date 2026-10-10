@@ -44,18 +44,6 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      setName(initialName);
-      setDescription(initialDescription);
-      setIcon(initialIcon);
-      setSelectedProductIds(initialProductIds);
-      setTargetBudget("");
-      setError(null);
-      loadCatalog();
-    }
-  }, [isOpen, initialName, initialIcon, initialDescription, initialProductIds]);
-
   const loadCatalog = async () => {
     setIsLoadingProducts(true);
     try {
@@ -67,6 +55,19 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({
       setIsLoadingProducts(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      setName(initialName);
+      setDescription(initialDescription);
+      setIcon(initialIcon);
+      setSelectedProductIds(initialProductIds);
+      setTargetBudget("");
+      setError(null);
+      loadCatalog();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reset and reload when the modal opens or its initial values change; loadCatalog is recreated every render.
+  }, [isOpen, initialName, initialIcon, initialDescription, initialProductIds]);
 
   const handleToggleProduct = (pid: number) => {
     playClickSound();

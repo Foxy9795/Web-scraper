@@ -71,7 +71,7 @@ export function DeleteProductModal({
               Remove This Product?
             </h3>
             <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-              Are you sure you want to stop tracking <strong>"{productTitle}"</strong>? This will remove all store listings, historical price points, and review telemetry.
+              Are you sure you want to stop tracking <strong>&quot;{productTitle}&quot;</strong>? This will remove all store listings, historical price points, and review telemetry.
             </p>
 
             <div className="flex items-center justify-center gap-3">

@@ -10,7 +10,7 @@ import math
 import random
 import asyncio
 import logging
-from typing import Optional, Tuple
+from typing import Optional
 from PIL import Image, ImageFilter
 import io
 
@@ -86,9 +86,6 @@ async def humanized_drag_and_drop(page, handle_selector: str, target_offset_x: i
         overshoot = random.randint(3, 8)
         total_distance = target_offset_x + overshoot
         steps = random.randint(22, 35)
-
-        curr_x = start_x
-        curr_y = start_y
 
         for i in range(steps):
             t = (i + 1) / float(steps)

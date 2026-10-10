@@ -9,11 +9,8 @@ Features:
   - Automatically caches validated _abck / bm_sz session tokens into SessionManager
 """
 
-import re
-import time
 import asyncio
 import logging
-from typing import Optional, Dict, Any, Tuple
 from app.scraper.session_manager import session_manager
 
 

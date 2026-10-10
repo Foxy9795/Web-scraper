@@ -1,9 +1,8 @@
 import logging
 from collections import defaultdict
-from typing import Dict, Any, List, Optional
-from app.models.product_group import ProductGroup, ProductGroupItem
+from typing import Dict, Any, List
+from app.models.product_group import ProductGroup
 from app.models.product import Product
-from app.models.store_product import StoreProduct
 from app.services.currency import convert_currency
 
 logger = logging.getLogger("pricehound.service.bundle_optimizer")

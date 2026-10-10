@@ -1,6 +1,6 @@
 import random
-from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional
+from dataclasses import dataclass
+from typing import Dict, List, Optional
 from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_MAC_UA, EDGE_WIN_UA, CHROME_SEC_CH_UA, EDGE_SEC_CH_UA, CHROME_MAJOR
 
 

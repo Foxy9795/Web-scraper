@@ -68,6 +68,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
 
   useEffect(() => {
     loadProduct(!product);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the product id or currency changes; adding product would refetch each time it loads.
   }, [id, currency]);
 
   const handleRescrape = async () => {

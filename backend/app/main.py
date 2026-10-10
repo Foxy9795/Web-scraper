@@ -8,7 +8,6 @@ from sqlalchemy import select
 from app.core.config import settings
 from app.core.database import engine, async_session_factory
 from app.core.migrate import run_migrations
-from app.models.base import Base
 from app.models.store import Store
 from app.models.enums import StoreStatus
 from app.services.store_registry import CANONICAL_STORES

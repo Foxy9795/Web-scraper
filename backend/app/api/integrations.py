@@ -10,7 +10,7 @@ Provides API routes for:
 import asyncio
 import logging
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,8 +26,7 @@ from app.services.sheets_sync import (
     credentials_exist as sheets_creds_exist,
     get_sheets_settings,
     save_sheets_settings,
-    sync_all_catalog_to_sheet,
-    sync_product_to_sheet
+    sync_all_catalog_to_sheet
 )
 from app.services.drive_backup import (
     credentials_exist as drive_creds_exist,
@@ -38,7 +37,6 @@ from app.services.drive_backup import (
 )
 from app.services.scheduler import (
     get_scheduler_status,
-    schedule_product_job,
     check_single_product,
     scrape_all_active_catalog,
     set_global_interval

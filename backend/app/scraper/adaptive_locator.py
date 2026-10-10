@@ -8,7 +8,7 @@ even when retailers randomize, hash, or rotate their CSS classes.
 
 import re
 import logging
-from typing import Optional, Dict, Any, List, Tuple
+from typing import Optional, List, Tuple
 from bs4 import BeautifulSoup, Tag
 from app.scraper.base_parser import parse_numeric_price, ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url

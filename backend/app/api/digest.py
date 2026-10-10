@@ -5,8 +5,8 @@ Allows users to manage alert batching preferences, preview pending notifications
 and manually trigger on-demand digest dispatches.
 """
 
-from typing import Dict, Any, List
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from typing import Dict, Any
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 

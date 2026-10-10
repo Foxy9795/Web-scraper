@@ -65,10 +65,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     );
   }, [safeHistory]);
 
+  // The chart's clock, read once on mount (reading it during render is impure)
+  const [nowMs] = useState(() => Date.now());
+
   // 2. Filter by selected time range
   const filteredHistory = useMemo(() => {
     if (timeRange === "all") return sorted;
-    const now = Date.now();
+    const now = nowMs;
     const rangeMs =
       timeRange === "24h"
         ? 24 * 3600 * 1000
@@ -80,7 +83,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       (h) => now - parseUTCDate(h.recorded_at).getTime() <= rangeMs
     );
     return filtered.length > 0 ? filtered : sorted;
-  }, [sorted, timeRange]);
+  }, [sorted, timeRange, nowMs]);
 
   // 3. Extract unique timestamps coalesced by time window (15-min buckets)
   const timelineData = useMemo(() => {
@@ -166,7 +169,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     }
 
     return groups;
-  }, [filteredHistory, timelineData]);
+  }, [filteredHistory, timelineData, convertPrice, currency]);
 
   const storeNames = Object.keys(storeGroups);
   const spotlightStore = hoveredStore || activeFilterStore;

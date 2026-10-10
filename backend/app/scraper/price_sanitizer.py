@@ -12,10 +12,9 @@ Permanently eliminates:
 """
 
 import re
-import json
 import logging
-from typing import Optional, Tuple, List, Dict, Any, Union
-from bs4 import BeautifulSoup, Tag, NavigableString
+from typing import Optional, Tuple, List, Dict, Any
+from bs4 import BeautifulSoup, Tag
 
 logger = logging.getLogger("pricehound.price_sanitizer")
 
@@ -144,7 +143,6 @@ class UniversalPriceSanitizer:
             return False
 
         # 1. Check direct tag attributes & class
-        tag_name = element.name.lower() if element.name else ""
         class_list = element.get("class", [])
         classes = " ".join(class_list).lower() if isinstance(class_list, list) else str(class_list).lower()
         el_id = str(element.get("id", "")).lower()

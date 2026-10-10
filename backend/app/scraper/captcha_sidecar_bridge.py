@@ -10,7 +10,6 @@ Provides zero-cost local automated solving for:
 """
 
 import os
-import json
 import logging
 from typing import Optional, Dict, Any, Tuple
 import httpx

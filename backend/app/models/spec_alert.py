@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional, Dict, Any
 from sqlalchemy import Float, String, Boolean, DateTime, ForeignKey, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.models.base import Base, TimestampMixin, utc_now
+from app.models.base import Base, TimestampMixin
 
 
 class SpecAlert(Base, TimestampMixin):

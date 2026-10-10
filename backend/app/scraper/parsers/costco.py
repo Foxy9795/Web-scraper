@@ -1,4 +1,3 @@
-import re
 from typing import Optional
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain

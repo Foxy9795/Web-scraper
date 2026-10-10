@@ -80,6 +80,7 @@ export default function GroupDetailPage() {
 
   useEffect(() => {
     loadBundle();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the group id or currency changes; loadBundle is recreated every render.
   }, [groupId, currency]);
 
   const handleRemoveItem = async (pid: number) => {
@@ -335,7 +336,7 @@ export default function GroupDetailPage() {
                       </div>
                       {item.notes && (
                         <div className="text-[11px] text-zinc-400 italic mt-1">
-                          "{item.notes}"
+                          &quot;{item.notes}&quot;
                         </div>
                       )}
                     </div>

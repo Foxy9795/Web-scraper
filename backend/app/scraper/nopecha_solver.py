@@ -11,7 +11,6 @@ Supports:
 
 import os
 import time
-import json
 import random
 import asyncio
 import logging
@@ -132,11 +131,11 @@ class NopeCHASolver:
                     logger.info(f"[NopeCHA] Detected Cloudflare Turnstile with sitekey: {sitekey}")
                     token = await self.solve_token("turnstile", sitekey, page.url, timeout_seconds=timeout_seconds)
                     if token:
-                        await page.evaluate(f"""(tok) => {{
+                        await page.evaluate("""(tok) => {
                             const inputs = document.querySelectorAll("input[name='cf-turnstile-response'], input[name='g-recaptcha-response']");
                             inputs.forEach(i => i.value = tok);
                             if (window.tsCallback) window.tsCallback(tok);
-                        }}""", token)
+                        }""", token)
                         await page.wait_for_timeout(1000)
                         return True
 
@@ -151,11 +150,11 @@ class NopeCHASolver:
                     logger.info(f"[NopeCHA] Detected hCaptcha with sitekey: {sitekey}")
                     token = await self.solve_token("hcaptcha", sitekey, page.url, timeout_seconds=timeout_seconds)
                     if token:
-                        await page.evaluate(f"""(tok) => {{
+                        await page.evaluate("""(tok) => {
                             const el = document.querySelector("textarea[name='h-captcha-response']");
                             if (el) el.value = tok;
                             if (window.hcaptcha) window.hcaptcha.setResponse(tok);
-                        }}""", token)
+                        }""", token)
                         await page.wait_for_timeout(1000)
                         return True
 

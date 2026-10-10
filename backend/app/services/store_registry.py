@@ -1,8 +1,8 @@
 import re
 import urllib.parse
 from enum import Enum
-from typing import Dict, List, Optional, Any, Set
-from app.models.enums import StoreTier, StoreStatus, CountryCode
+from typing import Dict, List, Optional, Any
+from app.models.enums import StoreTier, CountryCode
 
 # Canonical store metadata definition for 800+ global & regional enterprise retailers
 CANONICAL_STORES: List[Dict[str, Any]] = [

@@ -7,8 +7,6 @@ import os
 import logging
 from typing import Optional, Tuple
 import httpx
-from app.core.config import settings
-from app.scraper.base_parser import ScrapedData
 
 logger = logging.getLogger("pricehound.flaresolverr")
 

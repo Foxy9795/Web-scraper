@@ -7,7 +7,7 @@ no "confidence" number is made up. Pure functions, no I/O: callers pass readings
 """
 import math
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 Reading = Tuple[datetime, float]
 

@@ -1,10 +1,8 @@
-import asyncio
 import logging
 import json
 import os
 import time
-from typing import Dict, Any, Optional, Tuple
-from urllib.parse import urlparse
+from typing import Dict, Any, Optional
 from curl_cffi.requests import AsyncSession
 
 from app.core.config import settings

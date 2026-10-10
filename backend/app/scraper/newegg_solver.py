@@ -9,14 +9,11 @@ Features:
 """
 
 import re
-import json
-import time
-import math
 import random
 import asyncio
 import logging
 import urllib.parse
-from typing import Optional, Dict, Any, List, Tuple
+from typing import Optional, Dict, Any, List
 
 from curl_cffi.requests import AsyncSession
 from app.scraper.base_parser import ScrapedData, parse_numeric_price

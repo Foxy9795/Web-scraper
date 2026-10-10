@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Optional
 from sqlalchemy import Float, String, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship

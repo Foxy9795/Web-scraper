@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.digest import PendingDigestNotification
 from app.models.user import User
 from app.services.currency import format_currency_amount
-from app.services.email import email_service
 from app.services.notifications import send_webhook_alert
 
 logger = logging.getLogger("pricehound.service.digest")
@@ -88,7 +87,6 @@ def build_digest_summary(items: List[PendingDigestNotification], user_name: str 
         curr = item.currency or "USD"
         new_p_str = format_currency_amount(item.new_price, curr)
         old_p_str = format_currency_amount(item.old_price, curr) if item.old_price else None
-        target_p_str = format_currency_amount(item.target_price, curr) if item.target_price else None
 
         if item.event_type == "restock":
             badge = "<span style='color: #3b82f6; font-weight: bold;'>[RESTOCKED]</span>"

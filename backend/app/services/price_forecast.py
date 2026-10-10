@@ -9,12 +9,11 @@ Implements:
   - Actionable Buy-Now vs Wait verdict with calibrated confidence scoring
 """
 
-from datetime import datetime, timedelta, timezone
-from typing import List, Dict, Any, Optional
+from datetime import datetime, timezone
+from typing import List, Dict, Any
 import numpy as np
 from app.services.currency import convert_currency
 from app.services.price_sanity import trusted_histories
-from app.models.enums import DataSource
 
 
 def calculate_price_forecast(

@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -9,7 +9,7 @@ from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.models.user import User
 from app.models.product import Product
-from app.models.alert import PriceAlert, WatchlistItem
+from app.models.alert import PriceAlert
 from app.api.auth import get_current_user
 
 router = APIRouter(prefix="/alerts", tags=["Alerts & Watchlist"])

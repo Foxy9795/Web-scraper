@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import random
 from datetime import datetime, timedelta, timezone
-from typing import Callable, Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Iterable, Optional, Sequence, Tuple
 
 TIER_BASE_SECONDS = {"a": 3600, "b": 21600, "c": 86400}
 DEFAULT_BASE_SECONDS = 21600
