@@ -361,14 +361,25 @@ async def measure_store(store: dict, session, cascade: ScraperCascade) -> dict:
     return {**record, "outcome": outcome, "pages": pages}
 
 
-def summarize(path: str) -> None:
+def summarize(path: str, diagnosis_path: str = "") -> None:
     rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    walled = set()
+    if diagnosis_path and os.path.exists(diagnosis_path):
+        # diagnose_failures.py found a bot wall (Akamai, PerimeterX, Cloudflare, CAPTCHA ...) on these stores: they need the browser extension, not a scraper fix
+        walled = {s["domain"] for s in json.load(open(diagnosis_path, encoding="utf-8"))["stores"] if str(s["verdict"]).startswith("WALL")}
     counts = Counter(r["outcome"] for r in rows)
     working = counts["VERIFIED_FEED"] + counts["STRUCTURED_OK"] + counts["DOM_CORROBORATED"] + counts["ID_VERIFIED"] + counts["OUT_OF_STOCK"]
     print(f"stores measured: {len(rows)}")
     for key in ("VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "WRONG", "OUT_OF_STOCK", "NO_PRICE", "NO_PRODUCT_FOUND", "BLOCKED", "UNREACHABLE"):
         print(f"  {key:17} {counts[key]:4}")
     print(f"working (verified/corroborated price, or page read and stated out of stock): {working} ({100 * working // max(1, len(rows))}%)")
+    # Two honest views. Walls are not the scraper's failure, but they are not coverage either: the extension number is separate and must be measured on its own.
+    wall_rows = [r for r in rows if r["outcome"] == "BLOCKED" or (r["domain"] in walled and r["outcome"] not in ("VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "OUT_OF_STOCK"))]
+    unknown = [r for r in rows if r["outcome"] in ("NO_PRODUCT_FOUND", "UNREACHABLE") and r not in wall_rows]
+    testable = len(rows) - len(wall_rows) - len(unknown)
+    print(f"bot-walled (needs the browser extension): {len(wall_rows)}" + ("" if walled else "  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]"))
+    print(f"coverage unknown (no product page found / site unreachable): {len(unknown)}")
+    print(f"success on the stores a server could test: {working} of {testable} ({100 * working // max(1, testable)}%)")
     by_method = Counter((r["discovery"], r["outcome"]) for r in rows)
     print("by discovery method:", dict(by_method))
 
@@ -381,11 +392,12 @@ async def main() -> int:
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--domains", default="")
     ap.add_argument("--summarize", default="")
+    ap.add_argument("--diagnosis", default="", help="diagnosis.json from diagnose_failures.py: stores it found bot-walled are reported separately in --summarize")
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
     ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
     args = ap.parse_args()
     if args.summarize:
-        summarize(args.summarize)
+        summarize(args.summarize, args.diagnosis)
         return 0
     if args.pins and os.path.exists(args.pins):
         PINS.update(json.load(open(args.pins, encoding="utf-8")))
@@ -425,7 +437,7 @@ async def main() -> int:
                 if finished % 10 == 0:
                     print(f"  {finished}/{len(todo)} done", flush=True)
         await asyncio.gather(*(run(s) for s in todo))
-    summarize(args.out)
+    summarize(args.out, args.diagnosis)
     return 0
 
 
