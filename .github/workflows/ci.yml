@@ -66,7 +66,16 @@ jobs:
       # tests/conftest.py points the database, data dir and secrets at a throw-away temp directory,
       # so no environment configuration is needed here.
       - name: Run pytest suite
-        run: python -m pytest tests/ -v --tb=short -q
+        run: |
+          set -o pipefail
+          python -m pytest tests/ --tb=short -q -rfE 2>&1 | tee pytest.log
+
+      # Log archives are not always readable by tooling, but annotations are: surface each failing test and its first error lines on the run page.
+      - name: Annotate failing tests
+        if: failure()
+        run: |
+          grep -E "^(FAILED|ERROR) " pytest.log | head -40 | while IFS= read -r line; do echo "::error title=pytest failure::${line:0:400}"; done
+          grep -E "^E  " pytest.log | head -25 | while IFS= read -r line; do echo "::error title=pytest detail::${line:0:400}"; done
 
   frontend-build:
     name: Frontend typecheck & build
