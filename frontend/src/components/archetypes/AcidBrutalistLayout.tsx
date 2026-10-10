@@ -185,11 +185,11 @@ export function AcidBrutalistLayout({
                   <div className="pt-3 border-t-3 border-black flex items-baseline justify-between mt-auto">
                     <div>
                       <div className="font-black text-2xl tracking-tight text-black">
-                        {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString() : "N/A"}
+                        {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A"}
                       </div>
                       {originalPrice && originalPrice > (prod.best_price || 0) && (
                         <div className="line-through text-xs font-bold text-zinc-600">
-                          {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                          {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       )}
                     </div>

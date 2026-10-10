@@ -121,11 +121,11 @@ export function VogueMinimalLayout({
                 </Link>
                 <div className="flex items-baseline gap-3 font-sans text-sm">
                   <span className="font-semibold text-black">
-                    {currencySymbol}{prod.best_price?.toLocaleString()}
+                    {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   {originalPrice && (
                     <span className="line-through text-xs text-zinc-400 font-normal">
-                      {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                      {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   )}
                 </div>

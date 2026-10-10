@@ -163,11 +163,11 @@ export function LiquidGlassLayout({
               <div className="pt-3 border-t border-white/10 flex items-baseline justify-between mt-auto">
                 <div>
                   <div className="text-xl font-black text-white">
-                    {currencySymbol}{prod.best_price?.toLocaleString()}
+                    {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   {originalPrice && (
                     <div className="line-through text-xs text-zinc-400">
-                      {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                      {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   )}
                 </div>

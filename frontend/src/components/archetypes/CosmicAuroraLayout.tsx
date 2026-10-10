@@ -170,11 +170,11 @@ export function CosmicAuroraLayout({
                 <div className="pt-3 border-t border-purple-500/20 flex items-baseline justify-between mt-auto">
                   <div>
                     <div className="text-xl font-black bg-gradient-to-r from-white via-purple-100 to-fuchsia-200 bg-clip-text text-transparent">
-                      {currencySymbol}{prod.best_price?.toLocaleString()}
+                      {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                     {originalPrice && (
                       <div className="line-through text-xs text-purple-300/40">
-                        {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                        {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </div>
                     )}
                   </div>

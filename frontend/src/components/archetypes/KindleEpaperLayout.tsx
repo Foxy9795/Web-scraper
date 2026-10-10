@@ -159,11 +159,11 @@ export function KindleEpaperLayout({
               <div className="pt-2 border-t border-black flex items-baseline justify-between mt-auto font-sans">
                 <div>
                   <span className="text-lg font-black text-black">
-                    {currencySymbol}{prod.best_price?.toLocaleString()}
+                    {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   {originalPrice && (
                     <span className="line-through text-xs text-zinc-500 ml-2">
-                      {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                      {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   )}
                 </div>

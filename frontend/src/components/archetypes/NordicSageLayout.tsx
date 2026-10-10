@@ -221,11 +221,11 @@ export function NordicSageLayout({
                   {/* Price Row: Bold current price + Strikethrough previous price */}
                   <div className="flex items-baseline gap-2 pt-1 border-t border-zinc-100">
                     <span className="font-extrabold text-lg text-zinc-950 tracking-tight">
-                      {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString() : "N/A"}
+                      {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A"}
                     </span>
                     {hasDiscount && (
                       <span className="line-through text-xs font-normal text-zinc-400">
-                        {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                        {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     )}
                     {prod.discount_percent && prod.discount_percent > 0 ? (

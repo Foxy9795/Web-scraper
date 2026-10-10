@@ -172,11 +172,11 @@ export function TokyoCyberpunkLayout({
               <div className="pt-3 border-t border-[#00f0ff]/20 flex items-baseline justify-between mt-auto">
                 <div>
                   <div className="text-lg font-black text-white">
-                    {currencySymbol}{prod.best_price?.toLocaleString()}
+                    {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
                   {originalPrice && (
                     <div className="line-through text-[10px] text-zinc-500">
-                      {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                      {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   )}
                 </div>

@@ -102,11 +102,11 @@ export function SwissEditorialLayout({
               </p>
               <div className="flex items-baseline gap-4 pt-2 font-sans">
                 <span className="text-3xl font-black text-[#1c1b18]">
-                  {currencySymbol}{featuredProduct.best_price?.toLocaleString()}
+                  {currencySymbol}{featuredProduct.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 {featuredProduct.original_price && (
                   <span className="line-through text-sm text-zinc-500">
-                    MSRP: {currencySymbol}{Math.round(featuredProduct.original_price).toLocaleString()}
+                    MSRP: {currencySymbol}{featuredProduct.original_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 )}
                 {featuredProduct.discount_percent > 0 && (
@@ -184,7 +184,7 @@ export function SwissEditorialLayout({
                   <span>Retail Price</span>
                   <span className="flex-1 mx-2 border-b border-dotted border-zinc-400" />
                   <span className="font-bold text-[#1c1b18]">
-                    {currencySymbol}{prod.best_price?.toLocaleString()}
+                    {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
                 {originalPrice && (
@@ -192,7 +192,7 @@ export function SwissEditorialLayout({
                     <span>Historic High</span>
                     <span className="flex-1 mx-2 border-b border-dotted border-zinc-400" />
                     <span className="line-through">
-                      {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                      {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                 )}

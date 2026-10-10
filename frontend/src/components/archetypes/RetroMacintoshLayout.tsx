@@ -168,11 +168,11 @@ export function RetroMacintoshLayout({
                 <div className="pt-2 border-t border-zinc-300 flex items-baseline justify-between mt-auto">
                   <div>
                     <span className="text-sm font-black text-black">
-                      {currencySymbol}{prod.best_price?.toLocaleString()}
+                      {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                     {originalPrice && (
                       <span className="line-through text-[10px] text-zinc-500 ml-1">
-                        {currencySymbol}{Math.round(originalPrice).toLocaleString()}
+                        {currencySymbol}{originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
                     )}
                   </div>

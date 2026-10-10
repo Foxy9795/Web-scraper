@@ -163,10 +163,10 @@ export function TerminalMatrixLayout({
                       {prod.brand || "Retailer Direct"}
                     </td>
                     <td className="py-3 px-3 text-right font-black text-white whitespace-nowrap">
-                      {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString() : "N/A"}
+                      {currencySymbol}{prod.best_price ? prod.best_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "N/A"}
                     </td>
                     <td className="py-3 px-3 text-right text-zinc-500 line-through whitespace-nowrap">
-                      {originalPrice ? `${currencySymbol}${Math.round(originalPrice).toLocaleString()}` : "—"}
+                      {originalPrice ? `${currencySymbol}${originalPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "—"}
                     </td>
                     <td className="py-3 px-3 text-center">
                       <div className="inline-block w-28 h-6">

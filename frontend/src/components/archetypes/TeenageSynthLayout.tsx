@@ -182,7 +182,7 @@ export function TeenageSynthLayout({
               <div className="pt-3 border-t border-[#333338] flex items-center justify-between">
                 {/* 7-Segment Digital Display */}
                 <div className="bg-[#101012] border border-[#2a2a30] px-2.5 py-1 rounded text-emerald-400 font-bold text-sm tracking-widest">
-                  {currencySymbol}{prod.best_price?.toLocaleString()}
+                  {currencySymbol}{prod.best_price?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
 
                 {/* Tactile Rotary Knob Graphic */}
