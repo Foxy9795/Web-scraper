@@ -67,18 +67,34 @@ LISTING_PURCHASE_CONTROLS = 5
 _URL_PRODUCT_MARKERS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "ip", "prod", "product-detail", "productdetail"})
 
 
-def url_declares_product(url: str) -> bool:
+_YEAR_RUN_RE = re.compile(r"(?:19|20)\d{2}")
+
+
+def _has_product_id(segment: str, strict: bool = False) -> bool:
+    """
+    A digit run in a URL segment that can be a product id. Loose: any run of 4+ digits. Strict: 5+ digits, or four digits that are not a year
+    ("/products/spring-sale-2024" names a sale, not a product).
+    """
+    runs = re.findall(r"\d+", segment)
+    if not strict:
+        return any(len(run) >= 4 for run in runs)
+    return any(len(run) >= 5 or (len(run) == 4 and not _YEAR_RUN_RE.fullmatch(run)) for run in runs)
+
+
+def url_declares_product(url: str, strict: bool = False) -> bool:
     """
     The URL itself names one product: a product marker segment immediately followed by (or ending in) a numeric product id
     ("/products/15172/boys-sherwani", "/p/309676", "/product-detail/charminar-long-grain-rice-1234"). JavaScript storefronts often ship no
     product markup and render the buy button as a styled <div>, so the URL is the only evidence available.
+    `strict` is for the places where the URL OVERRIDES other evidence of a listing (many buy buttons, an FAQ block): a year in a campaign slug
+    ("/products/spring-sale-2024") is not an id there.
     """
     from urllib.parse import urlparse
     segments = [seg for seg in (urlparse(url or "").path or "").lower().split("/") if seg]
     for i, seg in enumerate(segments[:-1]):
-        if seg in _URL_PRODUCT_MARKERS and re.search(r"\d{4,}", segments[i + 1]):
+        if seg in _URL_PRODUCT_MARKERS and _has_product_id(segments[i + 1], strict):
             return True
-    if len(segments) >= 2 and segments[-2] in _URL_PRODUCT_MARKERS and bool(re.search(r"\d{4,}", segments[-1])):
+    if len(segments) >= 2 and segments[-2] in _URL_PRODUCT_MARKERS and _has_product_id(segments[-1], strict):
         return True
     # "/en-ca/product/<slug>/19178563" (Best Buy Canada): a product marker, a slug, and a final segment that is a bare product id
     return len(segments) >= 3 and any(seg in _URL_PRODUCT_MARKERS for seg in segments[:-2]) and bool(re.fullmatch(r"\d{5,}", segments[-1]))
@@ -98,7 +114,7 @@ def looks_like_listing(html: str, url: str = "") -> bool:
     A URL that names one product id is not a listing, whatever number of buy controls the page repeats (sticky bar, pickup modal, per-variant
     copies): Wayfair /pdp/..-w006238502.html, The Toy Shop /p/091876, Best Buy Canada /product/<slug>/19178563.
     """
-    if not html or has_strong_product_evidence(html) or url_declares_product(url):
+    if not html or has_strong_product_evidence(html) or url_declares_product(url, strict=True):
         return False
     head = html[:900_000]
     markup_controls = len(_CART_MECHANISM_RE.findall(head))
@@ -158,12 +174,19 @@ def _types_of(node) -> set:
 _SECTION_LEVEL_TYPES = frozenset({"faqpage"})
 
 
+def _declares_one_product(html: str) -> bool:
+    """og:type=product, or exactly one microdata Product scope (a grid of tiles has one per tile, and each tile carries its own itemprop=price)."""
+    head = (html or "")[:900_000]
+    return bool(_OG_PRODUCT_RE.search(head) or _OG_PRODUCT_RE_REVERSED.search(head) or len(_MICRODATA_PRODUCT_RE.findall(head)) == 1)
+
+
 def declares_non_product_page(html: str, url: str = "") -> bool:
     """
     The page's own JSON-LD says, at its TOP LEVEL (or in its @graph), that it is a collection / search result / article / FAQ and declares no
     Product of its own. Products nested inside an ItemList belong to the listing, not to the page, so they do not make it a product page.
-    An FAQPage block alone does not count when something else proves the page is one product: og:type=product / microdata / itemprop=price
-    (`has_strong_product_evidence`) or a URL that names a single product id (`url_declares_product`).
+    An FAQPage block alone does not count when something else proves the page is ONE product: og:type=product, exactly one microdata Product, or a
+    URL that names a single product id (`url_declares_product`, strict). A category page whose tiles carry itemprop=price plus an FAQ block for SEO stays
+    a category page.
     """
     if not html:
         return False
@@ -188,7 +211,7 @@ def declares_non_product_page(html: str, url: str = "") -> bool:
     stray = declared & _NON_PRODUCT_TYPES
     if not stray or _JSONLD_PRODUCT_RE.search(html[:900_000]):
         return False
-    if stray <= _SECTION_LEVEL_TYPES and (has_strong_product_evidence(html) or url_declares_product(url)):
+    if stray <= _SECTION_LEVEL_TYPES and (_declares_one_product(html) or url_declares_product(url, strict=True)):
         return False   # a product page that also marks up its FAQ: Newegg (/p/N82E...), Williams-Sonoma and Pottery Barn (og:type product)
     return True
 

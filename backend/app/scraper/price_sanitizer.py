@@ -114,16 +114,47 @@ def is_promo_amount(text: str, start: int, end: int) -> bool:
 _PRODUCT_ITEMTYPE_RE = re.compile(r"schema\.org/(?:Product|ProductGroup|IndividualProduct)\b", re.I)
 
 
+_TITLE_SPLIT_RE = re.compile(r"\s+[|\u2013\u2014:\-]\s+|\s+by\s+", re.I)
+_INVISIBLE_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff]")
+
+
+def _fold(text: str) -> str:
+    return re.sub(r"\s+", " ", _INVISIBLE_RE.sub("", text or "")).strip().lower()
+
+
+def _scope_names_page_product(scope: Tag, root: Tag) -> bool:
+    """
+    True when the Product scope is where the page's own product is named: it contains the page's <h1>, or the product-name part of the page's
+    og:title / <title> ("Go 2 Backpack" of "Go 2 Backpack | Converse") appears in its text. Only the FIRST part of a title counts and never the page's
+    og:site_name: the store's name is on every tile of a brand store, so it names nothing. A lone microdata Product tile in a "you may also like"
+    strip names some other product, so it never passes.
+    """
+    if scope.find("h1") is not None:
+        return True
+    site = root.find("meta", attrs={"property": "og:site_name"})
+    site_name = _fold(str(site.get("content") or "")) if site is not None else ""
+    names = [str(m.get("content") or "") for m in root.find_all("meta", attrs={"property": "og:title"})]
+    title = root.find("title")
+    if title is not None:
+        names.append(title.get_text(" "))
+    scope_text = _fold(scope.get_text(" "))
+    for name in names:
+        product_name = _TITLE_SPLIT_RE.split(_fold(name))[0].strip()
+        if len(product_name) >= 4 and product_name != site_name and product_name in scope_text:
+            return True
+    return False
+
+
 def sole_product_scope(root: Tag) -> Optional[Tag]:
     """
-    The page's own microdata Product element: the ONLY top-level `itemscope itemtype=schema.org/Product` (one not nested in another itemscope).
-    Its class list may carry a feature flag that merely contains a related-products keyword (Converse: `pdp-main__recommendations-with-scrollbars-enabled`
-    on the element that wraps the whole product), so it is never treated as a related-products container. Two or more top-level Products mean tiles
-    of a listing, which have no such claim.
+    The page's own microdata Product element: the ONLY top-level `itemscope itemtype=schema.org/Product` (one not nested in another itemscope), and
+    the one that names the page's product (`_scope_names_page_product`). Its class list may carry a feature flag that merely contains a related-products
+    keyword (Converse: `pdp-main__recommendations-with-scrollbars-enabled` on the element that wraps the whole product), so it is never treated as a
+    related-products container. Two or more top-level Products mean tiles of a listing, which have no such claim.
     """
     top = [t for t in root.find_all(attrs={"itemscope": True})
            if _PRODUCT_ITEMTYPE_RE.search(str(t.get("itemtype") or "")) and not any(p.has_attr("itemscope") for p in t.parents if isinstance(p, Tag))]
-    return top[0] if len(top) == 1 else None
+    return top[0] if len(top) == 1 and _scope_names_page_product(top[0], root) else None
 
 
 def strip_related_containers(soup: BeautifulSoup) -> BeautifulSoup:

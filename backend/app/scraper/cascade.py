@@ -2162,7 +2162,8 @@ class ScraperCascade:
             ".x-item-title__mainTitle span", ".sku-title", "meta[property='og:title']", "title")) if el is not None), None)
         title_text = ""
         if title_el:
-            title_text = title_el.get("content") if title_el.name == "meta" else title_el.get_text(strip=True)
+            # the words of a heading may sit in separate elements ("<span>Masonite </span><span>6 ft. Patio Door</span>"): join them with a space
+            title_text = title_el.get("content") if title_el.name == "meta" else " ".join(title_el.get_text(" ", strip=True).split())
         
         # Clean generic title artifacts
         title_text = re.sub(r'(\s*-\s*|\s*\|\s*)(?:Target|Sephora|IKEA|Sam\'s Club|Costco|Home Depot|REI|Micro Center|Newegg|GameStop|Best Buy|Walmart).*$', '', title_text, flags=re.I).strip()

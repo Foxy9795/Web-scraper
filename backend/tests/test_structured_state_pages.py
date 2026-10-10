@@ -138,8 +138,29 @@ def test_bare_faqpage_page_is_still_not_a_product():
 
 def test_faqpage_next_to_product_evidence_is_not_a_non_product_declaration():
     assert not page_type.declares_non_product_page(FAQ + '<meta property="og:type" content="og:product">')
-    assert not page_type.declares_non_product_page(FAQ + '<span itemprop="price" content="12.00"></span>')
+    assert not page_type.declares_non_product_page(FAQ + '<div itemscope itemtype="https://schema.org/Product"><span itemprop="price" content="12.00"></span></div>')
     assert not page_type.declares_non_product_page(FAQ, "https://www.newegg.com/some-item/p/N82E16803005663")
+
+
+def test_faqpage_on_a_grid_of_priced_tiles_stays_a_category_page():
+    # itemprop=price alone proves nothing (every tile of a category page has one), and a year in a campaign slug is not a product id
+    tiles = "".join(f'<li itemscope itemtype="https://schema.org/Product"><span itemprop="price" content="{10 + i}.00"></span></li>' for i in range(6))
+    assert page_type.declares_non_product_page(FAQ + '<span itemprop="price" content="12.00"></span>')
+    assert page_type.declares_non_product_page(FAQ + tiles, "https://shop.example.com/widgets/all")
+    assert page_type.declares_non_product_page(FAQ, "https://shop.example.com/products/spring-sale-2024")
+    assert not page_type.declares_non_product_page(FAQ, "https://shop.example.com/products/spring-sale-20241")
+
+
+def test_year_in_a_campaign_slug_is_not_a_product_id_where_the_url_overrides_a_listing():
+    assert page_type.url_declares_product("https://shop.example.com/products/spring-sale-2024")                   # loose: enough as weak evidence of a PDP
+    assert not page_type.url_declares_product("https://shop.example.com/products/spring-sale-2024", strict=True)
+    assert page_type.url_declares_product("https://shop.example.com/p/1234", strict=True)                         # a four-digit id that is not a year
+    assert page_type.url_declares_product(WAYFAIR, strict=True) and page_type.url_declares_product(TOYSHOP, strict=True) and page_type.url_declares_product(BESTBUY_CA, strict=True)
+    tiles = "".join(f'<div class="card"><a href="/x/{i}">Widget {i}</a><span class="price">${10 + i}.00</span><button class="add-to-cart">Add to cart</button></div>' for i in range(6))
+    campaign = f"<html><head><title>Spring sale</title></head><body><h1>Spring sale</h1>{tiles}</body></html>"
+    assert page_type.looks_like_listing(campaign, "https://shop.example.com/products/spring-sale-2024")
+    data, _ = ScraperCascade().extract_from_rendered_html(campaign, "https://shop.example.com/products/spring-sale-2024")
+    assert data is None or not data.price      # the first tile's price must not become "the" price
 
 
 def test_article_collection_and_item_list_declarations_are_not_weakened_by_a_product_url():
@@ -244,6 +265,7 @@ def test_title_cleanup_removes_invisible_characters_only():
 # ── related-product containers ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 PRODUCT_SCOPE = (
+    '<head><title>Go 2 Backpack | Converse</title></head>'
     '<div id="pdpMain" class="pdp-main__recommendations-with-scrollbars-enabled" itemscope itemtype="http://schema.org/Product">'
     '<p data-product-name>Go 2 Backpack</p><span class="price">€45,00</span>'
     '<span itemprop="offers" itemscope itemtype="http://schema.org/Offer"><meta itemprop="price" content="45.00"></span>'
@@ -264,6 +286,49 @@ def test_product_tiles_inside_a_recommendations_wrapper_are_still_removed():
     clean = strip_related_containers(BeautifulSoup(html, "lxml"))
     assert "€9,00" not in clean.get_text()                  # the related tiles went with their wrapper
     assert "€45,00" in clean.get_text()
+
+
+def test_a_lone_related_product_tile_is_not_the_pages_product_scope():
+    # the main product has no microdata; the only Product scope on the page is ONE tile of a "related products" strip, which names another product
+    html = (
+        '<html><head><title>Mega Widget | MyShop</title></head><body><h1>Mega Widget</h1><div class="buy"><span class="price">$99.00</span></div>'
+        '<div class="related-products" itemscope itemtype="https://schema.org/Product"><span itemprop="name">Little Widget</span>'
+        '<span itemprop="price" content="5.00">$5.00</span></div></body></html>'
+    )
+    soup = BeautifulSoup(html, "lxml")
+    assert sole_product_scope(soup) is None
+    assert "$5.00" not in strip_related_containers(soup).get_text()
+    assert UniversalPriceSanitizer.is_disqualified_node(soup.select_one(".related-products [itemprop=price]"))
+    data, _ = ScraperCascade().extract_from_rendered_html(html, "https://shop.example.com/product/mega-widget-12345")
+    assert data is not None and data.price == 99.0
+
+
+def test_the_store_name_in_the_title_does_not_make_a_related_tile_the_pages_product_scope():
+    # on a brand store every tile mentions the store ("MyShop Little Widget"), and the page title ends with it
+    html = (
+        '<html><head><title>Mega Widget | MyShop</title><meta property="og:site_name" content="MyShop"></head><body><p>Mega Widget</p><div class="buy"><span class="price">$99.00</span></div>'
+        '<div class="related-products" itemscope itemtype="https://schema.org/Product"><span itemprop="name">MyShop Little Widget</span>'
+        '<span itemprop="price" content="5.00">$5.00</span></div></body></html>'
+    )
+    soup = BeautifulSoup(html, "lxml")
+    assert sole_product_scope(soup) is None
+    data, _ = ScraperCascade().extract_from_rendered_html(html, "https://shop.example.com/product/mega-widget-12345")
+    assert data is not None and data.price == 99.0
+    # the same title with the store name FIRST names nothing either (the product part is never guessed)
+    swapped = html.replace("<title>Mega Widget | MyShop</title>", "<title>MyShop | Mega Widget</title>")
+    assert sole_product_scope(BeautifulSoup(swapped, "lxml")) is None
+
+
+HOMEDEPOT_CA = "https://www.homedepot.ca/product/masonite-6-ft-full-15-lite-internal-grille-low-e-argon-right-hand-outswing-patio-door/1000100073"
+
+
+def test_heading_words_in_separate_elements_keep_their_space():
+    # REAL Home Depot Canada markup: <h1><span>Masonite </span><span>6 ft. Full 15-Lite ...</span></h1> was read as "Masonite6 ft. ..."
+    soup = BeautifulSoup(_fixture("page_type/homedepot_ca_heading_in_two_spans.html"), "lxml")
+    data = ScraperCascade()._parse_rendered_dom_for_price(soup, "homedepot.ca")
+    assert data is not None and data.title == "Masonite 6 ft. Full 15-Lite Internal Grille Low-E / Argon Right Hand Outswing Patio Door"
+    full = _extract("page_type/homedepot_ca_heading_in_two_spans.html", HOMEDEPOT_CA)
+    assert full is not None and "Masonite6" not in (full.title or "")
 
 
 def test_two_top_level_product_scopes_mean_a_listing_and_nothing_is_exempt():

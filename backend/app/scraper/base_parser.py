@@ -500,7 +500,7 @@ class BaseStoreParser:
         if not data.title:
             title_el = soup.select_one("h1#title, h1.product-title, h1[itemprop='name'], h1, #productTitle, .pdp-title")
             if title_el:
-                data.title = title_el.get_text(strip=True)
+                data.title = " ".join(title_el.get_text(" ", strip=True).split())   # the words of a heading may sit in separate elements
         if not data.title:
             # Last resort for pages that render the heading client-side: the <title> tag minus its " | Brand" / " - Brand" suffix.
             # Whatever is left still has to pass the trust gate (a bare brand or generic title is rejected there).
