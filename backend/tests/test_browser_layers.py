@@ -84,3 +84,26 @@ def test_layer_errors_are_visible_once_then_quiet(caplog):
             cascade_module._log_layer_error("L4X", "unit test", RuntimeError("boom"))
     levels = [r.levelno for r in caplog.records if "L4X" in r.getMessage()]
     assert levels == [logging.WARNING, logging.DEBUG, logging.DEBUG]
+
+
+@pytest.mark.asyncio
+async def test_zendriver_retries_without_the_sandbox_when_the_sandboxed_launch_fails(monkeypatch, local_product_url):
+    """CI runners and containers often cannot start a sandboxed Chromium: the layer must retry unsandboxed instead of returning nothing."""
+    import os
+    import zendriver
+
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        monkeypatch.setattr(os, "geteuid", lambda: 1000)   # pretend to be a normal user so the sandboxed attempt happens first
+    real_start = zendriver.start
+    calls = []
+
+    async def flaky_start(*args, **kwargs):
+        calls.append(kwargs.get("sandbox"))
+        if kwargs.get("sandbox"):
+            raise RuntimeError("Failed to connect to browser: no usable sandbox")
+        return await real_start(*args, **kwargs)
+
+    monkeypatch.setattr(zendriver, "start", flaky_start)
+    html = await asyncio.wait_for(ScraperCascade()._layer_4_zendriver(local_product_url, None), 120)
+    assert calls == [True, False], calls
+    assert html and "$49.99" in html

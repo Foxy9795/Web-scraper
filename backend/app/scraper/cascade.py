@@ -2907,13 +2907,26 @@ class ScraperCascade:
             async with _BROWSER_PROCESS_LOCK:
                 async with autoscaled_pool:
                     args = [f"--proxy-server={proxy}"] if proxy else []
-                    browser = await zd.start(
-                        browser_executable_path=browser_setup.chromium_executable(),
-                        user_data_dir=profile_dir,
-                        headless=True,
-                        sandbox=not (hasattr(os, "geteuid") and os.geteuid() == 0),
-                        browser_args=args,
-                    )
+
+                    async def _start(sandbox: bool):
+                        return await zd.start(
+                            browser_executable_path=browser_setup.chromium_executable(),
+                            user_data_dir=profile_dir,
+                            headless=True,
+                            sandbox=sandbox,
+                            browser_args=args,
+                        )
+
+                    # Chromium's sandbox needs kernel features that containers, CI runners and root sessions often lack (the launch then fails).
+                    # Try it first; if it does not start, run once without it, as the Chromium tier (L4B) already does.
+                    sandboxed = not (hasattr(os, "geteuid") and os.geteuid() == 0)
+                    try:
+                        browser = await _start(sandboxed)
+                    except Exception as first_error:
+                        if not sandboxed:
+                            raise
+                        _log_layer_error("L4C", "sandboxed Chromium launch (retrying without the sandbox)", first_error)
+                        browser = await _start(False)
                     try:
                         page = await asyncio.wait_for(browser.get(url), 40)
                         await asyncio.sleep(2.5)
