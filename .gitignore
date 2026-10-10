@@ -99,3 +99,8 @@ backend/.ruff_cache/
 extension/dist/
 
 backend/coverage_old_*.jsonl
+
+backend/coverage_run_state*.json
+backend/coverage_run*.log
+backend/coverage.jsonl.html/
+backend/coverage_old_*.jsonl.html/

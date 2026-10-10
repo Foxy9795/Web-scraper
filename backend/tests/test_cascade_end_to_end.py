@@ -120,3 +120,40 @@ async def test_bot_challenge_page_is_not_turned_into_a_product(shop):
 async def test_article_mentioning_prices_is_not_a_product(shop):
     data, layer = await _scrape(shop("/blog/best-running-shoes"))
     assert data is None or not data.price, f"read a price out of an article: {data.price} via {layer}"
+
+
+NO_PRICE_JS_PAGE = b"""<!doctype html><html><head><title>Quiet Widget</title><meta property="og:type" content="product"></head>
+<body><h1 itemprop="name">Quiet Widget</h1><div id="p">Loading...</div><button class="add-to-cart">Add to cart</button>
+<script>setTimeout(function(){document.getElementById('p').textContent='RENDERED-BY-JS-MARKER';}, 300);</script></body></html>"""
+PAGES["/product/quiet-widget"] = (200, NO_PRICE_JS_PAGE)
+PAGES["/product/quiet-widget-static"] = (200, ARTICLE_PAGE)
+
+
+@pytest.mark.asyncio
+async def test_failed_scrape_keeps_the_page_a_plain_fetch_saw(shop):
+    """The coverage harness diagnoses failures from this page, so it must be there even when no browser layer ran."""
+    from app.scraper.cascade import LAST_SEEN_PAGE
+
+    async def run():
+        result = await ScraperCascade().scrape(shop("/product/quiet-widget-static"))
+        return result, LAST_SEEN_PAGE.get()
+
+    (data, _layer), seen = await run()
+    assert data is None or not data.price
+    assert "Ten best running shoes" in seen
+
+
+@pytest.mark.skipif(not browser_setup.playwright_ready(), reason="no Chromium installed: python scripts/install_browsers.py playwright")
+@pytest.mark.asyncio
+async def test_failed_scrape_keeps_the_browser_rendered_page(shop):
+    """No price anywhere, so the scrape fails; the page kept for diagnosis must be the RENDERED one (the JS marker exists only after scripts ran)."""
+    import asyncio
+    from app.scraper.cascade import LAST_SEEN_PAGE
+
+    async def run():
+        result = await asyncio.wait_for(ScraperCascade().scrape(shop("/product/quiet-widget")), 150)
+        return result, LAST_SEEN_PAGE.get()
+
+    (data, _layer), seen = await run()
+    assert data is None or not data.price
+    assert "RENDERED-BY-JS-MARKER" in seen, "the harness would diagnose a weaker page than the one the browser layer rendered"

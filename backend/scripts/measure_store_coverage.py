@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
 from curl_cffi.requests import AsyncSession  # noqa: E402
+from app.scraper.cascade import LAST_SEEN_PAGE  # noqa: E402
 from app.scraper.browser_identity import CHROME_TARGET  # noqa: E402   (one Chrome identity everywhere: CLAUDE.md "Browser identity")
 
 from app.core.config import settings  # noqa: E402
@@ -327,9 +328,9 @@ def save_failed_html(url: str, html: str) -> None:
 async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
     started = time.time()
     async def scrape_and_capture():
-        # read the task-local last HTML in the SAME task that scraped (wait_for may run its argument in a copy of the context)
+        # read the task-local page the cascade saw (browser-rendered preferred) in the SAME task that scraped
         result = await cascade.scrape(product["url"])
-        return result, cascade._last_html
+        return result, LAST_SEEN_PAGE.get()
 
     seen_html = ""
     try:
@@ -349,12 +350,20 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
             "condition": getattr(data, "condition", None), "seconds": round(time.time() - started, 1)}
 
 
+def write_json_atomic(path: str, data) -> None:
+    """Temp file + replace: a kill in the middle of a write can never leave a truncated pins file (the next start would crash on it)."""
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=0)
+    os.replace(tmp, path)
+
+
 PINS: dict = {}   # domain -> [product page URLs]; loaded from --pins so every run measures the SAME pages (re-discovery changes the sample each time)
 
 
-async def measure_store(store: dict, session, cascade: ScraperCascade) -> dict:
+async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False) -> dict:
     domain = store["domain"]
-    pinned = PINS.get(domain)
+    pinned = None if ignore_pin else PINS.get(domain)
     if pinned:
         products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
     else:
@@ -379,6 +388,11 @@ async def measure_store(store: dict, session, cascade: ScraperCascade) -> dict:
     rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
     classes = {p["class"] for p in pages}
     outcome = "WRONG" if "WRONG" in classes else next(c for c in rank if c in classes and c != "WRONG")
+    if method == "pinned" and classes == {"NO_PRICE"}:
+        # every pinned page now gives nothing (delisted since the pin was taken?): look for current product pages instead of scoring the store on dead ones forever
+        fresh = await measure_store(store, session, cascade, ignore_pin=True)
+        if fresh.get("pages"):
+            return {**fresh, "discovery": "pinned_stale"}
     return {**record, "outcome": outcome, "pages": pages}
 
 
@@ -415,15 +429,22 @@ async def main() -> int:
     ap.add_argument("--summarize", default="")
     ap.add_argument("--diagnosis", default="", help="diagnosis.json from diagnose_failures.py: stores it found bot-walled are reported separately in --summarize")
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
+    ap.add_argument("--count", action="store_true", help="print how many stores would be measured and exit")
     ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
     args = ap.parse_args()
     global HTML_DIR
     HTML_DIR = Path(args.out + ".html")
+    if args.count:
+        print(len(json.load(open(args.targets, encoding="utf-8"))["stores"]) if args.targets else len(CANONICAL_STORES))
+        return 0
     if args.summarize:
         summarize(args.summarize, args.diagnosis)
         return 0
     if args.pins and os.path.exists(args.pins):
-        PINS.update(json.load(open(args.pins, encoding="utf-8")))
+        try:
+            PINS.update(json.load(open(args.pins, encoding="utf-8")))
+        except ValueError:
+            print(f"{args.pins} is unreadable (interrupted write?): starting without pins", flush=True)
     stores = CANONICAL_STORES
     if args.targets:
         stores = json.load(open(args.targets, encoding="utf-8"))["stores"]
@@ -447,7 +468,7 @@ async def main() -> int:
             nonlocal finished
             async with sem:
                 try:
-                    rec = await asyncio.wait_for(measure_store(store, session, cascade), 400)
+                    rec = await asyncio.wait_for(measure_store(store, session, cascade), 900)
                 except Exception as exc:
                     rec = {"name": store["name"], "domain": store["domain"], "discovery": "none", "outcome": "UNREACHABLE", "pages": [], "error": type(exc).__name__}
             async with lock:
@@ -455,7 +476,7 @@ async def main() -> int:
                     fh.write(json.dumps(rec) + "\n")
                 if args.pins and rec.get("discovery") != "pinned" and rec.get("pages"):
                     PINS[rec["domain"]] = [p["url"] for p in rec["pages"] if p.get("url")][:MAX_ATTEMPTS]
-                    json.dump(PINS, open(args.pins, "w", encoding="utf-8"), indent=0)
+                    write_json_atomic(args.pins, PINS)
                 finished += 1
                 if finished % 10 == 0:
                     print(f"  {finished}/{len(todo)} done", flush=True)

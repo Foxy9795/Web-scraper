@@ -134,8 +134,10 @@ def verdict(url: str, html, f: dict) -> str:
 def saved_html(html_dir: Path, domain: str, url: str):
     """The HTML the cascade itself saw when it failed (written by measure_store_coverage.py), so L4 browser pages are judged as rendered, not as a weaker re-fetch."""
     import hashlib
-    host = domain.split("/")[0].lower().removeprefix("www.")
-    candidates = [html_dir / host / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")]
+    from urllib.parse import urlparse
+    digest = hashlib.sha1(url.encode()).hexdigest()[:12] + ".html"
+    # saved under the PAGE's host (a store's own subdomain such as item.rakuten.co.jp differs from the registry domain)
+    candidates = [html_dir / (urlparse(url).netloc.lower().removeprefix("www.") or "unknown") / digest, html_dir / domain.split("/")[0].lower().removeprefix("www.") / digest]
     for path in candidates:
         if path.exists():
             return path.read_text(encoding="utf-8", errors="replace")

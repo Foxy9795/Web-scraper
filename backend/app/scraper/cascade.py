@@ -117,6 +117,16 @@ SELECTOR_HINT: contextvars.ContextVar = contextvars.ContextVar("pricehound_selec
 # Set by callers that need a LIVE page (scheduler, rescrape button): bypasses the short-lived scrape cache.
 FORCE_FRESH: contextvars.ContextVar = contextvars.ContextVar("pricehound_force_fresh", default=False)
 LAST_FAILURE_REASON: contextvars.ContextVar = contextvars.ContextVar("pricehound_last_failure", default="")   # why the last scrape() in this task returned nothing (FailureReason value)
+LAST_SEEN_PAGE: contextvars.ContextVar = contextvars.ContextVar("pricehound_last_seen_page", default="")   # best page ANY layer fetched for this scrape (browser-rendered preferred); read by the coverage harness
+
+
+def note_seen_page(html: str, rendered: bool = False) -> None:
+    """Remember the page a layer saw, for diagnosing a failed scrape: a rendered non-challenge page beats anything earlier, a real page beats a challenge page."""
+    if not html:
+        return
+    current = LAST_SEEN_PAGE.get()
+    if not current or (rendered and not is_challenge_page(html)) or (is_challenge_page(current) and not is_challenge_page(html)):
+        LAST_SEEN_PAGE.set(html)
 _PROXY_USED: contextvars.ContextVar = contextvars.ContextVar("pricehound_proxy_used", default=None)
 # Failure reasons that mean "the site is blocking / failing us" (they feed the circuit breaker). A page that simply is not a product
 # (gate rejection, no price selector) must not trip the breaker for the whole domain.
@@ -177,6 +187,7 @@ class ScraperCascade:
     @_last_html.setter
     def _last_html(self, value: str) -> None:
         _LAST_HTML.set(value or "")
+        note_seen_page(value or "")
 
     def extract_from_rendered_html(self, html: str, url: str) -> Tuple[Optional[ScrapedData], str]:
         """
@@ -274,6 +285,7 @@ class ScraperCascade:
         parsed_url = urlparse(url)
         domain = (parsed_url.netloc or "").lower().removeprefix("www.").strip()
         self._last_html = ""  # never let a previous scrape's page leak into this one
+        LAST_SEEN_PAGE.set("")
         if ASSET_EXT_RE.search(parsed_url.path or ""):
             logger.info(f"[Cascade] {url[:150]} is a static asset (font/image/script/feed), not a product page.")
             return None, "FAILED"
@@ -982,6 +994,7 @@ class ScraperCascade:
                     raise _SkipLayer()
                 logger.info(f"[Cascade L4A: Camoufox C++ Stealth] Launching Firefox engine for {domain}...")
                 html = await retry_optional(lambda: self._layer_4_camoufox(url, proxy), retries=1, label="L4A")
+                note_seen_page(html or "", rendered=True)
                 remember_block(html, 200 if html else 0)
                 if html and not is_challenge_page(html):
                     rendered_by_camoufox = True
@@ -1004,6 +1017,7 @@ class ScraperCascade:
                     raise _SkipLayer()
                 logger.info(f"[Cascade L4B: Playwright Stealth] Launching Chromium engine for {domain}...")
                 html = await retry_optional(lambda: self._layer_4_playwright(url, proxy), retries=1, label="L4B")
+                note_seen_page(html or "", rendered=True)
                 if html and not is_challenge_page(html):
                     data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_PLAYWRIGHT")
                     if data:
@@ -1020,6 +1034,7 @@ class ScraperCascade:
                     raise _SkipLayer()
                 logger.info(f"[Cascade L4C: zendriver] Launching undetected Chromium for {domain}...")
                 html = await retry_optional(lambda: self._layer_4_zendriver(url, proxy), retries=1, label="L4C")
+                note_seen_page(html or "", rendered=True)
                 if html and not is_challenge_page(html):
                     data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_ZENDRIVER")
                     if data:

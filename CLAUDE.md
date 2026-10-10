@@ -7,7 +7,7 @@ Start with [`README.md`](README.md); the history of how this tree was built is i
 ## Commands
 
 ```bash
-cd backend && pytest tests/            # 1033 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
+cd backend && pytest tests/            # 1046 tests, all passing (about 4 min; needs Chromium for the browser/end-to-end tests: python scripts/install_browsers.py)
 cd backend && ruff check .             # defect-only rules (ruff.toml); must stay green
 cd backend && python verify_rule1_deps.py
 cd frontend && npx tsc --noEmit && npm run build

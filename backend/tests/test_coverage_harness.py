@@ -14,11 +14,11 @@ import measure_store_coverage as msc  # noqa: E402
 class _FakeCascade:
     def __init__(self, html):
         self._html = html
-        self._last_html = ""
 
     async def scrape(self, url):
+        from app.scraper.cascade import note_seen_page
         await asyncio.sleep(0)
-        self._last_html = self._html     # what the cascade's own fetch layers rendered
+        note_seen_page(self._html, rendered=True)     # what the cascade's own layers saw
         return None, "FAILED"
 
 
