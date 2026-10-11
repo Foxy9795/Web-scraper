@@ -2725,3 +2725,9 @@ by discovery method: {('pinned', 'ID_VERIFIED'): 25, ('pinned', 'STRUCTURED_OK')
 
 
 [run] finished in 5.6 h
+$ git add -f C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\diagnosis.json C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\diagnostics.zip C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\pinned_pages.json C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\run_log_tail.txt
+$ git commit -m Coverage run and failure diagnosis (2026-10-11 08:47)
+$ git pull --rebase origin master
+The git step failed. Your results are safe on disk. Send them later with: python scripts/run_full_coverage.py --push-only
+Not pushed (see above).
+=== FRESH start at commit d4505b0: the last round finished ===
