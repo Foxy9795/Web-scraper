@@ -20,7 +20,7 @@ from app.scraper import embedded_by_id, list_price, page_type, platform_currency
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.store_registry import ASSET_EXT_RE, is_genuine_product_pdp_url
 from app.scraper.official_api_resolvers import OfficialApiResolvers
-from app.scraper.platform_apis import PlatformApis
+from app.scraper.platform_apis import PlatformApis, shopify_handle
 from app.scraper.proxy_rotator import proxy_manager
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.polite_scraper import circuit_breaker, scrape_lock_manager, rate_limiter, robots_policy, scrape_cache
@@ -159,6 +159,7 @@ TLS_IMPERSONATE_PROFILES = [
 
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
 _DOMAIN_FAST_PATH_LAYER: Dict[str, str] = {}
+_NO_SHOPIFY_FEED: Dict[str, float] = {}   # domain -> monotonic time its /products/<handle>.js feed last answered nothing
 
 
 class _SkipLayer(Exception):
@@ -807,6 +808,29 @@ class ScraperCascade:
                 _DOMAIN_FAST_PATH_LAYER.pop(domain, None) if not data else None
         except Exception as exc:
             logger.debug(f"[Cascade] outcome feedback skipped: {exc}")
+        data, layer = await self._cross_check_shopify_feed(data, layer, url, domain)
+        return data, layer
+
+    async def _cross_check_shopify_feed(self, data: Optional[ScrapedData], layer: str, url: str, domain: str) -> Tuple[Optional[ScrapedData], str]:
+        """
+        A price read from the page's visible markup alone (PAGE_DOM, not agreed by structured data) on a Shopify-shaped /products/<handle> URL is checked
+        against the store's own product feed, one request. When they disagree by more than 1% the feed wins: the DOM read was a different product on the
+        page (a home-page tile, a rewards landing page served for the handle). Stores without a feed cost one request per hour at most.
+        """
+        try:
+            if not data or not data.price or getattr(data, "price_source", None) != PAGE_DOM or getattr(data, "price_corroboration", None) == "agree":
+                return data, layer
+            if not shopify_handle(url) or time.monotonic() - _NO_SHOPIFY_FEED.get(domain, -1e9) < 3600:
+                return data, layer
+            feed = self._gate(await PlatformApis.try_resolve(url), url, domain, OFFICIAL_API)
+            if not feed or not feed.price:
+                _NO_SHOPIFY_FEED[domain] = time.monotonic()
+                return data, layer
+            if abs(feed.price - data.price) / feed.price > 0.01:
+                logger.warning(f"[Cascade feed cross-check] {domain}: page markup said {data.price}, the store's own feed says {feed.price}; using the feed")
+                return feed, feed.resolution_layer
+        except Exception as exc:
+            logger.debug(f"[Cascade] feed cross-check skipped: {exc}")
         return data, layer
 
     async def _execute_cascade_inner(self, url: str, domain: str) -> Tuple[Optional[ScrapedData], str]:
