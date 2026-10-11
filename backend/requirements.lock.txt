@@ -44,6 +44,7 @@ httptools==0.9.0
 httpx==0.28.1
 hyperframe==6.1.0
 idna==3.20
+impit==0.14.1
 indexed_zstd==1.7.1
 iniconfig==2.3.1
 inquirer==3.4.1
@@ -72,6 +73,7 @@ playwright==1.62.0
 pluggy==1.6.0
 plyer==2.1.0
 price-parser==0.5.1
+primp==2.0.1
 proto-plus==1.29.0
 protobuf==7.36.2
 pyasn1==0.6.4

@@ -924,6 +924,26 @@ class ScraperCascade:
         except Exception as e:
             _log_layer_error("L2C", f"layer for {domain}", e)
 
+        # ── LAYERS 2D / 2E: two more independent Rust TLS stacks (primp, impit). Only when an earlier layer actually saw a wall, so a plain
+        #    404 or an empty page never costs three more requests to the same store. A genuine 429 stops escalation. ──
+        if observed_failure and observed_failure[2] != "RATE_LIMITED":
+            for tag, kind in (("L2D_PRIMP", "primp"), ("L2E_IMPIT", "impit")):
+                try:
+                    if not browser_setup.rust_client_available(kind):
+                        continue
+                    logger.info(f"[Cascade {tag}] Retrying {domain} on the {kind} TLS stack...")
+                    html, status = await self._layer_2_rust_client(kind, url, proxy)
+                    remember_block(html, status)
+                    if observed_failure and observed_failure[2] == "RATE_LIMITED":
+                        return self._rate_limited_result(domain, observed_failure)
+                    if html and 0 < status < 400 and not is_challenge_page(html, status):
+                        data, layer_tag = self._extract_product_from_html(html, url, domain, active_parser, tag)
+                        if data:
+                            logger.info(f"[Cascade {tag} SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
+                            return data, tag
+                except Exception as e:
+                    _log_layer_error(tag[:3], f"layer for {domain}", e)
+
         # ── LAYER 2B: the platform's own product JSON (Shopify /products/<handle>.js), only after the HTML layers failed ──
         try:
             if "/products/" in url or "/product/" in url:
@@ -1307,6 +1327,39 @@ class ScraperCascade:
             return None, 310
         except Exception as e:
             _log_layer_error("L2C", f"rnet for {url}", e)
+            return None, 0
+
+    async def _layer_2_rust_client(self, kind: str, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:
+        """
+        L2D (primp) / L2E (impit): the L2C job on two more Rust HTTP stacks, each sending the Chrome identity that belongs to its own profile.
+        Redirects are followed by hand so every hop passes the SSRF guard, and a hop that ends on a non-product page is dropped like in L2.
+        """
+        from urllib.parse import urljoin
+        if kind == "primp":
+            import primp
+            client = primp.AsyncClient(impersonate="chrome", follow_redirects=False, timeout=25, proxy=proxy or None)
+        else:
+            import impit
+            client = impit.AsyncClient(browser="chrome", follow_redirects=False, timeout=25, proxy_url=proxy or None)
+        target = url
+        try:
+            for _ in range(5):
+                if not await is_safe_url_host_async(target):
+                    return None, 0
+                response = await client.get(target)
+                status = int(response.status_code)
+                if status in (301, 302, 303, 307, 308):
+                    location = response.headers.get("location")
+                    if not location:
+                        return None, status
+                    target = urljoin(target, location)
+                    if redirect_is_suspicious(url, target):
+                        return None, 404
+                    continue
+                return response.text, status
+            return None, 310
+        except Exception as e:
+            _log_layer_error("L2D" if kind == "primp" else "L2E", f"{kind} for {url}", e)
             return None, 0
 
     async def _layer_2_curl_cffi(self, url: str, proxy: Optional[str]) -> Tuple[Optional[str], int]:

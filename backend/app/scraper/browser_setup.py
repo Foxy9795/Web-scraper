@@ -134,6 +134,21 @@ def rnet_available() -> bool:
     return rnet_chrome_profile() is not None
 
 
+@lru_cache(maxsize=4)
+def rust_client_available(kind: str) -> bool:
+    """primp / impit: two more Rust HTTP clients with their own browser TLS profiles (cascade layers L2D / L2E). Optional."""
+    try:
+        if kind == "primp":
+            import primp  # noqa: F401
+        elif kind == "impit":
+            import impit  # noqa: F401
+        else:
+            return False
+        return True
+    except Exception:
+        return False
+
+
 def playwright_executable_path() -> Optional[str]:
     """None when Playwright's own build is installed (let it choose); otherwise a compatible Chromium to launch explicitly."""
     expected = _expected_chromium_dirs()

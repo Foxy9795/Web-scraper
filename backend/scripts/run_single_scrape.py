@@ -10,11 +10,8 @@ import time
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-if sys.platform == "win32":
-    try:
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    except Exception:
-        pass
+# Playwright/Camoufox spawn subprocesses, which needs the Proactor loop (the Windows default).
+# Forcing the Selector policy here made every browser layer fail with NotImplementedError.
 
 from app.scraper.cascade import ScraperCascade
 
