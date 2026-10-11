@@ -1,0 +1,6073 @@
+{
+ "counts": {
+  "JS_SHELL": 38,
+  "NO_PRICE_SIGNALS": 52,
+  "PRICE_TEXT_ONLY": 25,
+  "NOT_A_PRODUCT_PAGE": 2,
+  "STRUCTURED_PRESENT": 16,
+  "MIXED:JS_SHELL,PRICE_TEXT_ONLY": 3,
+  "FETCH_FAILED": 23,
+  "PRICE_IN_STATE": 1,
+  "MIXED:FETCH_FAILED,NO_PRICE_SIGNALS": 1,
+  "MIXED:NO_PRICE_SIGNALS,WALL:UNKNOWN": 3,
+  "WALL": 4,
+  "MIXED:JS_SHELL,NO_PRICE_SIGNALS": 3,
+  "MIXED:JS_SHELL,STRUCTURED_PRESENT": 1,
+  "MIXED:JS_SHELL,NOT_A_PRODUCT_PAGE": 1,
+  "MIXED:NO_PRICE_SIGNALS,PRICE_TEXT_ONLY": 1,
+  "MIXED:PRICE_TEXT_ONLY,WALL:UNKNOWN": 1,
+  "MIXED:NOT_A_PRODUCT_PAGE,PRICE_TEXT_ONLY": 1,
+  "MIXED:NO_PRICE_SIGNALS,PRICE_IN_STATE": 1
+ },
+ "platforms_of_non_wall_failures": {
+  "next.js": 32,
+  "salesforce-commerce": 7,
+  "nuxt": 3,
+  "shopify": 8,
+  "woocommerce": 2,
+  "sap-hybris": 4,
+  "vtex": 1,
+  "bigcommerce": 1
+ },
+ "stores": [
+  {
+   "domain": "ankerwork.com",
+   "name": "AnkerWork",
+   "outcome": "DOM_ONLY",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://us.ankerwork.com/products/a3319-s600-all-in-one-speakerphone",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    },
+    {
+     "url": "https://us.ankerwork.com/products/a3305?ref=navimenu",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "auction.co.kr",
+   "name": "Auction South Korea",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.auction.co.kr/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "backcountry.com",
+   "name": "Backcountry",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.backcountry.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "centrecom.com.au",
+   "name": "Centre Com Australia",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.centrecom.com.au/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "chewy.com",
+   "name": "Chewy",
+   "outcome": "NO_PRICE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.chewy.com/mendota-products-large-slip-confetti/dp/144790",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    },
+    {
+     "url": "https://www.chewy.com/red-dingo-classic-multi-purpose-nylon/dp/165552",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "coolblue.be",
+   "name": "Coolblue Belgium",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.coolblue.be/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "coolblue.nl",
+   "name": "Coolblue Netherlands",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.coolblue.nl/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "drop.com",
+   "name": "Drop (Massdrop)",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.drop.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "ebay.in",
+   "name": "eBay India",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.ebay.in/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "harveynorman.com.au",
+   "name": "Harvey Norman AU",
+   "outcome": "DOM_ONLY",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://harveynorman.com.au/computers-tablets/latest-technology/next-gen-ai-laptops",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    },
+    {
+     "url": "https://harveynorman.com.au/computers-tablets/computers/desktops-and-all-in-one",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "hornbach.de",
+   "name": "Hornbach Germany",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.hornbach.de/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "klipsch.com/shop",
+   "name": "Klipsch Audio",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.klipsch.com/shop/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "luxe.ajio.com",
+   "name": "Ajio Luxe",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.luxe.ajio.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "magazineluiza.com.br",
+   "name": "Magazine Luiza (Magalu)",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.magazineluiza.com.br/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "massimodutti.com",
+   "name": "Massimo Dutti US",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.massimodutti.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "mrporter.com",
+   "name": "Mr Porter US",
+   "outcome": "DOM_ONLY",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.mrporter.com/en-ae/mens/product/amiri-kids/kidswear/sweats/logo-print-cotton-jersey-sweatpants/1647597292996215",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    },
+    {
+     "url": "https://www.mrporter.com/en-ae/mens/product/moncler/shoes/slides/basile-logo-embossed-striped-rubber-slides/29012654082069692",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "officeworks.com.au",
+   "name": "Officeworks AU",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.officeworks.com.au/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "porticoindia.com",
+   "name": "Portico New York",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.porticoindia.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "ralphlauren.com",
+   "name": "Ralph Lauren US",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.ralphlauren.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "sallybeauty.com",
+   "name": "Sally Beauty",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.sallybeauty.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "shopping.yahoo.co.jp",
+   "name": "Yahoo Shopping Japan",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.shopping.yahoo.co.jp/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "swiggy.com/instamart",
+   "name": "Swiggy Instamart",
+   "outcome": "UNREACHABLE",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.swiggy.com/instamart/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "thebay.com",
+   "name": "Hudson's Bay (The Bay)",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "FETCH_FAILED",
+   "pages": [
+    {
+     "url": "https://www.thebay.com/",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    }
+   ]
+  },
+  {
+   "domain": "bedbathandbeyond.com",
+   "name": "Bed Bath & Beyond",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.bedbathandbeyond.com/the-outdoor-oasis-shop",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "The Outdoor Oasis Shop",
+     "visible_text_chars": 22,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "brooksbrothers.com",
+   "name": "Brooks Brothers",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728221",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Brooks Brothers India Website - Official Online Store",
+     "visible_text_chars": 53,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728210",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Brooks Brothers India Website - Official Online Store",
+     "visible_text_chars": 53,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "calvinklein.us",
+   "name": "Calvin Klein US",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.calvinklein.us/en/men/accessories/mens-accessories-sunglasses-eyewear",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Shop Men's Sunglasses + Eyewear | Calvin Klein",
+     "visible_text_chars": 46,
+     "scripts": 80,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.calvinklein.us/en/men/shoes/mens-shoes-sandals-slides",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Shop Men's Sandals + Slides | Calvin Klein",
+     "visible_text_chars": 42,
+     "scripts": 78,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "canadiantire.ca",
+   "name": "Canadian Tire",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "General PDP Template | Canadian Tire",
+     "visible_text_chars": 36,
+     "scripts": 57,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.canadiantire.ca/en/pdp/bright-polka-dot-balloons-20-pk-8421389p.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "General PDP Template | Canadian Tire",
+     "visible_text_chars": 36,
+     "scripts": 59,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "casioindiashop.com",
+   "name": "Casio India Shop",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.casioindiashop.com/products/ga-700cmg-3adr",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Official Casio G-SHOCK D2C Website\n \u2013 casiostore.bhawar.com",
+     "visible_text_chars": 59,
+     "scripts": 66,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "chainreactioncycles.com",
+   "name": "Chain Reaction Cycles",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://chainreactioncycles.com/frasers-plus-exclusive-prices",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Evans Cycles | UK Online Bike Shop | Bicycle Stores Nationwide",
+     "visible_text_chars": 62,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://chainreactioncycles.com/maidstone-frem-ev-store-3988",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Evans Cycles | UK Online Bike Shop | Bicycle Stores Nationwide",
+     "visible_text_chars": 62,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "cyberpuerta.mx",
+   "name": "Cyberpuerta Mexico",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.cyberpuerta.mx/acerca-de-la-comunidad/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Acerca de la comunidad | Cyberpuerta.mx",
+     "visible_text_chars": 39,
+     "scripts": 20,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "nuxt"
+     ]
+    },
+    {
+     "url": "https://www.cyberpuerta.mx/Acerca-de-la-comunidad-de-Cyberpuerta/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Error 404 | Cyberpuerta",
+     "visible_text_chars": 227,
+     "scripts": 16,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "nuxt"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "dmm.com",
+   "name": "DMM.com Japan",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://book.dmm.com/product/585420/b900alds21979/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 91686,
+     "title": "\u30ed\u30b0\u30a4\u30f3 - DMM.com",
+     "visible_text_chars": 183,
+     "scripts": 48,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://book.dmm.com/product/4308621/b999bsqex21057/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 91766,
+     "title": "\u30ed\u30b0\u30a4\u30f3 - DMM.com",
+     "visible_text_chars": 183,
+     "scripts": 48,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "fitbit.com",
+   "name": "Fitbit",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://fitbit.com/in/product/pixel_11_pro?hl=en-IN",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://fitbit.com/in/product/pixel_11_pro_fold?hl=en-IN",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "footasylum.com",
+   "name": "Footasylum UK",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.footasylum.com/last-chance-collection-up-to-60-off-/?gender=mens",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Last Chance Collection | Final Stock of Trainers & Streetwear",
+     "visible_text_chars": 61,
+     "scripts": 62,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.footasylum.com/2-for-35-tshirts/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "2 For \u00a335 T-Shirts | adidas, Nike & Monterrain | Footasylum",
+     "visible_text_chars": 59,
+     "scripts": 62,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "fujifilm.com",
+   "name": "Fujifilm Store",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.fujifilm.com/ae/en/business/cine-and-broadcast/cinelens/case-studies/new-digital-cinema-world",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "The MK Series Creates a New Digital Cinema World | Fujifilm [United Arab Emirates]",
+     "visible_text_chars": 82,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.fujifilm.com/ae/en/business/inkjet-solutions/inkjet-technology-integration/dmp-2850",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Dimatix Materials Printer DMP-2850 | Fujifilm [United Arab Emirates]",
+     "visible_text_chars": 68,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "galaxus.ch",
+   "name": "Galaxus Switzerland",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.galaxus.ch/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 41767,
+     "title": "Are you a robot? - Galaxus",
+     "visible_text_chars": 161,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__",
+      "apolloState"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.galaxus.ch/de/s4/product/hs-praezisions-lehrenband-messlehre-10005411",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 41432,
+     "title": "Are you a robot? - Galaxus",
+     "visible_text_chars": 161,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__",
+      "apolloState"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "joann.com",
+   "name": "JOANN Fabrics",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://joann.com/shop/party/birthday-party/general-birthday-theme-parties",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Welcome JOANN Shoppers | Your Favorite Fabrics | Michaels",
+     "visible_text_chars": 57,
+     "scripts": 40,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://joann.com/shop/party/party-favors-favor-containers",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Welcome JOANN Shoppers | Your Favorite Fabrics | Michaels",
+     "visible_text_chars": 57,
+     "scripts": 39,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "lego.com",
+   "name": "Lego Store US",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.lego.com/da-dk/aboutus/lego-group/fan-engagement-and-programs",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Fan Engagement and Programs - About Us - LEGO.com",
+     "visible_text_chars": 49,
+     "scripts": 12,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "leica-camera.com",
+   "name": "Leica Camera",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://leica-camera.com/en-int/leica-stores/leica-store-wetzlar-leitz-park",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Leica Store Wetzlar Leitz-Park | Leica Camera AG",
+     "visible_text_chars": 48,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://leica-camera.com/ja-JP/leica-stores/leica-professional-store-tokyo",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "\u30e9\u30a4\u30ab\u30d7\u30ed\u30d5\u30a7\u30c3\u30b7\u30e7\u30ca\u30eb\u30b9\u30c8\u30a2\u6771\u4eac | Leica Camera JP",
+     "visible_text_chars": 35,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "marksandspencer.com",
+   "name": "Marks & Spencer UK",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.marksandspencer.com/al/l/baby/shoes-socks-and-tights/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Baby Girl Shoes, Socks & Tights | Baby | Marks & Spencer AL",
+     "visible_text_chars": 59,
+     "scripts": 33,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.marksandspencer.com/al/l/home/dinnerware/crockery/milk-jugs-and-sugar-bowls/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Homeware | Bathroom, Bedroom & Bedding | M&S AL",
+     "visible_text_chars": 51,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "matchesfashion.com",
+   "name": "MatchesFashion",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.matchesfashion.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 45946,
+     "title": "Matches",
+     "visible_text_chars": 176,
+     "scripts": 35,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "microsoft.com",
+   "name": "Microsoft",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.microsoft.com/ar-ae/surface/devices/surface-laptop-studio-2",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Surface Laptop Studio 2: \u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0645\u062d\u0645\u0648\u0644 \u0644\u0627 \u0645\u062b\u064a\u0644 \u0644\u0647 | \u062c\u0647\u0627\u0632 Microsoft Surface",
+     "visible_text_chars": 74,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.microsoft.com/ar-ae/surface/business/surface-pro-for-business-models",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Surface Pro \u0644\u0644\u0623\u0639\u0645\u0627\u0644 - \u0627\u0644\u0625\u0635\u062f\u0627\u0631 12\u060c \u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0645\u062d\u0645\u0648\u0644 \u0648\u0643\u0645\u0628\u064a\u0648\u062a\u0631 \u0644\u0648\u062d\u064a \u0628\u0645\u0639\u0627\u0644\u062c Snapdragon | Microsoft Surface",
+     "visible_text_chars": 99,
+     "scripts": 8,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "naturesbasket.co.in",
+   "name": "Nature's Basket",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://naturesbasket.co.in/product-detail/keggs-cage-free-eggs?id=PRD6C86879394E64255A8027A3CB475FB38",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 80886,
+     "title": "Nature's Basket \u2013 Gourmet Grocery, Fresh Produce & Imported Foods",
+     "visible_text_chars": 178,
+     "scripts": 94,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD25945049D4A54CC389C566B459DC1A30",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 79132,
+     "title": "Nature's Basket \u2013 Gourmet Grocery, Fresh Produce & Imported Foods",
+     "visible_text_chars": 178,
+     "scripts": 71,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "nectarsleep.com",
+   "name": "Nectar Sleep",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.nectarsleep.com/p/sleep-positions",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Sleep Position - What Your Sleep Position Says About Your Personality",
+     "visible_text_chars": 69,
+     "scripts": 41,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.nectarsleep.com/p/privacypolicy",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Privacy Policy \u2013 How We Collect Use & Disclose Data: Nectar Sleep",
+     "visible_text_chars": 65,
+     "scripts": 127,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ouraring.com",
+   "name": "Oura Ring",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://ouraring.com/clinical-and-science-experts",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Oura Clinical & Science Team | Health Advisory Board",
+     "visible_text_chars": 52,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://ouraring.com/store/accessories/oura-ring-3-charger",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Oura Ring Gen3 Charger",
+     "visible_text_chars": 22,
+     "scripts": 38,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "paytmmall.com",
+   "name": "Paytm Mall",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.paytmmall.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 71788,
+     "title": "",
+     "visible_text_chars": 265,
+     "scripts": 8,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "purple.com",
+   "name": "Purple Mattress",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://purple.com/bundles/harmony-pillow-softstretch-sheets",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "SoftStretch Sheet + Pillows Bundle | Purple",
+     "visible_text_chars": 43,
+     "scripts": 30,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://purple.com/bundles/classic-mattress-bed-set",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Classic Mattress and Platform Bed Set + Pillows | Purple",
+     "visible_text_chars": 56,
+     "scripts": 12,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "raymourflanigan.com",
+   "name": "Raymour & Flanigan",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.raymourflanigan.com/accents/small-space-ottomans--poufs",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Small Space Ottomans & Poufs | Raymour & Flanigan",
+     "visible_text_chars": 49,
+     "scripts": 63,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.raymourflanigan.com/accents/mirrors/ivy-collection-light-brown-wood-wall-mirror-300143730",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Ivy Collection Light Brown Wood Wall Mirror | Raymour & Flanigan",
+     "visible_text_chars": 64,
+     "scripts": 77,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sealy.com",
+   "name": "Sealy",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.sealy.com/how-will-i-receive-my-card/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "How Will I Receive my Visa Gift Card? | Sealy",
+     "visible_text_chars": 45,
+     "scripts": 30,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.sealy.com/sealy-living/the-best-sleep-ever/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Sealy Living | Sealy",
+     "visible_text_chars": 20,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shopee.co.id",
+   "name": "Shopee Indonesia",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.shopee.co.id/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 158240,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shopee.co.th",
+   "name": "Shopee Thailand",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://shopee.co.th/product/251293353/45965481883/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 18,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shopee.com.my",
+   "name": "Shopee Malaysia",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.shopee.com.my/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 164076,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shopee.ph",
+   "name": "Shopee Philippines",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.shopee.ph/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 164236,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shopee.sg",
+   "name": "Shopee Singapore",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.shopee.sg/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 163435,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sportchek.ca",
+   "name": "Sport Chek Canada",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "General PDP Template | SportChek",
+     "visible_text_chars": 32,
+     "scripts": 58,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.sportchek.ca/en/pdp/mustang-survival-mit-70-inflatable-automatic-pfd-10661923f.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "General PDP Template | SportChek",
+     "visible_text_chars": 32,
+     "scripts": 56,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "stearnsandfoster.com",
+   "name": "Stearns & Foster",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.stearnsandfoster.com/adjustable-bases-and-foundations/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Stearns & Foster\u00ae | Bases and Foundations | Stearns",
+     "visible_text_chars": 51,
+     "scripts": 16,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.stearnsandfoster.com/stearns-foster-stories/design-council-spotlight-corey-damen-jenkins/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Design Council Spotlight: Corey Damen Jenkins | Stearns",
+     "visible_text_chars": 55,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "store.google.com",
+   "name": "Google Store",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://store.google.com/at/product/wasserstein_anti_theft_mount?hl=de",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://store.google.com/at/product/casemate_glass_lens_protector_pixel_8_pro?hl=de",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "tessuti.co.uk",
+   "name": "Tessuti UK",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://tessuti.co.uk/men/accessories/wallets-and-card-holders",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Flannels | Luxury Designer Fashion for Men, Women & Kids..",
+     "visible_text_chars": 58,
+     "scripts": 29,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://tessuti.co.uk/adidas/brain-dead-x-adidas",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Flannels | Luxury Designer Fashion for Men, Women & Kids..",
+     "visible_text_chars": 58,
+     "scripts": 40,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "thesouledstore.com",
+   "name": "The Souled Store",
+   "outcome": "DOM_ONLY",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.thesouledstore.com/product/plaid-seaport-men-utility-shirts",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 21760,
+     "title": "Online Shopping for Men & Women Clothing, Accessories at The Souled Store",
+     "visible_text_chars": 147,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.thesouledstore.com/product/stripes-aztec-white-summer-shirts",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "JS_SHELL",
+     "bytes": 21760,
+     "title": "Online Shopping for Men & Women Clothing, Accessories at The Souled Store",
+     "visible_text_chars": 147,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "udaan.com",
+   "name": "Udaan",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://udaan.com/bolt-pharma-query-search",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 16693,
+     "title": "Udaan - B2B Buying for Retailers",
+     "visible_text_chars": 168,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "ugreen.com",
+   "name": "UGREEN",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://ugreen.com/products/ae-25423",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "404 Not Found\n \u2013 UGREEN Official Site",
+     "visible_text_chars": 37,
+     "scripts": 61,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    },
+    {
+     "url": "https://ugreen.com/products/ae-75702",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "404 Not Found\n \u2013 UGREEN Official Site",
+     "visible_text_chars": 37,
+     "scripts": 61,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "wickes.co.uk",
+   "name": "Wickes UK",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.wickes.co.uk/featured/online-exclusive-laminate-flooring",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Laminate Flooring | Kitchen & Bathroom Laminate Flooring | Wickes",
+     "visible_text_chars": 65,
+     "scripts": 29,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    },
+    {
+     "url": "https://www.wickes.co.uk/featured/magnolia-silk-emulsion-paint",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Emulsion Paint | Wall & Ceiling Emulsion Paint | Wickes",
+     "visible_text_chars": 55,
+     "scripts": 29,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "mytheresa.com",
+   "name": "Mytheresa US",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:FETCH_FAILED,NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.mytheresa.com/int/en/women/fendi-baguette-aviator-sunglasses-black-p01182136",
+     "fetch_layer": "FAILED",
+     "verdict": "FETCH_FAILED"
+    },
+    {
+     "url": "https://www.mytheresa.com/int/en/women/victoria-beckham-double-breasted-virgin-wool-trench-coat-green-p01214138",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 113486,
+     "title": "Women's Luxury Fashion & Designer Shopping | Mytheresa",
+     "visible_text_chars": 569,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "home24.de",
+   "name": "Home24 Germany",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "MIXED:JS_SHELL,NOT_A_PRODUCT_PAGE",
+   "pages": [
+    {
+     "url": "https://www.home24.de/tipps-ideen-6-tipps-einkaufen-am-black-friday/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NOT_A_PRODUCT_PAGE",
+     "bytes": 120000,
+     "title": "6 Tipps f\u00fcr den Einkauf am Black Friday | home24",
+     "visible_text_chars": 48,
+     "scripts": 7,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": true,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.home24.de/ratgeber-federkernmatratzen-testsieger-stiftung-warentest/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Matratzen gepr\u00fcft von Stiftung Warentest | home24",
+     "visible_text_chars": 49,
+     "scripts": 36,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "digitec.ch",
+   "name": "Digitec Galaxus CH",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:JS_SHELL,NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.digitec.ch/de/s1/product/kontakt-chemie-screen-wipes-100x-reinigung-pc-peripherie-10002033",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.digitec.ch",
+     "visible_text_chars": 14,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.digitec.ch/de/s1/product/braun-epilierer-silkepil-epilierer-10060041",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 38224,
+     "title": "Are you a robot? - Digitec",
+     "visible_text_chars": 161,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__",
+      "apolloState"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "galaxus.de",
+   "name": "Galaxus Germany",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:JS_SHELL,NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.galaxus.de/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 40381,
+     "title": "Are you a robot? - Galaxus",
+     "visible_text_chars": 161,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__",
+      "apolloState"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.galaxus.de/de/s4/product/koken-sechskant-steckschluesseleinsatz-19-mm-steckschluessel-stecknuss-10005725",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.galaxus.de",
+     "visible_text_chars": 14,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "zivame.com",
+   "name": "Zivame",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:JS_SHELL,NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://cdn.zivame.com/media/v3/V3-SBI-Strip_Desktop.gif/tr:w-1440",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 451,
+     "title": "tr:w-1440 (1440\u00d7150)",
+     "visible_text_chars": 20,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.zivame.com/buy-2-bralettes-for-1799.html?category=bras",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 39,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "magento",
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "edifier.com",
+   "name": "Edifier",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:JS_SHELL,PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.edifier.com/au/about-us-design-philosophy",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Design Award - Edifier Australia",
+     "visible_text_chars": 151,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.edifier.com/au/p/bookshelf-speakers/r990bt",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 88086,
+     "title": "2.0 Active Multimedia Speaker | R990BT - Edifier Australia",
+     "visible_text_chars": 3811,
+     "scripts": 21,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "saksfifthavenue.com",
+   "name": "Saks Fifth Avenue",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:JS_SHELL,PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://saksfifthavenue.com/product/simkhai-sirel-sleeveless-peplum-column-gown-0400027239048.html?dwvar_0400027239048_color=BLACK+FROST+MULTI",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 851510,
+     "title": "SIMKHAI Sirel Sleeveless Peplum Column Gown | Saks Fifth Avenue",
+     "visible_text_chars": 20547,
+     "scripts": 30,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 73,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://saksfifthavenue.com/product/pasquale-bruni-giardini-segreti-18k-rose-gold--amp--6.60-tcw-diamond-necklace-0400027055420.html?dwvar_0400027055420_color=ROSE+GOLD",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Pasquale Bruni Giardini Segreti 18K Rose Gold & 6.60 TCW Diamond Necklace | Saks Fifth Avenue",
+     "visible_text_chars": 93,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "skinstore.com",
+   "name": "SkinStore",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:JS_SHELL,PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://skinstore.com/p/15861509/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Shop SkinStore Favorites Now at Dermstore | Dermstore",
+     "visible_text_chars": 3376,
+     "scripts": 28,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://skinstore.com/p/best-of-dermstore-advent-calendar-2026/17660221/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 120000,
+     "title": "Shop SkinStore Favorites Now at Dermstore | Dermstore",
+     "visible_text_chars": 53,
+     "scripts": 20,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "xxxlutz.de",
+   "name": "XXXLutz Germany",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:JS_SHELL,STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.xxxlutz.de/smart-home-haengeleuchten-C84C1C14C2",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "JS_SHELL",
+     "bytes": 4496,
+     "title": "XXXLutz",
+     "visible_text_chars": 278,
+     "scripts": 6,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.xxxlutz.de/aufbewahrungsboxen-mit-deckel-C26C2C3?pa_material=Kunststoff",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 539590,
+     "title": "Aufbewahrungsboxen mit Deckel Kunststoff (22) | XXXLutz",
+     "visible_text_chars": 3860,
+     "scripts": 21,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 12,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "shavershop.com.au",
+   "name": "Shaver Shop Australia",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "MIXED:NOT_A_PRODUCT_PAGE,PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.shavershop.com.au/big-brands-mega-deals/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NOT_A_PRODUCT_PAGE",
+     "bytes": 120000,
+     "title": "Mega Deals | Shaver Shop",
+     "visible_text_chars": 410,
+     "scripts": 38,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 9,
+     "listing_url": true,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.shavershop.com.au/new-at-shaver-shop/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "New | Shaver Shop",
+     "visible_text_chars": 696,
+     "scripts": 46,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 9,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "shure.com",
+   "name": "Shure",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:NO_PRICE_SIGNALS,PRICE_IN_STATE",
+   "pages": [
+    {
+     "url": "https://www.shure.com/en-US/try-before-you-buy",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Try Before You Buy - Shure USA",
+     "visible_text_chars": 7797,
+     "scripts": 50,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.shure.com/en-US/insights/10-wireless-ways-to-use-the-movemic-88plus",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_IN_STATE",
+     "bytes": 1031411,
+     "title": "10 Wireless Ways to use the MoveMic 88+ - Shure USA",
+     "visible_text_chars": 8897,
+     "scripts": 21,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 3,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "eprice.it",
+   "name": "ePRICE Italy",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:NO_PRICE_SIGNALS,PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.eprice.it/pr/back-to-school-informatica",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Informatica Back to School: prezzi e offerte su ePRICE",
+     "visible_text_chars": 1036,
+     "scripts": 24,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.eprice.it/pr/xerox-workcentre-6605v_dnm",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Xerox workcentre 6605v_dnm: prezzi e offerte su ePRICE",
+     "visible_text_chars": 5283,
+     "scripts": 26,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 36,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "crucial.com",
+   "name": "Crucial",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:NO_PRICE_SIGNALS,WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://www.crucial.com/upgrades/acer/porsche-design-acer-book-rs",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "404 Error page | crucial.com",
+     "visible_text_chars": 9455,
+     "scripts": 16,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.crucial.com/upgrades/dynabook/satellite-pro-a40-series",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 313,
+     "title": "Error Page",
+     "visible_text_chars": 195,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "eastdane.com",
+   "name": "East Dane",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:NO_PRICE_SIGNALS,WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://eastdane.com/estoppage177/c978180d-4905-416f-8e28-0fa8c04db3de",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 133,
+     "title": "",
+     "visible_text_chars": 9,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://eastdane.com/men-whats-new/br/v=1/19184.htm",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Men's What's New | Shopbop",
+     "visible_text_chars": 1241,
+     "scripts": 29,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "usa.yamaha.com",
+   "name": "Yamaha Audio US",
+   "outcome": "NO_PRICE",
+   "verdict": "MIXED:NO_PRICE_SIGNALS,WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://usa.yamaha.com/google4022635a1385cf3e.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 53,
+     "title": "",
+     "visible_text_chars": 53,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://usa.yamaha.com/products/audio_visual/sound_bar/ats-2070/index.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "ATS-2070 - Overview - Sound Bars - Home Audio - Products - Yamaha - United States",
+     "visible_text_chars": 2888,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "umart.com.au",
+   "name": "Umart Australia",
+   "outcome": "DOM_ONLY",
+   "verdict": "MIXED:PRICE_TEXT_ONLY,WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://www.umart.com.au/product-keyword/10%2F100%2F1000",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 235,
+     "title": "404 Not Found",
+     "visible_text_chars": 71,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.umart.com.au/product-keyword/13900HX",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 449507,
+     "title": "13900HX - Umart.com.au | Australia's No.1 Computer Store",
+     "visible_text_chars": 26185,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 12,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "electronicexpress.com",
+   "name": "Electronic Express",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NOT_A_PRODUCT_PAGE",
+   "pages": [
+    {
+     "url": "https://www.electronicexpress.com/2026-anniversary-sale",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NOT_A_PRODUCT_PAGE",
+     "bytes": 120000,
+     "title": "2026 Anniversary Sale | Electronic Express",
+     "visible_text_chars": 900,
+     "scripts": 35,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": true,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "zomasleep.com",
+   "name": "Zoma Sleep",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NOT_A_PRODUCT_PAGE",
+   "pages": [
+    {
+     "url": "https://zomasleep.com/labor-day-mattress-sale",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NOT_A_PRODUCT_PAGE",
+     "bytes": 120000,
+     "title": "Labor Day Mattress Sale 2025",
+     "visible_text_chars": 10536,
+     "scripts": 51,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 19,
+     "listing_url": true,
+     "platforms": [
+      "shopify",
+      "bigcommerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "abebooks.com",
+   "name": "AbeBooks",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.abebooks.com/abebooks-visits-renaissance-books",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 22467,
+     "title": "Abebooks: Code 404, File Not Found",
+     "visible_text_chars": 1582,
+     "scripts": 7,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.abebooks.com/books/guide-to-collecting-alcoholics-anonymous-big-book",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "A guide to collecting Alcoholics Anonymous Big Book",
+     "visible_text_chars": 2908,
+     "scripts": 24,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "akkogear.com",
+   "name": "Akko Gear",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.akkogear.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 509148,
+     "title": "Akko",
+     "visible_text_chars": 2257,
+     "scripts": 12,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__INITIAL_STATE__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "americanas.com.br",
+   "name": "Americanas Brazil",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.americanas.com.br/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 247246,
+     "title": "Americanas - Tudo que voc\u00ea ama",
+     "visible_text_chars": 840,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "vtex",
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "asics.com/in",
+   "name": "Asics India",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://asics.com/gel-nyc-2055.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.asics.com",
+     "visible_text_chars": 13,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://asics.com/clothing/featured/clothing-under-1999.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.asics.com",
+     "visible_text_chars": 13,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "bestbuy.com",
+   "name": "Best Buy",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.bestbuy.com/site/3-year-accidental-geek-squad-protection/6003001.p?skuId=6003001",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.bestbuy.com",
+     "visible_text_chars": 15,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.bestbuy.com/site/5-year-standard-geek-squad-protection/8644059.p?skuId=8644059",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "www.bestbuy.com",
+     "visible_text_chars": 15,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "castorama.fr",
+   "name": "Castorama France",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.castorama.fr/vos-projets/projet-amenagement-interieur-maison",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Rangement, meuble et dressing | Castorama",
+     "visible_text_chars": 2996,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.castorama.fr/vos-projets/projet-jardin/optimiser-un-petit-exterieur",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Jardin, terrasse et amenagement exterieur | Castorama",
+     "visible_text_chars": 1589,
+     "scripts": 16,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "cdw.com",
+   "name": "CDW",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.cdw.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 229472,
+     "title": "CDW: IT Solutions and Services, Hardware, Software for Business",
+     "visible_text_chars": 9535,
+     "scripts": 25,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "creative.com",
+   "name": "Creative Labs",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://asia.creative.com/p/speakers/creative-xf1",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://asia.creative.com/p/sound-blaster/sound-blaster-ae-x",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "e-trend.co.jp",
+   "name": "e-trend Japan",
+   "outcome": "DOM_ONLY",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.e-trend.co.jp/items/803041",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 49379,
+     "title": "e-TREND\uff5cHP CH563WA [61XL \u30a4\u30f3\u30af\u30ab\u30fc\u30c8\u30ea\u30c3\u30b8 \u9ed2(\u5897\u91cf)]",
+     "visible_text_chars": 3548,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.e-trend.co.jp/items/1208617",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 57308,
+     "title": "e-TREND\uff5c\u30ea\u30f3\u30ca\u30a4 KG67BKL LP [\u30b0\u30ea\u30eb\u4ed8\u30ac\u30b9\u30c6\u30fc\u30d6\u30eb \u30d7\u30ed\u30d1\u30f3\u30ac\u30b9\u7528 \u5de6\u5f37\u706b\u529b \u7d0459cm \u30d6\u30e9\u30c3\u30af]",
+     "visible_text_chars": 5364,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "fastenal.com",
+   "name": "Fastenal",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://fastenal.com/product/all",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 81073,
+     "title": "Fastenal Industrial Supplies, OEM Fasteners, Safety Products & More",
+     "visible_text_chars": 1711,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://fastenal.com/product/Abrasives?fsi=1&amp;categoryId=600948",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 95423,
+     "title": "Fastenal Industrial Supplies, OEM Fasteners, Safety Products & More",
+     "visible_text_chars": 2099,
+     "scripts": 47,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "fiio.com",
+   "name": "FiiO",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://fiio.com/btr52021",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "BTR5 2021 Portable HiFi Bluetooth Earrator",
+     "visible_text_chars": 820,
+     "scripts": 36,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://fiio.com/utws52025",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 681325,
+     "title": "True Wireless Bluetooth Headset Power Amplifier-UTWS52025",
+     "visible_text_chars": 8860,
+     "scripts": 200,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "focal.com",
+   "name": "Focal Audio",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.focal.com/de/fsp-8-fernbedienung-software-update-fur-fsp-8-dps",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "FSP-8-Fernbedienung Software-Update f\u00fcr FSP-8 DPS | Focal",
+     "visible_text_chars": 4944,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.focal.com/de/partner/rimac-nevera-utopia-sound-an-bord",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Rimac Nevera: Utopia-Sound an Bord | Focal",
+     "visible_text_chars": 6585,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "fractal-design.com",
+   "name": "Fractal Design",
+   "outcome": "DOM_ONLY",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.fractal-design.com/north-pi-3d-files/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "North PI 3D Files | Fractal Design",
+     "visible_text_chars": 7867,
+     "scripts": 33,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.fractal-design.com/ko/products/fans/dynamic-series/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Dynamic \uc2dc\ub9ac\uc988 | Fractal Design",
+     "visible_text_chars": 7517,
+     "scripts": 30,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "hifiman.com",
+   "name": "HIFIMAN",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://hifiman.com/products/edition-xs",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 93742,
+     "title": "Edition XS | HIFIMAN",
+     "visible_text_chars": 1557,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://hifiman.com/products/he400se",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 94502,
+     "title": "HE400se | HIFIMAN",
+     "visible_text_chars": 1565,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "hoeffner.de",
+   "name": "H\u00f6ffner Germany",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://hoeffner.de/kuechen-ohne-e-geraete",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "K\u00fcchenzeile ohne E-Ger\u00e4te \u2013 Jetzt entdecken",
+     "visible_text_chars": 725,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://hoeffner.de/wo-wohnen-wenig-kostet?cr=teaser-startseite-wwwk&amp;row=na&amp;col=na&amp;ht=na&amp;st=03092025&amp;sz=690&amp;prop=teaser&amp;ca=wowohnenwenigkostet",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "M\u00f6bel H\u00f6ffner: Wo wohnen wenig kostet | M\u00f6bel H\u00f6ffner",
+     "visible_text_chars": 2666,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "jd.com",
+   "name": "JD.com Global",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.jd.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 13395,
+     "title": "\u4eac\u4e1c\u5168\u7403\u7248-\u4e13\u4e1a\u7684\u7efc\u5408\u7f51\u4e0a\u8d2d\u7269\u5546\u57ce",
+     "visible_text_chars": 579,
+     "scripts": 26,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "klipsch.com",
+   "name": "Klipsch",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.klipsch.com/2019-true-earphones-pre-order-notification-sign-up/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "2019 TRUE Earphones Pre-Order Notification Sign-Up | Klipsch",
+     "visible_text_chars": 3875,
+     "scripts": 43,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.klipsch.com/products/courtyard-4-1-landscape-speaker-system/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Courtyard 4.1 Landscape Speaker System",
+     "visible_text_chars": 3500,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "kohinoorindia.co.in",
+   "name": "Kohinoor Televideo",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://kohinoorindia.co.in/product-detail/kohinoor-super-value-authentic-basmati-rice-25-extra",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 74342,
+     "title": "Best Value Basmati Rice | Kohinoor Super Value Basmati Rice",
+     "visible_text_chars": 7550,
+     "scripts": 41,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://kohinoorindia.co.in/blog-details/samak-rice-vs-brown-basmati-rice",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 70134,
+     "title": "Samak Rice vs Brown Rice: Benefits Most Homes Get Wrong",
+     "visible_text_chars": 9878,
+     "scripts": 41,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "lian-li.com",
+   "name": "Lian Li",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://lian-li.com/l-connect3-beta-2/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "L-Connect3 (Beta) - LIAN LI is a Leading Provider of PC Cases | Computer Cases",
+     "visible_text_chars": 2905,
+     "scripts": 34,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "woocommerce"
+     ]
+    },
+    {
+     "url": "https://lian-li.com/l-connect-3-x-openrgb/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "L-Connect 3 \u00d7 OpenRGB (Beta) - LIAN LI is a Leading Provider of PC Cases | Computer Cases",
+     "visible_text_chars": 5920,
+     "scripts": 35,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "woocommerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "mall.cz",
+   "name": "Mall.cz Czech",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.mall.cz/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 5162193,
+     "title": "mall-cz - v\u00e1\u0161 obl\u00edben\u00fd e-shop na Allegro",
+     "visible_text_chars": 51219,
+     "scripts": 113,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "mango.com",
+   "name": "Mango US",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.mango.com/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 159980,
+     "title": "Mango India | Online fashion",
+     "visible_text_chars": 952,
+     "scripts": 43,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "moondroplab.com",
+   "name": "Moondrop",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://moondroplab.com/en-products/space-travel-2-ultra",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 87071,
+     "title": "MOONDROP SPACE TRAVEL 2 ULTRA Planar True Wireless Stereo | MOONDROP Official Website",
+     "visible_text_chars": 2165,
+     "scripts": 2,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://moondroplab.com/cn-products/space-travel-2-ultra",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 84226,
+     "title": "\u6c34\u6708\u96e8 \u592a\u7a7a\u6f2b\u6e382 ULTRA \u5e73\u677f\u5355\u5143 TWS\u771f\u65e0\u7ebf\u8033\u673a | \u6c34\u6708\u96e8 MOONDROP \u5b98\u65b9\u7f51\u7ad9",
+     "visible_text_chars": 1177,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "namshi.com",
+   "name": "Namshi Middle East",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.namshi.com/uae-en/skin1004/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "SKIN1004 UAE Store | Best Price Offers | Dubai, Abu Dhabi",
+     "visible_text_chars": 3321,
+     "scripts": 28,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.namshi.com/uae-en/women-beauty-haircare-hair_tools_and_accessories/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Hair Styling Tools UAE | Best Price Offers | Dubai, Abu Dhabi",
+     "visible_text_chars": 3257,
+     "scripts": 29,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "nikon.com",
+   "name": "Nikon Global",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.nikon.com/company/sustainability/highlight/1803_laos/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Supporting children's education in Laos | Highlight | Nikon About Us",
+     "visible_text_chars": 916,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.nikon.com/company/ir/management/midtermbusiness/qa/2006/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Q&A of Conference for the Medium Term Management Plan in 2006 | Medium Term Management Plan | Nikon About Us",
+     "visible_text_chars": 559,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "noctua.at",
+   "name": "Noctua",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://noctua.at/en/products/browse/fans",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 791301,
+     "title": "Premium fans & fan sets",
+     "visible_text_chars": 16843,
+     "scripts": 114,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://noctua.at/en/products/browse/coolers",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 2450192,
+     "title": "CPU coolers for desktop & workstation processors",
+     "visible_text_chars": 7499,
+     "scripts": 58,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "notebooksbilliger.de",
+   "name": "Notebooksbilliger (NBB)",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.notebooksbilliger.de/lenovo+thinkpad+x1+fold+g1+20rl000gge+685701",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 3270,
+     "title": "Notebook Shop - Notebooks & Laptops bei notebooksbilliger.de",
+     "visible_text_chars": 146,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.notebooksbilliger.de/nedis+usb+kabel+usb+20+usb+a+stecker+usb+micro+b+stecker+760245",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 3270,
+     "title": "Notebook Shop - Notebooks & Laptops bei notebooksbilliger.de",
+     "visible_text_chars": 146,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "omsystem.com",
+   "name": "Olympus OM System",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.omsystem.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 13436,
+     "title": "OM SYSTEM Brand Site",
+     "visible_text_chars": 692,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "onepeloton.com",
+   "name": "Peloton",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.onepeloton.com/build-a-running-routine",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Build a Running Routine To Suit Your Goals",
+     "visible_text_chars": 6696,
+     "scripts": 63,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "onkyo.com",
+   "name": "Onkyo",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://onkyo.com/finance-your-klipsch-audio-dream",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "AV Receivers, Amplifiers, and Hi-Fi Home Audio | Onkyo",
+     "visible_text_chars": 1320,
+     "scripts": 18,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://onkyo.com/home-audio/amplifiers/p-80-network-preamplifier",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "P-80 Network Preamplifier | Onkyo",
+     "visible_text_chars": 774,
+     "scripts": 21,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "panasonic.com",
+   "name": "Panasonic Global",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.panasonic.com/ae/ar/consumer/home-appliances/water-dispensers/sdm-wd3436.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "\u0645\u0648\u0632\u0639 \u0645\u064a\u0627\u0647 SDM-WD3436 - \u0628\u0627\u0646\u0627\u0633\u0648\u0646\u064a\u0643 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637",
+     "visible_text_chars": 1700,
+     "scripts": 68,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.panasonic.com/ae/ar/consumer/telephones/telephone/cordless/kx-tg3712.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "\u0627\u0644\u0644\u0627\u0633\u0644\u0643\u064a\u0629 KX-TG3712 - \u0628\u0627\u0646\u0627\u0633\u0648\u0646\u064a\u0643 \u0627\u0644\u0634\u0631\u0642 \u0627\u0644\u0623\u0648\u0633\u0637",
+     "visible_text_chars": 1724,
+     "scripts": 67,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "phanteks.com",
+   "name": "Phanteks",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://phanteks.com/sku/886523001829/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "886523001829 \u2013 Phanteks",
+     "visible_text_chars": 2183,
+     "scripts": 2,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://phanteks.com/sku/886523510444/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "886523510444 \u2013 Phanteks",
+     "visible_text_chars": 2183,
+     "scripts": 2,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "rh.com",
+   "name": "Restoration Hardware (RH)",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.rh.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 670455,
+     "title": "RH",
+     "visible_text_chars": 530,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "rode.com",
+   "name": "Rode Microphones",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://rode.com/products/wireless-micro",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Wireless Micro | Ultra-compact Wireless Microphone for Smartphones | R\u00d8DE (International)",
+     "visible_text_chars": 8000,
+     "scripts": 25,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://rode.com/products/rodecaster-video-core",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "R\u00d8DECaster Video Core | Video and Audio Production Console | R\u00d8DE (International)",
+     "visible_text_chars": 14251,
+     "scripts": 24,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "saatva.com",
+   "name": "Saatva",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.saatva.com/press-room/announcements/saatva-expands-sleep-essentials-with-new-mattress-pad-collection/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Saatva Expands Sleep Essentials with New Mattress Pads - Saatva Press Room",
+     "visible_text_chars": 1038,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.saatva.com/press-room/announcements/saatva-unveils-the-saatva-rx-mattress/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Saatva Unveils the Saatva Rx Mattress - Saatva Press Room",
+     "visible_text_chars": 673,
+     "scripts": 30,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "saksoff5th.com",
+   "name": "Saks OFF 5TH",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.saksoff5th.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 2255,
+     "title": "Site Offline",
+     "visible_text_chars": 339,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "screwfix.com",
+   "name": "Screwfix UK",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.screwfix.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 207407,
+     "title": "Screwfix | The UK's Leading Retailer of Trade Tools & Hardware | Screwfix",
+     "visible_text_chars": 2192,
+     "scripts": 37,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "showroomprive.com",
+   "name": "Showroomprive France",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.showroomprive.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 134461,
+     "title": "Showroomprive : les ventes priv\u00e9es de grandes marques",
+     "visible_text_chars": 3254,
+     "scripts": 67,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sleepwell.com",
+   "name": "Sleepwell",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.sleepwell.com/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 114254,
+     "title": "Home - AW Mattress",
+     "visible_text_chars": 2836,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sndb.in",
+   "name": "SNDB Deals",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://sndb.in/product/potassium-bicarbonate/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Potassium Bicarbonate| Manufacturer, Suppliers & Exporter | SNDB",
+     "visible_text_chars": 4416,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "woocommerce"
+     ]
+    },
+    {
+     "url": "https://sndb.in/product/calcium-oxide/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Calcium oxide | Manufacturers, Suppliers & Exporters | SNDB India",
+     "visible_text_chars": 3976,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "woocommerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "sodimac.com",
+   "name": "Sodimac Latin America",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.sodimac.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 2864,
+     "title": "HOME REGIONAL | SODIMAC",
+     "visible_text_chars": 192,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sofmap.com",
+   "name": "Sofmap Japan",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.sofmap.com/buy/basket_detail.aspx",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "\u30b7\u30e7\u30c3\u30d4\u30f3\u30b0\u30ab\u30fc\u30c8 | \u30d1\u30bd\u30b3\u30f3\u306e\u901a\u8ca9\u306f\u30bd\u30d5\u30de\u30c3\u30d7[sofmap]",
+     "visible_text_chars": 4431,
+     "scripts": 51,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sony.com",
+   "name": "Sony US",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "PS-LX3BT | \u062c\u0647\u0627\u0632 \u0623\u0633\u0637\u0648\u0627\u0646\u0627\u062a \u0644\u0627\u0633\u0644\u0643\u064a \u062a\u0644\u0642\u0627\u0626\u064a | \u0645\u0643\u0648\u0646\u0627\u062a \u0627\u0644\u0635\u0648\u062a \u0648\u0623\u062c\u0647\u0632\u0629 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u0627\u062a | Sony \u0627\u0644\u0627\u0645\u0627\u0631\u0627\u062a \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0627\u0644\u0645\u062a\u062d\u062f\u0629",
+     "visible_text_chars": 2027,
+     "scripts": 49,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.sony.com/ar-bh/audio-components/products/ps-lx3bt",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "PS-LX3BT | \u062c\u0647\u0627\u0632 \u0623\u0633\u0637\u0648\u0627\u0646\u0627\u062a \u0644\u0627\u0633\u0644\u0643\u064a \u062a\u0644\u0642\u0627\u0626\u064a | \u0645\u0643\u0648\u0646\u0627\u062a \u0627\u0644\u0635\u0648\u062a \u0648\u0623\u062c\u0647\u0632\u0629 \u0627\u0644\u0623\u0633\u0637\u0648\u0627\u0646\u0627\u062a | Sony \u0628\u062d\u0631\u064a\u0646",
+     "visible_text_chars": 2158,
+     "scripts": 37,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "tchibo.de",
+   "name": "Tchibo Germany",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://tchibo.de/themeworlds/4356",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Run Club | Tchibo",
+     "visible_text_chars": 17,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://tchibo.de/themeworlds/4072",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Zeit zum Einkuscheln | Tchibo",
+     "visible_text_chars": 29,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "tigerdirect.com",
+   "name": "TigerDirect",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.tigerdirect.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 2468,
+     "title": "TigerDirect Sunset",
+     "visible_text_chars": 913,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "tmall.com",
+   "name": "Tmall Global",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.tmall.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 104736,
+     "title": "\u5929\u732bTmall.com - \u4e70\u6b63\u54c1\u4e0a\u5929\u732b\u5c31\u8d2d\u4e86",
+     "visible_text_chars": 713,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 18,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "tradeindia.com",
+   "name": "TradeIndia",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.tradeindia.com/-montebello-vicentino/battery-container-city-233237.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 61986,
+     "title": "Battery Container In Montebello Vicentino Vicenza At Best Price | Battery Container Manufacturers Suppliers In Montebell",
+     "visible_text_chars": 3452,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.tradeindia.com/abohar/laptop-batteries-city-178351.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Laptop Batteries In Abohar Punjab At Best Price | Laptop Batteries Manufacturers Suppliers In Abohar",
+     "visible_text_chars": 11770,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "ustraa.com",
+   "name": "Ustraa",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.ustraa.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 653010,
+     "title": "Men's Grooming Products - Beauty Products For Guys Online in India | Ustraa",
+     "visible_text_chars": 24358,
+     "scripts": 6,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 18,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "vivo.com/in",
+   "name": "Vivo India",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.vivo.com/in/products/v80",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "V80",
+     "visible_text_chars": 1581,
+     "scripts": 37,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "nuxt"
+     ]
+    },
+    {
+     "url": "https://www.vivo.com/in/products/x-fold6",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "vivo X Fold6 - AI Features, 6900mAh Battery | vivo India",
+     "visible_text_chars": 1115,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "nuxt"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "wacom.com",
+   "name": "Wacom",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.wacom.com/en-in/products/wacom-intuos-pro-2017",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "Wacom Intuos Pro (2017): creative pen tablet",
+     "visible_text_chars": 7954,
+     "scripts": 10,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.wacom.com/en-in/products/portable-pads",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 110672,
+     "title": "Portable pads",
+     "visible_text_chars": 4297,
+     "scripts": 28,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "wahoofitness.com",
+   "name": "Wahoo Fitness",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.wahoofitness.com/quarter-turn-mount-adapter-elemnt.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 3364,
+     "title": "Page Not Found \u2013 Wahoo Fitness",
+     "visible_text_chars": 131,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.wahoofitness.com/elemnt-ace-integrated-handlebar-mount-buy.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 3364,
+     "title": "Page Not Found \u2013 Wahoo Fitness",
+     "visible_text_chars": 131,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "wingslifestyle.in",
+   "name": "Wings Lifestyle",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.wingslifestyle.in/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 40129,
+     "title": "wingslifestyle.in",
+     "visible_text_chars": 17,
+     "scripts": 3,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "world.taobao.com",
+   "name": "Taobao Global",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://world.taobao.com/product/wholesale.htm",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 0,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://world.taobao.com/dianpu/111481369.htm",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 100893,
+     "title": "dyson\u6234\u68ee\u5b98\u65b9\u65d7... - \u6dd8\u5bf6\u7db2|Taobao - \u5929\u8c93|Tmall",
+     "visible_text_chars": 2557,
+     "scripts": 16,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "vans.com",
+   "name": "Vans US",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_IN_STATE",
+   "pages": [
+    {
+     "url": "https://www.vans.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_IN_STATE",
+     "bytes": 464793,
+     "title": "Vans\u00ae. Off the Wall Since '66. Vans.com | Vans US",
+     "visible_text_chars": 2826,
+     "scripts": 13,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NUXT__"
+     ],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": [
+      "nuxt"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "abercrombie.com",
+   "name": "Abercrombie & Fitch",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.abercrombie.com/shop/wd/mens-tops-new-arrivals",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 1124977,
+     "title": "Men's Tops | New Arrivals | Abercrombie & Fitch",
+     "visible_text_chars": 28724,
+     "scripts": 62,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 184,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.abercrombie.com/shop/wd/mens-bottoms-new-arrivals",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 875348,
+     "title": "Men's Bottoms | New Arrivals | Abercrombie & Fitch",
+     "visible_text_chars": 12137,
+     "scripts": 62,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 118,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "ae.com/aerie",
+   "name": "Aerie",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.ae.com/resources/36e67b03c392a6d073ca760a2537f00c14d00114d3583",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 115378,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "amazon.nl",
+   "name": "Amazon Netherlands",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.amazon.nl/-/en/Land-instant-Sunday-bestseller-author/dp/1472289080/?_encoding=UTF8&amp;pd_rd_w=Totfh&amp;content-id=amzn1.sym.72a30bdf-6086-48bf-b5b3-2b400e993ed5&amp;pf_rd_p=72a30bdf-6086-48bf-b5b3-2b400e993ed5&amp;pf_rd_r=TW9D2NAMXNAB6BSPDB8M&amp;pd_rd_wg=1xsnQ&amp;pd_rd_r=62010233-f4e2-417a-9265-f33cde0b4832&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 1217220,
+     "title": "Land: The instant Sunday Times no. 1 bestseller from the author of Hamnet : O'Farrell, Maggie: Amazon.nl: Books",
+     "visible_text_chars": 18485,
+     "scripts": 269,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 55,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.amazon.nl/-/en/HUGO-Medium-Stretch-Fabric-Socks/dp/B097F7612R/?_encoding=UTF8&amp;pd_rd_w=0EtIP&amp;content-id=amzn1.sym.4ca2fb20-dcf2-4575-a52c-ed33a833f82d&amp;pf_rd_p=4ca2fb20-dcf2-4575-a52c-ed33a833f82d&amp;pf_rd_r=TW9D2NAMXNAB6BSPDB8M&amp;pd_rd_wg=1xsnQ&amp;pd_rd_r=62010233-f4e2-417a-9265-f33cde0b4832&amp;ref_=pd_hp_d_r_atf_dealz_wd_pd",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 1334407,
+     "title": "HUGO Men's 2P RS UNI CC Medium Stretch Fabric Socks in Pack of 2, New - Dark Blue401, 43-46 EU : Amazon.nl: Fashion",
+     "visible_text_chars": 20040,
+     "scripts": 243,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 63,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "name": "Barnes & Noble",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://barnesandnoble.com/products/2940197254054",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 119635,
+     "title": "Barnes & Noble",
+     "visible_text_chars": 1972,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    },
+    {
+     "url": "https://barnesandnoble.com/products/2940185548929",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 119635,
+     "title": "Barnes & Noble",
+     "visible_text_chars": 1972,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "bookdepository.com",
+   "name": "Book Depository",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://bookdepository.com/dp/B07984JN3L?plattr=ACOMFO&amp;ie=UTF-8",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 1396,
+     "scripts": 43,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://bookdepository.com/live/channel/c644af2a-979e-4464-94d5-9a04aa3cfa6b?ref=books_dsk_sn_amazon-books-91e83",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "",
+     "visible_text_chars": 1372,
+     "scripts": 44,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "brooksrunning.com",
+   "name": "Brooks Running US",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.brooksrunning.com/en_ca/featured/unisex-running-shoes/draft-xc-spikeless/100038.html",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 779167,
+     "title": "Brooks Draft XC Spikeless Cross-Country Running Shoes | Brooks Running",
+     "visible_text_chars": 9675,
+     "scripts": 49,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 15,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.brooksrunning.com/en_ca/mens/shoes/lifestyle-shoes/chariot/110486.html",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 779010,
+     "title": "Men's Chariot Shoe | Brooks Running",
+     "visible_text_chars": 11410,
+     "scripts": 46,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 15,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "burrow.com",
+   "name": "Burrow",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://burrow.com/outdoor-covers-care-kits",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Outdoor Covers & Care | Furniture Protection & Maintenance | Burrow",
+     "visible_text_chars": 4297,
+     "scripts": 59,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 2,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    },
+    {
+     "url": "https://burrow.com/pay-with-shop-pay-installments",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Pay Over Time with Shop Pay Installments | Burrow",
+     "visible_text_chars": 4702,
+     "scripts": 52,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "concept2.com",
+   "name": "Concept2",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.concept2.com/product/18",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 307408,
+     "title": "SkiErg LogCard",
+     "visible_text_chars": 1398,
+     "scripts": 33,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.concept2.com/product/815",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 309177,
+     "title": "Deluxe seat pad for Concept2 RowErgs and Indoor Rowers",
+     "visible_text_chars": 1265,
+     "scripts": 33,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "fabletics.com",
+   "name": "Fabletics",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.fabletics.com/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 1140674,
+     "title": "Fabletics",
+     "visible_text_chars": 1482,
+     "scripts": 17,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "hollisterco.com",
+   "name": "Hollister Co.",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.hollisterco.com/shop/wd/new-641669241",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 274105,
+     "title": "New | Hollister Co.",
+     "visible_text_chars": 5150,
+     "scripts": 57,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.hollisterco.com/shop/wd/womens-tops-new-arrivals",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 1115271,
+     "title": "New Arrivals: Tops for Women | Hollister Co.",
+     "visible_text_chars": 13837,
+     "scripts": 61,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 198,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "indiamart.com",
+   "name": "Indiamart",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://dir.indiamart.com/impcat/kamdhenu-cow-and-calf-statue.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Kamadhenu Cow and Calf Statue - Kamdhenu Cow Statue Latest Price, Manufacturers & Suppliers",
+     "visible_text_chars": 6612,
+     "scripts": 14,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 23,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://dir.indiamart.com/impcat/marble-radha-krishna-statue.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Marble Radha Krishna Statue - Radha Krishna Marble Murti Latest Price, Manufacturers & Suppliers",
+     "visible_text_chars": 6851,
+     "scripts": 18,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 21,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "ldlc.com",
+   "name": "LDLC France",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.ldlc.com/en/product/PB00116454.html",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 132997,
+     "title": "Corsair Vengeance Low Profile 8 GB (2x 4 GB) DDR3 1600 MHz CL9 - PC RAM - LDLC | Holy Moley",
+     "visible_text_chars": 10114,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 33,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.ldlc.com/en/product/PB00280683.html",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 115313,
+     "title": "Garmin Vvoactive 4 (Grey) - Smart watch - LDLC | Holy Moley",
+     "visible_text_chars": 10242,
+     "scripts": 31,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 33,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "lenovo.com/in",
+   "name": "Lenovo India",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://lenovopress.lenovo.com/lp2473-lenovo-recognized-as-a-leader-2026-isg-provider-lens-report",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Lenovo Recognized as a Leader in the 2026 ISG Provider Lens AI-ready Infrastructure Solutions Report > Lenovo Press",
+     "visible_text_chars": 16348,
+     "scripts": 20,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "memoryexpress.com",
+   "name": "Memory Express CA",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.memoryexpress.com/Products/BDL_MM00005964",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 207193,
+     "title": "AMD Ryzen\u2122 7 9800X3D Bundle w/ MSI MAG B850 TOMAHAWK WIFI, Teamgroup T-FORCE Vulcan 32GB DDR5, Cooler Master 360 Elite C",
+     "visible_text_chars": 14200,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 10,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.memoryexpress.com/Products/BDL_MM00005965",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 211193,
+     "title": "AMD Ryzen 7 7800X3D Bundle w/ MAG B850 Tomahawk, 240mm Liquid Cooler, Vulcan 32GB DDR5 RAM, GX850 850 Watt PSU, North Mo",
+     "visible_text_chars": 14928,
+     "scripts": 19,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 12,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "mercadolibre.com.mx",
+   "name": "Mercado Libre Mexico",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.mercadolibre.com.mx/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 490034,
+     "title": "Mercado Libre M\u00e9xico - Env\u00edos Gratis en el d\u00eda",
+     "visible_text_chars": 6509,
+     "scripts": 79,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "mercadolivre.com.br",
+   "name": "Mercado Libre Brazil",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.mercadolivre.com.br/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 522225,
+     "title": "Mercado Livre Brasil - Frete Gr\u00e1tis no mesmo dia",
+     "visible_text_chars": 6691,
+     "scripts": 78,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 4,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "overstock.com",
+   "name": "Overstock",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.overstock.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 369883,
+     "title": "Shop Overstock for Furniture, Rugs & Stylish Outdoor Living.",
+     "visible_text_chars": 1208,
+     "scripts": 76,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 3,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "rockauto.com",
+   "name": "RockAuto",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.rockauto.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 580061,
+     "title": "RockAuto | All The Parts Your Car Will Ever Need",
+     "visible_text_chars": 5401,
+     "scripts": 4,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "theitdepot.com",
+   "name": "The IT Depot",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.theitdepot.com/Graphic_Card/Radeon/RX_6000_series",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 999017,
+     "title": "RX 6000 series",
+     "visible_text_chars": 9035,
+     "scripts": 26,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 34,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.theitdepot.com/Graphic_Card/Radeon/RX_7000_series",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 931918,
+     "title": "RX 7000 series",
+     "visible_text_chars": 4494,
+     "scripts": 26,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 10,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "thetoyshop.com",
+   "name": "The Entertainer (TheToyShop)",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.thetoyshop.com/shop-by-age/6-year-olds/Jenga-Classic-Stacking-Game/p/091876",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 216989,
+     "title": "Jenga",
+     "visible_text_chars": 8435,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 9,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    },
+    {
+     "url": "https://www.thetoyshop.com/dolu-racer-ride-on-trike-red/p/546987",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 212830,
+     "title": "Dolu Racer Ride On Trike Red | The Entertainer",
+     "visible_text_chars": 8301,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 9,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "thriftbooks.com",
+   "name": "ThriftBooks",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.thriftbooks.com/w/i-am-9-and-peaceful-boy-dinosaur-journal-my-dinosaur-book-a-happy-birthday-9-years-old-dinosaur-activity-journal-notebook-for-kids-9-year-old-birthday-gift-for-boys-birthday-dinosaur-journal-for-b_din/25140048/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 450026,
+     "title": "I am 9 and Peaceful Boy: Dinosaur... book by Dinosaur Journals and Notebooks Ayoujil",
+     "visible_text_chars": 3621,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 11,
+     "price_tokens_in_text": 2,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.thriftbooks.com/w/im-a-power-engineer-whats-your-super-power-6x9-120-pages-career--notebook-unlined--writing-journal/25140683/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 441826,
+     "title": "I'M A Power Engineer, What's Your Super... book",
+     "visible_text_chars": 2282,
+     "scripts": 32,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 11,
+     "price_tokens_in_text": 2,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "unieuro.it",
+   "name": "Unieuro Italy",
+   "outcome": "DOM_ONLY",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.unieuro.it/online/Accessori-cucina/Forbici-multiuso-22-cm-Cosmo-pidTSC888425",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 554245,
+     "title": "Tescoma Forbici multiuso 22 cm Cosmo | Accessori cucina in offerta su Unieuro",
+     "visible_text_chars": 3268,
+     "scripts": 12,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    },
+    {
+     "url": "https://www.unieuro.it/online/Pentole-e-padelle/Cucina-Mediterranea-Tegame-2-maniglie--cm-26-pidLAG010254032226",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 570681,
+     "title": "Lagostina Cucina Mediterranea Tegame 2 maniglie \u00d8 cm 26 | Pentole e padelle in offerta su Unieuro",
+     "visible_text_chars": 4983,
+     "scripts": 12,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "urbanic.com",
+   "name": "Urbanic India",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://urbanic.com/activity/11725",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Urbanic \u2014 Fashion from London. Future Bright",
+     "visible_text_chars": 3092,
+     "scripts": 21,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 3,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://urbanic.com/activity/11310",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 120000,
+     "title": "Urbanic \u2014 Fashion from London. Future Bright",
+     "visible_text_chars": 3536,
+     "scripts": 23,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 6,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "walgreens.com",
+   "name": "Walgreens",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://www.walgreens.com/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 414292,
+     "title": "Walgreens: Pharmacy, Health & Wellness, Photo & More for You",
+     "visible_text_chars": 6773,
+     "scripts": 52,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 13,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "woot.com",
+   "name": "Woot",
+   "outcome": "NO_PRICE",
+   "verdict": "PRICE_TEXT_ONLY",
+   "pages": [
+    {
+     "url": "https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_image",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 44813,
+     "title": "Computers",
+     "visible_text_chars": 2358,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_price",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "PRICE_TEXT_ONLY",
+     "bytes": 44813,
+     "title": "Computers",
+     "visible_text_chars": 2358,
+     "scripts": 15,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "baur.de",
+   "name": "BAUR Germany",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.baur.de/marken/moebel/gallery-m-branded-by-musterring/",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1321222,
+     "title": "GALLERY M M\u00f6bel Online-Shop \u00bb by Musterring | BAUR",
+     "visible_text_chars": 5311,
+     "scripts": 56,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 18,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "bluettipower.com",
+   "name": "Bluetti",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.bluettipower.com/products/fridgepower-battery-backup?_proxy_check=1&id=6a2a69d42b71fb8ff494a178&variant=48862781210843",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 560161,
+     "title": "BLUETTI FridgePower | Ultra-Slim Refrigerator Battery Backup - BLUETTI US",
+     "visible_text_chars": 10282,
+     "scripts": 6,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 25,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    },
+    {
+     "url": "https://www.bluettipower.com/products/elite-300-portable-power-station",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 577129,
+     "title": "BLUETTI Elite 300 Portable Power Station | 3,014Wh, 2,400W - BLUETTI US",
+     "visible_text_chars": 6848,
+     "scripts": 6,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 20,
+     "listing_url": false,
+     "platforms": [
+      "shopify"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "boxlunch.com",
+   "name": "BoxLunch",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.boxlunch.com/shop/winnie-the-pooh-tshirt/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "Winnie The Pooh T-Shirt | BoxLunch",
+     "visible_text_chars": 34,
+     "scripts": 26,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 122,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.boxlunch.com/shop/kingdom-hearts-t-shirts/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "Kingdom Hearts T Shirts | BoxLunch",
+     "visible_text_chars": 34,
+     "scripts": 33,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 113,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "decathlon.fr",
+   "name": "Decathlon France",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.decathlon.fr/p/assurance-casse-2-ans-99-00-4-13-mois-velos-de-1500-a-1999-99/00f532c4-fe83-4c5b-a419-f3b598d8d110/novar",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 482655,
+     "title": "Assurance casse  2 ans - 99,00 \u20ac (4,13 \u20ac / mois) V\u00e9los de 1500\u20ac \u00e0 1999,99\u20ac | Decathlon",
+     "visible_text_chars": 7686,
+     "scripts": 58,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 1,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.decathlon.fr/p/gants-equitation-enfant-560-noir-et-vert/304397/c382c377m8579910",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 505831,
+     "title": "Gants \u00e9quitation enfant 560 noir et vert | Decathlon",
+     "visible_text_chars": 7507,
+     "scripts": 62,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "endclothing.com",
+   "name": "END. Clothing UK",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.endclothing.com/au/asics-gel-lyte-v-90-s-mesh-h508l-9001.html",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1461247,
+     "title": "",
+     "visible_text_chars": 3483,
+     "scripts": 32,
+     "jsonld_product_price": true,
+     "meta_price": true,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 7,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.endclothing.com/au/accessories/comme-des-garcons-wallets",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1873837,
+     "title": "Floyd  | END. (AU)",
+     "visible_text_chars": 5454,
+     "scripts": 35,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 19,
+     "price_tokens_in_text": 15,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "flaconi.de",
+   "name": "Flaconi Germany",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.flaconi.de/haare/ogx/argan-oil-of-morocco/ogx-argan-oil-of-morocco-extra-penetrating-oil-haaroel.html",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1418349,
+     "title": "Ogx \u2705 Argan Oil of Morocco Extra Penetrating Oil Haar\u00f6l bei flaconi",
+     "visible_text_chars": 23676,
+     "scripts": 68,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 3,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.flaconi.de/pflege/givenchy/skin-perfecto/givenchy-skin-perfecto-sonnencreme.html",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1389572,
+     "title": "GIVENCHY \u2705 Skin Perfecto Sonnencreme bei flaconi",
+     "visible_text_chars": 25120,
+     "scripts": 66,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 2,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "foyles.co.uk",
+   "name": "Foyles UK",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.foyles.co.uk/product/demonology-and-devil-lore-2-volume-set/moncure-daniel-conway/9781108044165",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 650742,
+     "title": "Demonology and Devil-Lore 2 Volume Set by Moncure Daniel Conway | Foyles",
+     "visible_text_chars": 13277,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": true,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 20,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.foyles.co.uk/product/handbook-of-the-economics-of-innovation-set-volume-0/bronwyn-h-hall/9780444536112",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 652087,
+     "title": "Handbook of the Economics of Innovation Set: Volume 0 by Bronwyn H. Hall, Nathan Rosenberg | Foyles",
+     "visible_text_chars": 12776,
+     "scripts": 11,
+     "jsonld_product_price": false,
+     "meta_price": true,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 20,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "hottopic.com",
+   "name": "Hot Topic",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.hottopic.com/shop/project-hail-mary-rocky/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "Project Hail Mary Rocky Merch | Hot Topic",
+     "visible_text_chars": 41,
+     "scripts": 32,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 100,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    },
+    {
+     "url": "https://www.hottopic.com/shop/mickey-mouse-crossbody-bag/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "Mickey Mouse Crossbody Bag | Hot Topic",
+     "visible_text_chars": 38,
+     "scripts": 33,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 20,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "salesforce-commerce"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "hydrow.com",
+   "name": "Hydrow",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://hydrow.com/products/rowers/hydrow-arc-rower/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 616869,
+     "title": "Hydrow Arc Rower | Advanced Rowing Machine for Peak Performance",
+     "visible_text_chars": 8976,
+     "scripts": 174,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 22,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://hydrow.com/products/rowers/hydrow-wave/river/",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 846083,
+     "title": "Hydrow Wave Rower | Compact Rowing Machine with HydroMetrics",
+     "visible_text_chars": 12339,
+     "scripts": 195,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 21,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "jiomart.com",
+   "name": "JioMart",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.jiomart.com/product/daawat-super-basmati-rice-1-kg-mffmvo-7511407",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 7070379,
+     "title": "Buy Daawat Super Basmati Rice 1 kg Online at Best Prices in India - JioMart",
+     "visible_text_chars": 1056,
+     "scripts": 18,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.jiomart.com/product/7-up-nimbooz-lemon-flavor-drink-350-ml-mffn8t-7539816",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 7053685,
+     "title": "Buy 7 Up Nimbooz Lemon Flavor Drink 350 ml Online at Best Prices in India - JioMart",
+     "visible_text_chars": 1064,
+     "scripts": 18,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "lenovo.com",
+   "name": "Lenovo US",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.lenovo.com/dz/fr/p/desktops/ideacentre/500-series/lenovo-ideacentre-tower-gen-10-17l-intel-/len102d0041",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "IdeaCentre Tower Gen 10 (17L Intel) | Powerful AI Desktop PC | Lenovo Algeria",
+     "visible_text_chars": 77,
+     "scripts": 11,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.lenovo.com/dz/fr/p/handheld/legion-go-gen-2/len106g0004",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "Lenovo Legion Go Gen 2 | Console-Like Gaming Handheld | Lenovo Algeria",
+     "visible_text_chars": 70,
+     "scripts": 11,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "logitech.com",
+   "name": "Logitech US",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.logitech.com/en-in/shop/p/mx-keypad",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "MX Keypad - LCD Programming Macro Console | Logitech",
+     "visible_text_chars": 52,
+     "scripts": 34,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.logitech.com/en-in/shop/p/ergo-m575s-wireless-trackball",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "ERGO M575S - Wireless Trackball Mouse | Logitech",
+     "visible_text_chars": 48,
+     "scripts": 32,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "logitechg.com",
+   "name": "Logitech G",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.logitechg.com/ar-ae/shop/p/g502-x-plus-wireless-lightforce",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "\u0645\u0627\u0648\u0633 \u0627\u0644\u0623\u0644\u0639\u0627\u0628 \u0627\u0644\u0644\u0627\u0633\u0644\u0643\u064a G502 X PLUS \u0628\u062a\u0642\u0646\u064a\u0629 RGB \u200f| Logitech G",
+     "visible_text_chars": 138,
+     "scripts": 28,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.logitechg.com/ar-ae/shop/p/g502-hero-gaming-mouse",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 120000,
+     "title": "\u0645\u0627\u0648\u0633 \u0627\u0644\u0623\u0644\u0639\u0627\u0628 \u0639\u0627\u0644\u064a \u0627\u0644\u0623\u062f\u0627\u0621 G502 HERO\u200f | Logitech G",
+     "visible_text_chars": 239,
+     "scripts": 28,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "nuphy.com",
+   "name": "NuPhy",
+   "outcome": "NO_PRICE",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://nuphy.com/products/beat-boy",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1076918,
+     "title": "Beat Boy Berry Profile Dye-sub PBT Keycaps | NUPHY\u00ae  \u2013 Nuphy",
+     "visible_text_chars": 3761,
+     "scripts": 51,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 2,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": [
+      "shopify",
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://nuphy.com/products/ghostbar",
+     "fetch_layer": "L2_CURL_CFFI",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1191799,
+     "title": "GhostBar  \u2013 Nuphy",
+     "visible_text_chars": 1849,
+     "scripts": 56,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 19,
+     "price_tokens_in_text": 5,
+     "listing_url": false,
+     "platforms": [
+      "shopify",
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "samsclub.com",
+   "name": "Sam's Club",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.samsclub.com/ip/Energizer-Recharge-Power-Plus-AA-AAA-10-pk/13594874061?athcpid=13594874061&amp;athpgid=HomePageResponsiveDesktop&amp;athcgid=null&amp;athznid=HomePageResponsiveDesktop_contentZone13_ItemCarousel&amp;athieid=v0&amp;athstid=CS020&amp;athguid=50gPte6khLC1ehKbWRxSPpN5VsZ92hF8ojb6&amp;athancid=null&amp;athena=true",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 307751,
+     "title": "Energizer Recharge Power Plus AA & AAA, 10 pk. - Samsclub.com",
+     "visible_text_chars": 2312,
+     "scripts": 165,
+     "jsonld_product_price": true,
+     "meta_price": true,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 10,
+     "price_tokens_in_text": 8,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    },
+    {
+     "url": "https://www.samsclub.com/ip/Mott-s-Assorted-Fruit-Flavored-Snacks-0-8-oz-90-pk/1600047727?athcpid=1600047727&amp;athpgid=HomePageResponsiveDesktop&amp;athcgid=null&amp;athznid=HomePageResponsiveDesktop_contentZone13_ItemCarousel&amp;athieid=v0&amp;athstid=CS020&amp;athguid=50gPte6khLC1ehKbWRxSPpN5VsZ92hF8ojb6&amp;athancid=null&amp;athena=true",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 322727,
+     "title": "Mott's Assorted Fruit Flavored Snacks, 0.8 oz., 90 pk. - Samsclub.com",
+     "visible_text_chars": 2274,
+     "scripts": 169,
+     "jsonld_product_price": true,
+     "meta_price": true,
+     "state_blobs": [
+      "__NEXT_DATA__"
+     ],
+     "state_price_keys": 18,
+     "price_tokens_in_text": 12,
+     "listing_url": false,
+     "platforms": [
+      "next.js"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "virginmegastore.ae",
+   "name": "Virgin Megastore ME",
+   "outcome": "DOM_ONLY",
+   "verdict": "STRUCTURED_PRESENT",
+   "pages": [
+    {
+     "url": "https://www.virginmegastore.ae/en/music/turntables-audio-players/turntables/portable-turntables/crosley-keepsake-portable-turntable-with-built-in-speakers---tan/p/574485",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1037264,
+     "title": "Shop for Crosley Keepsake Portable Turntable with Built in Speakers - Tan | Virgin Megastore UAE",
+     "visible_text_chars": 23628,
+     "scripts": 32,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    },
+    {
+     "url": "https://www.virginmegastore.ae/en/stationery/school-bags-accessories/school-lunch-boxes/citron-tritan-lunchbox-with-4-compartments---olive-green/p/820288",
+     "fetch_layer": "L1_HTTPX",
+     "verdict": "STRUCTURED_PRESENT",
+     "bytes": 1026092,
+     "title": "Shop for Citron Tritan Lunchbox with 4 Compartments - Olive Green | Virgin Megastore UAE",
+     "visible_text_chars": 23319,
+     "scripts": 32,
+     "jsonld_product_price": true,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 1,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": [
+      "sap-hybris"
+     ]
+    }
+   ]
+  },
+  {
+   "domain": "canon.com",
+   "name": "Canon Global",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://www.canon.com/en/asiangames2026/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 314,
+     "title": "404 Not Found",
+     "visible_text_chars": 183,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.canon.com/en/caution/2023/20230609.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 314,
+     "title": "404 Not Found",
+     "visible_text_chars": 183,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "greateasternretail.com",
+   "name": "Great Eastern Retail",
+   "outcome": "NO_PRICE",
+   "verdict": "WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://www.greateasternretail.com/product/15/samsung-15-ton-3-star-inverter-split-ac-copper-condenser-ar18ay3ybtz-white/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 142,
+     "title": "Server Error (500)",
+     "visible_text_chars": 37,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.greateasternretail.com/product/20/voltas-15-ton-3-star-inverter-split-ac-183v-czq-copper-condenser-white/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 142,
+     "title": "Server Error (500)",
+     "visible_text_chars": 37,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "jdsports.co.uk",
+   "name": "JD Sports UK",
+   "outcome": "NO_PRODUCT_FOUND",
+   "verdict": "WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://jdsports.co.uk/men/mens-footwear/flip-flops-and-sandals/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 235,
+     "title": "404 Not Found",
+     "visible_text_chars": 71,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://jdsports.co.uk/men/mens-clothing/t-shirts-and-vest/",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 235,
+     "title": "404 Not Found",
+     "visible_text_chars": 71,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "sangeethamobiles.com",
+   "name": "Sangeetha Mobiles",
+   "outcome": "NO_PRICE",
+   "verdict": "WALL:UNKNOWN",
+   "pages": [
+    {
+     "url": "https://sangeethamobiles.com/product-details/oppo-find-x9s-5g-12gb-256gb-lavender-sky-findx9s5g12256gbls/20628",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 134,
+     "title": "",
+     "visible_text_chars": 9,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://sangeethamobiles.com/product-details/oppo-reno16c-5g-8gb-128gb-starry-white-reno-16c-8-128-sw/20841",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "WALL:UNKNOWN",
+     "bytes": 134,
+     "title": "",
+     "visible_text_chars": 9,
+     "scripts": 0,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  }
+ ]
+}

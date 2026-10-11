@@ -46,11 +46,15 @@
 ],
 "indiamart.com": [
 "https://dir.indiamart.com/impcat/kamdhenu-cow-and-calf-statue.html",
-"https://dir.indiamart.com/impcat/marble-radha-krishna-statue.html"
+"https://dir.indiamart.com/impcat/marble-radha-krishna-statue.html",
+"https://dir.indiamart.com/impcat/marble-kali-mata-statue.html",
+"https://dir.indiamart.com/impcat/share-market-tip-services.html"
 ],
 "tradeindia.com": [
 "https://www.tradeindia.com/-montebello-vicentino/battery-container-city-233237.html",
-"https://www.tradeindia.com/abohar/laptop-batteries-city-178351.html"
+"https://www.tradeindia.com/abohar/laptop-batteries-city-178351.html",
+"https://www.tradeindia.com/abu-road/crystal-tiles-city-178395.html",
+"https://www.tradeindia.com/adapazari/lathe-machine-city-178524.html"
 ],
 "udaan.com": [
 "https://udaan.com/bolt-pharma-query-search"
@@ -65,7 +69,9 @@
 ],
 "sndb.in": [
 "https://sndb.in/product/potassium-bicarbonate/",
-"https://sndb.in/product/calcium-oxide/"
+"https://sndb.in/product/calcium-oxide/",
+"https://sndb.in/product/phthalic-anhydride/",
+"https://sndb.in/product/extender/"
 ],
 "croma.com": [
 "https://croma.com/google-fitbit-air-fitness-tracker-with-optical-heart-rate-monitor-water-sweat-resistant-obsidian-band-/p/327184",
@@ -87,7 +93,9 @@
 ],
 "sangeethamobiles.com": [
 "https://sangeethamobiles.com/product-details/oppo-find-x9s-5g-12gb-256gb-lavender-sky-findx9s5g12256gbls/20628",
-"https://sangeethamobiles.com/product-details/oppo-reno16c-5g-8gb-128gb-starry-white-reno-16c-8-128-sw/20841"
+"https://sangeethamobiles.com/product-details/oppo-reno16c-5g-8gb-128gb-starry-white-reno-16c-8-128-sw/20841",
+"https://sangeethamobiles.com/product-details/nothing-phone-4b-8gb-128gb-blue-a10400367/20861",
+"https://sangeethamobiles.com/product-details/samsung-galaxy-a27-5g-6gb-128gb-black-sm-a276bzkdins/20848"
 ],
 "paiinternational.in": [
 "https://www.paiinternational.in/ct/washing-machines-and-dryers/",
@@ -99,7 +107,9 @@
 ],
 "kohinoorindia.co.in": [
 "https://kohinoorindia.co.in/product-detail/kohinoor-super-value-authentic-basmati-rice-25-extra",
-"https://kohinoorindia.co.in/product-detail/charminar-long-grain-rice"
+"https://kohinoorindia.co.in/blog-details/samak-rice-vs-brown-basmati-rice",
+"https://kohinoorindia.co.in/blog-details/lucknowi-vs-hyderabadi-biryani",
+"https://kohinoorindia.co.in/blog-details/best-basmati-rice-in-india-2026"
 ],
 "boat-lifestyle.com": [
 "https://boat-lifestyle.com/products/boat-airdopes-clip",
@@ -141,6 +151,7 @@
 "https://ptron.in/products/ptron-sonor-bluetooth-speaker-new-fashionable-wireless-speaker-for-all-smartphones-silver"
 ],
 "apple.com/in": [
+"https://www.apple.com/in/shop/buy-airpods/special-edition",
 "https://tv.apple.com/in/show/the-studio/umc.cmc.7518algxc4lsoobtsx30dqb52?l=en-GB?itscg=10000&itsct=atv-apl_hp-stream_now--220622"
 ],
 "samsung.com/in": [
@@ -166,25 +177,29 @@
 "https://www.oppo.com/in/product/oppo-find-x9s.P.P1110141"
 ],
 "vivo.com/in": [
-"https://www.vivo.com/in/products/s2",
-"https://www.vivo.com/in/products/x200"
+"https://www.vivo.com/in/products/v80",
+"https://www.vivo.com/in/products/x-fold6",
+"https://www.vivo.com/in/products/x200",
+"https://www.vivo.com/in/products/v70"
 ],
 "asus.com/in": [
-"https://www.asus.com/in/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-16-pro/",
-"https://www.asus.com/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-16-pro/"
+"https://www.asus.com/in/microsite/buy-gaming-laptop-online/",
+"https://www.asus.com/in/microsite/shop-by-laptop-price-and-specs/?by_series=accessories",
+"https://www.asus.com/in/microsite/shop-by-laptop-price-and-specs/?page_link=consumer-aio-and-desktop",
+"https://www.asus.com/in/laptops/for-home/vivobook/vivobook-go-15-oled-e1504f/"
 ],
 "lenovo.com/in": [
-"https://lenovopress.lenovo.com/lp2473-lenovo-recognized-as-a-leader-2026-isg-provider-lens-report",
-"https://support.lenovo.com/in/en/solutions/ht002608"
+"https://lenovopress.lenovo.com/lp2473-lenovo-recognized-as-a-leader-2026-isg-provider-lens-report"
 ],
 "dell.com/en-in": [
 "https://www.dell.com/en-in/shop/laptop-computers/spd/dellprorugged14rb14250",
 "https://www.dell.com/en-in/shop/desktop-computers/spd/dellproessentialtowerqvt1260"
 ],
 "hp.com/in-en/shop": [
-"https://hp.com/in-en/shop/products/laptops/hp-omnibook-3-laptop-16-bu0287tu-dr0y2pa-acj",
-"https://hp.com/in-en/shop/poly-hybrid-work-solutions",
-"https://hp.com/in-en/shop/accessories-by-product-type"
+"https://www.hp.com/in-en/shop/poly-hybrid-work-solutions",
+"https://www.hp.com/in-en/shop/ink-toner-paper-finder",
+"https://www.hp.com/in-en/shop/products/laptops/victus-gaming-laptop-15-fb3382ax-e20rnpa-acj",
+"https://www.hp.com/in-en/shop/products/laptops/victus-gaming-laptop-15-fb3383ax-e20rppa-acj"
 ],
 "store.acer.com/en-in": [
 "https://store.acer.com/en-in/acer-predator-helios-neo-16-gaming-laptop-windows-11-home-ms-office-nvidia-geforce-rtx-5070-laptop-gpu-with-8gb-gddr7-vram-16gb-ram-1tb-ssd-16-0-40-64-cm-display-abyss-black-phn16-i31-2-5-kg-rgb-backlight-keyboard",
@@ -352,7 +367,9 @@
 ],
 "urbanic.com": [
 "https://urbanic.com/activity/11725",
-"https://urbanic.com/activity/11310"
+"https://urbanic.com/activity/11310",
+"https://urbanic.com/activity/11311",
+"https://urbanic.com/activity/11313"
 ],
 "westside.com": [
 "https://westside.com/products/nuon-dark-olive-pleated-high-rise-skirt-with-belt-301083579?Color=Green&amp;Size=26",
@@ -681,7 +698,9 @@
 ],
 "naturesbasket.co.in": [
 "https://naturesbasket.co.in/product-detail/keggs-cage-free-eggs?id=PRD6C86879394E64255A8027A3CB475FB38",
-"https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD25945049D4A54CC389C566B459DC1A30"
+"https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD25945049D4A54CC389C566B459DC1A30",
+"https://naturesbasket.co.in/product-detail/keggs-organic-eggs-premium?id=PRD484CAEC222A44D3AB398BC9016CE8B4C",
+"https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD0E8486DE3F754A348BD686A87D96A7BE"
 ],
 "nykaafashion.com": [
 "https://www.nykaafashion.com/parx-medium-grey-shirt/p/10011687",
@@ -816,7 +835,9 @@
 ],
 "lenovo.com": [
 "https://www.lenovo.com/dz/fr/p/desktops/ideacentre/500-series/lenovo-ideacentre-tower-gen-10-17l-intel-/len102d0041",
-"https://www.lenovo.com/dz/fr/p/handheld/legion-go-gen-2/len106g0004"
+"https://www.lenovo.com/dz/fr/p/handheld/legion-go-gen-2/len106g0004",
+"https://www.lenovo.com/dz/fr/p/laptops/legion-laptops/legion-5-series/legion-pro-5i-gen-9-16-inch-intel/len101g0033",
+"https://www.lenovo.com/dz/fr/p/laptops/thinkbook/thinkbook-series/lenovo-thinkbook-16-gen-7-plus-16-inch-amd-laptop/len101b0049"
 ],
 "hp.com": [
 "https://www.hp.com/my-bh/shop/personal-laptops-hp-14s",
@@ -830,8 +851,8 @@
 "https://www.samsung.com/ae/b2b-faqs/smart-signage/can-i-set-up-an-email-address-on-the-flip/"
 ],
 "sony.com": [
-"https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt/video-transcript1",
-"https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt"
+"https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt",
+"https://www.sony.com/ar-bh/audio-components/products/ps-lx3bt"
 ],
 "bose.com": [
 "https://www.bose.com/p/product-sets/SET-PHS-CC.html",
@@ -894,9 +915,9 @@
 "https://www.hoka.com/en/ca/womens-everyday-running-shoes/mach-x-3/1168721.html"
 ],
 "on.com": [
-"https://www.on.com/en-in/products/merino-sock-shf-u-2ug1073/unisex/black-accessories-2UG10730553",
 "https://www.on.com/en-in/products/3-core-shorts-kith-w-1wg1211/womens/black-apparel-1WG12110553",
-"https://www.on.com/en-in/products/cloudmonster-3-hyper-3wg1004/womens/black-ivory-shoes-3WG10041430"
+"https://www.on.com/en-in/products/core-jacket-m-1me1033/mens/taiga-eclipse-apparel-1ME10331914",
+"https://www.on.com/en-in/products/cloudaway-49/womens/black-rock-shoes-49.99129"
 ],
 "converse.com": [
 "https://www.converse.com/de/shop/p/go-2-backpack-unisex/MA5665.html",
@@ -1030,7 +1051,9 @@
 ],
 "calvinklein.us": [
 "https://www.calvinklein.us/en/men/accessories/mens-accessories-sunglasses-eyewear",
-"https://www.calvinklein.us/en/men/shoes/mens-shoes-sandals-slides"
+"https://www.calvinklein.us/en/men/shoes/mens-shoes-sandals-slides",
+"https://www.calvinklein.us/en/calvin-klein-spring-27-collection?ab=nav_ckc_explore",
+"https://www.calvinklein.us/en/calvin-klein-spring-27-collection"
 ],
 "usa.tommy.com": [
 "https://usa.tommy.com/en/suede-moccasin/FM05501.html",
@@ -1075,8 +1098,8 @@
 "https://www.ashleyfurniture.com/p/revare_beach_4-piece_outdoor_sectional/P790P2.html"
 ],
 "menards.com": [
-"https://www.menards.com/main/paint/exterior-paint-stain/exterior-latex-paint/dura-clean-reg-exterior-paint-primer-blue-color-family/duraclnextqt-135-4db-sg/p-60298012570-c-8010.htm",
-"https://www.menards.com/main/paint/exterior-paint-stain/exterior-latex-paint/dura-clean-reg-exterior-paint-primer-yellow-color-family/duraclnext5-220-7db-s/p-60298068293-c-8010.htm"
+"https://www.menards.com/main/building-materials/insulation/foam-board-insulation/silverboard-reg-4-x-8-25-psi-eps-insulation/sbp25s2000s/p-1642874347334202-c-5779.htm",
+"https://www.menards.com/main/doors-windows-millwork/exterior-doors/front-doors/mastercraft-reg-primed-steel-mission-lite-prehung-exterior-door/4145232/p-1546932865066-c-9356.htm"
 ],
 "harborfreight.com": [
 "https://www.harborfreight.com/collections/metalworking/2-piece-welding-and-sheet-metal-clamp-set-30024.html",
@@ -1118,8 +1141,10 @@
 "https://www.iherb.com/pr/weleda-everon-lip-balm-rose-beeswax-0-17-oz-4-8-g/11186"
 ],
 "chewy.com": [
-"https://www.chewy.com/frisco-soft-sided-dog-cat-small-pet/dp/304326",
-"https://www.chewy.com/slowton-car-safety-dog-harness-seat/dp/264099"
+"https://www.chewy.com/mendota-products-large-slip-confetti/dp/144790",
+"https://www.chewy.com/red-dingo-classic-multi-purpose-nylon/dp/165552",
+"https://www.chewy.com/almo-nature-hqs-complete-tuna-recipe/dp/573566",
+"https://www.chewy.com/professionals-choice-horse-magnetic/dp/3492014"
 ],
 "petco.com": [
 "https://petco.com/product/taste-of-the-wild-pacific-stream-grain-free-dry-dog-food-with--smoked-salmon",
@@ -1146,10 +1171,10 @@
 "https://www.discounttire.com/buy-tires/ironman-all-country-cht/p/103860"
 ],
 "abebooks.com": [
-"https://www.abebooks.com/books/rarebooks/30-years-of-extraordinary-sales",
-"https://www.abebooks.com/books/40-influential-illustrated-books",
 "https://www.abebooks.com/abebooks-visits-renaissance-books",
-"https://www.abebooks.com/books/guide-to-collecting-alcoholics-anonymous-big-book"
+"https://www.abebooks.com/books/guide-to-collecting-alcoholics-anonymous-big-book",
+"https://www.abebooks.com/books/30-essential-mystery-authors/",
+"https://www.abebooks.com/art/1950s-movie-posters/"
 ],
 "store.steampowered.com": [
 "https://store.steampowered.com/app/1091500/Cyberpunk_2077/?snr=1_4_seasonalsale__tab-TopGrossing",
@@ -1208,8 +1233,9 @@
 ],
 "marksandspencer.com": [
 "https://www.marksandspencer.com/al/l/baby/shoes-socks-and-tights/",
-"https://www.marksandspencer.com/al/l/home/teapots-cups-and-mugs/milk-jugs-and-sugar-bowls/",
-"https://www.marksandspencer.com/al/l/home/dinnerware/crockery/teapots-and-coffee-mugs/"
+"https://www.marksandspencer.com/al/l/home/dinnerware/crockery/milk-jugs-and-sugar-bowls/",
+"https://www.marksandspencer.com/al/l/home/best-of-marks-and-spencer-home/",
+"https://www.marksandspencer.com/al/l/home/teapots-cups-and-mugs/"
 ],
 "next.co.uk": [
 "https://www.next.co.uk/style/sv304981/e34024",
@@ -1280,16 +1306,20 @@
 "https://www.otto.de/p/edzard-sektkuehler-cara-40-cm-h-21-cm-edelstahl-gehaemmert-hochglanzpoliert-2er-set-CS07IS06V/"
 ],
 "zalando.de": [
-"https://en.zalando.de/boss-hank-formal-shirt-white-bb122d0yr-a11.html",
-"https://en.zalando.de/boss-shirt-white-bb122d22z-a11.html"
+"https://en.zalando.de/levis-new-housemark-polo-shirt-mineral-black-le222p015-q11.html",
+"https://en.zalando.de/adidas-originals-germany-away-1990-national-team-wear-power-green-ad142d07s-m11.html"
 ],
 "digitec.ch": [
 "https://www.digitec.ch/de/s1/product/kontakt-chemie-screen-wipes-100x-reinigung-pc-peripherie-10002033",
-"https://www.digitec.ch/de/s1/product/mennekes-wandsteckdose-twincontact-steckdose-10060129"
+"https://www.digitec.ch/de/s1/product/braun-epilierer-silkepil-epilierer-10060041",
+"https://www.digitec.ch/de/s1/product/xerox-006r03329-y-toner-10089982",
+"https://www.digitec.ch/de/s1/product/verbatim-pack-2-piles-d-2-stk-d-batterien-akkus-10116663"
 ],
 "galaxus.ch": [
 "https://www.galaxus.ch/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054",
-"https://www.galaxus.ch/de/s4/product/hs-praezisions-lehrenband-messlehre-10005386"
+"https://www.galaxus.ch/de/s4/product/hs-praezisions-lehrenband-messlehre-10005411",
+"https://www.galaxus.ch/de/s8/product/clique-basic-half-zip-m-pullover-10006961",
+"https://www.galaxus.ch/de/s4/product/futuro-brw-schruppfraeser-fraeser-10011657"
 ],
 "lidl.de": [
 "https://www.lidl.de/p/edition-wuerttemberg-schwarzriesling-qba-lieblich-literflasche-rotwein-2023/p100000271",
@@ -1419,8 +1449,8 @@
 "https://www.unieuro.it/online/Pentole-e-padelle/Cucina-Mediterranea-Tegame-2-maniglie--cm-26-pidLAG010254032226"
 ],
 "zalando.it": [
-"https://www.zalando.it/boss-hank-camicia-elegante-white-bb122d0yr-a11.html",
-"https://www.zalando.it/boss-camicia-white-bb122d22z-a11.html"
+"https://www.zalando.it/versace-bowling-shirt-polo-blue-1ve22q00h-k11.html",
+"https://www.zalando.it/mr-marvis-mr-marvis-the-easy-shirt-camicia-reserves-0bd22d001-g11.html"
 ],
 "yoox.com": [
 "https://www.yoox.com/ae/30506093RX/item",
@@ -1437,7 +1467,8 @@
 "https://mediaexpert.pl/reklamacja/szczegoly-i-status-reklamacji"
 ],
 "emag.ro": [
-"https://www.emag.ro/lps/fundatia-noua-ne-pasa-centrele-noua-ne-pasa?ref=footer_4_5"
+"https://www.emag.ro/toner-hp-negru-c8543x/pd/EH5MBBBBM/",
+"https://www.emag.ro/lotiune-dupa-ras-nivea-men-pentru-ten-sensibil-100-ml-4005808588763/pd/D46N9BBBM/"
 ],
 "amazon.ca": [
 "https://www.amazon.ca/Philips-HP6341-00-LadyShaver-Electric/dp/B009T0537W/?_encoding=UTF8&amp;pd_rd_w=7IXLJ&amp;content-id=amzn1.sym.fc639f3a-39dc-467c-a4c5-db5c2a9cf2aa&amp;pf_rd_p=fc639f3a-39dc-467c-a4c5-db5c2a9cf2aa&amp;pf_rd_r=TM3CBAS509BD8D8Y3RXG&amp;pd_rd_wg=d4N2B&amp;pd_rd_r=7099cda1-78a4-40ab-8f75-f3a4537ea348&amp;ref_=pd_hp_d_r_atf_fabric-prism-a-cml-pbdd-lu-w3",
@@ -1449,7 +1480,9 @@
 ],
 "canadiantire.ca": [
 "https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html",
-"https://www.canadiantire.ca/en/pdp/bright-polka-dot-balloons-20-pk-8421389p.html"
+"https://www.canadiantire.ca/en/pdp/bright-polka-dot-balloons-20-pk-8421389p.html",
+"https://www.canadiantire.ca/en/pdp/duck-glitter-tape-2992444p.html",
+"https://www.canadiantire.ca/en/pdp/coleman-2-6hp-outboard-motor-0798526p.html"
 ],
 "walmart.ca": [
 "https://www.walmart.ca/en/ip/Grim-Hooded-Ghost-Men-s-Costume/6000208240266",
@@ -1470,10 +1503,10 @@
 "https://www.shoppersdrugmart.ca/logitech-mx-master-3s-wireless-mouse/p/BB_097855174819?variantCode=097855174819"
 ],
 "sportchek.ca": [
-"https://www.sportchek.ca/en/pdp/nike-sportswear-women-s-essentials-futura-icon-long-sleeve-t-shirt-13149581f.html",
-"https://www.sportchek.ca/en/pdp/on-men-s-cloud-running-shoes-breathable-mesh-12386630f.html",
 "https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html",
-"https://www.sportchek.ca/en/pdp/mustang-survival-mit-70-inflatable-automatic-pfd-10661923f.html"
+"https://www.sportchek.ca/en/pdp/mustang-survival-mit-70-inflatable-automatic-pfd-10661923f.html",
+"https://www.sportchek.ca/en/pdp/nike-sportswear-women-s-essentials-futura-icon-long-sleeve-t-shirt-13149581f.html",
+"https://www.sportchek.ca/en/pdp/on-men-s-cloud-running-shoes-breathable-mesh-12386630f.html"
 ],
 "indigo.ca": [
 "https://indigo.ca/products/le-reve-du-luth-de-jade-1",
@@ -1506,8 +1539,8 @@
 "https://amazon.com.au/JEMITOP-Stretch-Wrinkle-Shirts-Wedding/dp/B0CQX35826/ref=is_sr_dp_3?dib=eyJ2IjoiMSJ9.Fjmh2tGbs1szHlfPGeISyPbP5Mk2fddOH1Mg6kjZ6tPNszz0GuWC84PIln19KdGKU4hvJZnGyEFu1bOfq15odpM9pulZQhY8UP1CV2ol0bwRcNW5aoKEObLkb2bUAS7R-pBVCfChe_91dYR-0FaeNZ3jhe_gPVBP_DzDnoEw5fnl-hJG0Xq0c3nH8yNZlalfnm5MD8LVjken4X465b7RHCHUJ9w2ByaHpLBeUk-_pYssOhqlxPjLO1oPv50oWnP_gxiqzIAJp5TICM66GskVHAFHzeTptqctbSnZYZ0RaX0.1i4k3DVwPpoKhK2gcAsCnqmDdLtdkCEM8O3GnYQh16k&amp;dib_tag=se&amp;keywords=shirt&amp;qid=1791130186&amp;sr=8-3"
 ],
 "jbhifi.com.au": [
-"https://jbhifi.com.au/products/google-pixel-9-pro-xl-256gb-obsidian-refurbished-very-good-1",
-"https://jbhifi.com.au/products/apple-ipad-9th-gen-64gb-wi-fi-space-gray-refurbished-excellent"
+"https://jbhifi.com.au/products/apple-iphone-12-mini-64gb-blue-refurbished-as-new",
+"https://jbhifi.com.au/products/dapol-oo-6-wheel-milk-tank-independent-milk-supplies"
 ],
 "harveynorman.com.au": [
 "https://harveynorman.com.au/computers-tablets/latest-technology/next-gen-ai-laptops",
@@ -1523,8 +1556,8 @@
 "https://www.kmart.com.au/product/bianca-2pk-kiara-square-velvet-floral-decor-cushion-43x43cm-plush-polyester-blooms-multi-110136398/"
 ],
 "myer.com.au": [
-"https://www.myer.com.au/buy/0-2-tog-sleeping-bag",
-"https://www.myer.com.au/buy/best-spray-tan-gun"
+"https://www.myer.com.au/p/breville-the-toast-select-luxe-in-noir-bta735nre4ian1",
+"https://www.myer.com.au/p/marcs-malaga-crossbody-bag-in-forest"
 ],
 "davidjones.com": [
 "https://davidjones.com/product/dyson-airsmooth-hot-brush-ceramic-pink-%7C-rose-gold-28924788",
@@ -1584,8 +1617,10 @@
 "https://www.biccamera.com/bc/item/15382007/?ref=toppage"
 ],
 "dmm.com": [
-"https://book.dmm.com/product/4089248/b950athes06847/",
-"https://book.dmm.com/product/4183655/b950athes06842/"
+"https://book.dmm.com/product/585420/b900alds21979/",
+"https://book.dmm.com/product/4308621/b999bsqex21057/",
+"https://book.dmm.com/product/926525/b388atabd02127/",
+"https://book.dmm.com/product/743159/b355jakta31732/"
 ],
 "jp.mercari.com": [
 "https://jp.mercari.com/item/m54293789933",
@@ -1619,8 +1654,8 @@
 "https://www.coupang.com/vp/products/8702955094"
 ],
 "11st.co.kr": [
-"https://promo.11st.co.kr/view/p/20260312-nightmarketnew",
-"https://promo.11st.co.kr/view/p/20240923-10minutesrush"
+"https://www.11st.co.kr/products/9222277381",
+"https://www.11st.co.kr/products/1645448114"
 ],
 "ssg.com": [
 "https://www.ssg.com/item/itemView.ssg?itemId=1000043901189",
@@ -1683,7 +1718,9 @@
 ],
 "world.taobao.com": [
 "https://world.taobao.com/product/wholesale.htm",
-"https://world.taobao.com/dianpu/111481369.htm"
+"https://world.taobao.com/dianpu/111481369.htm",
+"https://world.taobao.com/dianpu/104736810.htm",
+"https://world.taobao.com/dianpu/60463921.htm"
 ],
 "amazon.com.br": [
 "https://www.amazon.com.br/Alma-Genius-Raquete-Tennis-Skagen/dp/B0GYFNLWG5/?_encoding=UTF8&amp;pd_rd_w=YQnzF&amp;content-id=amzn1.sym.28721acd-e7fb-4a0b-b158-6c23d63bbc96&amp;pf_rd_p=28721acd-e7fb-4a0b-b158-6c23d63bbc96&amp;pf_rd_r=VP0ZGG2S2T16VBB1EBDB&amp;pd_rd_wg=rH3Rp&amp;pd_rd_r=7e00cc4e-6b16-4b63-b817-13d443f76f69&amp;ref_=pd_hp_d_r_atf_dealz_wd_des",
@@ -1809,7 +1846,9 @@
 ],
 "bookdepository.com": [
 "https://bookdepository.com/dp/B07984JN3L?plattr=ACOMFO&amp;ie=UTF-8",
-"https://bookdepository.com/live/channel/c644af2a-979e-4464-94d5-9a04aa3cfa6b?ref=books_dsk_sn_amazon-books-91e83"
+"https://bookdepository.com/live/channel/c644af2a-979e-4464-94d5-9a04aa3cfa6b?ref=books_dsk_sn_amazon-books-91e83",
+"https://bookdepository.com/live/broadcast/ec8d838f-895a-4298-90dc-c148ae1d4c15?ref_=asvh_player_link",
+"https://bookdepository.com/Anthony-William/e/B01062IX0K/?_encoding=UTF8&amp;node=&amp;pf_rd_p=a3778317-7e03-4eec-a77a-4522fa528c9b&amp;pf_rd_r=DNRZX8SZH6VJWDAV23BJ&amp;ref_=bktmUS_ASAP_ASAP_CB_Q426"
 ],
 "orbitkey.com": [
 "https://orbitkey.com/products/disney-orbitkey-travel-sling-3l-winnie-the-pooh",
@@ -1838,7 +1877,1491 @@
 "https://www.box.co.uk/02njx-dell-pro-16-intel-core-ultra-5-235u-16-gb.html"
 ],
 "barnesandnoble.com": [
-"https://barnesandnoble.com/products/9798997477912",
-"https://barnesandnoble.com/products/2940183360561"
+"https://barnesandnoble.com/products/2940197254054",
+"https://barnesandnoble.com/products/2940185548929"
+],
+"bjs.com": [
+"https://www.bjs.com/product/5-ct-tw-diamond-anniversary-band-in-10k-white-gold/3000000000003227782/"
+],
+"nordstromrack.com": [
+"https://www.nordstromrack.com/s/national-comfort-evita-bootie-women/7987787",
+"https://www.nordstromrack.com/s/the-travel-collection-new-york-travel-book-6-piece-makeup-brush-set/7963785"
+],
+"kohls.com": [
+"https://www.kohls.com/product/prd-1107/lee-carpenter-jeans.jsp",
+"https://www.kohls.com/product/prd-1611381/kentucky-wildcats-leather-secretary-wallet.jsp"
+],
+"bloomingdales.com": [
+"https://www.bloomingdales.com/shop/product/michael-aram-white-orchid-vanity-tray?ID=1775841",
+"https://www.bloomingdales.com/shop/product/interlude-home-taylor-bedside-chest?ID=5720923"
+],
+"dillards.com": [
+"https://www.dillards.com/p/cezanne-champagne-chevron-weave-kimono/522279279",
+"https://www.dillards.com/p/ray-ban-mens-rb3845-explorer-v-60mm-oval-sunglasses/519225742"
+],
+"jcpenney.com": [
+"https://www.jcpenney.com/p/true-fit-f-si2-womens-35mm-5-ct-tw-lab-grown-white-diamond-10k-gold-eternity-wedding-band/ppr5008804653?pTmplType=regular",
+"https://www.jcpenney.com/p/nearly-natural-11-foot-pre-lit-pine-christmas-tree/ppr5008179860?pTmplType=regular"
+],
+"belk.com": [
+"https://www.belk.com/p/endless-rose-crossed-halter-neck-cut-out-knit-mini-dress/11772890.html"
+],
+"bedbathandbeyond.com": [
+"https://www.bedbathandbeyond.com/the-outdoor-oasis-shop"
+],
+"qvc.com": [
+"https://www.qvc.com/p/kaplan-md-diamond-contour-super-size-2oz-%26-1oz-eye-serum-2pc-set/A736629"
+],
+"hsn.com": [
+"https://www.hsn.com/shop/customer-picks/1845"
+],
+"bhphotovideo.com": [
+"https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html",
+"https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html/reviews"
+],
+"bestbuy.com": [
+"https://www.bestbuy.com/site/3-year-accidental-geek-squad-protection/6003001.p?skuId=6003001",
+"https://www.bestbuy.com/site/5-year-standard-geek-squad-protection/8644059.p?skuId=8644059",
+"https://www.bestbuy.com/site/batman-v-superman-dawn-of-justice-4k-ultra-hd-blu-ray-2016/35198983.p?skuId=35198983",
+"https://www.bestbuy.com/site/love-boat-season-two-vol-1-4-discs-fullscreen-subtitle-dvd/9142527.p?skuId=9142527"
+],
+"woot.com": [
+"https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_image",
+"https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_price",
+"https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_tl",
+"https://forums.woot.com/t/coupons-how-to-redeem-and-terms-and-conditions/1440656"
+],
+"adorama.com": [
+"https://www.adorama.com/hoodman-cinema-strap-hoodloupe-3-0-video-shooting/p/hnhslrm",
+"https://www.adorama.com/wagan-fred-light-car-safety-3-pack-bag/p/wag26393"
+],
+"monoprice.com": [
+"https://www.monoprice.com/p/resources"
+],
+"abt.com": [
+"https://www.abt.com/Bose-Sport-Open-Earbuds-in-White-Smoke-9011490020/p/249077.html",
+"https://www.abt.com/Burberry-Sunglasses-55mm-with-Dark-Grey-Lenses-BE4458U346487/p/221375.html"
+],
+"beachcamera.com": [
+"https://beachcamera.com/products/sony-wireless-noise-cancelling-headphone-black-whch730n-b",
+"https://beachcamera.com/products/canon-eos-r10-mirrorless-camera-18-45mm-lens-content-creator-kit-accessories-bundle"
+],
+"buydig.com": [
+"https://www.buydig.com/shop/product/203203DE5420I5G11DREF/203-Trading-14-Latitude-5420-Non-touch-Laptop-Refurbished-203DE5420i5G11DREF",
+"https://www.buydig.com/shop/product/BFDTHROWCRM/Barefoot-Dreams-CozyChic-Safari-Throw-Blanket-Creamstone-Leopard"
+],
+"focuscamera.com": [
+"https://focuscamera.com/products/lexar-lsdmi32gbbnl633-photography-accessories-memory-cards-accessories",
+"https://focuscamera.com/products/sony-wh1000xm4cb-waa-audio-electronics-headphones-earbuds"
+],
+"electronicexpress.com": [
+"https://www.electronicexpress.com/2026-anniversary-sale"
+],
+"mpb.com": [
+"https://www.mpb.com/en-us/product/-canon-xf300-camcorder",
+"https://www.mpb.com/en-us/product/canon-eos-m"
+],
+"connection.com": [
+"https://www.connection.com/product/logitech-desktop-mk120-slim-keyboard-mouse-combo-usb-black/920-002565/11445110"
+],
+"wacom.com": [
+"https://www.wacom.com/en-in/products/wacom-intuos-pro-2017",
+"https://www.wacom.com/en-in/products/portable-pads",
+"https://www.wacom.com/en-in/products/wacom-movinkpad-11",
+"https://www.wacom.com/en-in/products/wacom-movinkpad-pro-14"
+],
+"insight.com": [
+"https://www.insight.com/en_US/shop/product/R100X150V1M/PANDUIT/R100X150V1M/Panduit---labels---100-label-s----1-5-in-x-1-in/",
+"https://www.insight.com/en_US/shop/product/R30210315-1/HID+GLOBAL/R30210315-1/HID-OMNIKEY-3021---SMART-card-reader---USB---TAA-Compliant/"
+],
+"shop.asus.com": [
+"https://shop.asus.com/mx/tw-deals-page-special-event/tw-rog-x-evangelion.html"
+],
+"corsair.com": [
+"https://www.corsair.com/br/pt/p/pc-components-accessories/cssd-upgradekit/ssd-and-hard-disk-drive-cloning-kit-cssd-upgradekit",
+"https://www.corsair.com/br/pt/p/memory/cmk32gx4m2d3000c16/vengeancea-lpx-32gb-2-x-16gb-ddr4-dram-3000mhz-c16-memory-kit-black-cmk32gx4m2d3000c16"
+],
+"razer.com": [
+"https://www.razer.com/sg-en/pc/gaming-keyboards-and-keypads",
+"https://www.razer.com/gamer-room-lights/razer-aether-standing-light-bars",
+"https://www.razer.com/sg-en/gaming-keyboards/razer-huntsman-v3-pro"
+],
+"store.acer.com": [
+"https://store.acer.com/da-dk/tilbehor/tilbehor-og-mini-docks"
+],
+"steelseries.com": [
+"https://steelseries.com/bg-bg/gaming-accessories/travel-dongle-for-sensei-rival-pro?color=black",
+"https://steelseries.com/bg-bg/gaming-accessories/travel-dongle-for-sensei-rival-pro?color=black"
+],
+"hyperx.com": [
+"https://hyperx.com/products/quadcast-s-shield-pop-filter",
+"https://hyperx.com/products/quadcast-s-caster-arm-bundle"
+],
+"nzxt.com": [
+"https://nzxt.com/products/player-three",
+"https://nzxt.com/products/player-two"
+],
+"elgato.com": [
+"https://www.elgato.com/ca/fr/p/stream-deck-neo-black",
+"https://www.elgato.com/ca/en/p/wave-panels-starter-set-blue"
+],
+"anker.com": [
+"https://www.anker.com/products/a8623",
+"https://www.anker.com/products/a2933-anker-prime-25w-qi2-wireless-car-charger"
+],
+"us-store.msi.com": [
+"https://us-store.msi.com/2026-Gaming-PC-Offer",
+"https://us-store.msi.com/Laptops/Laptop-Accessories/Power-Adapters/957-15431P-101",
+"https://us-store.msi.com/Desktops/business-and-productivity/cubi-series/Cubi-5-12M-016BUS",
+"https://us-store.msi.com/Monitors/Gaming-Monitors/MAG-Series-Monitor/MAG-273QP-QD-OLED-X24"
+],
+"logitechg.com": [
+"https://www.logitechg.com/ar-ae/shop/p/g502-x-plus-wireless-lightforce",
+"https://www.logitechg.com/ar-ae/shop/p/g502-hero-gaming-mouse",
+"https://www.logitechg.com/ar-ae/shop/p/a50-x-astro-wireless-headset",
+"https://www.logitechg.com/ar-ae/shop/p/a10-gen-2"
+],
+"logitech.com": [
+"https://www.logitech.com/en-in/shop/p/mx-keypad",
+"https://www.logitech.com/en-in/shop/p/ergo-m575s-wireless-trackball",
+"https://www.logitech.com/en-in/products/combos/pop-icon-combo",
+"https://www.logitech.com/en-in/products/tablet-keyboards/keys-to-go2-universal"
+],
+"satechi.net": [
+"https://satechi.net/products/slim-ex-wireless-mouse",
+"https://satechi.net/products/onthego-5-in-1-multiport-adapter"
+],
+"sennheiser-hearing.com": [
+"https://www.sennheiser-hearing.com/cx-true-wireless-range/",
+"https://www.sennheiser-hearing.com/en-AE/p/bt-t100/"
+],
+"belkin.com": [
+"https://www.belkin.com/au/p/rockstar-10-port-usb-charging-station%C2%A0/B2B139au.html",
+"https://www.belkin.com/au/p/2-port-single-head-modular-secure-kvm-switch-base-unit-pp4.0-w-remote/F1DN102MOD-BA-4.html",
+"https://www.belkin.com/au/p/4-port-single-head-modular-secure-kvm-switch-base-unit-pp4.0-w-remote/F1DN104MOD-BA-4.html",
+"https://www.belkin.com/au/p/power-bank-10k-with-display/BPB027fqBK.html"
+],
+"jbl.com": [
+"https://www.jbl.com/1046.html",
+"https://www.jbl.com/590-0103.html"
+],
+"audio-technica.com": [
+"https://www.audio-technica.com/ae4100-le.html",
+"https://www.audio-technica.com/900-series.html"
+],
+"gamestop.com": [
+"https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+"https://www.gamestop.com/video-games/xbox-one/products/jagged-alliance-rage---xbox-one/178685.html"
+],
+"gear.bethesda.net": [
+"https://gear.bethesda.net/products/the-elder-scrolls-v-skyrim-playing-cards",
+"https://gear.bethesda.net/products/nuka-cade-token"
+],
+"gear.blizzard.com": [
+"https://gear.blizzard.com/products/wowcmh0036-world-of-warcraft-azeroth-forever-trucker-hat",
+"https://gear.blizzard.com/products/overnv0026-overwatch-anran-sensu-fan"
+],
+"secretlab.co": [
+"https://secretlab.co/products/memory-foam-lumbar-pillow-pokemon-groudon-and-kyogre-edition",
+"https://secretlab.co/products/titan-evo-24-r-nn-0107"
+],
+"noblechairs.com": [
+"https://noblechairs.com/products/memory-foam-pillow-set-star-trek-scotty",
+"https://noblechairs.com/products/memory-foam-pillow-set-star-trek-spock"
+],
+"klipsch.com": [
+"https://www.klipsch.com/2019-true-earphones-pre-order-notification-sign-up/",
+"https://www.klipsch.com/products/courtyard-4-1-landscape-speaker-system/",
+"https://www.klipsch.com/products/kd-10sw-10-subwoofer-klipsch-certified-factory-refurbished/",
+"https://www.klipsch.com/products/new-york-party-speaker/"
+],
+"fye.com": [
+"https://fye.com/products/i-love-70s-movies-trivia-card-game_fye-000000840391174580",
+"https://fye.com/products/cookierun-braverse-tcg-festival-arena-booster-pack_fye-000008800359310353"
+],
+"athleta.gap.com": [
+"https://athleta.gap.com/browse/product.do?pid=198671002",
+"https://athleta.gap.com/browse/product.do?pid=578068042"
+],
+"gymshark.com": [
+"https://gymshark.com/products/gymshark-700ml-bottle-bottles-black-aw26",
+"https://gymshark.com/products/gymshark-700ml-bottle-bottles-blue-aw26"
+],
+"aloyoga.com": [
+"https://aloyoga.com/products/a0518u-performance-conquer-headband-espresso",
+"https://aloyoga.com/products/a0801u-colorblock-visor-black-white"
+],
+"vuoriclothing.com": [
+"https://vuoriclothing.com/products/outdoor-trainer-shell-azure-linen-texture",
+"https://vuoriclothing.com/products/coastal-tote-natural"
+],
+"hottopic.com": [
+"https://www.hottopic.com/shop/project-hail-mary-rocky/",
+"https://www.hottopic.com/shop/mickey-mouse-crossbody-bag/",
+"https://www.hottopic.com/shop/pabst-blue-ribbon-shirts/",
+"https://www.hottopic.com/shop/front-zipper-pocket-backpacks/"
+],
+"boxlunch.com": [
+"https://www.boxlunch.com/shop/winnie-the-pooh-tshirt/",
+"https://www.boxlunch.com/shop/kingdom-hearts-t-shirts/",
+"https://www.boxlunch.com/shop/turning-red-home-decor/",
+"https://www.boxlunch.com/shop/symbiote-spider-man-shirts/"
+],
+"nobullproject.com": [
+"https://nobullproject.com/products/mens-nobull-hoodie-pineneedle",
+"https://nobullproject.com/products/mens-gunmetal-gray-illusions-journey-2"
+],
+"reebok.com": [
+"https://reebok.com/products/reebok-premier-road-ultra-espresso-dark-brown",
+"https://reebok.com/products/reebok-premier-road-ultra-chalk-vintage-chalk"
+],
+"stance.com": [
+"https://stance.com/products/spice-force-five-black",
+"https://stance.com/products/pocahontas-by-estee-lilacice"
+],
+"champssports.com": [
+"https://www.champssports.com/product/model/nike-reactx-pegasus-trail-5-mens/442518.html",
+"https://www.champssports.com/product/model/adidas-adizero-electric-aab-mens/450156.html"
+],
+"kidsfootlocker.com": [
+"https://www.kidsfootlocker.com/product/model/nike-air-force-1-low-boys-toddler/100210.html",
+"https://www.kidsfootlocker.com/product/model/lckr-dont-trip-graphic-t-shirt-boys-grade-school/452615.html"
+],
+"stadiumgoods.com": [
+"https://stadiumgoods.com/products/checkered-monogram-bucket-hat-yellow-black-193650",
+"https://stadiumgoods.com/products/cross-bandana-bucket-hat-black-white-193654"
+],
+"sierra.com": [
+"https://www.sierra.com/pet-beds-and-furniture~d~50/"
+],
+"salomon.com": [
+"https://www.salomon.com/de-at/product/trail-gaiters-high-ld7276",
+"https://www.salomon.com/de-at/product/equipe-m-and-c5-li1512"
+],
+"chubbiesshorts.com": [
+"https://chubbiesshorts.com/products/the-mystery-box",
+"https://chubbiesshorts.com/products/mens-santa-claus-shorts-ol-st-nicks"
+],
+"colehaan.com": [
+"https://colehaan.com/products/mens-nylon-puffer-vest-t40517",
+"https://colehaan.com/products/womens-reversible-mac-rain-coat-t10692"
+],
+"stevemadden.com": [
+"https://stevemadden.com/products/sc-lace2-red",
+"https://stevemadden.com/products/bhelga-tan-multi"
+],
+"aldoshoes.com": [
+"https://aldoshoes.com/products/sveltia-gold",
+"https://aldoshoes.com/products/lisbonn-white-overflow"
+],
+"clarksusa.com": [
+"https://www.clarksusa.com/en-us/clarks-200-book/26189848-p",
+"https://www.clarksusa.com/en-us/wallabee/26185449-p",
+"https://www.clarksusa.com/en-us/measure-at-home-with-tape-measure"
+],
+"moosejaw.com": [
+"https://www.moosejaw.com/f/camp-hike-new-arrivals",
+"https://www.moosejaw.com/f/chubbies-swim-trunks-clothing"
+],
+"bananarepublic.gap.com": [
+"https://bananarepublic.gap.com/browse/product.do?pid=405006002",
+"https://bananarepublic.gap.com/browse/product.do?pid=796118012"
+],
+"abercrombie.com": [
+"https://www.abercrombie.com/shop/wd/mens-tops-new-arrivals",
+"https://www.abercrombie.com/shop/wd/mens-bottoms-new-arrivals"
+],
+"hollisterco.com": [
+"https://www.hollisterco.com/shop/wd/new-641669241",
+"https://www.hollisterco.com/shop/wd/womens-tops-new-arrivals"
+],
+"ae.com": [
+"https://www.ae.com/ca/en/p/men/tops/jackets/ae-x-umbro-warm-up-jacket/0101_1891_410",
+"https://www.ae.com/ca/en/p/men/boxer-briefs/6-boxer-briefs/aeo-mens-food-6-flex-boxer-brief/0236_0091_233"
+],
+"urbanoutfitters.com": [
+"https://www.urbanoutfitters.com/de-de/shop/the-world-according-to-snoopy-by-charles-m-schulz",
+"https://www.urbanoutfitters.com/de-de/shop/bdg-lulu-mix-media-canvas-bag"
+],
+"ae.com/aerie": [
+"https://www.ae.com/resources/36e67b03c392a6d073ca760a2537f00c14d00114d3583"
+],
+"anthropologie.com": [
+"https://www.anthropologie.com/anthrohome/shop/anthropologie-e-gift-card8",
+"https://www.anthropologie.com/anthrohome/shop/house-of-hackney-hydrangea-paint"
+],
+"freepeople.com": [
+"https://www.freepeople.com/fpmovement/shop/2-way-soft-headband/",
+"https://www.freepeople.com/fpmovement/shop/bellroy-market-tote-bag/"
+],
+"revolve.com": [
+"https://www.revolve.com/malbon-swimsuits-coverups-coverups/br/a43493/"
+],
+"fwrd.com": [
+"https://www.fwrd.com/new-arrivals-20261010/f19034/?navsrc=main",
+"https://www.fwrd.com/new-arrivals-all-new-items/7f5946/?navsrc=hpbig2_2&hppos=2_2",
+"https://www.fwrd.com/product-saint-laurent-jeanne-slingback-pump-in-nero/SLAU-WZ1242/?d=Womens&hpsrc=rec_pop",
+"https://www.fwrd.com/product-saint-laurent-le-loafer-mule-mocassin-in-nero/SLAU-WZ1541/?d=Womens&hpsrc=rec_pop"
+],
+"cos.com": [
+"https://www.cos.com/de-at/men/accessories/bagswallets/walletscardholders/product/leather-wallet-dark-green-1298854001"
+],
+"stories.com": [
+"https://www.stories.com/de-at/product/studded-alice-band-cognacgold-1296670001/",
+"https://www.stories.com/de-at/product/sculpt-and-shape-medium-1216252003/"
+],
+"shopbop.com": [
+"https://www.shopbop.com/ci/beauty/skincare/how-to-layer-makeup-serum.html",
+"https://www.shopbop.com/men-brands-gitman-vintage/br/v=1/28578.htm?f=MAShirtSleeve-Long+Sleeve",
+"https://www.shopbop.com/patbo/br/v=1/53125.htm?f=colors-Green",
+"https://www.shopbop.com/jewelry-accessories-home-tabletop-table-linens/br/v=1/69596.htm?f=colors-Silver"
+],
+"wrangler.com": [
+"https://www.wrangler.com/shop/boys-checotah-long-sleeve-western-snap-shirt-BC.html",
+"https://www.wrangler.com/en-ca/shop/george-strait-cowboy-cut-original-fit-jean-in-heavyweight-stone-denim-13MGSHD.html"
+],
+"lee.com": [
+"https://www.lee.com/shop/mens-legendary-slim-straight-jean-20035.html",
+"https://www.lee.com/shop/boys-stripe-twitch-logo-hoodie-tee-B4T1253.html"
+],
+"eastdane.com": [
+"https://eastdane.com/estoppage177/c978180d-4905-416f-8e28-0fa8c04db3de",
+"https://eastdane.com/men-whats-new/br/v=1/19184.htm",
+"https://eastdane.com/men-clothing/br/v=1/19396.htm",
+"https://eastdane.com/men-shoes/br/v=1/19397.htm"
+],
+"jcrew.com": [
+"https://www.jcrew.com/buy/bubble-skirts-0aaz00a",
+"https://www.jcrew.com/buy/girls-midi-skirts-0dyz06a"
+],
+"madewell.com": [
+"https://www.madewell.com/p/womens/clothing/sweaters/cardigans/the-sophia-cardigan-in-100-softwool/OB238/",
+"https://www.madewell.com/p/womens/more-sizes/tall/jeans/the-tall-jules-slim-straight-jean-in-rinse-wash/NY711/"
+],
+"factory.jcrew.com": [
+"https://factory.jcrew.com/p/gift-card-and-boxes/shipping-protection/999999664",
+"https://factory.jcrew.com/p/CS756"
+],
+"express.com": [
+"https://www.express.com/geo/a/athletic-slim-stretch-jeans-compared-with-baggy-hyper-stretch-jeans",
+"https://www.express.com/geo/a/brown-leopard-print-scarf-versus-mini-leopard-print-scarf"
+],
+"forever21.com": [
+"https://forever21.com/products/01409339",
+"https://forever21.com/products/01408314"
+],
+"pacsun.com": [
+"https://www.pacsun.com/no-tomorrow/x-civil-active-leopard-straight-leg-sweatpants-0141460120012.html",
+"https://www.pacsun.com/star-wars-vader-oversized-t-shirt-0097460120186.html"
+],
+"zumiez.com": [
+"https://www.zumiez.com/zumiez-maximal-gothic-large-tote-bag.html",
+"https://www.zumiez.com/zumiez-relic-large-tote-bag-1.html"
+],
+"chicos.com": [
+"https://www.chicos.com/store/product/silver-tone-drop-pendant-earrings/100022650",
+"https://www.chicos.com/store/product/miraclesuit-beach-jacquard-dress/570403300"
+],
+"buckle.com": [
+"https://www.buckle.com/mens/hats/promotion-assortments:2-for-32",
+"https://www.buckle.com/bke-jake-boot-stretch-jean/prd-16674GPB15403"
+],
+"whitehouseblackmarket.com": [
+"https://www.whitehouseblackmarket.com/store/product/pav-accent-wide-stretch-bracelet/570266522",
+"https://www.whitehouseblackmarket.com/store/product/chiffon-pleated-strapless-gown/570395388"
+],
+"brooksbrothers.com": [
+"https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728221",
+"https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728210",
+"https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728317",
+"https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728242"
+],
+"torrid.com": [
+"https://torrid.com/todays-deals/shop-clothing-intimates-1/?promo_id=Global&amp;promo_name=TorridCash_UltimateWeekend&amp;promo_creative=TextOnly&amp;promo_position=Global1_Slot1"
+],
+"lanebryant.com": [
+"https://www.lanebryant.com/cacique-intimates/bras/no-wire-bras-bralettes",
+"https://www.lanebryant.com/long-sleeve-v-neck-tunic-tee/prd-416811.html?dwvar_416811_color=0000001711&amp;catid=",
+"https://www.lanebryant.com/long-sleeve-v-neck-tunic-tee/prd-416811.html?dwvar_416811_color=0000001711"
+],
+"talbots.com": [
+"https://www.talbots.com/winter-boucle-coat/P264031007.html"
+],
+"allmodern.com": [
+"https://www.allmodern.com/lighting/pdp/bedonia-2-light-22-semi-flush-mount-a001190430.html",
+"https://www.allmodern.com/wall-decor-mirrors/pdp/summer-solstice-framed-on-canvas-by-olivia-st-claire-print-a100013616.html",
+"https://www.allmodern.com/furniture/pdp/zeller-79-media-console-a000950444.html",
+"https://www.allmodern.com/furniture/pdp/arnault-coffee-table-a001073796.html"
+],
+"jossandmain.com": [
+"https://www.jossandmain.com/lighting/pdp/monae-glass-flush-mount-j110008314.html",
+"https://www.jossandmain.com/lighting/pdp/jeanine-ceramic-novelty-lamp-j100003425.html"
+],
+"birchlane.com": [
+"https://www.birchlane.com/lighting/pdp/4-light-fabric-semi-flush-mount-ceiling-light-fixture-b110023765.html",
+"https://www.birchlane.com/furniture/pdp/alayaa-upholstered-arm-chair-goms1531.html"
+],
+"perigold.com": [
+"https://www.perigold.com/outdoor/pdp/chelsea-house-metal-cachepot-chos2066.html",
+"https://www.perigold.com/kitchen/pdp/global-knives-classic-85-serrated-bread-knife-glxb1008.html"
+],
+"potterybarnkids.com": [
+"https://www.potterybarnkids.com/products/cityscape-mural/",
+"https://www.potterybarnkids.com/products/naturalist-flushmount/"
+],
+"ethanallen.com": [
+"https://www.ethanallen.com/en_US/shop-rooms-oceans-of-delight-bedroom/mirella-cadet-fabric-by-the-yard/22583.html",
+"https://www.ethanallen.com/en_US/shop-decor-artwork-framed-artwork-abstract/azalea%27s-memory/073194.html"
+],
+"cb2.com": [
+"https://www.cb2.com/eastman-white-performance-fabric-sofa-75-105/f39220",
+"https://www.cb2.com/ripple-88-sofa-illecebrous-black-star/s184466"
+],
+"roomstogo.com": [
+"https://www.roomstogo.com/furniture/product/a-day-in-mars-blue-artwork/99416743",
+"https://www.roomstogo.com/furniture/product/belia-gray-9-pc-dual-power-reclining-sectional-living-room/1338994P"
+],
+"pier1.com": [
+"https://pier1.com/products/sterling-butterfly-ornament",
+"https://pier1.com/products/nutter-butter-ornament"
+],
+"worldmarket.com": [
+"https://www.worldmarket.com/p/indoor-rug-pad-112.html",
+"https://www.worldmarket.com/p/nordic-ware-red-nonstick-formed-bundt-cake-pan-118085.html"
+],
+"surlatable.com": [
+"https://www.surlatable.com/product/le-creuset-signature-deep-round-dutch-oven-6-5-qt/10020436",
+"https://www.surlatable.com/product/made-in-ceramiclad-2-0-non-stick-2-piece-skillet-set-10-12/10451771"
+],
+"la-z-boy.com": [
+"https://www.la-z-boy.com/p/skyline-end-table/_/R-010-915",
+"https://www.la-z-boy.com/p/weatherford-cornsilk-nightstand/_/R-75-141",
+"https://www.la-z-boy.com/p/laurel-chair--a-half-in-stock/_/R-655411",
+"https://www.la-z-boy.com/p/liam-power-wall-reclining-loveseat-w-headrest--lumbar/_/R-32X786"
+],
+"pbteen.com": [
+"https://www.pbteen.com/products/florette-reversible-coverlet/",
+"https://www.pbteen.com/products/harry-potter-gold-knight-bus-table-lamp/",
+"https://www.pbteen.com/products/leather-paris-coffee-table-book/"
+],
+"stanley1913.com": [
+"https://stanley1913.com/products/the-quencher\u00ae-protour-flip-straw-tumbler-20-oz",
+"https://stanley1913.com/products/everyday-camp-mug-set-11-oz"
+],
+"fellowproducts.com": [
+"https://fellowproducts.com/products/holiday-blend-2026",
+"https://fellowproducts.com/products/felloween-2026"
+],
+"raymourflanigan.com": [
+"https://www.raymourflanigan.com/accents/small-space-ottomans--poufs",
+"https://www.raymourflanigan.com/accents/mirrors/ivy-collection-light-brown-wood-wall-mirror-300143730",
+"https://www.raymourflanigan.com/accents/cabinets/aubrey-bar-cabinet-374155111",
+"https://www.raymourflanigan.com/accents/cabinets/karrigan-accent-chest-374150628"
+],
+"casper.com": [
+"https://casper.com/products/freshman-bundle",
+"https://casper.com/products/comfy-bundle-calking-fog"
+],
+"fastenal.com": [
+"https://fastenal.com/product/all",
+"https://fastenal.com/product/Abrasives?fsi=1&amp;categoryId=600948",
+"https://fastenal.com/product/Electrical?fsi=1&amp;categoryId=601280",
+"https://fastenal.com/product/Fasteners?fsi=1&amp;categoryId=600000"
+],
+"tuftandneedle.com": [
+"https://tuftandneedle.com/products/snooz-go-travel-white-noise-machine",
+"https://tuftandneedle.com/products/snooz-pro-white-noise-machine-midnight"
+],
+"purple.com": [
+"https://purple.com/bundles/harmony-pillow-softstretch-sheets",
+"https://purple.com/bundles/classic-mattress-bed-set",
+"https://purple.com/bundles/restore-hybrid-mattress-bedding-set",
+"https://purple.com/presidents-day-mattress-sale"
+],
+"nectarsleep.com": [
+"https://www.nectarsleep.com/p/sleep-positions",
+"https://www.nectarsleep.com/p/privacypolicy",
+"https://www.nectarsleep.com/p/moving",
+"https://www.nectarsleep.com/p/compare-nectar-vs-emma"
+],
+"thebodyshop.com": [
+"https://thebodyshop.com/products/guarana-and-coffee-energising-moisturiser-for-men",
+"https://thebodyshop.com/products/camomile-jelly-one-step-cleanser"
+],
+"kiehls.com": [
+"https://www.kiehls.com/skincare/face-cleansers-scrubs/ultra-facial-oil-free-cleanser/1000.html",
+"https://www.kiehls.com/gifts-and-value-sets/gifts-for-all/merry-and-well-groomed-gift-set/WW0395KIE.html"
+],
+"loccitane.com": [
+"https://www.loccitane.com/en-ca/le-savon-verbena-liquid-hand-soap-%2B-refill-134442.html",
+"https://www.loccitane.com/en-ca/divine-eye-balm-27DB015I20.html"
+],
+"clinique.com": [
+"https://clinique.com/products/limited-edition-almost-lipstick-in-black-honey-black-honey",
+"https://clinique.com/products/limited-edition-almost-lipstick-in-black-honey"
+],
+"saatva.com": [
+"https://www.saatva.com/press-room/announcements/saatva-expands-sleep-essentials-with-new-mattress-pad-collection/",
+"https://www.saatva.com/press-room/announcements/saatva-unveils-the-saatva-rx-mattress/",
+"https://www.saatva.com/press-room/announcements/new-saatva-location-paramus-new-jersey/",
+"https://www.saatva.com/press-room/announcements/saatva-introduces-four-new-upholstered-wood-bed-frames/"
+],
+"rarebeauty.com": [
+"https://rarebeauty.com/products/brow-harmony-flexible-lifting-gel-jumbo",
+"https://rarebeauty.com/products/violet-faves-mini-cheek-lip-trio"
+],
+"lancome-usa.com": [
+"https://www.lancome-usa.com/skincare/by-category/day-creams/renergie-lift-multi-action-spf-15-day-cream/1454.html",
+"https://www.lancome-usa.com/skincare/by-category/day-creams/absolue-rose-80-moisturizing-emulsion/LAN1037.html"
+],
+"glossier.com": [
+"https://glossier.com/products/black-cherry-lip-line-balm-duo",
+"https://glossier.com/products/mini-you-wardrobe-set"
+],
+"fentybeauty.com": [
+"https://fentybeauty.com/products/sun-stalkr-instant-warmth-bronzer-desert-em",
+"https://fentybeauty.com/products/fenty-beauty-bucket-hat"
+],
+"colourpop.com": [
+"https://colourpop.com/products/wrapped-with-a-bow",
+"https://colourpop.com/products/holiday-sweethearts"
+],
+"morphe.com": [
+"https://morphe.com/products/holiday-brush-set-duo",
+"https://morphe.com/products/holiday-lip-essentials-bundle"
+],
+"elfcosmetics.com": [
+"https://elfcosmetics.com/products/elf-emergency-smooth-and-soothe-skincare-set",
+"https://elfcosmetics.com/products/express-your-elf-24-day-advent-calendar"
+],
+"dermstore.com": [
+"https://www.dermstore.com/p/moroccanoil-hydrating-styling-cream-300ml/10302166/",
+"https://www.dermstore.com/p/sachajuan-ocean-mist-volume-shampoo-travel-size-100ml/11372623/"
+],
+"vitaminshoppe.com": [
+"https://www.vitaminshoppe.com/p/german-creatine-unflavored-11-1-oz-powder/vs-8531"
+],
+"gnc.com": [
+"https://www.gnc.com/vitamins-supplements/vitamins-supplements-by-concern/"
+],
+"advanceautoparts.com": [
+"https://shop.advanceautoparts.com/p/sea-foam-motor-treatment-fuel-and-oil-additive-for-all-gas-and-diesel-engines-16-oz.-sf16/6410004-P?campsource=homepage&amp;campmedium=underthehood3&amp;campcontent=seafoam"
+],
+"skinstore.com": [
+"https://skinstore.com/p/15861509/",
+"https://skinstore.com/p/best-of-dermstore-advent-calendar-2026/17660221/",
+"https://skinstore.com/p/paula-s-choice-10-azelaic-acid-booster-30ml/11174228/",
+"https://skinstore.com/p/eltamd-uv-clear-broad-spectrum-spf46-48g/11370303/"
+],
+"barkbox.com": [
+"https://www.barkbox.com/products/1-month-bright",
+"https://www.barkbox.com/products/1-month-super-chewer"
+],
+"thriftbooks.com": [
+"https://www.thriftbooks.com/w/i-am-9-and-peaceful-boy-dinosaur-journal-my-dinosaur-book-a-happy-birthday-9-years-old-dinosaur-activity-journal-notebook-for-kids-9-year-old-birthday-gift-for-boys-birthday-dinosaur-journal-for-b_din/25140048/",
+"https://www.thriftbooks.com/w/im-a-power-engineer-whats-your-super-power-6x9-120-pages-career--notebook-unlined--writing-journal/25140683/"
+],
+"carparts.com": [
+"https://www.carparts.com/details/blower-motor/a-premium/prmapbm0895"
+],
+"michaels.com": [
+"https://www.michaels.com/product/caron-cakes-yarn-M10481921",
+"https://www.michaels.com/product/caron-one-pound-yarn-10045417"
+],
+"hobbylobby.com": [
+"https://www.hobbylobby.com/4th-of-july/4th-of-july-clothes-accessories/4th-of-july-fashion-accessories/star-hoop-earrings/p/p81297258",
+"https://www.hobbylobby.com/4th-of-july/4th-of-july-decor/4th-of-july-table-decor/patriotic-bulldog-figurine/p/81279007"
+],
+"staples.com": [
+"https://www.staples.com/0-5-x-3-c-channel-card-holder-white-black-lh190/product_947252",
+"https://www.staples.com/3m-1-in-x-60-yds-masking-tape-white-6-rolls-mmm260024a-6/product_24497540"
+],
+"officedepot.com": [
+"https://www.officedepot.com/a/products/100061/South-Coast-Paper-100percent-Recycled-Kraft/",
+"https://www.officedepot.com/a/products/219330/Office-Depot-Brand-10-Security-Envelopes/"
+],
+"lego.com": [
+"https://www.lego.com/da-dk/aboutus/lego-group/fan-engagement-and-programs"
+],
+"joann.com": [
+"https://joann.com/shop/party/birthday-party/general-birthday-theme-parties",
+"https://joann.com/shop/party/party-favors-favor-containers",
+"https://joann.com/shop/party/party-favors-favor-containers/paper-sacks-lunch-bags",
+"https://joann.com/shop/party/gift-packaging/gift-bags-wine-bags"
+],
+"ugreen.com": [
+"https://ugreen.com/products/ae-25423",
+"https://ugreen.com/products/ae-75702"
+],
+"greateasternretail.com": [
+"https://www.greateasternretail.com/product/15/samsung-15-ton-3-star-inverter-split-ac-copper-condenser-ar18ay3ybtz-white/",
+"https://www.greateasternretail.com/product/20/voltas-15-ton-3-star-inverter-split-ac-183v-czq-copper-condenser-white/",
+"https://www.greateasternretail.com/product/81/innotrics-mega-bass-wireless-bluetooth-speaker-with-fm-radio-nbs-13-black/",
+"https://www.greateasternretail.com/product/122/sony-bravia-80-cm-32-inches-hd-ready-led-tv-klv32r202g-dark-brown/"
+],
+"keychron.com": [
+"https://keychron.com/products/keychron-mouse-carrying-case",
+"https://keychron.com/products/keychron-k8-he-wireless-magnetic-switch-custom-keyboard-all-wood-special-edition"
+],
+"shoppersstop.com": [
+"https://www.shoppersstop.com/black-solid-chanderi-kalidar-a-line-women-kurta-with-buttons/p-10011AEIBLACK",
+"https://www.shoppersstop.com/smashbox-photo-finish-primerizer/p-203339637"
+],
+"epomaker.com": [
+"https://epomaker.com/products/epomaker-he60",
+"https://epomaker.com/products/epomaker-tide-alice"
+],
+"gloriousgaming.com": [
+"https://gloriousgaming.com/products/keycaps-limited-edition-yosemite-us",
+"https://gloriousgaming.com/products/ghs-wireless-infiniteplay-audio-headset"
+],
+"nuphy.com": [
+"https://nuphy.com/products/beat-boy",
+"https://nuphy.com/products/ghostbar",
+"https://nuphy.com/products/nupack",
+"https://nuphy.com/products/wob-bow-berry"
+],
+"richersounds.com": [
+"https://www.richersounds.com/audiolab-9000a-silver/",
+"https://www.richersounds.com/frank-olsen-led-sideboard-white-in-store-clearance/",
+"https://www.richersounds.com/wiim-amp-space-grey/"
+],
+"lookfantastic.com": [
+"https://www.lookfantastic.com/p/armani-code-femme-eau-de-parfum-30ml/10002628/",
+"https://www.lookfantastic.com/p/wella-professionals-care-invigo-blonde-recharge-color-refreshing-conditioner-warm-blonde-200ml/11870411/"
+],
+"cultbeauty.co.uk": [
+"https://www.cultbeauty.co.uk/p/philip-kingsley-nourish-and-shine-jet-set/10302652/",
+"https://www.cultbeauty.co.uk/p/christophe-robin-delicate-volumising-conditioner-with-rose-extracts-200ml/12635431/"
+],
+"spacenk.com": [
+"https://www.spacenk.com/uk/diamond-ice-lift-mask-100ml-UK200002899.html",
+"https://www.spacenk.com/au/matte-compact-UK200059058.html"
+],
+"harveynichols.com": [
+"https://www.harveynichols.com/tartan-check-dog-lead-010082",
+"https://www.harveynichols.com/viktor-and-rolf-spicebomb-infrared-eau-de-parfum-768818"
+],
+"libertylondon.com": [
+"https://www.libertylondon.com/uk/sunday-shampoo-250ml-69487.html",
+"https://www.libertylondon.com/uk/woven-elasticated-multicoloured-blue-belt-000730952.html"
+],
+"fortnumandmason.com": [
+"https://www.fortnumandmason.com/peter-s-yard-swedish-crispbread-tin-300g.html",
+"https://www.fortnumandmason.com/sevruga-caviar-50g.html"
+],
+"jdsports.co.uk": [
+"https://jdsports.co.uk/men/mens-footwear/flip-flops-and-sandals/",
+"https://jdsports.co.uk/men/mens-clothing/t-shirts-and-vest/",
+"https://jdsports.co.uk/p/bags/s/backpacks/",
+"https://jdsports.co.uk/men/p/bucket-hats/"
+],
+"habitat.co.uk": [
+"https://www.habitat.co.uk/product/4195942",
+"https://www.habitat.co.uk/product/5814868"
+],
+"made.com": [
+"https://www.made.com/style/st120857/814895",
+"https://www.made.com/style/su162260/q82801"
+],
+"article.com": [
+"https://www.article.com/product/21024/kayra-ivory-boucle-sofa",
+"https://www.article.com/product/18325/hira-dacite-brown-30-pouf"
+],
+"thewhitecompany.com": [
+"https://www.thewhitecompany.com/uk/Newcombe-Ceramic-Toilet-Brush-Holder/p/BAHTB",
+"https://www.thewhitecompany.com/uk/Portobello-Butter-Dish/p/CRHBU"
+],
+"foyles.co.uk": [
+"https://www.foyles.co.uk/product/demonology-and-devil-lore-2-volume-set/moncure-daniel-conway/9781108044165",
+"https://www.foyles.co.uk/product/handbook-of-the-economics-of-innovation-set-volume-0/bronwyn-h-hall/9780444536112"
+],
+"burrow.com": [
+"https://burrow.com/outdoor-covers-care-kits",
+"https://burrow.com/pay-with-shop-pay-installments",
+"https://burrow.com/pro-and-plus-series",
+"https://burrow.com/homepage-test-page-2"
+],
+"floydhome.com": [
+"https://floydhome.com/products/headboard-add-on-cherry",
+"https://floydhome.com/products/shed-sale-bed-frame-expansion-kit-copy"
+],
+"blackwells.co.uk": [
+"https://blackwells.co.uk/bookshop/product/0000020029203"
+],
+"thetoyshop.com": [
+"https://www.thetoyshop.com/shop-by-age/6-year-olds/Jenga-Classic-Stacking-Game/p/091876",
+"https://www.thetoyshop.com/dolu-racer-ride-on-trike-red/p/546987"
+],
+"wickes.co.uk": [
+"https://www.wickes.co.uk/featured/online-exclusive-laminate-flooring",
+"https://www.wickes.co.uk/featured/magnolia-silk-emulsion-paint",
+"https://www.wickes.co.uk/featured/buff-22-mm-paving-slabs",
+"https://www.wickes.co.uk/featured/1000-mm-wall-unit"
+],
+"fromourplace.com": [
+"https://fromourplace.com/products/mini-utensil-essentials",
+"https://fromourplace.com/products/cookware-set-dual-handle-always-pan"
+],
+"hamleys.com": [
+"https://www.hamleys.com/shop-toys/creative-arts-books/books-audio-books-etc"
+],
+"evanscycles.com": [
+"https://www.evanscycles.com/topeak-prepstation-case-cover-857971",
+"https://www.evanscycles.com/small-world-toys-diamond-design-stickers-fantasia-and-fun-737626"
+],
+"prodirectsport.com": [
+"https://prodirectsport.com/products/new-balance-sc-rebel-v1-satsuma-orange-silver-metallic-mens-shoes-1055755",
+"https://prodirectsport.com/products/new-balance-womens-sc-rebel-v1-satsuma-orange-silver-metallic-womens-shoes-1055808"
+],
+"schuh.co.uk": [
+"https://www.schuh.co.uk/kids/boys-toddler-kickers-reasan-strap-black-shoes/5201777020/",
+"https://www.schuh.co.uk/kids/boys-toddler-new-balance-2010-grey-and-navy-trainers/5545375250/"
+],
+"madeincookware.com": [
+"https://madeincookware.com/products/pizza-steel/12-6-inch",
+"https://madeincookware.com/products/blue-carbon-steel-grill-frying-pan/11-inch"
+],
+"chainreactioncycles.com": [
+"https://chainreactioncycles.com/frasers-plus-exclusive-prices",
+"https://chainreactioncycles.com/maidstone-frem-ev-store-3988",
+"https://chainreactioncycles.com/edinburgh-ev-store-3983",
+"https://chainreactioncycles.com/ldn-west-end-ev-store-3369"
+],
+"flannels.com": [
+"https://www.flannels.com/hugo-mens-aldons-blazer-628972",
+"https://www.flannels.com/calvin-klein-jeans-kids-durable-denim-straight-leg-640035"
+],
+"size.co.uk": [
+"https://www.size.co.uk/product/grey-adidas-originals-zurich-aditex---size-exclusive/19768871",
+"https://www.size.co.uk/product/black-home-grown-cronos-jacket/19670818"
+],
+"cotswoldoutdoor.com": [
+"https://www.cotswoldoutdoor.com/p/nikwax-tech-wash-300ml-E9714004.html",
+"https://www.cotswoldoutdoor.com/p/rab-mens-xenair-vest-B12AH90142.html"
+],
+"footasylum.com": [
+"https://www.footasylum.com/last-chance-collection-up-to-60-off-/?gender=mens",
+"https://www.footasylum.com/2-for-35-tshirts/",
+"https://www.footasylum.com/last-chance-collection-up-to-60-off-/?gender=womens",
+"https://www.footasylum.com/kids/kids-footwear/junior-sizes-3-65/"
+],
+"caseking.de": [
+"https://www.caseking.de/gaming-pc-mach-2-amd-ryzen-5-7500f-rtx-5060-ti-16gb-fertig-pc/CKPC-0076.html",
+"https://www.caseking.de/next-level-racing-ers3-hypercool-simracing-sitz-belueftet-schwarz/GAJO-1170.html"
+],
+"alternate.de": [
+"https://www.alternate.de/MOZA/R5-Pro-Racing-Simulator-Lenkrad/html/product/100208298",
+"https://www.alternate.de/Sharkoon/PureWriter-W100-Gaming-Tastatur/html/product/100166282"
+],
+"mindfactory.de": [
+"https://www.mindfactory.de/Hardware/Arbeitsspeicher+(RAM)/DDR5+Module/DDR5-4800+(PC5-38400U).html"
+],
+"conrad.de": [
+"https://www.conrad.de/de/p/arduino-ventuno-q-starter-16-gb-8-x-2-7-ghz-inkl-netzteil-3809481.html",
+"https://www.conrad.de/de/p/texas-instruments-dac0808lcn-nopb-datenerfassungs-ic-digital-analog-wandler-dac-tube-3016601.html"
+],
+"reichelt.de": [
+"https://www.reichelt.de/de/de/shop/produkt/cnc_high-z_3d_finder-299381",
+"https://www.reichelt.de/de/de/shop/produkt/arduino_-_sensor-kit_24in1-282490"
+],
+"tessuti.co.uk": [
+"https://tessuti.co.uk/men/accessories/wallets-and-card-holders",
+"https://tessuti.co.uk/adidas/brain-dead-x-adidas",
+"https://tessuti.co.uk/stylenews/fashion/autumn-winter-colour-trends",
+"https://tessuti.co.uk/beauty/beauty-gifts-under-50"
+],
+"notebooksbilliger.de": [
+"https://www.notebooksbilliger.de/lenovo+thinkpad+x1+fold+g1+20rl000gge+685701",
+"https://www.notebooksbilliger.de/nedis+usb+kabel+usb+20+usb+a+stecker+usb+micro+b+stecker+760245",
+"https://www.notebooksbilliger.de/adobe+acrobat+standard+1+jahr+winmac+338721",
+"https://www.notebooksbilliger.de/thermaltake+tr100+snow+white+pc+gehuse+873346"
+],
+"galaxus.de": [
+"https://www.galaxus.de/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054",
+"https://www.galaxus.de/de/s4/product/koken-sechskant-steckschluesseleinsatz-19-mm-steckschluessel-stecknuss-10005725",
+"https://www.galaxus.de/de/s4/product/abeba-esd-schuh-ob-41-sicherheitsschuhe-10007683",
+"https://www.galaxus.de/de/s4/product/brw-kombi-schonhammer-hammer-10017111"
+],
+"baur.de": [
+"https://www.baur.de/marken/moebel/gallery-m-branded-by-musterring/"
+],
+"bequiet.com": [
+"https://www.bequiet.com/powersupply/dark-power-14/5760"
+],
+"tchibo.de": [
+"https://tchibo.de/themeworlds/4356",
+"https://tchibo.de/themeworlds/4072",
+"https://tchibo.de/themeworlds/4024",
+"https://tchibo.de/themeworlds/4599"
+],
+"bonprix.de": [
+"https://www.bonprix.de/produkt/abendkleid-aus-zartem-tuell-mit-spitze-dunkelblau-962235/",
+"https://www.bonprix.de/produkt/weste-dunkelblau-976308/"
+],
+"snipes.com": [
+"https://www.snipes.com/de-at/p/crep-protect-crep-mark-on-white-crep-mark-on-schwarz-266",
+"https://www.snipes.com/de-at/p/lacoste-boxershorts-casual-noir-3p-blackblack-boxershorts-casual-noir-3p-blackblack-schwarz-640"
+],
+"afew-store.com": [
+"https://afew-store.com/products/g-shock-x-the-black-eye-patch-dw-5600bep-9er-gold",
+"https://afew-store.com/products/stanley-1913-the-quencher-h2-0-flowstate-tumbler-30-oz-0-89-lfig-gloss"
+],
+"overkillshop.com": [
+"https://overkillshop.com/products/karhu-fusion-xc-wp-f830025-tarmac-dark-gull-gray",
+"https://overkillshop.com/products/the-north-face-red-box-fleece-cap-nf0a8he0r24-grounded-plum-1"
+],
+"flaconi.de": [
+"https://www.flaconi.de/haare/ogx/argan-oil-of-morocco/ogx-argan-oil-of-morocco-extra-penetrating-oil-haaroel.html",
+"https://www.flaconi.de/pflege/givenchy/skin-perfecto/givenchy-skin-perfecto-sonnencreme.html"
+],
+"notino.de": [
+"https://notino.de/babyartikel-mutter-und-kind/"
+],
+"noctua.at": [
+"https://noctua.at/en/products/browse/fans",
+"https://noctua.at/en/products/browse/coolers",
+"https://noctua.at/en/products/browse/noctua-home",
+"https://noctua.at/en/products/browse/merchandise"
+],
+"toom.de": [
+"https://toom.de/p/spanplattenschrauben-basic-60-x-200-mm-tx/1623545",
+"https://toom.de/p/dronco-fiberschleifscheibe-k24-180-mm/1270365"
+],
+"moebel-kraft.de": [
+"https://moebel-kraft.de/artikel/46010377",
+"https://moebel-kraft.de/artikel/50125429"
+],
+"westwing.de": [
+"https://www.westwing.de/kissenhuelle-cressida-mit-zweifarbiger-kederumrandung-146267.html",
+"https://www.westwing.de/couchtisch-2er-set-sham-aus-sheeshamholz-61620.html"
+],
+"hugendubel.de": [
+"https://www.hugendubel.de/de/buch_gebunden/mason_chambers-life_is_always_full_of_surprises-54719080-produkt-details.html",
+"https://www.hugendubel.de/de/buch_kartoniert/kavita_roy-actividades_de_extension_metodos_y_mision_swachha_bharat-46933743-produkt-details.html"
+],
+"hoeffner.de": [
+"https://hoeffner.de/kuechen-ohne-e-geraete",
+"https://hoeffner.de/wo-wohnen-wenig-kostet?cr=teaser-startseite-wwwk&amp;row=na&amp;col=na&amp;ht=na&amp;st=03092025&amp;sz=690&amp;prop=teaser&amp;ca=wowohnenwenigkostet"
+],
+"rueducommerce.fr": [
+"https://www.rueducommerce.fr/p/r24060021156.html",
+"https://www.rueducommerce.fr/p/m24072897113.html"
+],
+"ldlc.com": [
+"https://www.ldlc.com/en/product/PB00116454.html",
+"https://www.ldlc.com/en/product/PB00280683.html"
+],
+"home24.de": [
+"https://www.home24.de/tipps-ideen-6-tipps-einkaufen-am-black-friday/",
+"https://www.home24.de/ratgeber-federkernmatratzen-testsieger-stiftung-warentest/",
+"https://www.home24.de/tipps-ideen-hochbeet-anlegen/",
+"https://www.home24.de/ratgeber-gemuetliche-sofas-fuer-kleine-raeume/"
+],
+"materiel.net": [
+"https://www.materiel.net/pc-de-bureau/l402/+fv1447-7880/",
+"https://www.materiel.net/configurateur-pc-sur-mesure/",
+"https://www.materiel.net/maison-connectee/c8140/",
+"https://www.materiel.net/n4618/b2b-et-service-aux-professionnels/"
+],
+"bricodepot.fr": [
+"https://www.bricodepot.fr/p/3388752061614/primaire-polyvalent-sable-1-kg-pour-preparation-supports-poreux",
+"https://www.bricodepot.fr/p/3266889723103/brosse-de-tapissier-30-x-5-cm-fibres-pvc"
+],
+"fractal-design.com": [
+"https://www.fractal-design.com/north-pi-3d-files/",
+"https://www.fractal-design.com/ko/products/fans/dynamic-series/",
+"https://www.fractal-design.com/ja/products/power-supplies/ion-series/ion-3-gold/ion-3-gold-750w-black/",
+"https://www.fractal-design.com/de/products/cases/summit-series/summit/summit-chalk-white-solid/"
+],
+"decathlon.fr": [
+"https://www.decathlon.fr/p/assurance-casse-2-ans-99-00-4-13-mois-velos-de-1500-a-1999-99/00f532c4-fe83-4c5b-a419-f3b598d8d110/novar",
+"https://www.decathlon.fr/p/gants-equitation-enfant-560-noir-et-vert/304397/c382c377m8579910"
+],
+"marionnaud.fr": [
+"https://www.marionnaud.fr/soin-visage/hydratant-et-nourrissant/soin-de-jour/centella-creme-hydratante-apaisante-erborian/p/BP_103831229",
+"https://www.marionnaud.fr/soin-visage/solaires/protection/sun-secure-eau-solaire-glow-laboratoire-svr/p/BP_103951108"
+],
+"nocibe.fr": [
+"https://www.nocibe.fr/fr/p/5010529673",
+"https://www.nocibe.fr/fr/p/m000555027"
+],
+"castorama.fr": [
+"https://www.castorama.fr/vos-projets/projet-amenagement-interieur-maison",
+"https://www.castorama.fr/vos-projets/projet-jardin/optimiser-un-petit-exterieur",
+"https://www.castorama.fr/reussir-l-amenagement-d-une-chambre-d-enfant",
+"https://www.castorama.fr/une-cuisine-ouverte-tendance-et-bien-delimitee"
+],
+"euronics.it": [
+"https://www.euronics.it/telefonia/cordless-e-telefonia-fissa/telefoni-fissi/panasonic---kx-ts560-bianco/102000047.html",
+"https://www.euronics.it/tv-e-audio/accessori-tv/staffe-e-supporti/landc-design---led-reach/192000177.html"
+],
+"thermal-grizzly.com": [
+"https://www.thermal-grizzly.com/lapping-tool/s-tg-lt-i13g",
+"https://www.thermal-grizzly.com/tg-remove/s-tg-ar-100"
+],
+"eprice.it": [
+"https://www.eprice.it/pr/back-to-school-informatica",
+"https://www.eprice.it/pr/xerox-workcentre-6605v_dnm",
+"https://www.eprice.it/pr/temperatura-ideale-frigo-e-freezer-lg",
+"https://www.eprice.it/pr/sfere-da-appendere-portacandele"
+],
+"lian-li.com": [
+"https://lian-li.com/l-connect3-beta-2/",
+"https://lian-li.com/l-connect-3-x-openrgb/",
+"https://lian-li.com/product/edge-platinum-v2/",
+"https://lian-li.com/product/edge-gold-v2/"
+],
+"memoryexpress.com": [
+"https://www.memoryexpress.com/Products/BDL_MM00005964",
+"https://www.memoryexpress.com/Products/BDL_MM00005965"
+],
+"schiit.com": [
+"https://www.schiit.com/products/bifrost-3",
+"https://www.schiit.com/products/bifrost-3-mesh-card-preorder"
+],
+"jlab.com": [
+"https://jlab.com/products/go-sport-anc-true-wireless-earbuds-dark-grey",
+"https://jlab.com/products/go-sport-anc-true-wireless-earbuds-ocean-blue"
+],
+"phanteks.com": [
+"https://phanteks.com/sku/886523001829/",
+"https://phanteks.com/sku/886523510444/",
+"https://phanteks.com/sku/886523301615/",
+"https://phanteks.com/sku/886523003083/"
+],
+"skullcandy.com": [
+"https://skullcandy.com/products/plyr\u00ae-wireless-non-xt",
+"https://skullcandy.com/products/session-900"
+],
+"well.ca": [
+"https://well.ca/products/claritin-non-drowsy-allergy-small_20.html",
+"https://well.ca/products/elf-cosmetics-blending-sponge_117839.html"
+],
+"kantoaudio.com": [
+"https://kantoaudio.com/products/st-series",
+"https://kantoaudio.com/products/ora4"
+],
+"golftown.com": [
+"https://www.golftown.com/en-CA/clubs/shafts/nippon/ns-pro-1150gh-tour-.370-steel-iron-shaft-30024593.html",
+"https://www.golftown.com/en-CA/accessories/on-course/golf-gloves/snake-eyes/mens-pro-fit-hybrid-golf-glove-30152286.html"
+],
+"roots.com": [
+"https://www.roots.com/us/en/women/clothing/sweatshirts-and-sweatpants/sweat-dresses-and-skirts/"
+],
+"fluance.com": [
+"https://www.fluance.com/1-year-extended-warranty-for-rt87wh2mblue.html",
+"https://www.fluance.com/1-year-extended-warranty-for-rt87t2mblue.html"
+],
+"kogan.com/au": [
+"https://kogan.com/au/why-choose-freight-protection/"
+],
+"jackery.com": [
+"https://jackery.com/products/jackery-explorer-100-plus-portable-power-station-for-gift",
+"https://jackery.com/products/jackery-homepower-1000-plus-v2-red-cross-edition"
+],
+"edifier.com": [
+"https://www.edifier.com/au/about-us-design-philosophy",
+"https://www.edifier.com/au/p/bookshelf-speakers/r990bt",
+"https://www.edifier.com/au/p/computer-speakers/m60",
+"https://www.edifier.com/au/p/over-ear-on-ear-headphones/es850nb"
+],
+"bluettipower.com": [
+"https://www.bluettipower.com/products/fridgepower-battery-backup?_proxy_check=1&id=6a2a69d42b71fb8ff494a178&variant=48862781210843",
+"https://www.bluettipower.com/products/elite-300-portable-power-station"
+],
+"ecoflow.com": [
+"https://ecoflow.com/products/ecoflow-solar-extension-cable-3m-free",
+"https://ecoflow.com/products/ac-charging-cable-c20"
+],
+"ple.com.au": [
+"https://www.ple.com.au/products/665607/corsair-k55-core-rgb-gaming-keyboard-black",
+"https://www.ple.com.au/products/685408/keychron-g4-8k-wireless-gaming-mouse-white"
+],
+"creative.com": [
+"https://asia.creative.com/p/speakers/creative-xf1",
+"https://asia.creative.com/p/sound-blaster/sound-blaster-ae-x",
+"https://asia.creative.com/p/sound-blaster/sound-blaster-audigy-fx-pro",
+"https://asia.creative.com/p/headphones-headsets/creative-aurvana-ace-sxfi"
+],
+"ankerwork.com": [
+"https://us.ankerwork.com/products/a3319-s600-all-in-one-speakerphone",
+"https://us.ankerwork.com/products/a3305?ref=navimenu"
+],
+"umart.com.au": [
+"https://www.umart.com.au/product-keyword/10%2F100%2F1000",
+"https://www.umart.com.au/product-keyword/13900HX",
+"https://www.umart.com.au/product-keyword/3200MHz+DDR4"
+],
+"mwave.com.au": [
+"https://mwave.com.au/products/samsung-flip-wm65fx-65-4k-uhd-450nits-collaboration-touch-interactive-display",
+"https://mwave.com.au/products/mbeat-h5-usb-c-a-10gbps-m-2-nvme-sata-ssd-mini-dock"
+],
+"computeralliance.com.au": [
+"https://www.computeralliance.com.au/8tb-wd-3-5-sata-6gb-s-red-plus-hdd-wd80efpx/",
+"https://www.computeralliance.com.au/amd-am5-ryzen-5-7500x3d-6-core-4-5ghz-cpu-100-100001904wof/"
+],
+"crucial.com": [
+"https://www.crucial.com/upgrades/acer/porsche-design-acer-book-rs",
+"https://www.crucial.com/upgrades/dynabook/satellite-pro-a40-series",
+"https://www.crucial.com/upgrades/hp/envy-13-ba1x-series",
+"https://www.crucial.com/upgrades/hp/hp-15-ba-series"
+],
+"focusrite.com": [
+"https://focusrite.com/products/clarett-plus-2pre",
+"https://focusrite.com/products/scarlett-16i16"
+],
+"dospara.co.jp": [
+"https://www.dospara.co.jp/TC143/MC19336.html",
+"https://www.dospara.co.jp/SBR1518/IC559061.html"
+],
+"sofmap.com": [
+"https://www.sofmap.com/buy/basket_detail.aspx"
+],
+"e-trend.co.jp": [
+"https://www.e-trend.co.jp/items/803041",
+"https://www.e-trend.co.jp/items/1208617"
+],
+"shavershop.com.au": [
+"https://www.shavershop.com.au/big-brands-mega-deals/",
+"https://www.shavershop.com.au/new-at-shaver-shop/",
+"https://www.shavershop.com.au/men/electric-shavers/replacement-parts-and-accessories/",
+"https://www.shavershop.com.au/men/beard-trimmers/nose-and-ear-trimmers/"
+],
+"moondroplab.com": [
+"https://moondroplab.com/en-products/space-travel-2-ultra",
+"https://moondroplab.com/cn-products/space-travel-2-ultra"
+],
+"hifiman.com": [
+"https://hifiman.com/products/edition-xs",
+"https://hifiman.com/products/he400se",
+"https://hifiman.com/products/ananda",
+"https://hifiman.com/products/prelude"
+],
+"fiio.com": [
+"https://fiio.com/btr52021",
+"https://fiio.com/utws52025",
+"https://fiio.com/productinfo/1576440.html",
+"https://fiio.com/newsinfo/1148501.html"
+],
+"everlane.com": [
+"https://www.everlane.com/products/womens-way-high-sailor-jean-2-long-washed-indigo",
+"https://www.everlane.com/products/womens-court-sneaker-white"
+],
+"loft.co.jp": [
+"https://www.loft.co.jp/store/g/g1029385845746/"
+],
+"untuckit.com": [
+"https://untuckit.com/products/foxvine-wf",
+"https://untuckit.com/products/valdi-green"
+],
+"mackweldon.com": [
+"https://mackweldon.com/products/3-pack-silver-hd-boxer-briefs-out-west",
+"https://mackweldon.com/products/3-pack-airknit\u02e3-boxer-briefs-rainy-night"
+],
+"outerknown.com": [
+"https://outerknown.com/products/levis-wellthread-pocket-tee-dnhlodty1m-resale",
+"https://outerknown.com/products/sur-sweatshirt-79ewjwh_cw-resale"
+],
+"tentree.com": [
+"https://tentree.com/products/conway-hip-pack-jasper-golden-brown-meteorite-black",
+"https://tentree.com/products/forest-sun-altitude-hat-meteorite-black-graphite"
+],
+"pichau.com.br": [
+"https://www.pichau.com.br/hardware/hard-disk-e-ssd"
+],
+"terabyteshop.com.br": [
+"https://www.terabyteshop.com.br/produto/24314/memoria-ddr5-kingston-fury-beast-expo-rgb-8gb-6000mhz-black-kf560c36bbea-8",
+"https://www.terabyteshop.com.br/produto/19613/processador-intel-core-i9-12900k-32ghz-52ghz-turbo-12-geracao-16-cores-24-threads-lga-1700-bx8071512900k"
+],
+"cotopaxi.com": [
+"https://cotopaxi.com/products/teca-fleece-headband",
+"https://cotopaxi.com/products/fuego-down-pant-mens"
+],
+"topodesigns.com": [
+"https://topodesigns.com/products/topo-designs-x-pine-printshop-proceed-slow-tee",
+"https://topodesigns.com/products/topo-designs-x-pine-printshop-catalog-tee"
+],
+"matadorup.com": [
+"https://matadorup.com/products/45l-global-travel-pack-garnet-drip-orange",
+"https://matadorup.com/products/45l-global-travel-pack-garnet-drip-moonstone"
+],
+"cyberpuerta.mx": [
+"https://www.cyberpuerta.mx/acerca-de-la-comunidad/",
+"https://www.cyberpuerta.mx/Acerca-de-la-comunidad-de-Cyberpuerta/",
+"https://www.cyberpuerta.mx/bundle-kingston-fury-mk1/",
+"https://www.cyberpuerta.mx/nvidia-bundle-arc-raiders/"
+],
+"superbalist.com": [
+"https://superbalist.com/kids/girls-8-16-years/jackets-knitwear/double-take-boys-jumper-black/273629",
+"https://superbalist.com/women/maternity/tops/underbust-smock-top-mid-pink/289425"
+],
+"incredible.co.za": [
+"https://www.incredible.co.za/products/office-appliances/coffee-machines",
+"https://www.incredible.co.za/polo-plasma-stand-two-tone-brown"
+],
+"shop.tesla.com": [
+"https://shop.tesla.com/cs_cz/product/podstavec-nastenne-nabijecky-wall-connector",
+"https://shop.tesla.com/cs_cz/product/2012_2021-_-gumovy-autokoberec-do-predniho-kufru-do-kazdeho-pocasi-pro-model_s"
+],
+"microsoft.com": [
+"https://www.microsoft.com/ar-ae/surface/devices/surface-laptop-studio-2",
+"https://www.microsoft.com/ar-ae/surface/business/surface-pro-for-business-models",
+"https://www.microsoft.com/ar-qa/surface/business/surface-headphones-2-plus",
+"https://www.microsoft.com/ar-sa/surface/devices/surface-laptop-studio-2"
+],
+"store.google.com": [
+"https://store.google.com/at/product/wasserstein_anti_theft_mount?hl=de",
+"https://store.google.com/at/product/casemate_glass_lens_protector_pixel_8_pro?hl=de",
+"https://store.google.com/at/product/bellroy_leather_case_pixel_9a?hl=de",
+"https://store.google.com/at/product/casemate_glass_screen_protector_pixel_8_pro?hl=de"
+],
+"meta.com": [
+"https://meta.com/in/ai-glasses/ray-ban-meta-audio/",
+"https://meta.com/in/ai-glasses/meta-ray-ban-display/",
+"https://meta.com/actions/preparing-for-elections-with-meta/"
+],
+"fujifilm.com": [
+"https://www.fujifilm.com/ae/en/business/cine-and-broadcast/cinelens/case-studies/new-digital-cinema-world",
+"https://www.fujifilm.com/ae/en/business/inkjet-solutions/inkjet-technology-integration/dmp-2850",
+"https://www.fujifilm.com/ae/en/business/inkjet-solutions/industrial-printheads/polaris-pq-512-85-aaa",
+"https://www.fujifilm.com/ae/en/business/inkjet-solutions/industrial-printheads/starfire-sg1024-ma"
+],
+"nikon.com": [
+"https://www.nikon.com/company/sustainability/highlight/1803_laos/",
+"https://www.nikon.com/company/ir/management/midtermbusiness/qa/2006/",
+"https://www.nikon.com/company/sustainability/highlight/1809_quality/",
+"https://www.nikon.com/company/ir/ir_library/result/qa/2010_2q/"
+],
+"canon.com": [
+"https://www.canon.com/en/asiangames2026/",
+"https://www.canon.com/en/caution/2023/20230609.html"
+],
+"hasselblad.com": [
+"https://store.hasselblad.com/products/x2d-ii-100c?utm_source=hasselblad.com&amp;utm_medium=official_website&amp;utm_campaign=homepage",
+"https://store.hasselblad.com/products/xcd-2-8-4-35-100e?utm_source=hasselblad.com&amp;utm_medium=official_website&amp;utm_campaign=homepage"
+],
+"gopro.com": [
+"https://gopro.com/en/in/awards/photo-of-the-day-challenge"
+],
+"insta360.com": [
+"https://www.insta360.com/product/insta360-oners"
+],
+"panasonic.com": [
+"https://www.panasonic.com/ae/ar/consumer/home-appliances/water-dispensers/sdm-wd3436.html",
+"https://www.panasonic.com/ae/ar/consumer/telephones/telephone/cordless/kx-tg3712.html",
+"https://www.panasonic.com/ae/ar/consumer/telephones/telephone/cordless/kx-tg6811.html",
+"https://www.panasonic.com/ae/ar/consumer/beauty-personal-health-care/mens-grooming/trimmers/er2031.html"
+],
+"garmin.com": [
+"https://www.garmin.com/cs-CZ/p/690327/",
+"https://www.garmin.com/cs-CZ/p/128039/"
+],
+"dji.com": [
+"https://www.dji.com/global/products/power-series?site=brandsite&amp;from=nav",
+"https://store.dji.com/global/product/dji-mavic-4-pro?site=brandsite&amp;from=homepage",
+"https://store.dji.com/global/product/dji-air-3s?site=brandsite&amp;from=homepage"
+],
+"leica-camera.com": [
+"https://leica-camera.com/en-int/leica-stores/leica-store-wetzlar-leitz-park",
+"https://leica-camera.com/ja-JP/leica-stores/leica-professional-store-tokyo",
+"https://leica-camera.com/en-int/leica-dealers/el-corte-ingles-pintor-sorolla",
+"https://leica-camera.com/zh-Hant/leica-stores/leica-store-suzhou-renhengcang-street"
+],
+"polar.com": [
+"https://www.polar.com/at-de/developers-thank-you-hs",
+"https://www.polar.com/at-de/products/accessories/polar-crystal-wristband",
+"https://www.polar.com/at-de/products/accessories/polar-optical-heart-rate-sensor-charging-adapter"
+],
+"whoop.com": [
+"https://whoop.com/products/5-0-sportflex-band"
+],
+"suunto.com": [
+"https://www.suunto.com/ar-dz/Assistance/Assistance-produit/suunto_9_peak_pro/suunto_9_peak_pro/2/--pod--/",
+"https://www.suunto.com/ar-dz/Produits/Bracelets/bracelet-en-microfibre-24mm-suunto-urban-5/bracelet-en-microfibre-24mm-suunto-urban-5-black-black-taille-m/",
+"https://www.suunto.com/ar-dz/Produits/Instruments-de-plongee/Boussole-de-plongee-Suunto-SK-8-HNord/suunto-sk-8-black-console-mount-front-nh/"
+],
+"withings.com": [
+"https://withings.com/products/lingo",
+"https://withings.com/products/leather-wristband-w-st-si-wristband-blue-20mm"
+],
+"therabody.com": [
+"https://therabody.com/products/theragun-mini-sour-apple",
+"https://therabody.com/products/theragun-mini-blue-raspberry"
+],
+"hyperice.com": [
+"https://hyperice.com/products/hyperslide-pod-set",
+"https://hyperice.com/products/hypervolt-3-applicator-set"
+],
+"wahoofitness.com": [
+"https://www.wahoofitness.com/quarter-turn-mount-adapter-elemnt.html",
+"https://www.wahoofitness.com/elemnt-ace-integrated-handlebar-mount-buy.html",
+"https://www.wahoofitness.com/elemnt-ace-buy.html",
+"https://www.wahoofitness.com/elemnt-ace-mount-out-front-buy.html"
+],
+"nordictrack.com": [
+"https://www.nordictrack.com/product/bundle-scxl-rw900",
+"https://www.nordictrack.com/product/bundle-x24-rw900"
+],
+"onepeloton.com": [
+"https://www.onepeloton.com/build-a-running-routine"
+],
+"bowflex.com": [
+"https://bowflex.com/products/xtreme-2-se-home-gym",
+"https://bowflex.com/products/jrny-tablet-holder"
+],
+"fitbit.com": [
+"https://fitbit.com/in/product/pixel_11_pro?hl=en-IN",
+"https://fitbit.com/in/product/pixel_11_pro_fold?hl=en-IN",
+"https://fitbit.com/in/product/pixel_11?hl=en-IN",
+"https://fitbit.com/in/product/pixel_10a?hl=en-IN"
+],
+"titan.fitness": [
+"https://titan.fitness/products/scratch-and-dent-x-3-series-safety-strap-spotter-arms",
+"https://titan.fitness/products/scratch-and-dent-saddle-dumbbell-rack-3-tier"
+],
+"repfitness.com": [
+"https://repfitness.com/products/mens-apollo-hoodie",
+"https://repfitness.com/products/mens-stratix-hoodie"
+],
+"hydrow.com": [
+"https://hydrow.com/products/rowers/hydrow-arc-rower/",
+"https://hydrow.com/products/rowers/hydrow-wave/river/",
+"https://hydrow.com/products/rowers/hydrow-arc-rower/elite/",
+"https://hydrow.com/products/accessories/hydrow-intelligent-display/training/"
+],
+"concept2.com": [
+"https://www.concept2.com/product/18",
+"https://www.concept2.com/product/815"
+],
+"tonal.com": [
+"https://tonal.com/products/loops-straps-bundle",
+"https://tonal.com/products/pilates-loops-colors"
+],
+"roguefitness.com": [
+"https://www.roguefitness.com/de/rogue-10kg-training-bar-eu",
+"https://www.roguefitness.com/de/warrior-crossfit-package-eu"
+],
+"ouraring.com": [
+"https://ouraring.com/clinical-and-science-experts",
+"https://ouraring.com/store/accessories/oura-ring-3-charger",
+"https://ouraring.com/store/accessories/oura-ring-4-charging-case",
+"https://ouraring.com/store/accessories/oura-ring-5-charging-case"
+],
+"sleepnumber.com": [
+"https://www.sleepnumber.com/products/vertical-channel-upholstered-headboard",
+"https://www.sleepnumber.com/bundles/c2-flexfit-1-1080-2"
+],
+"serta.com": [
+"https://serta.com/products/headboard-brackets"
+],
+"beautyrest.com": [
+"https://www.beautyrest.com/products/deluxe-down-alternative-pillow",
+"https://www.beautyrest.com/products/beautyrest-hybrid-brx1000-ip-medium"
+],
+"eightsleep.com": [
+"https://www.eightsleep.com/eoy2025/",
+"https://www.eightsleep.com/eu/product/pod-maintenance-insert/",
+"https://www.eightsleep.com/ca-fr/product/the-pillow-cover/"
+],
+"avocadogreenmattress.com": [
+"https://avocadogreenmattress.com/products/coyuchi-women-s-isla-organic-cotton-night-dress-tidal-meadow",
+"https://avocadogreenmattress.com/products/coyuchi-women-s-isla-organic-cotton-night-dress-praline-meadow"
+],
+"helixsleep.com": [
+"https://helixsleep.com/products/sunset"
+],
+"birchliving.com": [
+"https://birchliving.com/products/adjustable-base",
+"https://birchliving.com/products/birch-luxe-natural-mattress"
+],
+"tempurpedic.com": [
+"https://www.tempurpedic.com/all-tempur-pedic-stores/",
+"https://www.tempurpedic.com/shop-pillows/tempur-cloud-essential-pillow/",
+"https://www.tempurpedic.com/offers/300-visa-gift-card/",
+"https://www.tempurpedic.com/tempur-love/sleep-cooler-this-summer/"
+],
+"laylasleep.com": [
+"https://laylasleep.com/compare/purple-vs-layla-mattress/",
+"https://laylasleep.com/product/shredded-memory-foam-pillow/",
+"https://laylasleep.com/product/mattress-topper/"
+],
+"bearmattress.com": [
+"https://bearmattress.com/products/side-support-knee-pillow",
+"https://bearmattress.com/products/bed-wedge-pillow"
+],
+"winkbeds.com": [
+"https://www.winkbeds.com/products/the-softer-winkbed",
+"https://www.winkbeds.com/products/the-plus-winkbed"
+],
+"amerisleep.com": [
+"https://amerisleep.com/bedding/percale-duvet-cover-set/"
+],
+"sealy.com": [
+"https://www.sealy.com/how-will-i-receive-my-card/",
+"https://www.sealy.com/sealy-living/the-best-sleep-ever/",
+"https://www.sealy.com/sealy-living/suit-your-sleep-style/",
+"https://www.sealy.com/sealy-living/how-much-do-you-know-about-sleep/"
+],
+"nestbedding.com": [
+"https://nestbedding.com/products/easy-breather-wedge-pillow",
+"https://nestbedding.com/products/natural-non-slip-yoga-mat"
+],
+"stearnsandfoster.com": [
+"https://www.stearnsandfoster.com/adjustable-bases-and-foundations/",
+"https://www.stearnsandfoster.com/stearns-foster-stories/design-council-spotlight-corey-damen-jenkins/",
+"https://www.stearnsandfoster.com/stearns-foster-stories/the-power-of-tencel/",
+"https://www.stearnsandfoster.com/stearns-foster-stories/style-signs-taurus-april-20-may-20/"
+],
+"brentwoodhome.com": [
+"https://brentwoodhome.com/products/crystal-cove-mini-charcoal-pillow",
+"https://brentwoodhome.com/products/natural-linen-blanket"
+],
+"brooklinen.com": [
+"https://brooklinen.com/products/sherpa-lumbar-pillow-cover",
+"https://brooklinen.com/products/super-fluff-pillow-cover"
+],
+"parachutehome.com": [
+"https://parachutehome.com/products/fireside-wool-throw-garnet",
+"https://parachutehome.com/products/gather-throw-evergreen-and-sky"
+],
+"plushbeds.com": [
+"https://plushbeds.com/products/oregon-mandated-recycle-fee",
+"https://plushbeds.com/products/p-rewards"
+],
+"bollandbranch.com": [
+"https://bollandbranch.com/products/the-sunday-throw-blanket-holly_",
+"https://bollandbranch.com/products/etched-peony-decorative-pillow-cover-cream-olivine_"
+],
+"zomasleep.com": [
+"https://zomasleep.com/labor-day-mattress-sale"
+],
+"buffy.co": [
+"https://buffy.co/products/organic-cotton-waffle-throw",
+"https://buffy.co/products/the-wiggle-pregnancy-pillow"
+],
+"gravityblankets.com": [
+"https://gravityblankets.com/products/grounding-sheet",
+"https://gravityblankets.com/products/gravity-weighted-neck-pillow"
+],
+"cozyearth.com": [
+"https://cozyearth.com/products/womens-liv-biker-short-6-with-pockets",
+"https://cozyearth.com/products/womens-liv-biker-short-4"
+],
+"cariloha.com": [
+"https://www.cariloha.com/striped-towel-sunkissed-coral/",
+"https://www.cariloha.com/mens-bamboo-sleep-shorts/"
+],
+"sonos.com/shop": [
+"https://www.sonos.com/en-in/shop/sonos-ace-ultra-black",
+"https://www.sonos.com/en-in/shop/era-100-sl-black"
+],
+"bowerswilkins.com": [
+"https://www.bowerswilkins.com/de-de/product/accessories/fs-m-1-speaker-stands/FP33367P.html",
+"https://www.bowerswilkins.com/de-de/product/accessories/zeppelin-wall-bracket/FP42862P.html"
+],
+"masterdynamic.com": [
+"https://masterdynamic.com/products/mh40-over-ear-headphones",
+"https://masterdynamic.com/products/mw75-neuro-ear-pads-black-leather"
+],
+"marshallheadphones.com": [
+"https://marshallheadphones.com/in/en/product/acton-iv",
+"https://marshallheadphones.com/in/en/product/heston-120"
+],
+"bang-olufsen.com": [
+"https://www.bang-olufsen.com/da/dk/tilbehoer/100-years-and-counting-book",
+"https://www.bang-olufsen.com/da/dk/tilbehoer/iphone-16-pro-aluminium-case",
+"https://www.bang-olufsen.com/da/dk/tilbehoer/beoplay-e8-motion-ear-oerefinner"
+],
+"kef.com": [
+"https://kef.com/products/ci3120qlm",
+"https://kef.com/products/ci5120qlm"
+],
+"devialet.com": [
+"https://www.devialet.com/app-api/expert-pro-sam-ready-speakers/"
+],
+"vayasleep.com": [
+"https://vayasleep.com/adjustable-bed-mattress-bundle",
+"https://vayasleep.com/black-friday-mattress-sale",
+"https://vayasleep.com/cyber-monday-mattress-sale",
+"https://vayasleep.com/mattresses/for-night-shift-workers"
+],
+"polkaudio.com": [
+"https://www.polkaudio.com/en-ca/product/archive/archive-car-and-marine-speakers/mm1042-dvc/112431.html",
+"https://www.polkaudio.com/en-ca/product/built-in-speakers/on-wall/owm-3/112561.html"
+],
+"definitivetechnology.com": [
+"https://www.definitivetechnology.com/en-ca/product/archive-on-wall-speakers/all-weather-aw6500/112003.html",
+"https://www.definitivetechnology.com/en-ca/product/subwoofers/descend-dn8/300046.html"
+],
+"denon.com": [
+"https://www.denon.com/nl-nl/product/mini-systems/d-m41/D-M41.html",
+"https://www.denon.com/fr-fr/product/archive-in-ear-headphones/wireless-earbuds/AHC630W.html"
+],
+"focal.com": [
+"https://www.focal.com/de/fsp-8-fernbedienung-software-update-fur-fsp-8-dps",
+"https://www.focal.com/de/partner/rimac-nevera-utopia-sound-an-bord",
+"https://www.focal.com/de/produkte/littora-200-icw-8",
+"https://www.focal.com/de/produkte/100-ics6-t-ul"
+],
+"marantz.com": [
+"https://www.marantz.com/nl-nl/product/av-processors-pre-amplifiers/av-30/AV30.html",
+"https://www.marantz.com/fr-fr/product/amplifiers/model-30/MOL30.html"
+],
+"pioneerelectronics.com": [
+"https://pioneerelectronics.com/products/avh-2550nex-b",
+"https://pioneerelectronics.com/products/gm-a6704-b"
+],
+"nadelectronics.com": [
+"https://nadelectronics.com/products/c-388-hybrid-digital-dac-amplifier",
+"https://nadelectronics.com/products/wireless-usb-dac-2-wireless-usb-dac-2"
+],
+"cambridgeaudio.com": [
+"https://www.cambridgeaudio.com/row/en/technology/class-b-class-ab-amplification"
+],
+"usa.yamaha.com": [
+"https://usa.yamaha.com/google4022635a1385cf3e.html",
+"https://usa.yamaha.com/products/audio_visual/sound_bar/ats-2070/index.html",
+"https://usa.yamaha.com/products/contents/unified_communications/partners/barco/index.html",
+"https://usa.yamaha.com/products/musical_instruments/guitars_basses/amps_accessories/thrh/specs.html"
+],
+"shure.com": [
+"https://www.shure.com/en-US/try-before-you-buy",
+"https://www.shure.com/en-US/insights/10-wireless-ways-to-use-the-movemic-88plus",
+"https://www.shure.com/en-US/insights/6-tips-for-getting-better-audio-for-video-with-vp83-and-vp83f-lenshopper-microphones",
+"https://www.shure.com/en-US/insights/acoustics-of-art-excellence-in-indonesian-musicial-theatre"
+],
+"onkyo.com": [
+"https://onkyo.com/finance-your-klipsch-audio-dream",
+"https://onkyo.com/home-audio/amplifiers/p-80-network-preamplifier",
+"https://onkyo.com/m-80-power-amplifier",
+"https://onkyo.com/a-50-network-integrated-amplifier"
+],
+"gradolabs.com": [
+"https://gradolabs.com/products/green4",
+"https://gradolabs.com/products/red4"
+],
+"audio-technica.com/en-us": [
+"https://www.audio-technica.com/ae4100-le.html",
+"https://www.audio-technica.com/900-series.html"
+],
+"audeze.com": [
+"https://audeze.com/products/mm-520",
+"https://audeze.com/products/lcd-5-ear-pads"
+],
+"beyerdynamic.com": [
+"https://global.beyerdynamic.com/p/aventho-y?cid=hp_icamp",
+"https://global.beyerdynamic.com/p/aventho-y"
+],
+"rode.com": [
+"https://rode.com/products/wireless-micro",
+"https://rode.com/products/rodecaster-video-core",
+"https://rode.com/products/ds3",
+"https://rode.com/products/wireless-go-gen-3"
+],
+"toolstation.com": [
+"https://www.toolstation.com/branches/aberdeen-bridge-of-don",
+"https://www.toolstation.com/gravel-board-clip/p54140",
+"https://www.toolstation.com/bolt-down-post-shoe/p72512"
 ]
 }

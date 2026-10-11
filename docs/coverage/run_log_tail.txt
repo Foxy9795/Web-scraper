@@ -1,0 +1,2727 @@
+=== FRESH start at commit 1a044b8: earlier results have no run record (made by an older script) ===
+[run] 850 stores in 17 chunks of up to 50
+
+=== chunk 1/17: stores 1-50 ===
+50 stores to measure (0 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for amazon.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://www.amazon.com/dp/B07984JN3L?plattr=ACOMFO&ie=UTF-8 returned CAPTCHA_TRIGGERED (AMAZON_CAPTCHA). Returning honest gap.
+
+[Cascade BLOCKED] https://www.bjs.com/product/5-ct-tw-diamond-anniversary-band-in-10k-white-gold/3000000000003227782/ returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for kohls.com after 20.0s
+
+  10/50 done
+
+[Pacer] Interstitial wait timed out for bloomingdales.com after 20.0s
+
+[Cascade BLOCKED] https://www.kohls.com/product/prd-1611381/kentucky-wildcats-leather-secretary-wallet.jsp returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade BLOCKED] https://www.bloomingdales.com/shop/product/interlude-home-taylor-bedside-chest?ID=5720923 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade BLOCKED] https://saksfifthavenue.com/product/pasquale-bruni-giardini-segreti-18k-rose-gold--amp--6.60-tcw-diamond-necklace-0400027055420.html?dwvar_0400027055420_color=ROSE+GOLD returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for belk.com after 20.0s
+
+[Cascade BLOCKED] https://www.belk.com/p/endless-rose-crossed-halter-neck-cut-out-knit-mini-dress/11772890.html returned CAPTCHA_TRIGGERED (PERIMETERX). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.bedbathandbeyond.com/the-outdoor-oasis-shop could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Pacer] Interstitial wait timed out for qvc.com after 20.0s
+
+[Cascade BLOCKED] https://www.qvc.com/p/kaplan-md-diamond-contour-super-size-2oz-%26-1oz-eye-serum-2pc-set/A736629 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[L2C] rnet for https://www.bestbuy.com/site/3-year-accidental-geek-squad-protection/6003001.p?skuId=6003001 failed (RequestError: is_request error: wreq::Error { kind: Request, url: "https://www.bestbuy.com/site/3-year-accidental-geek-squad-protection/6003001.p?skuId=6003001", source: crate::util::client::Error(SendRequest, hyper::Error(Http2, Error { kind: Reset(StreamId(1), INTERNAL_ERROR, Remote) })) }). Further identical errors are logged at DEBUG.
+
+[Pacer] Interstitial wait timed out for hsn.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.bestbuy.com/site/3-year-accidental-geek-squad-protection/6003001.p?skuId=6003001 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_image could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.bestbuy.com/site/5-year-standard-geek-squad-protection/8644059.p?skuId=8644059 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.hsn.com/shop/customer-picks/1845 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_price could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.bestbuy.com/site/batman-v-superman-dawn-of-justice-4k-ultra-hd-blu-ray-2016/35198983.p?skuId=35198983 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://computers.woot.com/plus/amazon-kindle-and-fire-tablets-50?ref=w_cnt_gw_dly_tl could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.bestbuy.com/site/love-boat-season-two-vol-1-4-discs-fullscreen-subtitle-dvd/9142527.p?skuId=9142527 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://forums.woot.com/t/coupons-how-to-redeem-and-terms-and-conditions/1440656 could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/desktops/ideacentre/500-series/lenovo-ideacentre-tower-gen-10-17l-intel-/len102d0041 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.samsung.com/ae/a52-a72-series/buy/qatar/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/handheld/legion-go-gen-2/len106g0004 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.samsung.com/ae/b2b-faqs/smart-signage/can-i-set-up-an-email-address-on-the-flip/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.monoprice.com/p/resources returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/desktops/ideacentre/500-series/lenovo-ideacentre-tower-gen-10-17l-intel-/len102d0041 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sony.com/ar-bh/audio-components/products/ps-lx3bt could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.electronicexpress.com/2026-anniversary-sale could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/handheld/legion-go-gen-2/len106g0004 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wacom.com/en-in/products/wacom-intuos-pro-2017 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/laptops/legion-laptops/legion-5-series/legion-pro-5i-gen-9-16-inch-intel/len101g0033 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wacom.com/en-in/products/portable-pads could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lenovo.com/dz/fr/p/laptops/thinkbook/thinkbook-series/lenovo-thinkbook-16-gen-7-plus-16-inch-amd-laptop/len101b0049 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wacom.com/en-in/products/wacom-movinkpad-11 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for connection.com after 20.0s
+
+[Cascade BLOCKED] https://www.connection.com/product/logitech-desktop-mk120-slim-keyboard-mouse-combo-usb-black/920-002565/11445110 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wacom.com/en-in/products/wacom-movinkpad-pro-14 could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 50
+
+  VERIFIED_FEED        2
+
+  STRUCTURED_OK       18
+
+  DOM_CORROBORATED     2
+
+  ID_VERIFIED          2
+
+  DOM_ONLY             2
+
+  WRONG                0
+
+  OUT_OF_STOCK         0
+
+  NO_PRICE             6
+
+  NO_PRODUCT_FOUND     5
+
+  BLOCKED             13
+
+  UNREACHABLE          0
+
+working (verified/corroborated price, or page read and stated out of stock): 24 (48%)
+
+bot-walled (needs the browser extension): 13  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 5
+
+success on the stores a server could test: 24 of 32 (75%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 2, ('pinned', 'STRUCTURED_OK'): 9, ('pinned', 'DOM_ONLY'): 2, ('sitemap', 'BLOCKED'): 5, ('sitemap', 'STRUCTURED_OK'): 8, ('none', 'NO_PRODUCT_FOUND'): 4, ('blocked', 'BLOCKED'): 7, ('homepage_links', 'NO_PRICE'): 3, ('store_search', 'STRUCTURED_OK'): 1, ('sitemap', 'NO_PRICE'): 1, ('shopify_feed', 'VERIFIED_FEED'): 2, ('pinned_stale', 'NO_PRICE'): 2, ('sitemap', 'DOM_CORROBORATED'): 2, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 1}
+
+[run] 50 stores measured so far, about 4 h 01 min left
+
+=== chunk 2/17: stores 51-100 ===
+50 stores to measure (50 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for store.acer.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://shop.asus.com/mx/tw-deals-page-special-event/tw-rog-x-evangelion.html returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://us-store.msi.com/2026-Gaming-PC-Offer could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for store.acer.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.razer.com/sg-en/pc/gaming-keyboards-and-keypads could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://store.acer.com/da-dk/tilbehor/tilbehor-og-mini-docks returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://us-store.msi.com/Desktops/business-and-productivity/cubi-series/Cubi-5-12M-016BUS could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitechg.com/ar-ae/shop/p/g502-x-plus-wireless-lightforce could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitech.com/en-in/shop/p/mx-keypad could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://us-store.msi.com/Monitors/Gaming-Monitors/MAG-Series-Monitor/MAG-273QP-QD-OLED-X24 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitechg.com/ar-ae/shop/p/g502-hero-gaming-mouse could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitech.com/en-in/shop/p/ergo-m575s-wireless-trackball could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://us-store.msi.com/Graphics-Cards/NVIDIA-GPU/RTX-5080/GeForce-RTX-5080-16G-INSPIRE-3X-OC-BLACK could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitechg.com/ar-ae/shop/p/a50-x-astro-wireless-headset could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitech.com/en-in/products/combos/pop-icon-combo could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://us-store.msi.com/Motherboards/AMD-Platform-Motherboard/A520M-A-PRO-V1 could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.logitechg.com/ar-ae/shop/p/a10-gen-2 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.logitech.com/en-in/products/tablet-keyboards/keys-to-go2-universal could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.belkin.com/au/p/2-port-single-head-modular-secure-kvm-switch-base-unit-pp4.0-w-remote/F1DN102MOD-BA-4.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.belkin.com/au/p/4-port-single-head-modular-secure-kvm-switch-base-unit-pp4.0-w-remote/F1DN104MOD-BA-4.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.klipsch.com/2019-true-earphones-pre-order-notification-sign-up/ could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.audio-technica.com/900-series.html returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+  20/50 done
+
+[CurrencyWarning] No exchange rate for currency code 'RUB'; amounts in it are not converted.
+
+[Cascade FAILED ALL LAYERS] https://www.klipsch.com/products/courtyard-4-1-landscape-speaker-system/ could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://store.nintendo.com/us/store/products/pokemon-pokopia-expansion-pass-70070000037146-switch-2/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.klipsch.com/products/kd-10sw-10-subwoofer-klipsch-certified-factory-refurbished/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.klipsch.com/products/new-york-party-speaker/ could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.hottopic.com/shop/project-hail-mary-rocky/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.boxlunch.com/shop/winnie-the-pooh-tshirt/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.hottopic.com/shop/mickey-mouse-crossbody-bag/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.boxlunch.com/shop/kingdom-hearts-t-shirts/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.hottopic.com/shop/pabst-blue-ribbon-shirts/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.boxlunch.com/shop/turning-red-home-decor/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.hottopic.com/shop/front-zipper-pocket-backpacks/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.boxlunch.com/shop/symbiote-spider-man-shirts/ could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 100
+
+  VERIFIED_FEED       11
+
+  STRUCTURED_OK       41
+
+  DOM_CORROBORATED     6
+
+  ID_VERIFIED          4
+
+  DOM_ONLY             2
+
+  WRONG                0
+
+  OUT_OF_STOCK         3
+
+  NO_PRICE            11
+
+  NO_PRODUCT_FOUND     7
+
+  BLOCKED             15
+
+  UNREACHABLE          0
+
+working (verified/corroborated price, or page read and stated out of stock): 65 (65%)
+
+bot-walled (needs the browser extension): 15  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 7
+
+success on the stores a server could test: 65 of 78 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 4, ('pinned', 'STRUCTURED_OK'): 21, ('pinned', 'DOM_ONLY'): 2, ('sitemap', 'BLOCKED'): 7, ('sitemap', 'STRUCTURED_OK'): 18, ('none', 'NO_PRODUCT_FOUND'): 6, ('blocked', 'BLOCKED'): 7, ('homepage_links', 'NO_PRICE'): 4, ('store_search', 'STRUCTURED_OK'): 1, ('sitemap', 'NO_PRICE'): 5, ('shopify_feed', 'VERIFIED_FEED'): 11, ('pinned_stale', 'NO_PRICE'): 2, ('sitemap', 'DOM_CORROBORATED'): 2, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 1, ('sitemap', 'OUT_OF_STOCK'): 2, ('pinned', 'DOM_CORROBORATED'): 4, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 1}
+
+[run] 100 stores measured so far, about 3 h 34 min left
+
+=== chunk 3/17: stores 101-150 ===
+50 stores to measure (100 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for asics.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Pacer] Interstitial wait timed out for hoka.com after 20.0s
+
+[Cascade BLOCKED] https://www.asics.com/ae/en-ae/3ppk-lyte-sock/p/0010231019-0900 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.on.com/en-in/products/merino-sock-shf-u-2ug1073/unisex/black-accessories-2UG10730553 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.hoka.com/en/ca/all-gender-apparel/crew-run-sock-3-pack/1122931.html returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.on.com/en-in/products/3-core-shorts-kith-w-1wg1211/womens/black-apparel-1WG12110553 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.finishline.com/pdp/womens-jordan-brooklyn-fleece-animal-print-wide-leg-pants-/prod30157731/IX6902/281 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.on.com/en-in/products/cloudmonster-3-hyper-3wg1004/womens/black-ivory-shoes-3WG10041430 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.jdsports.com/pdp/womens-adidas-originals-japan-casual-shoes/prod2880133/KJ4922/001 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.dsw.com/product/aerosoles-micah-boot/522597 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.on.com/en-in/products/3-core-shorts-kith-w-1wg1211/womens/black-apparel-1WG12110553 could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade BLOCKED] https://www.goat.com/sneakers/air-jordan-4-retro-rare-air-tour-yellow-io2463-102 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://stockx.com/de-de/00s-adidas-practice-t-shirt could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://stockx.com/de-de/2020-pokemon-tcg-v-powers-eevee-v-tin could not be scraped. Returning honest gap.
+
+Task exception was never retrieved
+
+future: <Task finished name='Task-883' coro=<Response.text() done, defined at C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py:656> exception=TargetClosedError('Response.text: Target page, context or browser has been closed')>
+
+Traceback (most recent call last):
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 666, in text
+
+    return mapping.from_maybe_impl(await self._impl_obj.text())
+
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 889, in text
+
+    content = await self.body()
+
+              ^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 882, in body
+
+    binary = await self._channel.send(
+
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 76, in send
+
+    return await self._connection.wrap_api_call(
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 632, in wrap_api_call
+
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+
+playwright._impl._errors.TargetClosedError: Response.text: Target page, context or browser has been closed
+
+[Pacer] Interstitial wait timed out for cabelas.com after 20.0s
+
+[Pacer] Interstitial wait timed out for basspro.com after 20.0s
+
+[Cascade BLOCKED] https://www.cabelas.com/p/donna-sharp-brown-bear-cabin-furniture-cover returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade BLOCKED] https://www.basspro.com/p/aqua-vu-av822-hd-underwater-viewing-system returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  30/50 done
+
+[Cascade BLOCKED] https://www.sierra.com/pet-beds-and-furniture~d~50/ returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  40/50 done
+
+[L4A] Camoufox launch/run for https://www.drmartens.com/uk/en_gb/with-bouncing-soles-icons failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.drmartens.com/uk/en_gb/with-bouncing-soles-icons", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://www.drmartens.com/uk/en_gb/with-bouncing-soles-icons returned CAPTCHA_TRIGGERED (GENERIC_CAPTCHA). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for fanatics.com after 20.0s
+
+[Pacer] Interstitial wait timed out for nflshop.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.clarksusa.com/en-us/wallabee/26185449-p could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.fanatics.com/collectibles-and-memorabilia/d-31559959+z-9268241-3885281878 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.clarksusa.com/en-us/measure-at-home-with-tape-measure could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.nflshop.com/aidan-hutchinson/a-8001554870+z-81846-4211950491 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade BLOCKED] https://store.nba.com/sale-items/os-45+z-9064111530-3583362719 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for mlbshop.com after 20.0s
+
+[Pacer] Interstitial wait timed out for shop.nhl.com after 20.0s
+
+[Cascade BLOCKED] https://www.mlbshop.com/fernando-tatis-jr/a-6747863742+z-82395-1432969200 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade BLOCKED] https://shop.nhl.com/seattle-kraken/jerseys/t-21658077+d-16772573+z-986-1197326223 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  50/50 done
+
+stores measured: 150
+
+  VERIFIED_FEED       19
+
+  STRUCTURED_OK       61
+
+  DOM_CORROBORATED     8
+
+  ID_VERIFIED          4
+
+  DOM_ONLY             3
+
+  WRONG                0
+
+  OUT_OF_STOCK         4
+
+  NO_PRICE            11
+
+  NO_PRODUCT_FOUND     8
+
+  BLOCKED             31
+
+  UNREACHABLE          1
+
+working (verified/corroborated price, or page read and stated out of stock): 96 (64%)
+
+bot-walled (needs the browser extension): 31  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 9
+
+success on the stores a server could test: 96 of 110 (87%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 4, ('pinned', 'STRUCTURED_OK'): 36, ('pinned', 'DOM_ONLY'): 3, ('sitemap', 'BLOCKED'): 8, ('sitemap', 'STRUCTURED_OK'): 21, ('none', 'NO_PRODUCT_FOUND'): 7, ('blocked', 'BLOCKED'): 10, ('homepage_links', 'NO_PRICE'): 4, ('store_search', 'STRUCTURED_OK'): 1, ('sitemap', 'NO_PRICE'): 5, ('shopify_feed', 'VERIFIED_FEED'): 19, ('pinned_stale', 'NO_PRICE'): 2, ('sitemap', 'DOM_CORROBORATED'): 2, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 1, ('sitemap', 'OUT_OF_STOCK'): 2, ('pinned', 'DOM_CORROBORATED'): 6, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 1, ('pinned', 'BLOCKED'): 12, ('pinned_stale', 'STRUCTURED_OK'): 1, ('none', 'UNREACHABLE'): 1, ('homepage_links', 'STRUCTURED_OK'): 1, ('homepage_links', 'OUT_OF_STOCK'): 1}
+
+[run] 150 stores measured so far, about 3 h 03 min left
+
+=== chunk 4/17: stores 151-200 ===
+50 stores to measure (150 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for zara.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Pacer] Interstitial wait timed out for hm.com after 20.0s
+
+[Cascade BLOCKED] https://hm.com/en_in/productpage.1361043002.html returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.ae.com/resources/36e67b03c392a6d073ca760a2537f00c14d00114d3583 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for revolve.com after 20.0s
+
+[Pacer] Interstitial wait timed out for farfetch.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.fwrd.com/new-arrivals-20261010/f19034/?navsrc=main could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for net-a-porter.com after 20.0s
+
+[Cascade BLOCKED] https://www.revolve.com/malbon-swimsuits-coverups-coverups/br/a43493/ returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade BLOCKED] https://www.farfetch.com/ae/shopping/kids/nike-kids--item-19461560.aspx?lang=ar-AE returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fwrd.com/new-arrivals-all-new-items/7f5946/?navsrc=hpbig2_2&hppos=2_2 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.net-a-porter.com/en-ad/shop/product/spanx/clothing/shapewear/spanxsculpt™-oncore-high-waisted-briefs/7751388225862651 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  20/50 done
+
+[Pacer] Interstitial wait timed out for mytheresa.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.shopbop.com/ci/beauty/skincare/how-to-layer-makeup-serum.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.mytheresa.com/int/en/women/victoria-beckham-double-breasted-virgin-wool-trench-coat-green-p01214138 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shopbop.com/men-brands-gitman-vintage/br/v=1/28578.htm?f=MAShirtSleeve-Long+Sleeve could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for eastdane.com after 20.0s
+
+[Cascade BLOCKED] https://www.cos.com/de-at/men/accessories/bagswallets/walletscardholders/product/leather-wallet-dark-green-1298854001 returned CAPTCHA_TRIGGERED (AKAMAI). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shopbop.com/patbo/br/v=1/53125.htm?f=colors-Green could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://eastdane.com/estoppage177/c978180d-4905-416f-8e28-0fa8c04db3de could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for levi.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.shopbop.com/lele-sadoughi-accessories/br/v=1/56433.htm?f=colors-Metallic could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://eastdane.com/men-whats-new/br/v=1/19184.htm could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.levi.com/AT/de_AT/bekleidung/herren/jeans/501-levis-original-jeans/p/005010101 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://eastdane.com/men-clothing/br/v=1/19396.htm could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/men/accessories/mens-accessories-sunglasses-eyewear could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://eastdane.com/men-shoes/br/v=1/19397.htm could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/men/shoes/mens-shoes-sandals-slides could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728221 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728210 could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/men/accessories/mens-accessories-sunglasses-eyewear could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728317 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/men/shoes/mens-shoes-sandals-slides could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728242 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/calvin-klein-spring-27-collection?ab=nav_ckc_explore could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for torrid.com after 20.0s
+
+[Pacer] Interstitial wait timed out for talbots.com after 20.0s
+
+[Cascade BLOCKED] https://torrid.com/todays-deals/shop-clothing-intimates-1/?promo_id=Global&amp;promo_name=TorridCash_UltimateWeekend&amp;promo_creative=TextOnly&amp;promo_position=Global1_Slot1 returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lanebryant.com/cacique-intimates/bras/no-wire-bras-bralettes could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.talbots.com/winter-boucle-coat/P264031007.html returned CAPTCHA_TRIGGERED (PERIMETERX). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/calvin-klein-spring-27-collection could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/calvin-klein-fall-26-collection could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.calvinklein.us/en/calvin-klein-spring-26-collection could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 200
+
+  VERIFIED_FEED       20
+
+  STRUCTURED_OK       83
+
+  DOM_CORROBORATED    11
+
+  ID_VERIFIED          5
+
+  DOM_ONLY             7
+
+  WRONG                0
+
+  OUT_OF_STOCK         5
+
+  NO_PRICE            14
+
+  NO_PRODUCT_FOUND    12
+
+  BLOCKED             41
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 124 (62%)
+
+bot-walled (needs the browser extension): 41  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 14
+
+success on the stores a server could test: 124 of 145 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 5, ('pinned', 'STRUCTURED_OK'): 42, ('pinned', 'DOM_ONLY'): 5, ('sitemap', 'BLOCKED'): 11, ('sitemap', 'STRUCTURED_OK'): 34, ('none', 'NO_PRODUCT_FOUND'): 10, ('blocked', 'BLOCKED'): 12, ('homepage_links', 'NO_PRICE'): 7, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 5, ('shopify_feed', 'VERIFIED_FEED'): 20, ('pinned_stale', 'NO_PRICE'): 2, ('sitemap', 'DOM_CORROBORATED'): 5, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 2, ('sitemap', 'OUT_OF_STOCK'): 3, ('pinned', 'DOM_CORROBORATED'): 6, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 1, ('pinned', 'BLOCKED'): 16, ('pinned_stale', 'STRUCTURED_OK'): 1, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 2, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 1}
+
+[run] 200 stores measured so far, about 3 h 01 min left
+
+=== chunk 5/17: stores 201-250 ===
+50 stores to measure (200 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for lowes.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade RATE LIMITED] allmodern.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] allmodern.com returned 429; backing off instead of escalating layers.
+
+[Pacer] Interstitial wait timed out for lowes.com after 20.0s
+
+  10/50 done
+
+[Cascade BLOCKED] https://www.lowes.com/pd/OB-LOFTWORK-12X20/5015635359 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[L1] layer for pbteen.com failed (ReadTimeout: ). Further identical errors are logged at DEBUG.
+
+[Pacer] Interstitial wait timed out for crateandbarrel.com after 20.0s
+
+[Pacer] Interstitial wait timed out for cb2.com after 20.0s
+
+[Cascade BLOCKED] https://www.crateandbarrel.com/supersoft-marguerite-floral-organic-cotton-gauze-kids-duvet-cover-bedding-set/f1051804 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade BLOCKED] https://www.cb2.com/ripple-88-sofa-illecebrous-black-star/s184466 returned CAPTCHA_TRIGGERED (AKAMAI). Returning honest gap.
+
+[L2C] rnet for https://www.pbteen.com/products/florette-reversible-coverlet/ failed (TimeoutError: is_timeout error: wreq::Error { kind: Request, url: "https://www.pbteen.com/products/florette-reversible-coverlet/", source: TimedOut }). Further identical errors are logged at DEBUG.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.la-z-boy.com/p/skyline-end-table/_/R-010-915 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.raymourflanigan.com/accents/small-space-ottomans--poufs could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.la-z-boy.com/p/weatherford-cornsilk-nightstand/_/R-75-141 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.raymourflanigan.com/accents/mirrors/ivy-collection-light-brown-wood-wall-mirror-300143730 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.la-z-boy.com/p/laurel-chair--a-half-in-stock/_/R-655411 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.raymourflanigan.com/accents/cabinets/aubrey-bar-cabinet-374155111 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.raymourflanigan.com/accents/cabinets/karrigan-accent-chest-374150628 could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Pacer] Interstitial wait timed out for tractorsupply.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://purple.com/bundles/harmony-pillow-softstretch-sheets could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.tractorsupply.com/tsc/product/gorilla-lift-trailer-tailgate-lift-assist returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fastenal.com/product/all could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://purple.com/bundles/classic-mattress-bed-set could not be scraped. Returning honest gap.
+
+[L4B] Chromium launch/run for https://www.menards.com/main/paint/exterior-paint-stain/exterior-latex-paint/dura-clean-reg-exterior-paint-primer-yellow-color-family/duraclnext5-220-7db-s/p-60298068293-c-8010.htm failed (TimeoutError: Page.goto: Timeout 25000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.menards.com/main/paint/exterior-paint-stain/exterior-latex-paint/dura-clean-reg-exterior-paint-primer-yellow-color-family/duraclnext5-220-7db-s/p-60298068293-c-8010.htm", waiting until "domcontentloaded"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://fastenal.com/product/Abrasives?fsi=1&amp;categoryId=600948 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/sleep-positions could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade BLOCKED] https://www.menards.com/main/paint/exterior-paint-stain/exterior-latex-paint/dura-clean-reg-exterior-paint-primer-yellow-color-family/duraclnext5-220-7db-s/p-60298068293-c-8010.htm returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://purple.com/bundles/restore-hybrid-mattress-bedding-set could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fastenal.com/product/Electrical?fsi=1&amp;categoryId=601280 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/privacypolicy could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/moving could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://purple.com/presidents-day-mattress-sale could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fastenal.com/product/Fasteners?fsi=1&amp;categoryId=600000 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/saatva-expands-sleep-essentials-with-new-mattress-pad-collection/ could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[L4A] Camoufox launch/run for https://purple.com/best-mattress-for-couples failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://purple.com/best-mattress-for-couples", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/compare-nectar-vs-emma could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/saatva-unveils-the-saatva-rx-mattress/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://purple.com/best-mattress-for-couples could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/soft-mattresses could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/new-saatva-location-paramus-new-jersey/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://purple.com/luxury-mattress-in-store could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.nectarsleep.com/p/compare-nectar-vs-saatva could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/saatva-introduces-four-new-upholstered-wood-bed-frames/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/waterloo-fc-austin-over-40-premier-league-championship-2026/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.saatva.com/press-room/announcements/saatva-named-official-mattress-and-restorative-sleep-provider-of-usa-gymnastics/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.esteelauder.com/self-care-beauty-tips could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for esteelauder.com after 20.0s
+
+[Cascade BLOCKED] https://www.esteelauder.com/products/35806/product-catalog/fragrance/candles returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  50/50 done
+
+stores measured: 250
+
+  VERIFIED_FEED       27
+
+  STRUCTURED_OK       99
+
+  DOM_CORROBORATED    23
+
+  ID_VERIFIED          5
+
+  DOM_ONLY             7
+
+  WRONG                0
+
+  OUT_OF_STOCK         6
+
+  NO_PRICE            17
+
+  NO_PRODUCT_FOUND    16
+
+  BLOCKED             48
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 160 (64%)
+
+bot-walled (needs the browser extension): 48  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 18
+
+success on the stores a server could test: 160 of 184 (86%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 5, ('pinned', 'STRUCTURED_OK'): 52, ('pinned', 'DOM_ONLY'): 5, ('sitemap', 'BLOCKED'): 11, ('sitemap', 'STRUCTURED_OK'): 39, ('none', 'NO_PRODUCT_FOUND'): 12, ('blocked', 'BLOCKED'): 16, ('homepage_links', 'NO_PRICE'): 8, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 7, ('shopify_feed', 'VERIFIED_FEED'): 27, ('pinned_stale', 'NO_PRICE'): 2, ('sitemap', 'DOM_CORROBORATED'): 13, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 2, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 10, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 1, ('pinned', 'BLOCKED'): 19, ('pinned_stale', 'STRUCTURED_OK'): 2, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 2, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 1, ('sitemap', 'NO_PRODUCT_FOUND'): 2}
+
+[run] 250 stores measured so far, about 2 h 56 min left
+
+=== chunk 6/17: stores 251-300 ===
+50 stores to measure (250 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for gnc.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://skinstore.com/p/15861509/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for gnc.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://skinstore.com/p/best-of-dermstore-advent-calendar-2026/17660221/ could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade RATE LIMITED] chewy.com returned 429; backing off instead of escalating layers.
+
+[Cascade BLOCKED] https://www.vitaminshoppe.com/p/german-creatine-unflavored-11-1-oz-powder/vs-8531 returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade RATE LIMITED] chewy.com returned 429; backing off instead of escalating layers.
+
+[Cascade BLOCKED] https://www.gnc.com/vitamins-supplements/vitamins-supplements-by-concern/ returned CAPTCHA_TRIGGERED (PERIMETERX). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://skinstore.com/p/paula-s-choice-10-azelaic-acid-booster-30ml/11174228/ could not be scraped. Returning honest gap.
+
+[Cascade RATE LIMITED] chewy.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] chewy.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] chewy.com returned 429; backing off instead of escalating layers.
+
+[Circuit Breaker TRIPPED] Domain 'chewy.com' reached 5 consecutive failures (all cascade layers exhausted (HTTP_NON_200)). Cooling off for 300s until 10:09:00.
+
+[Cascade FAILED ALL LAYERS] https://skinstore.com/p/eltamd-uv-clear-broad-spectrum-spf46-48g/11370303/ could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Pacer] Interstitial wait timed out for tirerack.com after 20.0s
+
+[Cascade BLOCKED] https://www.tirerack.com/tires/advanta-svt-02-plus returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://barnesandnoble.com/products/9798997477912 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for carparts.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://barnesandnoble.com/products/2940183360561 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/books/rarebooks/30-years-of-extraordinary-sales could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.carparts.com/details/blower-motor/a-premium/prmapbm0895 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://barnesandnoble.com/products/2940197254054 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/books/40-influential-illustrated-books could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/dp/B07984JN3L?plattr=ACOMFO&amp;ie=UTF-8 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://barnesandnoble.com/products/2940185548929 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/abebooks-visits-renaissance-books could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/books/guide-to-collecting-alcoholics-anonymous-big-book could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://joann.com/shop/party/birthday-party/general-birthday-theme-parties could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/live/channel/c644af2a-979e-4464-94d5-9a04aa3cfa6b?ref=books_dsk_sn_amazon-books-91e83 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/abebooks-visits-renaissance-books could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://joann.com/shop/party/party-favors-favor-containers could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/books/guide-to-collecting-alcoholics-anonymous-big-book could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://joann.com/shop/party/party-favors-favor-containers/paper-sacks-lunch-bags could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.lego.com/da-dk/aboutus/lego-group/fan-engagement-and-programs could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/books/30-essential-mystery-authors/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/dp/B07984JN3L?plattr=ACOMFO&amp;ie=UTF-8 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://joann.com/shop/party/gift-packaging/gift-bags-wine-bags could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/art/1950s-movie-posters/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/live/channel/c644af2a-979e-4464-94d5-9a04aa3cfa6b?ref=books_dsk_sn_amazon-books-91e83 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/art/lord-of-the-rings-posters/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.abebooks.com/comics/iron-man-comic-books/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/live/broadcast/ec8d838f-895a-4298-90dc-c148ae1d4c15?ref_=asvh_player_link could not be scraped. Returning honest gap.
+
+Task exception was never retrieved
+
+future: <Task finished name='Task-1459' coro=<Response.text() done, defined at C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py:656> exception=TargetClosedError('Response.text: Target page, context or browser has been closed')>
+
+Traceback (most recent call last):
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 666, in text
+
+    return mapping.from_maybe_impl(await self._impl_obj.text())
+
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 889, in text
+
+    content = await self.body()
+
+              ^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 882, in body
+
+    binary = await self._channel.send(
+
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 76, in send
+
+    return await self._connection.wrap_api_call(
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 632, in wrap_api_call
+
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+
+playwright._impl._errors.TargetClosedError: Response.text: Target page, context or browser has been closed
+
+[Pacer] Interstitial wait timed out for meesho.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://bookdepository.com/Anthony-William/e/B01062IX0K/?_encoding=UTF8&amp;node=&amp;pf_rd_p=a3778317-7e03-4eec-a77a-4522fa528c9b&amp;pf_rd_r=DNRZX8SZH6VJWDAV23BJ&amp;ref_=bktmUS_ASAP_ASAP_CB_Q426 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.meesho.com/nisha-cream-hair-color-rich-bright-long-lasting-hair-colouring-for-ultra-soft-deep-shine-100-grey-coverage-conditioning-with-natural-herbs-120gm-each-box-natural-brown-pack-of-2-box/p/5rxs8 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  50/50 done
+
+stores measured: 300
+
+  VERIFIED_FEED       31
+
+  STRUCTURED_OK      120
+
+  DOM_CORROBORATED    25
+
+  ID_VERIFIED          6
+
+  DOM_ONLY             9
+
+  WRONG                0
+
+  OUT_OF_STOCK         6
+
+  NO_PRICE            24
+
+  NO_PRODUCT_FOUND    20
+
+  BLOCKED             57
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 188 (62%)
+
+bot-walled (needs the browser extension): 57  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 22
+
+success on the stores a server could test: 188 of 221 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 6, ('pinned', 'STRUCTURED_OK'): 64, ('pinned', 'DOM_ONLY'): 6, ('sitemap', 'BLOCKED'): 12, ('sitemap', 'STRUCTURED_OK'): 45, ('none', 'NO_PRODUCT_FOUND'): 16, ('blocked', 'BLOCKED'): 21, ('homepage_links', 'NO_PRICE'): 10, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 8, ('shopify_feed', 'VERIFIED_FEED'): 31, ('pinned_stale', 'NO_PRICE'): 6, ('sitemap', 'DOM_CORROBORATED'): 14, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 4, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 11, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 20, ('pinned_stale', 'STRUCTURED_OK'): 2, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 3, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 1, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 1}
+
+[run] 300 stores measured so far, about 2 h 56 min left
+
+=== chunk 7/17: stores 301-350 ===
+50 stores to measure (300 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade FAILED ALL LAYERS] https://udaan.com/bolt-pharma-query-search could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/-montebello-vicentino/battery-container-city-233237.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/kamdhenu-cow-and-calf-statue.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/abohar/laptop-batteries-city-178351.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://udaan.com/bolt-pharma-query-search could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/marble-radha-krishna-statue.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/-montebello-vicentino/battery-container-city-233237.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/kamdhenu-cow-and-calf-statue.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/abohar/laptop-batteries-city-178351.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/potassium-bicarbonate/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/marble-radha-krishna-statue.html could not be scraped. Returning honest gap.
+
+[L1] layer for sangeethamobiles.com failed (RemoteProtocolError: <ConnectionTerminated error_code:0, last_stream_id:1, additional_data:None>). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/abu-road/crystal-tiles-city-178395.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/calcium-oxide/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/marble-kali-mata-statue.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/adapazari/lathe-machine-city-178524.html could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://dir.indiamart.com/impcat/share-market-tip-services.html could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://sangeethamobiles.com/product-details/oppo-find-x9s-5g-12gb-256gb-lavender-sky-findx9s5g12256gbls/20628 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/adoni/sella-basmati-rice-city-178597.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/potassium-bicarbonate/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tradeindia.com/agartala/bench-scale-city-178669.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/calcium-oxide/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://ugreen.com/products/ae-25423 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sangeethamobiles.com/product-details/oppo-reno16c-5g-8gb-128gb-starry-white-reno-16c-8-128-sw/20841 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://ugreen.com/products/ae-75702 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/phthalic-anhydride/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.greateasternretail.com/product/15/samsung-15-ton-3-star-inverter-split-ac-copper-condenser-ar18ay3ybtz-white/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/product-detail/kohinoor-super-value-authentic-basmati-rice-25-extra could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.greateasternretail.com/product/20/voltas-15-ton-3-star-inverter-split-ac-183v-czq-copper-condenser-white/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/extender/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/product-detail/charminar-long-grain-rice could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sangeethamobiles.com/product-details/oppo-find-x9s-5g-12gb-256gb-lavender-sky-findx9s5g12256gbls/20628 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/product-detail/kohinoor-super-value-authentic-basmati-rice-25-extra could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.greateasternretail.com/product/81/innotrics-mega-bass-wireless-bluetooth-speaker-with-fm-radio-nbs-13-black/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/emulsifiers/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/blog-details/samak-rice-vs-brown-basmati-rice could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://sndb.in/product/copper-sulphate/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.greateasternretail.com/product/122/sony-bravia-80-cm-32-inches-hd-ready-led-tv-klv32r202g-dark-brown/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sangeethamobiles.com/product-details/oppo-reno16c-5g-8gb-128gb-starry-white-reno-16c-8-128-sw/20841 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/blog-details/lucknowi-vs-hyderabadi-biryani could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/blog-details/best-basmati-rice-in-india-2026 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/blog-details/kohinoor-basmati-rice-ad-aditya-gadhavi could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tv.apple.com/in/show/the-studio/umc.cmc.7518algxc4lsoobtsx30dqb52?l=en-GB?itscg=10000&itsct=atv-apl_hp-stream_now--220622 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://sangeethamobiles.com/product-details/nothing-phone-4b-8gb-128gb-blue-a10400367/20861 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://kohinoorindia.co.in/blog-details/zarda-pulao-recipe-meethe-chawal-with-a-nawabi-twist could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Pacer] Interstitial wait timed out for sangeethamobiles.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://tv.apple.com/in/show/the-studio/umc.cmc.7518algxc4lsoobtsx30dqb52?l=en-GB?itscg=10000&itsct=atv-apl_hp-stream_now--220622 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.realme.com/in/realme-gt-8-pro could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/s2 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.realme.com/in/realme-gt-7t-5g could not be scraped. Returning honest gap.
+
+[L2E] layer for dell.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.asus.com/in/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-16-pro/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/x200 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lenovopress.lenovo.com/lp2473-lenovo-recognized-as-a-leader-2026-isg-provider-lens-report could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.dell.com/en-in/shop/laptop-computers/spd/dellprorugged14rb14250 returned CAPTCHA_TRIGGERED (AKAMAI). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.asus.com/displays-desktops/nucs/nuc-mini-pcs/asus-nuc-16-pro/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/v80 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lenovopress.lenovo.com/lp2473-lenovo-recognized-as-a-leader-2026-isg-provider-lens-report could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/x-fold6 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.asus.com/in/microsite/buy-gaming-laptop-online/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/x200 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for store.acer.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.asus.com/in/microsite/shop-by-laptop-price-and-specs/?by_series=accessories could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hp.com/in-en/shop/poly-hybrid-work-solutions could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.vivo.com/in/products/v70 could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade BLOCKED] https://store.acer.com/en-in/tablets-with-pen-best-tablet-under-20-000-tablet-acer-india-official-store returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.asus.com/in/microsite/shop-by-laptop-price-and-specs/?page_link=consumer-aio-and-desktop could not be scraped. Returning honest gap.
+
+[L1] layer for asics.com failed (TooManyRedirects: Exceeded maximum allowed redirects.). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.hp.com/in-en/shop/poly-hybrid-work-solutions could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.hp.com/in-en/shop/ink-toner-paper-finder could not be scraped. Returning honest gap.
+
+[L4A] Camoufox launch/run for https://asics.com/gel-nyc-2055.html failed (Error: Page.goto: NS_ERROR_REDIRECT_LOOP
+
+Call log:
+
+  - navigating to "https://asics.com/gel-nyc-2055.html", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[L4B] Chromium launch/run for https://asics.com/gel-nyc-2055.html failed (Error: Page.goto: net::ERR_TOO_MANY_REDIRECTS at https://asics.com/gel-nyc-2055.html
+
+Call log:
+
+  - navigating to "https://asics.com/gel-nyc-2055.html", waiting until "domcontentloaded"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://asics.com/gel-nyc-2055.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://asics.com/clothing/featured/clothing-under-1999.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://asics.com/gel-nyc-2055.html could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for asics.com after 20.0s
+
+[Cascade BLOCKED] https://asics.com/clothing/featured/clothing-under-1999.html returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+  50/50 done
+
+stores measured: 350
+
+  VERIFIED_FEED       31
+
+  STRUCTURED_OK      148
+
+  DOM_CORROBORATED    30
+
+  ID_VERIFIED          6
+
+  DOM_ONLY            10
+
+  WRONG                0
+
+  OUT_OF_STOCK         8
+
+  NO_PRICE            33
+
+  NO_PRODUCT_FOUND    24
+
+  BLOCKED             58
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 223 (63%)
+
+bot-walled (needs the browser extension): 58  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 26
+
+success on the stores a server could test: 223 of 266 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 6, ('pinned', 'STRUCTURED_OK'): 89, ('pinned', 'DOM_ONLY'): 7, ('sitemap', 'BLOCKED'): 12, ('sitemap', 'STRUCTURED_OK'): 45, ('none', 'NO_PRODUCT_FOUND'): 18, ('blocked', 'BLOCKED'): 21, ('homepage_links', 'NO_PRICE'): 10, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 9, ('shopify_feed', 'VERIFIED_FEED'): 31, ('pinned_stale', 'NO_PRICE'): 13, ('sitemap', 'DOM_CORROBORATED'): 14, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 4, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 16, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 21, ('pinned_stale', 'STRUCTURED_OK'): 5, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 3, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 3, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 1, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 2}
+
+[run] 350 stores measured so far, about 2 h 55 min left
+
+=== chunk 8/17: stores 351-400 ===
+50 stores to measure (350 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.mochishoes.com/product/j-fontini-14-1080-tan-formal-moccasin could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.mochishoes.com/product/mochi-70-7019-tan-hand-bags-clutches could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.casioindiashop.com/products/ga-700cmg-3adr could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://cdn.zivame.com/media/v3/V3-SBI-Strip_Desktop.gif/tr:w-1440 could not be scraped. Returning honest gap.
+
+[L2E] layer for zivame.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[L4A] Camoufox launch/run for https://www.casioindiashop.com/ failed (Error: Page.content: Unable to retrieve content because the page is navigating and changing the content.). Further identical errors are logged at DEBUG.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11725 could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade BLOCKED] https://www.zivame.com/buy-2-bralettes-for-1799.html?category=bras returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11310 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://cdn.zivame.com/media/v3/V3-SBI-Strip_Desktop.gif/tr:w-1440 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.globaldesi.in/tops-and-shirts-4 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.globaldesi.in/pre-draped-sarees-5 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11725 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.zivame.com/buy-2-bralettes-for-1799.html?category=bras returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11310 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11311 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11313 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11288 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://urbanic.com/activity/11496 could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 400
+
+  VERIFIED_FEED       32
+
+  STRUCTURED_OK      188
+
+  DOM_CORROBORATED    33
+
+  ID_VERIFIED          8
+
+  DOM_ONLY            11
+
+  WRONG                0
+
+  OUT_OF_STOCK         8
+
+  NO_PRICE            35
+
+  NO_PRODUCT_FOUND    25
+
+  BLOCKED             58
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 269 (67%)
+
+bot-walled (needs the browser extension): 58  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 27
+
+success on the stores a server could test: 269 of 315 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 8, ('pinned', 'STRUCTURED_OK'): 128, ('pinned', 'DOM_ONLY'): 8, ('sitemap', 'BLOCKED'): 12, ('sitemap', 'STRUCTURED_OK'): 46, ('none', 'NO_PRODUCT_FOUND'): 18, ('blocked', 'BLOCKED'): 21, ('homepage_links', 'NO_PRICE'): 10, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 9, ('shopify_feed', 'VERIFIED_FEED'): 32, ('pinned_stale', 'NO_PRICE'): 14, ('sitemap', 'DOM_CORROBORATED'): 14, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 4, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 19, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 21, ('pinned_stale', 'STRUCTURED_OK'): 5, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 3, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 1, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 2, ('pinned', 'NO_PRICE'): 1}
+
+[run] 400 stores measured so far, about 2 h 27 min left
+
+=== chunk 9/17: stores 401-450 ===
+50 stores to measure (400 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.purplle.com/body/hair-removal-shaving/hair-removal-cream-powders could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.purplle.com/personal-care/pain-relief-first-aid could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://mcaffeine.com/products/magnetic-perfume-for-men-aquatic-100ml could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://juicychemistry.com/products/cold-processed-organic-soap-bar-fortified-with-lakadong-turmeric-ghee-rose could not be scraped. Returning honest gap.
+
+  40/50 done
+
+  50/50 done
+
+stores measured: 450
+
+  VERIFIED_FEED       33
+
+  STRUCTURED_OK      224
+
+  DOM_CORROBORATED    42
+
+  ID_VERIFIED          8
+
+  DOM_ONLY            11
+
+  WRONG                0
+
+  OUT_OF_STOCK         9
+
+  NO_PRICE            35
+
+  NO_PRODUCT_FOUND    28
+
+  BLOCKED             58
+
+  UNREACHABLE          2
+
+working (verified/corroborated price, or page read and stated out of stock): 316 (70%)
+
+bot-walled (needs the browser extension): 58  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 30
+
+success on the stores a server could test: 316 of 362 (87%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 8, ('pinned', 'STRUCTURED_OK'): 164, ('pinned', 'DOM_ONLY'): 8, ('sitemap', 'BLOCKED'): 12, ('sitemap', 'STRUCTURED_OK'): 46, ('none', 'NO_PRODUCT_FOUND'): 21, ('blocked', 'BLOCKED'): 21, ('homepage_links', 'NO_PRICE'): 10, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 9, ('shopify_feed', 'VERIFIED_FEED'): 33, ('pinned_stale', 'NO_PRICE'): 14, ('sitemap', 'DOM_CORROBORATED'): 14, ('homepage_links', 'NO_PRODUCT_FOUND'): 1, ('homepage_links', 'BLOCKED'): 4, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 28, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 21, ('pinned_stale', 'STRUCTURED_OK'): 5, ('none', 'UNREACHABLE'): 2, ('homepage_links', 'STRUCTURED_OK'): 3, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 1, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 3, ('pinned', 'NO_PRICE'): 1}
+
+[run] 450 stores measured so far, about 2 h 01 min left
+
+=== chunk 10/17: stores 451-500 ===
+50 stores to measure (450 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade FAILED ALL LAYERS] https://spaces.in/products/zera-hygro-cotton-233-tc-percale-weave-geometric-design-large-bedsheet-with-2-pillow-covers-light-grey could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[L2E] layer for bigbasket.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://hamleys.in/sections/top-10-toys-for-christmas could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.zeptonow.com/pip/all-categories/9277 returned CAPTCHA_TRIGGERED (AWS_WAF). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hamleys.in/sections/hamleys-zepto-christmas-gifting could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/keggs-cage-free-eggs?id=PRD6C86879394E64255A8027A3CB475FB38 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD25945049D4A54CC389C566B459DC1A30 could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Pacer] Interstitial wait timed out for argos.co.uk after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/keggs-cage-free-eggs?id=PRD6C86879394E64255A8027A3CB475FB38 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.argos.co.uk/product/07mjye24 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for next.co.uk after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/baby/shoes-socks-and-tights/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD25945049D4A54CC389C566B459DC1A30 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.next.co.uk/style/sv304981/e34024 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/keggs-organic-eggs-premium?id=PRD484CAEC222A44D3AB398BC9016CE8B4C could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/home/teapots-cups-and-mugs/milk-jugs-and-sugar-bowls/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://naturesbasket.co.in/product-detail/farm-made-free-range-eggs-premium?id=PRD0E8486DE3F754A348BD686A87D96A7BE could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade RATE LIMITED] nuphy.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] nuphy.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] nuphy.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] nuphy.com returned 429; backing off instead of escalating layers.
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/home/dinnerware/crockery/teapots-and-coffee-mugs/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/men/mens-footwear/flip-flops-and-sandals/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/baby/shoes-socks-and-tights/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.richersounds.com/frank-olsen-led-sideboard-white-in-store-clearance/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/home/dinnerware/crockery/milk-jugs-and-sugar-bowls/ could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[CurrencyWarning] No exchange rate for currency code 'USX'; amounts in it are not converted.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/men/mens-clothing/t-shirts-and-vest/ could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/home/best-of-marks-and-spencer-home/ could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade FAILED ALL LAYERS] https://www.marksandspencer.com/al/l/home/teapots-cups-and-mugs/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/p/bags/s/backpacks/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/men/p/bucket-hats/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/men/mens-accessories/knitted-hats-and-beanies/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://jdsports.co.uk/men/p/scarves,snoods/ could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 500
+
+  VERIFIED_FEED       34
+
+  STRUCTURED_OK      254
+
+  DOM_CORROBORATED    43
+
+  ID_VERIFIED         11
+
+  DOM_ONLY            11
+
+  WRONG                0
+
+  OUT_OF_STOCK        12
+
+  NO_PRICE            38
+
+  NO_PRODUCT_FOUND    31
+
+  BLOCKED             63
+
+  UNREACHABLE          3
+
+working (verified/corroborated price, or page read and stated out of stock): 354 (70%)
+
+bot-walled (needs the browser extension): 63  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 34
+
+success on the stores a server could test: 354 of 403 (87%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 10, ('pinned', 'STRUCTURED_OK'): 188, ('pinned', 'DOM_ONLY'): 8, ('sitemap', 'BLOCKED'): 12, ('sitemap', 'STRUCTURED_OK'): 52, ('none', 'NO_PRODUCT_FOUND'): 23, ('blocked', 'BLOCKED'): 23, ('homepage_links', 'NO_PRICE'): 10, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 10, ('shopify_feed', 'VERIFIED_FEED'): 34, ('pinned_stale', 'NO_PRICE'): 16, ('sitemap', 'DOM_CORROBORATED'): 14, ('homepage_links', 'NO_PRODUCT_FOUND'): 2, ('homepage_links', 'BLOCKED'): 4, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 29, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 24, ('pinned_stale', 'STRUCTURED_OK'): 5, ('none', 'UNREACHABLE'): 3, ('homepage_links', 'STRUCTURED_OK'): 3, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 2, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 1, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 6, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 1}
+
+[run] 500 stores measured so far, about 1 h 45 min left
+
+=== chunk 11/17: stores 501-550 ===
+50 stores to measure (500 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/online-exclusive-laminate-flooring could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://burrow.com/outdoor-covers-care-kits could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/magnolia-silk-emulsion-paint could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://burrow.com/pay-with-shop-pay-installments could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/buff-22-mm-paving-slabs could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://burrow.com/pro-and-plus-series could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/1000-mm-wall-unit could not be scraped. Returning honest gap.
+
+[L2E] layer for blackwells.co.uk failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://burrow.com/homepage-test-page-2 could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade BLOCKED] https://blackwells.co.uk/bookshop/product/0000020029203 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/internal-4-panel-door could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.smythstoys.com/uk/en-gb/outdoor/garden-games-and-accessories/garden-games/axe-throwing-set/p/253913 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wickes.co.uk/featured/50-mm-block-paving could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.hamleys.com/shop-toys/creative-arts-books/books-audio-books-etc returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://chainreactioncycles.com/frasers-plus-exclusive-prices could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.footasylum.com/last-chance-collection-up-to-60-off-/?gender=mens could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://chainreactioncycles.com/maidstone-frem-ev-store-3988 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://chainreactioncycles.com/edinburgh-ev-store-3983 could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade FAILED ALL LAYERS] https://www.footasylum.com/2-for-35-tshirts/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://chainreactioncycles.com/ldn-west-end-ev-store-3369 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.footasylum.com/last-chance-collection-up-to-60-off-/?gender=womens could not be scraped. Returning honest gap.
+
+[L2C] rnet for https://www.footasylum.com/kids/kids-footwear/junior-sizes-3-65/ failed (TimeoutError: is_timeout error: wreq::Error { kind: Request, url: "https://www.footasylum.com/kids/kids-footwear/junior-sizes-3-65/", source: TimedOut }). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.footasylum.com/kids/kids-footwear/junior-sizes-3-65/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/men/accessories/wallets-and-card-holders could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://en.zalando.de/boss-hank-formal-shirt-white-bb122d0yr-a11.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.otto.de/p/edzard-sektkuehler-cara-40-cm-h-21-cm-edelstahl-gehaemmert-hochglanzpoliert-2er-set-CS07IS06V/ returned CAPTCHA_TRIGGERED (KASADA). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/adidas/brain-dead-x-adidas could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://en.zalando.de/boss-shirt-white-bb122d22z-a11.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/stylenews/fashion/autumn-winter-colour-trends could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for mindfactory.de after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/beauty/beauty-gifts-under-50 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.mindfactory.de/Hardware/Arbeitsspeicher+(RAM)/DDR5+Module/DDR5-4800+(PC5-38400U).html returned CAPTCHA_TRIGGERED (GENERIC_CAPTCHA). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.notebooksbilliger.de/lenovo+thinkpad+x1+fold+g1+20rl000gge+685701 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/beauty/beauty-gifts-under-100 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.notebooksbilliger.de/nedis+usb+kabel+usb+20+usb+a+stecker+usb+micro+b+stecker+760245 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.notebooksbilliger.de/adobe+acrobat+standard+1+jahr+winmac+338721 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tessuti.co.uk/stylenews/beauty/best-wedding-fragrances-for-brides could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.de/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.notebooksbilliger.de/thermaltake+tr100+snow+white+pc+gehuse+873346 could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/kontakt-chemie-screen-wipes-100x-reinigung-pc-peripherie-10002033 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.de/de/s4/product/koken-sechskant-steckschluesseleinsatz-19-mm-steckschluessel-stecknuss-10005725 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/mennekes-wandsteckdose-twincontact-steckdose-10060129 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.de/de/s4/product/abeba-esd-schuh-ob-41-sicherheitsschuhe-10007683 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s4/product/hs-praezisions-lehrenband-messlehre-10005386 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/kontakt-chemie-screen-wipes-100x-reinigung-pc-peripherie-10002033 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.de/de/s4/product/brw-kombi-schonhammer-hammer-10017111 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s8/product/birkenstock-arizona-birko-flor-normal-39-sandalen-10000054 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/braun-epilierer-silkepil-epilierer-10060041 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s4/product/hs-praezisions-lehrenband-messlehre-10005411 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/xerox-006r03329-y-toner-10089982 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tchibo.de/themeworlds/4356 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s8/product/clique-basic-half-zip-m-pullover-10006961 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.galaxus.ch/de/s4/product/futuro-brw-schruppfraeser-fraeser-10011657 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.digitec.ch/de/s1/product/verbatim-pack-2-piles-d-2-stk-d-batterien-akkus-10116663 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.bequiet.com/powersupply/dark-power-14/5760 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tchibo.de/themeworlds/4072 could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for mytheresa.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://tchibo.de/themeworlds/4024 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.mytheresa.com/int/en/women/victoria-beckham-double-breasted-virgin-wool-trench-coat-green-p01214138 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://tchibo.de/themeworlds/4599 could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 550
+
+  VERIFIED_FEED       37
+
+  STRUCTURED_OK      270
+
+  DOM_CORROBORATED    47
+
+  ID_VERIFIED         12
+
+  DOM_ONLY            15
+
+  WRONG                0
+
+  OUT_OF_STOCK        12
+
+  NO_PRICE            48
+
+  NO_PRODUCT_FOUND    31
+
+  BLOCKED             74
+
+  UNREACHABLE          4
+
+working (verified/corroborated price, or page read and stated out of stock): 378 (68%)
+
+bot-walled (needs the browser extension): 74  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 35
+
+success on the stores a server could test: 378 of 441 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 11, ('pinned', 'STRUCTURED_OK'): 192, ('pinned', 'DOM_ONLY'): 9, ('sitemap', 'BLOCKED'): 15, ('sitemap', 'STRUCTURED_OK'): 61, ('none', 'NO_PRODUCT_FOUND'): 23, ('blocked', 'BLOCKED'): 28, ('homepage_links', 'NO_PRICE'): 14, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 14, ('shopify_feed', 'VERIFIED_FEED'): 37, ('pinned_stale', 'NO_PRICE'): 18, ('sitemap', 'DOM_CORROBORATED'): 17, ('homepage_links', 'NO_PRODUCT_FOUND'): 2, ('homepage_links', 'BLOCKED'): 5, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 30, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 26, ('pinned_stale', 'STRUCTURED_OK'): 6, ('none', 'UNREACHABLE'): 4, ('homepage_links', 'STRUCTURED_OK'): 5, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 3, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 3, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 6, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 1}
+
+[run] no output for 60 min: stopping the stuck process
+[run] chunk 11 exited with code 124: retrying once in 60 s
+0 stores to measure (550 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+stores measured: 550
+
+  VERIFIED_FEED       37
+
+  STRUCTURED_OK      270
+
+  DOM_CORROBORATED    47
+
+  ID_VERIFIED         12
+
+  DOM_ONLY            15
+
+  WRONG                0
+
+  OUT_OF_STOCK        12
+
+  NO_PRICE            48
+
+  NO_PRODUCT_FOUND    31
+
+  BLOCKED             74
+
+  UNREACHABLE          4
+
+working (verified/corroborated price, or page read and stated out of stock): 378 (68%)
+
+bot-walled (needs the browser extension): 74  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 35
+
+success on the stores a server could test: 378 of 441 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 11, ('pinned', 'STRUCTURED_OK'): 192, ('pinned', 'DOM_ONLY'): 9, ('sitemap', 'BLOCKED'): 15, ('sitemap', 'STRUCTURED_OK'): 61, ('none', 'NO_PRODUCT_FOUND'): 23, ('blocked', 'BLOCKED'): 28, ('homepage_links', 'NO_PRICE'): 14, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 14, ('shopify_feed', 'VERIFIED_FEED'): 37, ('pinned_stale', 'NO_PRICE'): 18, ('sitemap', 'DOM_CORROBORATED'): 17, ('homepage_links', 'NO_PRODUCT_FOUND'): 2, ('homepage_links', 'BLOCKED'): 5, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 30, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 26, ('pinned_stale', 'STRUCTURED_OK'): 6, ('none', 'UNREACHABLE'): 4, ('homepage_links', 'STRUCTURED_OK'): 5, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 3, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 2, ('sitemap', 'DOM_ONLY'): 3, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 6, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 1}
+
+[run] 550 stores measured so far, about 2 h 07 min left
+
+=== chunk 12/17: stores 551-600 ===
+50 stores to measure (550 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for hilfe.breuninger.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://hilfe.breuninger.com/hc/de/sections/360000119332-Versand-Lieferung returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://en.aboutyou.de/s/celebrity-collections-7779 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://en.aboutyou.de/d/live_show_drop/111381%3FautoplayLiveShopping=full&amp;showId=oASsiMTxQXdyk940A0s5 could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade BLOCKED] https://notino.de/babyartikel-mutter-und-kind/ returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade RATE LIMITED] noctua.at returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] noctua.at returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] noctua.at returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] noctua.at returned 429; backing off instead of escalating layers.
+
+[Cascade FAILED ALL LAYERS] https://www.obi.de/magazin/so-geht-garten-guenstig could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.obi.de/magazin/dein-garten-kann-mehr could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hoeffner.de/kuechen-ohne-e-geraete could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/tipps-ideen-6-tipps-einkaufen-am-black-friday/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hoeffner.de/wo-wohnen-wenig-kostet?cr=teaser-startseite-wwwk&amp;row=na&amp;col=na&amp;ht=na&amp;st=03092025&amp;sz=690&amp;prop=teaser&amp;ca=wowohnenwenigkostet could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/ratgeber-federkernmatratzen-testsieger-stiftung-warentest/ could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/tipps-ideen-hochbeet-anlegen/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/ratgeber-gemuetliche-sofas-fuer-kleine-raeume/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.materiel.net/configurateur-pc-sur-mesure/ could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.veepee.fr/gr/h/beaute-et-bien-etre returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/ratgeber-welche-matratze-ist-am-besten-fuer-paare-geeignet/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.materiel.net/maison-connectee/c8140/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fractal-design.com/north-pi-3d-files/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.home24.de/tipps-ideen-gemuetliches-schlafzimmer/ could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.materiel.net/n4618/b2b-et-service-aux-professionnels/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fractal-design.com/ko/products/fans/dynamic-series/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fractal-design.com/ja/products/power-supplies/ion-series/ion-3-gold/ion-3-gold-750w-black/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for conforama.fr after 20.0s
+
+[Cascade BLOCKED] https://maisonsdumonde.com/FR/fr/p/table-a-manger-ovale-effet-marbre-blanc-et-acier-blanc-l140-cm-liva-253809.htm returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.castorama.fr/vos-projets/projet-amenagement-interieur-maison could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.conforama.fr/canape-salon-sejour/fauteuil/pouf/puff-relax-polipiel-turquesa-infantil-happers-3812187/p/D88273093 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade BLOCKED] https://www.sephora.fr/p/flower-by-kenzo---eau-de-parfum-P2257.html returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.castorama.fr/vos-projets/projet-jardin/optimiser-un-petit-exterieur could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for nocibe.fr after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.castorama.fr/reussir-l-amenagement-d-une-chambre-d-enfant could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.nocibe.fr/fr/p/m000555027 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[L4A] Camoufox launch/run for https://www.castorama.fr/une-cuisine-ouverte-tendance-et-bien-delimitee failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.castorama.fr/une-cuisine-ouverte-tendance-et-bien-delimitee", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.castorama.fr/une-cuisine-ouverte-tendance-et-bien-delimitee could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 600
+
+  VERIFIED_FEED       39
+
+  STRUCTURED_OK      292
+
+  DOM_CORROBORATED    48
+
+  ID_VERIFIED         13
+
+  DOM_ONLY            20
+
+  WRONG                0
+
+  OUT_OF_STOCK        13
+
+  NO_PRICE            51
+
+  NO_PRODUCT_FOUND    33
+
+  BLOCKED             86
+
+  UNREACHABLE          5
+
+working (verified/corroborated price, or page read and stated out of stock): 405 (67%)
+
+bot-walled (needs the browser extension): 86  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 38
+
+success on the stores a server could test: 405 of 476 (85%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 12, ('pinned', 'STRUCTURED_OK'): 204, ('pinned', 'DOM_ONLY'): 10, ('sitemap', 'BLOCKED'): 15, ('sitemap', 'STRUCTURED_OK'): 70, ('none', 'NO_PRODUCT_FOUND'): 24, ('blocked', 'BLOCKED'): 35, ('homepage_links', 'NO_PRICE'): 16, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 15, ('shopify_feed', 'VERIFIED_FEED'): 39, ('pinned_stale', 'NO_PRICE'): 18, ('sitemap', 'DOM_CORROBORATED'): 17, ('homepage_links', 'NO_PRODUCT_FOUND'): 2, ('homepage_links', 'BLOCKED'): 6, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 30, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 30, ('pinned_stale', 'STRUCTURED_OK'): 6, ('none', 'UNREACHABLE'): 5, ('homepage_links', 'STRUCTURED_OK'): 6, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 3, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 3, ('sitemap', 'DOM_ONLY'): 7, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 7, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 1, ('homepage_links', 'DOM_CORROBORATED'): 1}
+
+[run] 600 stores measured so far, about 1 h 43 min left
+
+=== chunk 13/17: stores 601-650 ===
+50 stores to measure (600 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for bol.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://www.bol.com/be/fr/p/service-science-in-china/9200000009521649/ returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.zalando.it/boss-hank-camicia-elegante-white-bb122d0yr-a11.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.yoox.com/ae/30506093RX/item returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.eprice.it/pr/back-to-school-informatica could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/l-connect3-beta-2/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.zalando.it/boss-camicia-white-bb122d22z-a11.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.eprice.it/pr/xerox-workcentre-6605v_dnm could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/l-connect-3-x-openrgb/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.eprice.it/pr/temperatura-ideale-frigo-e-freezer-lg could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/product/edge-platinum-v2/ could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://mediaexpert.pl/s,kontakt-z-biurem-obslugi-klienta returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523001829/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.eprice.it/pr/sfere-da-appendere-portacandele could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/product/edge-gold-v2/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523510444/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.emag.ro/lps/fundatia-noua-ne-pasa-centrele-noua-ne-pasa?ref=footer_4_5 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/product/edge-hub-v2/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523301615/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://lian-li.com/product/edge-hub-adv/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523003083/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/bright-polka-dot-balloons-20-pk-8421389p.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523003465/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://phanteks.com/sku/886523001577/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/bright-polka-dot-balloons-20-pk-8421389p.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://customerservice.costco.ca/app/answers/list/p/2161/categoryRecordID/RN_PRODUCT_2161?r=mainNav could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/nike-sportswear-women-s-essentials-futura-icon-long-sleeve-t-shirt-13149581f.html could not be scraped. Returning honest gap.
+
+[L1] layer for customerservice.costco.ca failed (ReadTimeout: ). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/duck-glitter-tape-2992444p.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/on-men-s-cloud-running-shoes-breathable-mesh-12386630f.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.rona.ca/en/paint/spray-paint-16518/accents--104-667 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canadiantire.ca/en/pdp/coleman-2-6hp-outboard-motor-0798526p.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/mustang-survival-mit-70-inflatable-automatic-pfd-10661923f.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.roots.com/us/en/women/clothing/sweatshirts-and-sweatpants/sweat-dresses-and-skirts/ returned CAPTCHA_TRIGGERED (AKAMAI). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/mustang-survival-mit-70-inflatable-automatic-pfd-10661923f.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/nike-sportswear-women-s-essentials-futura-icon-long-sleeve-t-shirt-13149581f.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sportchek.ca/en/pdp/on-men-s-cloud-running-shoes-breathable-mesh-12386630f.html could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 650
+
+  VERIFIED_FEED       42
+
+  STRUCTURED_OK      307
+
+  DOM_CORROBORATED    52
+
+  ID_VERIFIED         18
+
+  DOM_ONLY            23
+
+  WRONG                0
+
+  OUT_OF_STOCK        13
+
+  NO_PRICE            54
+
+  NO_PRODUCT_FOUND    37
+
+  BLOCKED             97
+
+  UNREACHABLE          7
+
+working (verified/corroborated price, or page read and stated out of stock): 432 (66%)
+
+bot-walled (needs the browser extension): 97  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 44
+
+success on the stores a server could test: 432 of 509 (84%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 16, ('pinned', 'STRUCTURED_OK'): 214, ('pinned', 'DOM_ONLY'): 12, ('sitemap', 'BLOCKED'): 15, ('sitemap', 'STRUCTURED_OK'): 73, ('none', 'NO_PRODUCT_FOUND'): 26, ('blocked', 'BLOCKED'): 42, ('homepage_links', 'NO_PRICE'): 16, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 16, ('shopify_feed', 'VERIFIED_FEED'): 42, ('pinned_stale', 'NO_PRICE'): 20, ('sitemap', 'DOM_CORROBORATED'): 18, ('homepage_links', 'NO_PRODUCT_FOUND'): 3, ('homepage_links', 'BLOCKED'): 7, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 32, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 33, ('pinned_stale', 'STRUCTURED_OK'): 8, ('none', 'UNREACHABLE'): 7, ('homepage_links', 'STRUCTURED_OK'): 6, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 4, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'DOM_ONLY'): 7, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 7, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 2}
+
+[run] 650 stores measured so far, about 1 h 21 min left
+
+=== chunk 14/17: stores 651-700 ===
+50 stores to measure (650 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for harveynorman.com.au failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://jbhifi.com.au/products/google-pixel-9-pro-xl-256gb-obsidian-refurbished-very-good-1 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.edifier.com/au/about-us-design-philosophy could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for kmart.com.au after 20.0s
+
+[L4A] Camoufox launch/run for https://www.edifier.com/au/p/computer-speakers/m60 failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.edifier.com/au/p/computer-speakers/m60", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://jbhifi.com.au/products/apple-ipad-9th-gen-64gb-wi-fi-space-gray-refurbished-excellent could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://kogan.com/au/why-choose-freight-protection/ returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade BLOCKED] https://www.kmart.com.au/product/clairol-6pk-professional-colour-studio-revitalise-hair-toning-treatment-purple-110240109/ returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.edifier.com/au/p/computer-speakers/m60 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://asia.creative.com/p/speakers/creative-xf1 could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://asia.creative.com/p/sound-blaster/sound-blaster-ae-x could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade FAILED ALL LAYERS] https://asia.creative.com/p/sound-blaster/sound-blaster-audigy-fx-pro could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.crucial.com/upgrades/acer/porsche-design-acer-book-rs could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Pacer] Interstitial wait timed out for davidjones.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://asia.creative.com/p/headphones-headsets/creative-aurvana-ace-sxfi could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for crucial.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.umart.com.au/product-keyword/10%2F100%2F1000 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://davidjones.com/product/tom-ford-tobacco-chocolat-eau-de-parfum-100ml-28849999 returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+  20/50 done
+
+[Cascade BLOCKED] https://www.crucial.com/upgrades/dynabook/satellite-pro-a40-series returned HTTP_NON_200 (RATE_LIMITED). Returning honest gap.
+
+[Cascade RATE LIMITED] crucial.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] crucial.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] crucial.com returned 429; backing off instead of escalating layers.
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/big-brands-mega-deals/ could not be scraped. Returning honest gap.
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/new-at-shaver-shop/ could not be scraped. Returning honest gap.
+
+  30/50 done
+
+h2 connection driver error: connection error received: stream no longer needed
+
+[Cascade BLOCKED] https://bws.com.au/product/100083/white-light-vodka-original-700ml returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/men/electric-shavers/replacement-parts-and-accessories/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/men/beard-trimmers/nose-and-ear-trimmers/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/men/beard-trimmers/beard-trimmer-parts-and-accessories/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fiio.com/btr52021 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sofmap.com/buy/basket_detail.aspx could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shavershop.com.au/men/skin-hair-care/pre-post-shave-skin-care/ could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://moondroplab.com/en-products/space-travel-2-ultra could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/4089248/b950athes06847/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://moondroplab.com/cn-products/space-travel-2-ultra could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/4183655/b950athes06842/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for zozo.jp after 20.0s
+
+[Cascade BLOCKED] https://zozo.jp/shop/darial/goods/88141292/ returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/585420/b900alds21979/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hifiman.com/products/edition-xs could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/4308621/b999bsqex21057/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hifiman.com/products/he400se could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hifiman.com/products/ananda could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/926525/b388atabd02127/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://hifiman.com/products/prelude could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fiio.com/productinfo/1576440.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://book.dmm.com/product/743159/b355jakta31732/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fiio.com/newsinfo/1148501.html could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 700
+
+  VERIFIED_FEED       46
+
+  STRUCTURED_OK      325
+
+  DOM_CORROBORATED    55
+
+  ID_VERIFIED         22
+
+  DOM_ONLY            29
+
+  WRONG                0
+
+  OUT_OF_STOCK        13
+
+  NO_PRICE            61
+
+  NO_PRODUCT_FOUND    39
+
+  BLOCKED            101
+
+  UNREACHABLE          9
+
+working (verified/corroborated price, or page read and stated out of stock): 461 (65%)
+
+bot-walled (needs the browser extension): 101  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 48
+
+success on the stores a server could test: 461 of 551 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 20, ('pinned', 'STRUCTURED_OK'): 227, ('pinned', 'DOM_ONLY'): 13, ('sitemap', 'BLOCKED'): 15, ('sitemap', 'STRUCTURED_OK'): 77, ('none', 'NO_PRODUCT_FOUND'): 27, ('blocked', 'BLOCKED'): 42, ('homepage_links', 'NO_PRICE'): 19, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 19, ('shopify_feed', 'VERIFIED_FEED'): 45, ('pinned_stale', 'NO_PRICE'): 21, ('sitemap', 'DOM_CORROBORATED'): 18, ('homepage_links', 'NO_PRODUCT_FOUND'): 4, ('homepage_links', 'BLOCKED'): 8, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 35, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 36, ('pinned_stale', 'STRUCTURED_OK'): 8, ('none', 'UNREACHABLE'): 9, ('homepage_links', 'STRUCTURED_OK'): 7, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'DOM_ONLY'): 9, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 7, ('pinned', 'NO_PRICE'): 1, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 2, ('pinned_stale', 'VERIFIED_FEED'): 1}
+
+[run] 700 stores measured so far, about 1 h 00 min left
+
+=== chunk 15/17: stores 701-750 ===
+50 stores to measure (700 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[L2E] layer for coupang.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Pacer] Interstitial wait timed out for coupang.com after 20.0s
+
+[Cascade BLOCKED] https://www.loft.co.jp/store/g/g1029385845746/ returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade BLOCKED] https://oliveyoung.co.kr/%23image0_9665_17829 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade BLOCKED] https://www.coupang.com/vp/products/9684984837 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  10/50 done
+
+[Pacer] Interstitial wait timed out for lazada.sg after 20.0s
+
+[Cascade BLOCKED] https://www.lazada.com.my/products/fry006-i3825640166.html returned CAPTCHA_TRIGGERED (ALIBABA_PUNISH). Returning honest gap.
+
+[Cascade BLOCKED] https://www.lazada.sg/products/anta-lifestyle-unisex-ankle-socks-4-colour-variations--1925b8312-i3451787414.html returned CAPTCHA_TRIGGERED (ALIBABA_PUNISH). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tokopedia.com/eheimbekas/eheim-2215?utm_source=google&utm_medium=organic&utm_campaign=pdp could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.lazada.com.ph/products/deoplus-deodorant-powder-allday-protection-40g-x-2-i3229740870.html returned CAPTCHA_TRIGGERED (ALIBABA_PUNISH). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://shopee.co.th/product/251293353/45965481883/ could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.tokopedia.com/ikeyashop/bulu-angsa-hijau-tua-bab-16?utm_source=google&utm_medium=organic&utm_campaign=pdp could not be scraped. Returning honest gap.
+
+[L4A] Camoufox launch/run for https://www.central.co.th/th/comme-des-garcons-play failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.central.co.th/th/comme-des-garcons-play", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade BLOCKED] https://www.central.co.th/th/comme-des-garcons-play returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/product/wholesale.htm could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade BLOCKED] https://www.pichau.com.br/hardware/hard-disk-e-ssd returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Pacer] Interstitial wait timed out for netshoes.com.br after 20.0s
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/dianpu/111481369.htm could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.netshoes.com.br/p/abafador-ruido-eletronico-21db-crezt-ntk-preto-OOP-0028-006 returned CAPTCHA_TRIGGERED (WALMART_SHIELD). Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.coppel.com/pdp/celular-honor-x8d-liberado-256-gb-gris-pm-2297623 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.cyberpuerta.mx/acerca-de-la-comunidad/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://www.cyberpuerta.mx/Acerca-de-la-comunidad-de-Cyberpuerta/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/product/wholesale.htm could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.cyberpuerta.mx/bundle-kingston-fury-mk1/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.cyberpuerta.mx/nvidia-bundle-arc-raiders/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.cyberpuerta.mx/Guia-de-Compra-para-PC-de-Escritorio/ could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/dianpu/111481369.htm could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/dianpu/104736810.htm could not be scraped. Returning honest gap.
+
+[Pacer] Interstitial wait timed out for world.taobao.com after 20.0s
+
+[Cascade FAILED ALL LAYERS] https://world.taobao.com/dianpu/60463921.htm could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 750
+
+  VERIFIED_FEED       53
+
+  STRUCTURED_OK      336
+
+  DOM_CORROBORATED    58
+
+  ID_VERIFIED         25
+
+  DOM_ONLY            29
+
+  WRONG                0
+
+  OUT_OF_STOCK        14
+
+  NO_PRICE            64
+
+  NO_PRODUCT_FOUND    50
+
+  BLOCKED            112
+
+  UNREACHABLE          9
+
+working (verified/corroborated price, or page read and stated out of stock): 486 (64%)
+
+bot-walled (needs the browser extension): 112  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 59
+
+success on the stores a server could test: 486 of 579 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 23, ('pinned', 'STRUCTURED_OK'): 235, ('pinned', 'DOM_ONLY'): 13, ('sitemap', 'BLOCKED'): 17, ('sitemap', 'STRUCTURED_OK'): 79, ('none', 'NO_PRODUCT_FOUND'): 38, ('blocked', 'BLOCKED'): 44, ('homepage_links', 'NO_PRICE'): 19, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 20, ('shopify_feed', 'VERIFIED_FEED'): 52, ('pinned_stale', 'NO_PRICE'): 22, ('sitemap', 'DOM_CORROBORATED'): 18, ('homepage_links', 'NO_PRODUCT_FOUND'): 4, ('homepage_links', 'BLOCKED'): 8, ('sitemap', 'OUT_OF_STOCK'): 4, ('pinned', 'DOM_CORROBORATED'): 38, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 43, ('pinned_stale', 'STRUCTURED_OK'): 8, ('none', 'UNREACHABLE'): 9, ('homepage_links', 'STRUCTURED_OK'): 8, ('homepage_links', 'OUT_OF_STOCK'): 1, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'DOM_ONLY'): 9, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 8, ('pinned', 'NO_PRICE'): 2, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 2, ('pinned_stale', 'VERIFIED_FEED'): 1}
+
+[run] 750 stores measured so far, about 0 h 39 min left
+
+=== chunk 16/17: stores 751-800 ===
+50 stores to measure (750 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade RATE LIMITED] ounass.ae returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] ounass.ae returned 429; backing off instead of escalating layers.
+
+[L2E] layer for takealot.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.namshi.com/uae-en/skin1004/ could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.takealot.com/throne-of-glass-box-set-paperback/PLID92645919 returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.namshi.com/uae-en/women-beauty-haircare-hair_tools_and_accessories/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.microsoft.com/ar-ae/surface/devices/surface-laptop-studio-2 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://store.google.com/at/product/wasserstein_anti_theft_mount?hl=de could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.microsoft.com/ar-ae/surface/business/surface-pro-for-business-models could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://store.google.com/at/product/casemate_glass_lens_protector_pixel_8_pro?hl=de could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://meta.com/in/ai-glasses/ray-ban-meta-audio/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.microsoft.com/ar-qa/surface/business/surface-headphones-2-plus could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://store.google.com/at/product/bellroy_leather_case_pixel_9a?hl=de could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.microsoft.com/ar-sa/surface/devices/surface-laptop-studio-2 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://store.google.com/at/product/casemate_glass_screen_protector_pixel_8_pro?hl=de could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://meta.com/actions/preparing-for-elections-with-meta/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/sustainability/highlight/1803_laos/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fujifilm.com/ae/en/business/cine-and-broadcast/cinelens/case-studies/new-digital-cinema-world could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/ir/management/midtermbusiness/qa/2006/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/ar/consumer/home-appliances/water-dispensers/sdm-wd3436.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fujifilm.com/ae/en/business/inkjet-solutions/inkjet-technology-integration/dmp-2850 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/sustainability/highlight/1809_quality/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fujifilm.com/ae/en/business/inkjet-solutions/industrial-printheads/polaris-pq-512-85-aaa could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/ir/ir_library/result/qa/2010_2q/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/ar/consumer/telephones/telephone/cordless/kx-tg3712.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/ir/ir_library/result/qa/2016_1q/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.fujifilm.com/ae/en/business/inkjet-solutions/industrial-printheads/starfire-sg1024-ma could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.nikon.com/company/ir/ir_library/result/qa/2014_3q/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/ar/consumer/telephones/telephone/cordless/kx-tg6811.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canon.com/en/asiangames2026/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://leica-camera.com/en-int/leica-stores/leica-store-wetzlar-leitz-park could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/ar/consumer/beauty-personal-health-care/mens-grooming/trimmers/er2031.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.canon.com/en/caution/2023/20230609.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://leica-camera.com/ja-JP/leica-stores/leica-professional-store-tokyo could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/ar/consumer/cooking/meat-grinders/mk-gx1711.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://gopro.com/en/in/awards/photo-of-the-day-challenge returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.dji.com/global/products/power-series?site=brandsite&amp;from=nav could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://leica-camera.com/en-int/leica-dealers/el-corte-ingles-pintor-sorolla could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.insta360.com/product/insta360-oners returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.panasonic.com/ae/consumer/home-appliances/water-dispensers/sdm-wd3238tg.html could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://leica-camera.com/zh-Hant/leica-stores/leica-store-suzhou-renhengcang-street could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.polar.com/at-de/developers-thank-you-hs could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/quarter-turn-mount-adapter-elemnt.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.suunto.com/ar-dz/Assistance/Assistance-produit/suunto_9_peak_pro/suunto_9_peak_pro/2/--pod--/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fitbit.com/in/product/pixel_11_pro?hl=en-IN could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/elemnt-ace-integrated-handlebar-mount-buy.html could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://whoop.com/products/5-0-sportflex-band returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/elemnt-ace-buy.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fitbit.com/in/product/pixel_11_pro_fold?hl=en-IN could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/elemnt-ace-mount-out-front-buy.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/new-elemnt-bolt-mount.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://ouraring.com/clinical-and-science-experts could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fitbit.com/in/product/pixel_11?hl=en-IN could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.wahoofitness.com/tickr-fit-optical-heart-rate-monitor.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://ouraring.com/store/accessories/oura-ring-3-charger could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.onepeloton.com/build-a-running-routine could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://fitbit.com/in/product/pixel_10a?hl=en-IN could not be scraped. Returning honest gap.
+
+[Cascade RATE LIMITED] hydrow.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] hydrow.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] hydrow.com returned 429; backing off instead of escalating layers.
+
+[Cascade RATE LIMITED] hydrow.com returned 429; backing off instead of escalating layers.
+
+[Cascade FAILED ALL LAYERS] https://ouraring.com/store/accessories/oura-ring-4-charging-case could not be scraped. Returning honest gap.
+
+Task exception was never retrieved
+
+future: <Task finished name='Task-1978' coro=<Response.text() done, defined at C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py:656> exception=TargetClosedError('Response.text: Target page, context or browser has been closed')>
+
+Traceback (most recent call last):
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 666, in text
+
+    return mapping.from_maybe_impl(await self._impl_obj.text())
+
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 889, in text
+
+    content = await self.body()
+
+              ^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 882, in body
+
+    binary = await self._channel.send(
+
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 76, in send
+
+    return await self._connection.wrap_api_call(
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 632, in wrap_api_call
+
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+
+playwright._impl._errors.TargetClosedError: Response.text: Target page, context or browser has been closed
+
+[Cascade FAILED ALL LAYERS] https://ouraring.com/store/accessories/oura-ring-5-charging-case could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 800
+
+  VERIFIED_FEED       60
+
+  STRUCTURED_OK      352
+
+  DOM_CORROBORATED    59
+
+  ID_VERIFIED         27
+
+  DOM_ONLY            31
+
+  WRONG                0
+
+  OUT_OF_STOCK        16
+
+  NO_PRICE            74
+
+  NO_PRODUCT_FOUND    55
+
+  BLOCKED            117
+
+  UNREACHABLE          9
+
+working (verified/corroborated price, or page read and stated out of stock): 514 (64%)
+
+bot-walled (needs the browser extension): 117  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 64
+
+success on the stores a server could test: 514 of 619 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 25, ('pinned', 'STRUCTURED_OK'): 242, ('pinned', 'DOM_ONLY'): 14, ('sitemap', 'BLOCKED'): 18, ('sitemap', 'STRUCTURED_OK'): 86, ('none', 'NO_PRODUCT_FOUND'): 40, ('blocked', 'BLOCKED'): 45, ('homepage_links', 'NO_PRICE'): 20, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 28, ('shopify_feed', 'VERIFIED_FEED'): 59, ('pinned_stale', 'NO_PRICE'): 22, ('sitemap', 'DOM_CORROBORATED'): 18, ('homepage_links', 'NO_PRODUCT_FOUND'): 5, ('homepage_links', 'BLOCKED'): 10, ('sitemap', 'OUT_OF_STOCK'): 5, ('pinned', 'DOM_CORROBORATED'): 39, ('store_api', 'OUT_OF_STOCK'): 1, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 44, ('pinned_stale', 'STRUCTURED_OK'): 8, ('none', 'UNREACHABLE'): 9, ('homepage_links', 'STRUCTURED_OK'): 10, ('homepage_links', 'OUT_OF_STOCK'): 2, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 5, ('sitemap', 'DOM_ONLY'): 10, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 8, ('pinned', 'NO_PRICE'): 3, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 2, ('pinned_stale', 'VERIFIED_FEED'): 1, ('store_api', 'NO_PRODUCT_FOUND'): 1}
+
+[run] 800 stores measured so far, about 0 h 20 min left
+
+=== chunk 17/17: stores 801-850 ===
+50 stores to measure (800 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade FAILED ALL LAYERS] https://www.eightsleep.com/eoy2025/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/how-will-i-receive-my-card/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tempurpedic.com/all-tempur-pedic-stores/ could not be scraped. Returning honest gap.
+
+[L2E] layer for helixsleep.com failed (TypeError: AsyncClient.__new__() got an unexpected keyword argument 'proxy_url'). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/adjustable-bases-and-foundations/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tempurpedic.com/offers/300-visa-gift-card/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/sealy-living/the-best-sleep-ever/ could not be scraped. Returning honest gap.
+
+Task exception was never retrieved
+
+future: <Task finished name='Task-277' coro=<Response.text() done, defined at C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py:656> exception=TargetClosedError('Response.text: Target page, context or browser has been closed')>
+
+Traceback (most recent call last):
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 666, in text
+
+    return mapping.from_maybe_impl(await self._impl_obj.text())
+
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 889, in text
+
+    content = await self.body()
+
+              ^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 882, in body
+
+    binary = await self._channel.send(
+
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 76, in send
+
+    return await self._connection.wrap_api_call(
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 632, in wrap_api_call
+
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+
+playwright._impl._errors.TargetClosedError: Response.text: Target page, context or browser has been closed
+
+Task exception was never retrieved
+
+future: <Task finished name='Task-278' coro=<Response.text() done, defined at C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py:656> exception=TargetClosedError('Response.text: Target page, context or browser has been closed')>
+
+Traceback (most recent call last):
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\async_api\_generated.py", line 666, in text
+
+    return mapping.from_maybe_impl(await self._impl_obj.text())
+
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 889, in text
+
+    content = await self.body()
+
+              ^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_network.py", line 882, in body
+
+    binary = await self._channel.send(
+
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 76, in send
+
+    return await self._connection.wrap_api_call(
+
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+  File "C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\.venv\Lib\site-packages\playwright\_impl\_connection.py", line 632, in wrap_api_call
+
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+
+playwright._impl._errors.TargetClosedError: Response.text: Target page, context or browser has been closed
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/stearns-foster-stories/design-council-spotlight-corey-damen-jenkins/ could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://helixsleep.com/products/sunset returned CAPTCHA_TRIGGERED (DATADOME). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tempurpedic.com/tempur-love/sleep-cooler-this-summer/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/sealy-living/suit-your-sleep-style/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/stearns-foster-stories/the-power-of-tencel/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tempurpedic.com/tempur-love/tempur-cloud-the-bed-in-a-bag/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/sealy-living/how-much-do-you-know-about-sleep/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/stearns-foster-stories/style-signs-taurus-april-20-may-20/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://laylasleep.com/compare/purple-vs-layla-mattress/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.tempurpedic.com/tempur-love/a-base-every-mother-could-love/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/sealy-living/signs-that-your-sleep-is-suffering/ could not be scraped. Returning honest gap.
+
+  10/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/stearns-foster-stories/most-comfortable-mattress-ever/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.sealy.com/sealy-living/understanding-your-pets-sleeping-habits/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.stearnsandfoster.com/stearns-foster-stories/style-signs-leo-july-23-august-22/ could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://vayasleep.com/black-friday-mattress-sale could not be scraped. Returning honest gap.
+
+  20/50 done
+
+[Cascade FAILED ALL LAYERS] https://zomasleep.com/labor-day-mattress-sale could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://vayasleep.com/cyber-monday-mattress-sale could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://vayasleep.com/mattresses/for-night-shift-workers could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.focal.com/de/fsp-8-fernbedienung-software-update-fur-fsp-8-dps could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.focal.com/de/partner/rimac-nevera-utopia-sound-an-bord could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://vayasleep.com/mattresses/for-work-from-home could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.bang-olufsen.com/da/dk/tilbehoer/iphone-16-pro-aluminium-case could not be scraped. Returning honest gap.
+
+  30/50 done
+
+[Cascade FAILED ALL LAYERS] https://www.focal.com/de/produkte/littora-200-icw-8 could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.devialet.com/app-api/expert-pro-sam-ready-speakers/ returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://vayasleep.com/mattresses/mattress-in-a-box could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.focal.com/de/produkte/100-ics6-t-ul could not be scraped. Returning honest gap.
+
+  40/50 done
+
+[Pacer] Interstitial wait timed out for usa.yamaha.com after 20.0s
+
+[Cascade BLOCKED] https://www.cambridgeaudio.com/row/en/technology/class-b-class-ab-amplification returned CAPTCHA_TRIGGERED (CLOUDFLARE_TURNSTILE). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://onkyo.com/finance-your-klipsch-audio-dream could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://usa.yamaha.com/google4022635a1385cf3e.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://usa.yamaha.com/products/audio_visual/sound_bar/ats-2070/index.html could not be scraped. Returning honest gap.
+
+[L4A] Camoufox launch/run for https://www.shure.com/en-US/try-before-you-buy failed (TimeoutError: Page.goto: Timeout 35000ms exceeded.
+
+Call log:
+
+  - navigating to "https://www.shure.com/en-US/try-before-you-buy", waiting until "load"
+
+). Further identical errors are logged at DEBUG.
+
+[Cascade FAILED ALL LAYERS] https://rode.com/products/wireless-micro could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://onkyo.com/home-audio/amplifiers/p-80-network-preamplifier could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shure.com/en-US/try-before-you-buy could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://usa.yamaha.com/products/contents/unified_communications/partners/barco/index.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://rode.com/products/rodecaster-video-core could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://onkyo.com/m-80-power-amplifier could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shure.com/en-US/insights/6-tips-for-getting-better-audio-for-video-with-vp83-and-vp83f-lenshopper-microphones could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://usa.yamaha.com/products/musical_instruments/guitars_basses/amps_accessories/thrh/specs.html could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://www.shure.com/en-US/insights/acoustics-of-art-excellence-in-indonesian-musicial-theatre could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://rode.com/products/ds3 could not be scraped. Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://onkyo.com/a-50-network-integrated-amplifier could not be scraped. Returning honest gap.
+
+[Cascade BLOCKED] https://www.audio-technica.com/900-series.html returned WAF_CHALLENGE_BLOCKED (SOFT_BLOCK). Returning honest gap.
+
+[Cascade FAILED ALL LAYERS] https://rode.com/products/wireless-go-gen-3 could not be scraped. Returning honest gap.
+
+  50/50 done
+
+stores measured: 850
+
+  VERIFIED_FEED       76
+
+  STRUCTURED_OK      368
+
+  DOM_CORROBORATED    63
+
+  ID_VERIFIED         27
+
+  DOM_ONLY            32
+
+  WRONG                1
+
+  OUT_OF_STOCK        17
+
+  NO_PRICE            79
+
+  NO_PRODUCT_FOUND    57
+
+  BLOCKED            120
+
+  UNREACHABLE         10
+
+working (verified/corroborated price, or page read and stated out of stock): 551 (64%)
+
+bot-walled (needs the browser extension): 120  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 67
+
+success on the stores a server could test: 551 of 663 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 25, ('pinned', 'STRUCTURED_OK'): 242, ('pinned', 'DOM_ONLY'): 14, ('sitemap', 'BLOCKED'): 21, ('sitemap', 'STRUCTURED_OK'): 99, ('none', 'NO_PRODUCT_FOUND'): 40, ('blocked', 'BLOCKED'): 45, ('homepage_links', 'NO_PRICE'): 22, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 31, ('shopify_feed', 'VERIFIED_FEED'): 75, ('pinned_stale', 'NO_PRICE'): 22, ('sitemap', 'DOM_CORROBORATED'): 21, ('homepage_links', 'NO_PRODUCT_FOUND'): 6, ('homepage_links', 'BLOCKED'): 10, ('sitemap', 'OUT_OF_STOCK'): 5, ('pinned', 'DOM_CORROBORATED'): 39, ('store_api', 'OUT_OF_STOCK'): 2, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 44, ('pinned_stale', 'STRUCTURED_OK'): 8, ('none', 'UNREACHABLE'): 10, ('homepage_links', 'STRUCTURED_OK'): 13, ('homepage_links', 'OUT_OF_STOCK'): 2, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 6, ('sitemap', 'DOM_ONLY'): 11, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 8, ('pinned', 'NO_PRICE'): 3, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 3, ('pinned_stale', 'VERIFIED_FEED'): 1, ('store_api', 'NO_PRODUCT_FOUND'): 1, ('shopify_feed', 'WRONG'): 1}
+
+[run] 850 stores measured so far, finishing
+
+=== second look at 10 stores recorded as unreachable ===
+10 stores to measure (840 already in C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\backend\coverage.jsonl)
+
+[Cascade FAILED ALL LAYERS] https://www.toolstation.com/branches/aberdeen-bridge-of-don could not be scraped. Returning honest gap.
+
+  10/10 done
+
+stores measured: 850
+
+  VERIFIED_FEED       76
+
+  STRUCTURED_OK      369
+
+  DOM_CORROBORATED    63
+
+  ID_VERIFIED         27
+
+  DOM_ONLY            32
+
+  WRONG                1
+
+  OUT_OF_STOCK        17
+
+  NO_PRICE            79
+
+  NO_PRODUCT_FOUND    57
+
+  BLOCKED            120
+
+  UNREACHABLE          9
+
+working (verified/corroborated price, or page read and stated out of stock): 552 (64%)
+
+bot-walled (needs the browser extension): 120  [pass --diagnosis diagnosis.json to also catch walls recorded as NO_PRICE]
+
+coverage unknown (no product page found / site unreachable): 66
+
+success on the stores a server could test: 552 of 664 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 25, ('pinned', 'STRUCTURED_OK'): 242, ('pinned', 'DOM_ONLY'): 14, ('sitemap', 'BLOCKED'): 21, ('sitemap', 'STRUCTURED_OK'): 100, ('none', 'NO_PRODUCT_FOUND'): 40, ('blocked', 'BLOCKED'): 45, ('homepage_links', 'NO_PRICE'): 22, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 31, ('shopify_feed', 'VERIFIED_FEED'): 75, ('pinned_stale', 'NO_PRICE'): 22, ('sitemap', 'DOM_CORROBORATED'): 21, ('homepage_links', 'NO_PRODUCT_FOUND'): 6, ('homepage_links', 'BLOCKED'): 10, ('sitemap', 'OUT_OF_STOCK'): 5, ('pinned', 'DOM_CORROBORATED'): 39, ('store_api', 'OUT_OF_STOCK'): 2, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 44, ('pinned_stale', 'STRUCTURED_OK'): 8, ('homepage_links', 'STRUCTURED_OK'): 13, ('homepage_links', 'OUT_OF_STOCK'): 2, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 6, ('sitemap', 'DOM_ONLY'): 11, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 8, ('pinned', 'NO_PRICE'): 3, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 3, ('pinned_stale', 'VERIFIED_FEED'): 1, ('store_api', 'NO_PRODUCT_FOUND'): 1, ('shopify_feed', 'WRONG'): 1, ('none', 'UNREACHABLE'): 9}
+
+
+=== diagnosing the failures ===
+177 stores to diagnose (of 850 measured)
+
+  10/177 done
+
+  20/177 done
+
+  30/177 done
+
+  40/177 done
+
+  50/177 done
+
+  60/177 done
+
+  70/177 done
+
+  80/177 done
+
+  90/177 done
+
+  100/177 done
+
+  110/177 done
+
+  120/177 done
+
+  130/177 done
+
+  140/177 done
+
+  150/177 done
+
+  160/177 done
+
+  170/177 done
+
+verdicts:
+
+  NO_PRICE_SIGNALS       52
+
+  JS_SHELL               38
+
+  PRICE_TEXT_ONLY        25
+
+  FETCH_FAILED           23
+
+  STRUCTURED_PRESENT     16
+
+  WALL                   4
+
+  MIXED:JS_SHELL,PRICE_TEXT_ONLY 3
+
+  MIXED:NO_PRICE_SIGNALS,WALL:UNKNOWN 3
+
+  MIXED:JS_SHELL,NO_PRICE_SIGNALS 3
+
+  NOT_A_PRODUCT_PAGE     2
+
+  PRICE_IN_STATE         1
+
+  MIXED:FETCH_FAILED,NO_PRICE_SIGNALS 1
+
+  MIXED:JS_SHELL,STRUCTURED_PRESENT 1
+
+  MIXED:JS_SHELL,NOT_A_PRODUCT_PAGE 1
+
+  MIXED:NO_PRICE_SIGNALS,PRICE_TEXT_ONLY 1
+
+  MIXED:PRICE_TEXT_ONLY,WALL:UNKNOWN 1
+
+  MIXED:NOT_A_PRODUCT_PAGE,PRICE_TEXT_ONLY 1
+
+  MIXED:NO_PRICE_SIGNALS,PRICE_IN_STATE 1
+
+storefront platforms among the non-walled failures: {'next.js': 32, 'shopify': 8, 'salesforce-commerce': 7, 'sap-hybris': 4, 'nuxt': 3, 'woocommerce': 2, 'vtex': 1, 'bigcommerce': 1}
+
+wrote C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\diagnosis.json and C:\Users\siddh\Desktop\Sid Project\Python\Claude\pricehound test\Web-scraper\docs\coverage\diagnostics.zip (253 pages)
+
+
+=== summary ===
+stores measured: 850
+
+  VERIFIED_FEED       76
+
+  STRUCTURED_OK      369
+
+  DOM_CORROBORATED    63
+
+  ID_VERIFIED         27
+
+  DOM_ONLY            32
+
+  WRONG                1
+
+  OUT_OF_STOCK        17
+
+  NO_PRICE            79
+
+  NO_PRODUCT_FOUND    57
+
+  BLOCKED            120
+
+  UNREACHABLE          9
+
+working (verified/corroborated price, or page read and stated out of stock): 552 (64%)
+
+bot-walled (needs the browser extension): 124
+
+coverage unknown (no product page found / site unreachable): 64
+
+success on the stores a server could test: 552 of 662 (83%)
+
+by discovery method: {('pinned', 'ID_VERIFIED'): 25, ('pinned', 'STRUCTURED_OK'): 242, ('pinned', 'DOM_ONLY'): 14, ('sitemap', 'BLOCKED'): 21, ('sitemap', 'STRUCTURED_OK'): 100, ('none', 'NO_PRODUCT_FOUND'): 40, ('blocked', 'BLOCKED'): 45, ('homepage_links', 'NO_PRICE'): 22, ('store_search', 'STRUCTURED_OK'): 2, ('sitemap', 'NO_PRICE'): 31, ('shopify_feed', 'VERIFIED_FEED'): 75, ('pinned_stale', 'NO_PRICE'): 22, ('sitemap', 'DOM_CORROBORATED'): 21, ('homepage_links', 'NO_PRODUCT_FOUND'): 6, ('homepage_links', 'BLOCKED'): 10, ('sitemap', 'OUT_OF_STOCK'): 5, ('pinned', 'DOM_CORROBORATED'): 39, ('store_api', 'OUT_OF_STOCK'): 2, ('shopify_feed', 'STRUCTURED_OK'): 3, ('pinned', 'BLOCKED'): 44, ('pinned_stale', 'STRUCTURED_OK'): 8, ('homepage_links', 'STRUCTURED_OK'): 13, ('homepage_links', 'OUT_OF_STOCK'): 2, ('homepage_links', 'DOM_ONLY'): 7, ('store_api', 'STRUCTURED_OK'): 1, ('pinned_stale', 'NO_PRODUCT_FOUND'): 4, ('sitemap', 'NO_PRODUCT_FOUND'): 6, ('sitemap', 'DOM_ONLY'): 11, ('shopify_feed', 'NO_PRICE'): 1, ('pinned', 'OUT_OF_STOCK'): 8, ('pinned', 'NO_PRICE'): 3, ('store_api', 'ID_VERIFIED'): 2, ('homepage_links', 'DOM_CORROBORATED'): 3, ('pinned_stale', 'VERIFIED_FEED'): 1, ('store_api', 'NO_PRODUCT_FOUND'): 1, ('shopify_feed', 'WRONG'): 1, ('none', 'UNREACHABLE'): 9}
+
+
+[run] finished in 5.6 h
