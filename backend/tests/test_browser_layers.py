@@ -107,3 +107,42 @@ async def test_zendriver_retries_without_the_sandbox_when_the_sandboxed_launch_f
     html = await asyncio.wait_for(ScraperCascade()._layer_4_zendriver(local_product_url, None), 120)
     assert calls[:2] == [True, False], calls   # a third entry is the single unsandboxed retry on a slow runner
     assert html and "$49.99" in html, [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+# -- a product URL the store redirects to its home page is not a product page (plushbeds.com/products/p-rewards served the home page and a tile price was read) --
+class _RedirectHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.startswith("/product/"):
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(PAGE)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def redirecting_product_url():
+    server = HTTPServer(("127.0.0.1", 0), _RedirectHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_port}/product/widget"
+    server.shutdown()
+    thread.join(timeout=5)
+
+
+@pytest.mark.skipif(not browser_setup.camoufox_ready(), reason="Camoufox not installed: python scripts/install_browsers.py camoufox")
+@pytest.mark.asyncio
+async def test_camoufox_layer_rejects_a_product_url_redirected_to_the_home_page(redirecting_product_url):
+    assert await asyncio.wait_for(ScraperCascade()._layer_4_camoufox(redirecting_product_url, None), 120) is None
+
+
+@pytest.mark.skipif(not browser_setup.zendriver_ready(), reason="zendriver or a Chromium binary is not available")
+@pytest.mark.asyncio
+async def test_zendriver_layer_rejects_a_product_url_redirected_to_the_home_page(redirecting_product_url):
+    assert await asyncio.wait_for(ScraperCascade()._layer_4_zendriver(redirecting_product_url, None), 120) is None

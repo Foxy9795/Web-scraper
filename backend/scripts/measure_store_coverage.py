@@ -76,6 +76,14 @@ _FACET_SLUG_RE = re.compile(r"-by-(?:product-)?(?:type|category|brand|price|size
 _GUIDE_SLUG_RE = re.compile(r"(?:^|-)(?:guide|how-to)$")
 _LEGAL_SLUG_RE = re.compile(r"(?:^|[-_])(?:declaration-of-conformity|konformit\w*|conformit[e\u00e9]|impressum|datenschutz\w*|agb|cgv|cgu|mentions-legales|aviso-legal|privacidad|informativa)(?:[-_]|$)")
 _LOCALE_SEGMENT_RE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$")
+# Company, support and editorial sections that discovery picked as "products" (lego.com/da-dk/aboutus/..., saatva.com/press-room/..., sealy.com/how-will-i-receive-my-card/).
+# Exact path segments only, so a product slug that merely contains the word ("support-pillow") is never rejected.
+_INFO_SEGMENT_RE = re.compile(
+    r"^(?:about|about-us|aboutus|press|press-room|pressroom|investors?|investor-relations|sustainability|careers|jobs|corporate|store-locator|store-finder|"
+    r"locations|community|science|clinical-and-science-experts|financing|support|help|faq|faqs|contact|contact-us|terms|privacy|legal|newsletter|"
+    r"blog|blogs|stories|inspiration|lookbook|gift-guides?|resources|sizing|size-guide|announcements|company)$"
+)
+_INFO_SLUG_RE = re.compile(r"^(?:how-(?:will|do|can|to|it)-[a-z0-9-]+|new-arrivals|best-?sellers|clearance|last-chance[a-z0-9-]*|[a-z0-9-]*exclusive-prices|shop-all|view-all)$")
 _TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   # a seller's own placeholder listing (lazada.sg "autolswtest-product-do-not-buy-...")
 # A store whose "/buy/<phrase>" pages are search landing pages (Myer's products live under /p/); chemistwarehouse.com.au /buy/<id>/<slug> and footlocker are not affected.
 # dji.com/altitude/<article> is DJI's blog (the saved page is "5 Things to Try With Your New Black Friday Phantom 3"); its products live under /<region>/<model>.
@@ -114,6 +122,13 @@ def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
         return "legal / compliance document"
     if _TEST_LISTING_RE.search(last):
         return "placeholder test listing"
+    for seg in segments[:-1] if len(segments) > 1 else segments:
+        if _INFO_SEGMENT_RE.match(seg) and not re.search(r"\d{5,}", last):
+            return f"/{seg}/ company or support section"
+    if _INFO_SEGMENT_RE.match(last):
+        return f"/{last} company or support page"
+    if _INFO_SLUG_RE.match(last):
+        return "help / campaign slug"
     return None
 
 
@@ -339,7 +354,42 @@ async def _homepage_products(session, base: str, cascade=None):
         rendered = await cascade._layer_4_camoufox(base + "/", None)
         if rendered:
             found = _product_links(rendered, base + "/", base)
+            text = rendered
+    if not found:
+        # nothing product-like on the home page: open a few of its category pages (a plain request each) and take their product links
+        for category in _category_links(text, page_url, base):
+            resp = await _get(session, category)
+            if resp and resp.text:
+                found = _product_links(resp.text, str(resp.url), base)
+                if found:
+                    break
     return found, True
+
+
+_CATEGORY_HINT_RE = re.compile(r"(?:^|/)(?:men|mens|women|womens|kids|shop|collections?|categor(?:y|ies)|c|products?|new|all|electronics|home|beauty|shoes|clothing|accessories)(?:/|$|-)", re.I)
+_STATIC_PATH_RE = re.compile(r"\.(?:jpe?g|png|gif|svg|webp|css|js|pdf|xml|ico|woff2?)$", re.I)
+CATEGORY_HOPS = 4   # category pages opened from a home page that shows no product links (one cheap request each)
+
+
+def _category_links(text: str, page_url: str, base: str) -> list:
+    """Same-store links that look like category pages (1-3 path segments, not a product, not a company/support page), the most category-like first."""
+    base_host = urlparse(base).netloc.removeprefix("www.")
+    found, seen = [], set()
+    for href in _HREF_RE.findall(text):
+        absolute = urljoin(page_url, href).split("#")[0].split("?")[0]
+        parsed = urlparse(absolute)
+        link_host = parsed.netloc.removeprefix("www.")
+        if not link_host or (link_host != base_host and not link_host.endswith("." + base_host)):
+            continue
+        segments = [seg for seg in parsed.path.split("/") if seg]
+        if not 1 <= len(segments) <= 3 or absolute in seen or _STATIC_PATH_RE.search(parsed.path):
+            continue
+        seen.add(absolute)
+        if is_genuine_product_pdp_url(absolute) or non_product_url_reason(absolute, base):
+            continue
+        found.append(absolute)
+    found.sort(key=lambda u: 0 if _CATEGORY_HINT_RE.search(urlparse(u).path) else 1)
+    return found[:CATEGORY_HOPS]
 
 
 def _product_links(text: str, page_url: str, base: str) -> list:

@@ -2405,6 +2405,9 @@ class ScraperCascade:
                     logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 await asyncio.sleep(2.0)
                 content = await page.content()
+                if redirect_is_suspicious(url, str(page.url or "")):
+                    logger.info(f"[L4A] {url[:120]} ended on {str(page.url)[:120]}: the store redirected away from the product page")
+                    return None
                 bodies = []
                 for fut in pending:
                     try:
@@ -2519,6 +2522,9 @@ class ScraperCascade:
                             await asyncio.sleep(random.uniform(1.2, 2.0))
 
                             content = await page.content()
+                            if redirect_is_suspicious(url, str(page.url or "")):
+                                logger.info(f"[L4B] {url[:120]} ended on {str(page.url)[:120]}: the store redirected away from the product page")
+                                return None
 
                             try:
                                 cookies_list = await context.cookies()
@@ -2609,6 +2615,9 @@ class ScraperCascade:
                                 break
                             await asyncio.sleep(2.0)
                             content = await page.get_content()
+                        if redirect_is_suspicious(url, str(page.url or "")):
+                            logger.info(f"[L4C] {url[:120]} ended on {str(page.url)[:120]}: the store redirected away from the product page")
+                            return None
                         try:
                             cookies = await browser.cookies.get_all()
                             if cookies:

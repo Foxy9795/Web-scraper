@@ -238,3 +238,53 @@ async def test_scrape_one_records_positive_non_product_evidence_but_not_for_a_wa
     url = "https://stockx.com/de-de/00s-adidas-practice-t-shirt"
     assert (await msc.scrape_one(_Cascade(html, ""), {"url": url})).get("not_product_page") == "error page (h1: 404)"
     assert "not_product_page" not in await msc.scrape_one(_Cascade(html, "CAPTCHA_TRIGGERED"), {"url": url})
+
+
+# -- company / support / campaign pages and two-hop discovery -------------------------------------------------------------------------------
+@pytest.mark.parametrize("url", [
+    "https://www.lego.com/da-dk/aboutus/lego-group/fan-engagement-and-programs",
+    "https://www.saatva.com/press-room/announcements/saatva-expands-sleep-essentials",
+    "https://www.sealy.com/how-will-i-receive-my-card/",
+    "https://ouraring.com/clinical-and-science-experts",
+    "https://www.nikon.com/company/sustainability/highlight/1803_laos/",
+    "https://chainreactioncycles.com/frasers-plus-exclusive-prices",
+    "https://www.footasylum.com/last-chance-collection-up-to-60-off-/",
+])
+def test_company_support_and_campaign_pages_are_not_product_candidates(url):
+    assert msc.non_product_url_reason(url, "https://" + url.split("/")[2]) is not None
+
+
+@pytest.mark.parametrize("url", [
+    "https://shop.example/products/support-pillow",           # the word appears inside a product slug, not as a path segment
+    "https://shop.example/p/community-chair-12345678",
+    "https://shop.example/help-desk-chair/p/123456",
+    "https://shop.example/products/best-sellers-gift-box",
+])
+def test_a_product_slug_that_merely_contains_a_section_word_is_kept(url):
+    assert msc.non_product_url_reason(url, "https://shop.example") is None
+
+
+def test_category_links_skip_products_company_pages_and_other_hosts_and_put_category_like_ones_first():
+    html = (
+        '<a href="/about-us/">a</a><a href="/blog/post-1">b</a><a href="/zzz-landing">c</a><a href="/women/dresses">d</a>'
+        '<a href="/p/blue-dress-123456">product</a><a href="https://other.example/women">e</a><a href="/logo.png">f</a><a href="/collections/new">g</a>'
+    )
+    links = msc._category_links(html, "https://shop.example/", "https://shop.example")
+    assert "https://shop.example/women/dresses" in links and "https://shop.example/collections/new" in links
+    assert links.index("https://shop.example/women/dresses") < links.index("https://shop.example/zzz-landing")
+    assert not any(x for x in links if "about-us" in x or "blog" in x or "/p/blue-dress" in x or "other.example" in x or x.endswith(".png"))
+
+
+@pytest.mark.asyncio
+async def test_a_home_page_without_product_links_is_followed_into_its_category_pages(monkeypatch):
+    pages = {
+        "https://shop.example/": '<a href="/women/dresses">Dresses</a>',
+        "https://shop.example/women/dresses": '<a href="/p/blue-dress-123456">Blue dress</a><a href="/p/red-dress-654321">Red dress</a>',
+    }
+
+    async def fake_get(session, url, timeout=20):
+        return type("R", (), {"text": pages[url], "url": url})() if url in pages else None
+
+    monkeypatch.setattr(msc, "_get", fake_get)
+    found, reachable = await msc._homepage_products(None, "https://shop.example", None)
+    assert reachable and found and all("/p/" in u for u in found)
