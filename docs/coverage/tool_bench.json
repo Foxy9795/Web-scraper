@@ -1,0 +1,353 @@
+{
+ "sample": "16 walled stores (docs/coverage/tool_bench.json)",
+ "tools": {
+  "selenium_driverless": {
+   "priced": 4,
+   "wall_passed": 10,
+   "n": 16
+  },
+  "camoufox": {
+   "priced": 2,
+   "wall_passed": 10,
+   "n": 16
+  },
+  "voidcrawl": {
+   "priced": 2,
+   "wall_passed": 6,
+   "n": 16
+  },
+  "scout": {
+   "priced": 1,
+   "wall_passed": 7,
+   "n": 16
+  },
+  "botasaurus": {
+   "priced": 1,
+   "wall_passed": 6,
+   "n": 16
+  },
+  "crawlee": {
+   "priced": 1,
+   "wall_passed": 6,
+   "n": 16
+  },
+  "patchright": {
+   "priced": 1,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "crawl4ai": {
+   "priced": 1,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "crawl4ai_undetected": {
+   "priced": 1,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "scrapling_dynamic": {
+   "priced": 1,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "moli": {
+   "priced": 1,
+   "wall_passed": 4,
+   "n": 16
+  },
+  "zendriver": {
+   "priced": 0,
+   "wall_passed": 6,
+   "n": 16
+  },
+  "brimp": {
+   "priced": 0,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "scrapling_http": {
+   "priced": 0,
+   "wall_passed": 5,
+   "n": 16
+  },
+  "browser_oxide": {
+   "priced": 0,
+   "wall_passed": 4,
+   "n": 16
+  },
+  "hrequests": {
+   "priced": 0,
+   "wall_passed": 3,
+   "n": 16
+  },
+  "rebrowser": {
+   "priced": 0,
+   "wall_passed": 3,
+   "n": 16
+  },
+  "scrapling_stealth": {
+   "priced": 0,
+   "wall_passed": 3,
+   "n": 16
+  },
+  "wreq": {
+   "priced": 0,
+   "wall_passed": 2,
+   "n": 16
+  },
+  "niquests": {
+   "priced": 0,
+   "wall_passed": 1,
+   "n": 16
+  },
+  "drissionpage": {
+   "priced": 0,
+   "wall_passed": 0,
+   "n": 16
+  },
+  "nodriver": {
+   "priced": 0,
+   "wall_passed": 0,
+   "n": 16
+  },
+  "pydoll": {
+   "priced": 0,
+   "wall_passed": 0,
+   "n": 16
+  }
+ },
+ "passed_by_vendor": {
+  "perimeterx": {
+   "botasaurus": [
+    "belk.com"
+   ],
+   "browser_oxide": [
+    "belk.com"
+   ],
+   "camoufox": [
+    "belk.com"
+   ],
+   "hrequests": [
+    "belk.com"
+   ],
+   "niquests": [
+    "belk.com"
+   ],
+   "patchright": [
+    "belk.com"
+   ],
+   "selenium_driverless": [
+    "belk.com"
+   ],
+   "brimp": [
+    "belk.com"
+   ],
+   "crawl4ai": [
+    "belk.com"
+   ],
+   "crawl4ai_undetected": [
+    "belk.com"
+   ],
+   "crawlee": [
+    "belk.com"
+   ],
+   "moli": [
+    "belk.com"
+   ],
+   "scrapling_dynamic": [
+    "belk.com"
+   ],
+   "scrapling_http": [
+    "belk.com"
+   ],
+   "voidcrawl": [
+    "belk.com"
+   ],
+   "wreq": [
+    "belk.com"
+   ],
+   "scout": [
+    "belk.com"
+   ]
+  },
+  "cloudflare": {
+   "botasaurus": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "browser_oxide": [
+    "blackwells.co.uk",
+    "bws.com.au"
+   ],
+   "camoufox": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "hrequests": [
+    "bws.com.au"
+   ],
+   "patchright": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "rebrowser": [
+    "blackwells.co.uk",
+    "cambridgeaudio.com"
+   ],
+   "selenium_driverless": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "brimp": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "crawl4ai": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "crawl4ai_undetected": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "crawlee": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "moli": [
+    "blackwells.co.uk",
+    "cambridgeaudio.com"
+   ],
+   "scrapling_dynamic": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "scrapling_http": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "scrapling_stealth": [
+    "blackwells.co.uk",
+    "cambridgeaudio.com"
+   ],
+   "voidcrawl": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ],
+   "wreq": [
+    "bws.com.au"
+   ],
+   "scout": [
+    "blackwells.co.uk",
+    "bws.com.au",
+    "cambridgeaudio.com"
+   ]
+  },
+  "akamai": {
+   "botasaurus": [
+    "asics.com"
+   ],
+   "camoufox": [
+    "argos.co.uk",
+    "asics.com",
+    "bjs.com"
+   ],
+   "hrequests": [
+    "asics.com"
+   ],
+   "patchright": [
+    "asics.com"
+   ],
+   "rebrowser": [
+    "asics.com"
+   ],
+   "selenium_driverless": [
+    "asics.com",
+    "bjs.com"
+   ],
+   "brimp": [
+    "asics.com"
+   ],
+   "crawl4ai": [
+    "asics.com"
+   ],
+   "crawl4ai_undetected": [
+    "asics.com"
+   ],
+   "crawlee": [
+    "asics.com"
+   ],
+   "moli": [
+    "asics.com"
+   ],
+   "scrapling_dynamic": [
+    "asics.com"
+   ],
+   "scrapling_http": [
+    "asics.com"
+   ],
+   "scrapling_stealth": [
+    "asics.com"
+   ],
+   "voidcrawl": [
+    "asics.com"
+   ],
+   "scout": [
+    "asics.com"
+   ]
+  },
+  "datadome": {
+   "botasaurus": [
+    "kogan.com/au"
+   ],
+   "browser_oxide": [
+    "kogan.com/au"
+   ],
+   "camoufox": [
+    "helixsleep.com",
+    "kogan.com/au"
+   ],
+   "selenium_driverless": [
+    "kogan.com/au"
+   ],
+   "crawlee": [
+    "kogan.com/au"
+   ],
+   "scout": [
+    "gopro.com",
+    "kogan.com/au"
+   ]
+  },
+  "unknown": {
+   "camoufox": [
+    "fanatics.com"
+   ],
+   "selenium_driverless": [
+    "cabelas.com",
+    "fanatics.com"
+   ]
+  },
+  "unreachable": {
+   "selenium_driverless": [
+    "bol.com"
+   ]
+  },
+  "imperva": {
+   "voidcrawl": [
+    "smythstoys.com/uk"
+   ]
+  }
+ }
+}

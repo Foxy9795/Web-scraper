@@ -75,6 +75,7 @@ def shop(monkeypatch):
         return f"127.0.0.1:{port}" in url
 
     monkeypatch.setattr(cascade_module, "is_safe_url_host_async", guard)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", False)   # the registry tier has its own tests; here it would only add minutes
     yield lambda path: f"http://127.0.0.1:{port}{path}"
     server.shutdown()
 
@@ -157,3 +158,26 @@ async def test_failed_scrape_keeps_the_browser_rendered_page(shop):
     (data, _layer), seen = await run()
     assert data is None or not data.price
     assert "RENDERED-BY-JS-MARKER" in seen, "the harness would diagnose a weaker page than the one the browser layer rendered"
+
+
+@pytest.mark.asyncio
+async def test_tool_tier_stops_after_real_pages_without_a_price(shop, monkeypatch):
+    """A page that rendered fine and states no price must not be fed to every registry tool in turn."""
+    from app.scraper import browser_tools
+
+    calls = []
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        calls.append(name)
+        page = ("<html><head><title>Quiet Widget</title></head><body><h1>Quiet Widget</h1>"
+                + "<p>A sturdy widget for everyday use, with a long description that a real storefront would carry.</p>" * 40
+                + '<button class="add-to-cart">Add to cart</button></body></html>')
+        return browser_tools.ToolResult(page, url, {}, [])
+
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fake1", "fake2", "fake3", "fake4"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    await _scrape(shop("/product/quiet-widget"))
+    assert calls == ["fake1", "fake2"], calls

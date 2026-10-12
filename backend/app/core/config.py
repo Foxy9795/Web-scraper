@@ -100,6 +100,24 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
     )
+    # Walled stores answer a headless browser with a challenge page but often serve a real, windowed Chrome: with this on, the zendriver tier launches the
+    # installed Google Chrome with a visible window placed off-screen (needs a display: Windows, macOS, or Linux with DISPLAY/Xvfb). Turn it off on a server without one.
+    # Headless browser/fetch tools tried on walled stores, in this order (comma list; empty = scraper/browser_tools.DEFAULT_ORDER, the measured order).
+    # camoufox / zendriver / playwright are the cascade's own browser layers and can be placed among the tools.
+    BROWSER_TOOL_ORDER: str = ""
+    ENABLE_BROWSER_TOOLS: bool = True   # the registry tier at all (L4T); the cascade's own browser layers are controlled by ENABLE_BROWSER_FALLBACK
+    # One scrape never spends more than this many seconds in the tool tier, and stops after this many tools returned a real page with no price in it
+    # (a page that rendered fine and states no price will not gain one from a seventh tool).
+    BROWSER_TOOL_BUDGET_SECONDS: int = 300
+    BROWSER_TOOL_MAX_NO_PRICE: int = 2
+    # http://host:port (or ws://) of an already-running Chromium-compatible browser with remote debugging (Rayobrowse, Lightpanda, Browserless, CloakBrowser...).
+    # Scout attaches to it instead of launching Chrome. Empty = launch the local Chrome.
+    REMOTE_CDP_URL: str = ""
+    # Interpreter of the isolated virtualenv that holds Scrapling, Crawl4AI, Crawlee, VoidCrawl, Brimp and wreq (scraper/sidecar.py). Empty = ~/phtools.
+    TOOLS_PYTHON: str = ""
+    # Folder holding the standalone binaries (moli, katana, gospider), see scraper/binary_tools.py. Empty = ~/phtools_bin.
+    TOOLS_BIN_DIR: str = ""
+    BROWSER_HEADED: bool = False   # off by default: headless only, so a scrape does not open windows or cost extra compute
     ENABLE_BROWSER_FALLBACK: bool = True   # browser layers L4A/L4B; each is skipped (one warning) if its browser is not installed, see scraper/browser_setup.py
     # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action
     # (the "Ask Gemini" button, a smart-search query): nothing is sent to Google while a page is merely viewed. Calls are cached and capped per day.
@@ -116,6 +134,9 @@ class Settings(BaseSettings):
     # Privacy switch: when False, product URLs are never forwarded to third-party "reader" services
     # (r.jina.ai) or public search engines as a last-resort extraction fallback.
     # Opt-in: let Gemini confirm/reject a doubtful extracted price (scraper/price_verifier.py). Sends a page-text excerpt to Google.
+    # Last resort for a page that loaded but whose price no extractor found: Gemini points at the price and the code verifies the quote (scraper/gemini_reader.py).
+    # Off by default: it sends an excerpt of the product page to Google, and spends from the same capped daily Gemini budget.
+    ENABLE_GEMINI_READER: bool = False
     ENABLE_LLM_PRICE_VERIFY: bool = False
     ALLOW_THIRD_PARTY_READERS: bool = False  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us
     MAX_SCRAPE_TIMEOUT_SECONDS: float = 35.0

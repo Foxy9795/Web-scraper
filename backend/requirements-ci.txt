@@ -27,6 +27,14 @@ plyer>=2.1.0
 # Scraping & Anti-Bot
 httpx[http2]>=0.27.0
 curl-cffi>=0.15.0   # 0.7.x has a known vulnerability (PYSEC-2026-2431) and only impersonates browsers from 2024
+selenium-driverless>=1.9.4        # CDP driver without webdriver; best walled-store pass rate in the benchmark (browser_tools tier)
+DrissionPage>=4.1.0               # CDP driver (browser_tools tier)
+botasaurus-driver>=4.0.0          # stealth Chrome driver (browser_tools tier)
+pydoll-python>=3.0.0              # CDP driver (browser_tools tier)
+nodriver>=0.48.0                  # CDP driver (browser_tools tier)
+websockets>=13.0                  # Scout CDP driver transport
+chompjs>=1.3.0                    # lenient parsing of JavaScript-literal page state
+ultimate-sitemap-parser>=1.0.0    # sitemap discovery for the coverage harness
 beautifulsoup4>=4.12.3
 lxml>=5.3.0
 fake-useragent>=1.5.1

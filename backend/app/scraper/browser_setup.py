@@ -109,6 +109,44 @@ def patchright_available() -> bool:
         return False
 
 
+def real_chrome_executable() -> Optional[str]:
+    """The user's own installed Google Chrome (else Edge): a genuine, branded browser build, which a wall treats very differently from Playwright's Chromium."""
+    explicit = os.environ.get("PRICEHOUND_CHROME_PATH")
+    if explicit and Path(explicit).exists():
+        return explicit
+    candidates = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    return None
+
+
+def display_available() -> bool:
+    """A visible browser window needs a display: always on Windows and macOS, on Linux only with an X/Wayland display (or Xvfb)."""
+    if sys.platform in ("win32", "darwin"):
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+def headed_ready(enabled: bool) -> bool:
+    """True when the headed real-Chrome mode is switched on AND possible here (zendriver, a real Chrome and a display)."""
+    if not enabled or not display_available() or real_chrome_executable() is None:
+        return False
+    try:
+        import zendriver  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
 @lru_cache(maxsize=1)
 def zendriver_ready() -> bool:
     """zendriver drives an installed Chromium over CDP with no webdriver; optional, so a missing one is not a warning."""
@@ -116,7 +154,7 @@ def zendriver_ready() -> bool:
         import zendriver  # noqa: F401
     except Exception:
         return False
-    return chromium_executable() is not None
+    return (real_chrome_executable() or chromium_executable()) is not None
 
 
 @lru_cache(maxsize=1)

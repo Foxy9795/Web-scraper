@@ -21,6 +21,19 @@ from app.services.currency import infer_currency_from_domain_or_text
 
 logger = logging.getLogger("pricehound.embedded_state_extractor")
 
+# State blobs are often JavaScript object literals, not JSON (unquoted keys, single quotes, trailing commas, undefined): chompjs reads those.
+_JS_ASSIGN_RE = re.compile(r"(?:window|self|globalThis)\.(__[A-Za-z0-9_]+__|[A-Za-z_]*(?:State|Data|Store|Config)[A-Za-z_]*)\s*=\s*(?=[\{\[])")
+_JS_WINDOW = 600_000   # characters handed to the parser after an assignment
+
+
+def _lenient_loads(raw: str):
+    """json.loads, then chompjs for JS-literal syntax. Raises ValueError when neither can read it."""
+    try:
+        return json.loads(raw, strict=False)
+    except ValueError:
+        import chompjs   # declared in requirements.txt
+        return chompjs.parse_js_object(raw)
+
 
 class EmbeddedStateExtractor:
     """
@@ -62,6 +75,11 @@ class EmbeddedStateExtractor:
         if spa_res and spa_res.price and spa_res.price > 0:
             return spa_res
 
+        # 7. Any window.<NAME> = {...} assignment, read as a JavaScript literal (balanced braces, not a regex guess)
+        js_res = EmbeddedStateExtractor._extract_js_assignments(html, url, domain)
+        if js_res and js_res.price and js_res.price > 0:
+            return js_res
+
         return None
 
     @staticmethod
@@ -82,7 +100,7 @@ class EmbeddedStateExtractor:
         if not payload:
             return None
         try:
-            data = json.loads(payload, strict=False)
+            data = _lenient_loads(payload)
             props = data.get("props", {}).get("pageProps", data.get("pageProps", data))
             return EmbeddedStateExtractor._search_tree_for_product(props, url, domain, "L3_EMBEDDED_NEXT_DATA")
         except Exception as e:
@@ -106,7 +124,7 @@ class EmbeddedStateExtractor:
                     end_idx = raw.rfind("}")
                     if end_idx != -1:
                         raw = raw[: end_idx + 1]
-                    data = json.loads(raw, strict=False)
+                    data = _lenient_loads(raw)
                     prod = data.get("product", data)
                     if not isinstance(prod, dict):
                         continue
@@ -193,6 +211,29 @@ class EmbeddedStateExtractor:
         return None
 
     @staticmethod
+    def _extract_js_assignments(html: str, url: str, domain: str) -> Optional[ScrapedData]:
+        try:
+            import chompjs
+        except ImportError:
+            return None
+        tried = 0
+        for m in _JS_ASSIGN_RE.finditer(html):
+            if tried >= 8:
+                break
+            chunk = html[m.end(): m.end() + _JS_WINDOW]
+            if "price" not in chunk[:_JS_WINDOW].lower():
+                continue
+            tried += 1
+            try:
+                data = chompjs.parse_js_object(chunk)
+            except Exception:
+                continue
+            res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, "L3_EMBEDDED_JS_LITERAL")
+            if res:
+                return res
+        return None
+
+    @staticmethod
     def _extract_spa_bags(html: str, url: str, domain: str) -> Optional[ScrapedData]:
         patterns = [
             (r"window\.__INITIAL_STATE__\s*=\s*(\{[\s\S]+?\});\s*(?:window\.|</script>)", "L3_EMBEDDED_INITIAL_STATE"),
@@ -205,7 +246,7 @@ class EmbeddedStateExtractor:
             if not m:
                 continue
             try:
-                data = json.loads(m.group(1), strict=False)
+                data = _lenient_loads(m.group(1))
                 res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, layer)
                 if res:
                     return res
@@ -221,7 +262,7 @@ class EmbeddedStateExtractor:
             if not raw or "price" not in raw.lower():
                 continue
             try:
-                data = json.loads(raw, strict=False)
+                data = _lenient_loads(raw)
             except Exception:
                 continue
             res = EmbeddedStateExtractor._search_tree_for_product(data, url, domain, "L3_EMBEDDED_JSON_SCRIPT")

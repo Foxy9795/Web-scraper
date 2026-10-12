@@ -40,7 +40,7 @@ from app.scraper.autoscaled_pool import autoscaled_pool
 from app.scraper.html_product_engine import extract_from_html
 from app.scraper import offer_details, selector_memory
 from app.scraper.corroboration import assess as assess_corroboration, CONFLICT as CORROBORATION_CONFLICT
-from app.scraper import browser_setup
+from app.scraper import browser_setup, browser_tools, wall_vendor
 from app.scraper.cascade_data import (  # noqa: F401  (re-exported: other modules and tests import these from cascade)
     STRICT_CHALLENGE_SIGNATURES,
     CHALLENGE_SIGNATURES,
@@ -809,7 +809,30 @@ class ScraperCascade:
         except Exception as exc:
             logger.debug(f"[Cascade] outcome feedback skipped: {exc}")
         data, layer = await self._cross_check_shopify_feed(data, layer, url, domain)
+        if data is None and settings.ENABLE_GEMINI_READER:
+            data, layer = await self._gemini_read_fallback(url, domain, layer)
         return data, layer
+
+    async def _gemini_read_fallback(self, url: str, domain: str, layer: str) -> Tuple[Optional[ScrapedData], str]:
+        """The page loaded (a real, non-wall, non-listing product page) but nothing extracted a price: let Gemini point at it, and believe it only when the quote
+        is verbatim on the page (scraper/gemini_reader.py). The reading is a single DOM reading, so coverage counts it as plausible, never as verified."""
+        try:
+            html = LAST_SEEN_PAGE.get()
+            if (not html or is_challenge_page(html) or not is_genuine_product_pdp_url(url)
+                    or page_type.declares_non_product_page(html, url) or page_type.looks_like_listing(html, url)):
+                return None, layer
+            from app.scraper import gemini_reader, price_verifier
+            data = await gemini_reader.read_price(html, url, domain, price_verifier.gemini_generate)
+            if data is None:
+                return None, layer
+            self._last_html = html
+            data = self._gate(data, url, domain, PAGE_DOM)
+            if data and data.price and data.price > 0:
+                logger.info(f"[Cascade L3 Gemini reader] {domain} -> {data.title[:40]} ({data.currency} {data.price})")
+                return data, "L3_GEMINI_READER"
+        except Exception as exc:
+            _log_layer_error("L3G", f"Gemini reader for {domain}", exc)
+        return None, layer
 
     async def _cross_check_shopify_feed(self, data: Optional[ScrapedData], layer: str, url: str, domain: str) -> Tuple[Optional[ScrapedData], str]:
         """
@@ -848,9 +871,10 @@ class ScraperCascade:
         active_parser = self.parser or get_parser_for_url(url)
         proxy = None
         observed_failure = None
+        last_wall_vendor = wall_vendor.UNKNOWN
 
         def remember_block(html: Optional[str], status: int):
-            nonlocal observed_failure
+            nonlocal observed_failure, last_wall_vendor
             result = ResponseClassifier.classify(status, html or "", url=url)
             if result.category == ResponseCategory.CAPTCHA_CHALLENGE:
                 observed_failure = (FailureReason.CAPTCHA_TRIGGERED, status, result.challenge_type)
@@ -858,6 +882,10 @@ class ScraperCascade:
                 observed_failure = (FailureReason.WAF_CHALLENGE_BLOCKED, status, result.challenge_type or "SOFT_BLOCK")
             elif result.category == ResponseCategory.RATE_LIMITED:
                 observed_failure = (FailureReason.HTTP_NON_200, status, "RATE_LIMITED")
+            if observed_failure and html:
+                vendor = wall_vendor.detect(html)
+                if vendor != wall_vendor.UNKNOWN:
+                    last_wall_vendor = vendor
 
         # Only use custom/system proxies if explicitly configured or geo-required
         if proxy_manager.requires_us_proxy(domain):
@@ -1038,6 +1066,89 @@ class ScraperCascade:
 
         # ── LAYER 4: Heavy Browser Escalation (Camoufox C++ Stealth -> Playwright) ───
         if settings.ENABLE_BROWSER_FALLBACK:
+            zendriver_done = False
+
+            async def _try_zendriver() -> Optional[Tuple[ScrapedData, str]]:
+                nonlocal zendriver_done
+                zendriver_done = True
+                try:
+                    if not browser_setup.zendriver_ready():
+                        return None
+                    logger.info(f"[Cascade L4C: zendriver] Launching Chrome for {domain}...")
+                    html = await retry_optional(lambda: self._layer_4_zendriver(url, proxy), retries=1, label="L4C")
+                    note_seen_page(html or "", rendered=True)
+                    if html and not is_challenge_page(html):
+                        data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_ZENDRIVER")
+                        if data:
+                            logger.info(f"[Cascade L4C SUCCESS: zendriver] {domain} -> {data.title[:40]} (${data.price})")
+                            return data, "L4_ZENDRIVER"
+                except Exception as e:
+                    _log_layer_error("L4C", f"zendriver for {domain}", e)
+                return None
+
+            tools_run: set = set()
+            tool_spend = {"seconds": 0.0, "no_price": 0}
+
+            async def _try_tools(names) -> Optional[Tuple[ScrapedData, str]]:
+                """Registry tools (scraper/browser_tools.py), each headless; the first whose page passes the gates and extracts wins and is remembered.
+                Bounded: BROWSER_TOOL_BUDGET_SECONDS in total, and it stops once BROWSER_TOOL_MAX_NO_PRICE tools saw a real page that states no price."""
+                nonlocal observed_failure
+                if not settings.ENABLE_BROWSER_TOOLS:
+                    return None
+                for name in names:
+                    if name in tools_run or name in browser_tools.BUILTIN or not browser_tools.is_available(name):
+                        continue
+                    remaining = settings.BROWSER_TOOL_BUDGET_SECONDS - tool_spend["seconds"]
+                    if remaining < 20 or tool_spend["no_price"] >= settings.BROWSER_TOOL_MAX_NO_PRICE:
+                        logger.info(f"[Cascade L4T] {domain}: tool tier stops (spent {tool_spend['seconds']:.0f}s, {tool_spend['no_price']} real pages without a price)")
+                        break
+                    tools_run.add(name)
+                    started = time.monotonic()
+                    try:
+                        logger.info(f"[Cascade L4T: {name}] Trying {domain}...")
+                        res = await browser_tools.fetch(name, url, proxy, is_challenge_page, timeout=min(100, remaining))
+                        html = res.html or ""
+                        note_seen_page(html, rendered=True)
+                        if res.final_url and redirect_is_suspicious(url, res.final_url):
+                            logger.info(f"[L4T {name}] {url[:120]} ended on {res.final_url[:120]}: the store redirected away from the product page")
+                            continue
+                        remember_block(html, 200 if html else 0)
+                        if html and not is_challenge_page(html):
+                            if res.network_json:   # the page's own JSON calls: corroboration material only, as for the Camoufox layer
+                                html += "".join(f'<script type="application/x-pricehound-network">{b.replace("</script", chr(60) + chr(92) + "/script")}</script>' for b in res.network_json)
+                            tag = f"L4_{name.upper()}"
+                            data, _tag = self._extract_product_from_html(html, url, domain, active_parser, tag)
+                            if data:
+                                if res.cookies:
+                                    session_manager.store_cookies(domain, res.cookies)   # the clearance the wall issued: the cheap HTTP layers reuse it next time
+                                session_manager.record_strategy_success(domain, tag)
+                                logger.info(f"[Cascade L4T SUCCESS: {name}] {domain} -> {data.title[:40]} (${data.price})")
+                                return data, tag
+                            tool_spend["no_price"] += 1
+                    except Exception as e:
+                        _log_layer_error("L4T", f"{name} for {domain}", e)
+                    finally:
+                        tool_spend["seconds"] += time.monotonic() - started
+                return None
+
+            def _tool_order() -> list:
+                preferred = session_manager.get_preferred_layer(domain)
+                pref = preferred[3:].lower() if preferred and preferred.startswith("L4_") else None
+                return browser_tools.ordered(domain, pref, last_wall_vendor)
+
+            # A wall was already seen at the HTTP layers and headless engines almost never pass one (0 of 16 walled stores in a measured trial,
+            # against 5 of 16 for a real windowed Chrome): when headed mode is possible it goes first instead of last.
+            if observed_failure and observed_failure[2] != "RATE_LIMITED":
+                order = _tool_order()
+                ahead = [n for n in (order[: next((i for i, n in enumerate(order) if n in browser_tools.BUILTIN), len(order))])]
+                found = await _try_tools(ahead)
+                if found:
+                    return found
+            if observed_failure and observed_failure[2] != "RATE_LIMITED" and browser_setup.headed_ready(settings.BROWSER_HEADED):
+                headed_first = await _try_zendriver()
+                if headed_first:
+                    return headed_first
+
             rendered_by_camoufox = False
             # 1. Primary Browser Tier: Camoufox (C++ Engine-Level Firefox Anti-Detect)
             try:
@@ -1080,23 +1191,16 @@ class ScraperCascade:
             except Exception as e:
                 _log_layer_error("L4B", f"Playwright for {domain}", e)
 
-            # 3. Third browser tier: zendriver (undetected Chromium over CDP). Optional: skipped silently when not installed.
-            try:
-                if not browser_setup.zendriver_ready():
-                    raise _SkipLayer()
-                logger.info(f"[Cascade L4C: zendriver] Launching undetected Chromium for {domain}...")
-                html = await retry_optional(lambda: self._layer_4_zendriver(url, proxy), retries=1, label="L4C")
-                note_seen_page(html or "", rendered=True)
-                if html and not is_challenge_page(html):
-                    data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_ZENDRIVER")
-                    if data:
-                        logger.info(f"[Cascade L4C SUCCESS: zendriver] {domain} -> {data.title[:40]} (${data.price})")
-                        return data, "L4_ZENDRIVER"
-            except _SkipLayer:
-                pass
-            except Exception as e:
-                _log_layer_error("L4C", f"zendriver for {domain}", e)
+            # 3. Third browser tier: zendriver (Chrome over CDP, headed when possible). Skipped when it already ran above.
+            if not zendriver_done:
+                found = await _try_zendriver()
+                if found:
+                    return found
 
+            # 4. The remaining registry tools (anything not yet tried), in the configured order
+            found = await _try_tools(_tool_order())
+            if found:
+                return found
 
         # (The former layer 5, search-engine snippet prices, was removed: scraper/trust.py never accepts a snippet as a price.)
 
@@ -2581,12 +2685,15 @@ class ScraperCascade:
             async with _BROWSER_PROCESS_LOCK:
                 async with autoscaled_pool:
                     args = [f"--proxy-server={proxy}"] if proxy else []
+                    headed = browser_setup.headed_ready(settings.BROWSER_HEADED)
+                    if headed:
+                        args += ["--window-size=1280,900", "--window-position=-2400,-2400"]   # a real window, parked off-screen
 
                     async def _start(sandbox: bool):
                         return await zd.start(
-                            browser_executable_path=browser_setup.chromium_executable(),
+                            browser_executable_path=browser_setup.real_chrome_executable() if headed else browser_setup.chromium_executable(),
                             user_data_dir=profile_dir,
-                            headless=True,
+                            headless=not headed,
                             sandbox=sandbox,
                             browser_args=args,
                         )

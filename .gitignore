@@ -104,3 +104,4 @@ backend/coverage_run_state*.json
 backend/coverage_run*.log
 backend/coverage.jsonl.html/
 backend/coverage_old_*.jsonl.html/
+backend/tools_sidecar/storage/

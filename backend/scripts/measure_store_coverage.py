@@ -257,6 +257,20 @@ async def _sitemap_products(session, base: str, prefix: str = ""):
                 continue   # a storefront scoped to a path (dell.com/en-in): only its own pages
             if is_genuine_product_pdp_url(u) and not non_product_url_reason(u, base):
                 urls.append(u)
+    if not urls:
+        # the hand-written reader found nothing: Ultimate Sitemap Parser (robots.txt, nested indexes, RSS/Atom/text formats) over a Chrome-impersonating client
+        from app.scraper.sitemap_discovery import sitemap_page_urls
+        found = await asyncio.to_thread(sitemap_page_urls, base + (prefix or "") + "/")
+        site = urlparse(base).netloc.removeprefix("www.")
+        for u in found:
+            if urlparse(u).netloc.removeprefix("www.") != site:
+                continue
+            if prefix and not urlparse(u).path.lower().startswith(prefix.lower()):
+                continue
+            if is_genuine_product_pdp_url(u) and not non_product_url_reason(u, base):
+                urls.append(u)
+            if len(urls) >= CANDIDATES * 4:
+                break
     return urls
 
 
