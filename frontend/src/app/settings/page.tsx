@@ -435,7 +435,7 @@ export default function SettingsPage() {
   };
 
   const settingsSidebarTabs: { id: SettingsSection; label: string; icon: any; badge?: string }[] = [
-    { id: "themes", label: "Visual Color Themes", icon: Palette, badge: "10" },
+    { id: "themes", label: "Visual Color Themes", icon: Palette, badge: String(ACTIVE_THEMES.length) },
     { id: "digest", label: "Alert Cadence & Digest", icon: Mail, badge: "NEW" },
     { id: "developer", label: "Developer API & Exports", icon: Key, badge: "API" },
     { id: "purchases", label: "Purchase Retrospective", icon: Receipt, badge: "REFUND" },

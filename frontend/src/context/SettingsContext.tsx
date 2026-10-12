@@ -17,7 +17,10 @@ export type ThemeId =
   | "sunset-amber"
   | "rose-crimson"
   | "nordic-frost"
-  | "oled-stealth";
+  | "oled-stealth"
+  | "receipt-navy"
+  | "dusk-trail"
+  | "indigo-lanes";
 
 export interface ThemeConfig {
   id: ThemeId;
@@ -278,16 +281,86 @@ export const THEME_CONFIGS: Record<ThemeId, ThemeConfig> = {
     defaultAnimationStyle: "silky",
     springConfig: { stiffness: 450, damping: 30, mass: 0.5 },
   },
+  "receipt-navy": {
+    id: "receipt-navy",
+    name: "Receipt",
+    category: "dark",
+    tagline: "Navy ledger with a teal accent and paper-white type",
+    swatchGradient: "from-[#2EC4B6] via-[#E4572E] to-[#1B2740]",
+    primaryColor: "#2EC4B6",
+    primaryGradient: "from-[#7DE3D9] to-[#2EC4B6]",
+    defaultBackgroundColor: "#1B2740",
+    accentText: "text-[#2EC4B6]",
+    accentBg: "bg-[#2EC4B6]/15",
+    accentBorder: "border-[#2EC4B6]/30",
+    buttonPrimary: "bg-[#2EC4B6] hover:bg-[#4ED6C9] text-[#0B1530] shadow-[#2EC4B6]/25",
+    glowColor: "rgba(46, 196, 182, 0.16)",
+    cardBorderHover: "hover:border-[#2EC4B6]/45",
+    pillActiveBg: "bg-[#2EC4B6] text-[#0B1530]",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(46, 196, 182, 0.14) 0%, rgba(46, 196, 182, 0.05) 45%, #1B2740 100%)",
+    imageGlowColor: "rgba(46, 196, 182, 0.26)",
+    imageBorderAccent: "border-[#2EC4B6]/20 group-hover:border-[#2EC4B6]/40",
+    imageTagBadge: "bg-[#2EC4B6]/20 text-[#4ED6C9] border-[#2EC4B6]/30",
+    defaultAnimationStyle: "silky",
+    springConfig: { stiffness: 340, damping: 26, mass: 0.58 },
+  },
+  "dusk-trail": {
+    id: "dusk-trail",
+    name: "Trailhead",
+    category: "dark",
+    tagline: "Dusk-violet sky with an apricot trail",
+    swatchGradient: "from-[#F2B84B] via-[#C8627A] to-[#1B1B3A]",
+    primaryColor: "#E8845C",
+    primaryGradient: "from-[#F2B84B] to-[#E8845C]",
+    defaultBackgroundColor: "#1B1B3A",
+    accentText: "text-[#E8845C]",
+    accentBg: "bg-[#E8845C]/15",
+    accentBorder: "border-[#E8845C]/30",
+    buttonPrimary: "bg-[#E8845C] hover:bg-[#F0A07C] text-[#2A120A] shadow-[#E8845C]/25",
+    glowColor: "rgba(232, 132, 92, 0.16)",
+    cardBorderHover: "hover:border-[#E8845C]/45",
+    pillActiveBg: "bg-[#E8845C] text-[#2A120A]",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(232, 132, 92, 0.14) 0%, rgba(232, 132, 92, 0.05) 45%, #1B1B3A 100%)",
+    imageGlowColor: "rgba(232, 132, 92, 0.26)",
+    imageBorderAccent: "border-[#E8845C]/20 group-hover:border-[#E8845C]/40",
+    imageTagBadge: "bg-[#E8845C]/20 text-[#F0A07C] border-[#E8845C]/30",
+    defaultAnimationStyle: "playful",
+    springConfig: { stiffness: 400, damping: 22, mass: 0.65 },
+  },
+  "indigo-lanes": {
+    id: "indigo-lanes",
+    name: "Lanes",
+    category: "light",
+    tagline: "Clean light surfaces with an indigo accent",
+    swatchGradient: "from-[#4F5BD5] via-[#0FA37F] to-[#F4F6FA]",
+    primaryColor: "#4F5BD5",
+    primaryGradient: "from-[#7B86F0] to-[#4F5BD5]",
+    defaultBackgroundColor: "#F4F6FA",
+    accentText: "text-[#4F5BD5]",
+    accentBg: "bg-[#4F5BD5]/15",
+    accentBorder: "border-[#4F5BD5]/30",
+    buttonPrimary: "bg-[#4F5BD5] hover:bg-[#3E49BD] text-[#FFFFFF] shadow-[#4F5BD5]/25",
+    glowColor: "rgba(79, 91, 213, 0.16)",
+    cardBorderHover: "hover:border-[#4F5BD5]/45",
+    pillActiveBg: "bg-[#4F5BD5] text-[#FFFFFF]",
+    imageBackdropGradient: "radial-gradient(circle at 50% 60%, rgba(79, 91, 213, 0.14) 0%, rgba(79, 91, 213, 0.05) 45%, #F4F6FA 100%)",
+    imageGlowColor: "rgba(79, 91, 213, 0.26)",
+    imageBorderAccent: "border-[#4F5BD5]/20 group-hover:border-[#4F5BD5]/40",
+    imageTagBadge: "bg-[#4F5BD5]/20 text-[#3E49BD] border-[#4F5BD5]/30",
+    defaultAnimationStyle: "silky",
+    springConfig: { stiffness: 330, damping: 27, mass: 0.52 },
+  },
 };
 
 /** The themes offered in the UI (the other ids stay in the type only so saved preferences and older code keep compiling). */
-export const ACTIVE_THEME_IDS: ThemeId[] = ["pure-light", "midnight-dark", "nordic-frost"];
+export const ACTIVE_THEME_IDS: ThemeId[] = ["pure-light", "midnight-dark", "nordic-frost", "receipt-navy", "dusk-trail", "indigo-lanes"];
 export const ACTIVE_THEMES: ThemeConfig[] = ACTIVE_THEME_IDS.map((id) => THEME_CONFIGS[id]);
 
 /** Surface colours for the light themes (the dark ones get theirs from globals.css). */
 const LIGHT_SURFACES: Record<string, { fg: string; surface: string; elevated: string; muted: string; border: string }> = {
   "pure-light": { fg: "#0f131a", surface: "#ffffff", elevated: "#f4f6f9", muted: "#626b79", border: "rgba(15,19,26,0.10)" },
   "nordic-frost": { fg: "#282c26", surface: "#f5f0e9", elevated: "#ece6dc", muted: "#707064", border: "rgba(60,50,30,0.12)" },
+  "indigo-lanes": { fg: "#0f172a", surface: "#ffffff", elevated: "#eef1f8", muted: "#5b6478", border: "rgba(15,23,42,0.10)" },
 };
 
 export interface BackgroundPreset {

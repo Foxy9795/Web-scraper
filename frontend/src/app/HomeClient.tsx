@@ -6,6 +6,8 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
+import { CatalogViews, CatalogView, CATALOG_VIEWS, CATALOG_VIEW_STORAGE_KEY, isCatalogView } from "@/components/catalog/CatalogViews";
+import { useCatalogRows } from "@/components/catalog/useCatalogRows";
 import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
 import {
@@ -28,6 +30,27 @@ export default function HomeClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"default" | "discount" | "price_asc" | "price_desc" | "stores">("default");
   const [isLoading, setIsLoading] = useState(true);
+  const [view, setViewState] = useState<CatalogView>("grid");
+
+  // The chosen layout is remembered between visits (read after mount so server and first client render agree).
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(CATALOG_VIEW_STORAGE_KEY);
+      if (isCatalogView(saved)) setViewState(saved);
+    } catch {
+      /* storage unavailable: keep the default layout */
+    }
+  }, []);
+
+  const setView = (next: CatalogView) => {
+    playClickSound();
+    setViewState(next);
+    try {
+      window.localStorage.setItem(CATALOG_VIEW_STORAGE_KEY, next);
+    } catch {
+      /* not saved; the choice still applies for this visit */
+    }
+  };
 
   // Initialize from SWR cache immediately if available to prevent layout shift
   useEffect(() => {
@@ -90,6 +113,8 @@ export default function HomeClient() {
     }
     return list;
   }, [products, sortBy]);
+
+  const catalogRows = useCatalogRows(sortedProducts);
 
   const openQuickView = (id: number) => {
     if (typeof window !== "undefined") {
@@ -237,7 +262,20 @@ export default function HomeClient() {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div role="group" aria-label="Catalog layout" className="flex items-center gap-1 apple-glass p-1 rounded-xl border border-white/10 text-xs">
+              {CATALOG_VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={view === v.id}
+                  onClick={() => setView(v.id)}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition-colors ${view === v.id ? themeConfig.pillActiveBg : "text-zinc-400 hover:text-white"}`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
             <div className="flex items-center gap-2 apple-glass px-3 py-1.5 rounded-xl border border-white/10 text-xs">
               <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />
               <label htmlFor="catalog-sort-select" className="text-zinc-400 font-medium">Sort by:</label>
@@ -268,6 +306,8 @@ export default function HomeClient() {
               <ProductCardSkeleton key={i} />
             ))}
           </div>
+        ) : sortedProducts.length > 0 && view !== "grid" ? (
+          <CatalogViews view={view} rows={catalogRows} />
         ) : sortedProducts.length > 0 ? (
           <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
             {sortedProducts.map((prod) => (

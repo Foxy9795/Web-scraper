@@ -166,6 +166,72 @@
     --selection-text: #ffffff;
   }
 
+  [data-theme="receipt-navy"] {
+    --background: #1B2740;
+    --surface: #223052;
+    --surface-elevated: #2B3C66;
+    --surface-glass: rgba(34, 48, 82, 0.86);
+    --surface-glass-border: rgba(46, 196, 182, 0.18);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
+    --foreground: #F7F5EE;
+    --foreground-muted: #9FB0D0;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hover: rgba(46, 196, 182, 0.5);
+    --accent: #2EC4B6;
+    --accent-rgb: 46 196 182;
+    --accent-glow: rgba(46, 196, 182, 0.28);
+    --pill-bg: rgba(46, 196, 182, 0.1);
+    --pill-active-bg: #2EC4B6;
+    --pill-active-text: #0B1530;
+    --card-glow: rgba(46, 196, 182, 0.16);
+    --selection-bg: #2EC4B6;
+    --selection-text: #0B1530;
+  }
+
+  [data-theme="dusk-trail"] {
+    --background: #1B1B3A;
+    --surface: #262250;
+    --surface-elevated: #322B63;
+    --surface-glass: rgba(38, 34, 80, 0.86);
+    --surface-glass-border: rgba(232, 132, 92, 0.2);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
+    --foreground: #F4F1EC;
+    --foreground-muted: #C3B8DC;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hover: rgba(232, 132, 92, 0.5);
+    --accent: #E8845C;
+    --accent-rgb: 232 132 92;
+    --accent-glow: rgba(232, 132, 92, 0.28);
+    --pill-bg: rgba(232, 132, 92, 0.1);
+    --pill-active-bg: #E8845C;
+    --pill-active-text: #2A120A;
+    --card-glow: rgba(232, 132, 92, 0.16);
+    --selection-bg: #E8845C;
+    --selection-text: #2A120A;
+  }
+
+  [data-theme="indigo-lanes"] {
+    --background: #F4F6FA;
+    --surface: #ffffff;
+    --surface-elevated: #eef1f8;
+    --surface-glass: rgba(255, 255, 255, 0.92);
+    --surface-glass-border: rgba(15, 23, 42, 0.10);
+    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
+    --foreground: #0f172a;
+    --foreground-muted: #5b6478;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-hover: rgba(79, 91, 213, 0.5);
+    --accent: #4F5BD5;
+    --accent-rgb: 79 91 213;
+    --accent-glow: rgba(79, 91, 213, 0.28);
+    --pill-bg: rgba(79, 91, 213, 0.1);
+    --pill-active-bg: #4F5BD5;
+    --pill-active-text: #ffffff;
+    --card-glow: rgba(79, 91, 213, 0.16);
+    --selection-bg: #4F5BD5;
+    --selection-text: #ffffff;
+  }
+
   /* Universal Selection Color */
   ::selection {
     background-color: var(--selection-bg);
@@ -347,6 +413,29 @@
 [data-theme="nordic-frost"] h3 {
   font-family: "Newsreader", Georgia, "Times New Roman", serif;
   letter-spacing: -0.02em;
+}
+
+/* Receipt, Trailhead and Lanes: each has its own display face for headings (from the approved designs) */
+[data-theme="receipt-navy"] h1,
+[data-theme="receipt-navy"] h2,
+[data-theme="receipt-navy"] h3 {
+  font-family: "Bricolage Grotesque", "IBM Plex Sans", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+[data-theme="dusk-trail"] h1,
+[data-theme="dusk-trail"] h2,
+[data-theme="dusk-trail"] h3 {
+  font-family: "Unbounded", "IBM Plex Sans", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+[data-theme="indigo-lanes"] h1,
+[data-theme="indigo-lanes"] h2,
+[data-theme="indigo-lanes"] h3 {
+  font-family: "Sora", "IBM Plex Sans", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 /* === light-theme overrides (generated) === */
