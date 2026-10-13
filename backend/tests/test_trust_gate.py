@@ -293,3 +293,28 @@ def test_store_name_with_ampersand_is_a_generic_title():
 def test_product_details_is_a_page_title():
     from app.scraper.trust import is_generic_title
     assert is_generic_title("Product Details", "bws.com.au")
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.nflshop.com/las-vegas-raiders/fanatics-men/t-36820470+br-621144+ga-12+z-991-3570635625",
+    "https://www.fanatics.com/collectibles-and-memorabilia/d-31559959+z-9268241-3885281878",
+    "https://store.nba.com/sale-items/os-45+z-9064111530-3583362719",
+    "https://www.lego.com/en-gb/themes/creator-3-in-1",
+    "https://www.abercrombie.com/shop/wd/mens-tops-new-arrivals",
+    "https://www.hsn.com/shop/customer-picks/1845",
+    "https://www.esteelauder.com/products/35806/product-catalog/fragrance/candles",
+])
+def test_team_theme_and_department_pages_are_listings(url):
+    from app.scraper.trust import is_listing_url
+    assert is_listing_url(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.fanatics.com/nfl/dallas-cowboys/dallas-cowboys-nike-home-game-jersey/o-83141462+t-26341837+p-6091104718+z-9-4195640320",
+    "https://www.macys.com/shop/product/philipp-plein-valentine-charm-friendship-bracelet?ID=20078828",
+    "https://www.bloomingdales.com/shop/product/michael-aram-white-orchid-vanity-tray?ID=1775841",
+    "https://www.lego.com/en-gb/product/millennium-falcon-75375",
+])
+def test_product_pages_under_the_same_prefixes_are_not_listings(url):
+    from app.scraper.trust import is_listing_url
+    assert not is_listing_url(url)

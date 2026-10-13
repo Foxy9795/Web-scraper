@@ -193,7 +193,7 @@ class OfficialApiResolvers:
                 return await cls._bestbuy(url)
             if host == "nike.com":
                 return await cls._nike(url)
-            if host in ("bestbuy.ca", "uniqlo.com", "gu-global.com", "asos.com"):
+            if host in ("bestbuy.ca", "uniqlo.com", "gu-global.com", "asos.com", "bws.com.au", "takealot.com"):
                 from app.scraper.official_api_resolvers_intl import try_resolve_intl
                 return await try_resolve_intl(url)
         except Exception as exc:  # a resolver must never break the cascade

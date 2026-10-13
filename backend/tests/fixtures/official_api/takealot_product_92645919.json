@@ -1,0 +1,32 @@
+{
+ "core": {
+  "id": 92645919,
+  "title": "Throne of Glass Box Set (Paperback)"
+ },
+ "title": "Throne of Glass Box Set (Paperback)",
+ "buybox": {
+  "plid": 92645919,
+  "items": [
+   {
+    "price": 1399,
+    "pretty_price": "R 1,399",
+    "listing_price": 2518,
+    "is_add_to_cart_available": true
+   },
+   {
+    "price": 1307,
+    "pretty_price": "R 1,307",
+    "listing_price": 2370,
+    "is_add_to_cart_available": true
+   }
+  ]
+ },
+ "enhanced_ecommerce_add_to_cart": {
+  "ecommerce": {
+   "currencyCode": "ZAR"
+  }
+ },
+ "meta": {
+  "identifier": "PLID92645919"
+ }
+}

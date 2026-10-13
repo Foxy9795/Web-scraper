@@ -288,3 +288,30 @@ async def test_a_home_page_without_product_links_is_followed_into_its_category_p
     monkeypatch.setattr(msc, "_get", fake_get)
     found, reachable = await msc._homepage_products(None, "https://shop.example", None)
     assert reachable and found and all("/p/" in u for u in found)
+
+
+@pytest.mark.parametrize("url,country,rejected", [
+    ("https://www.sony.com/ar-ae/audio-components/products/ps-lx3bt", "US", True),
+    ("https://www.lenovo.com/dz/fr/p/laptops/legion-5", "US", True),
+    ("https://www.hp.com/us-en/shop/pdp/laptop-14", "US", False),
+    ("https://www.dell.com/en-us/shop/laptop/spd/xps", "US", False),
+    ("https://www.apple.com/shop/buy-iphone", "US", False),
+    ("https://www.apple.com/in/shop/buy-iphone", "IN", False),
+    ("https://www.apple.com/ae/shop/buy-watch", "IN", True),
+    ("https://shop.example/de-de/p/kettle-123456", "GLOBAL", False),   # GLOBAL stores are ranked, not rejected
+])
+def test_a_pinned_page_must_belong_to_the_stores_own_market(url, country, rejected):
+    assert bool(msc.locale_reason(url, country)) is rejected
+
+
+def test_global_stores_prefer_their_own_or_english_market_when_choosing_pages(monkeypatch):
+    monkeypatch.setitem(msc._COUNTRY_OF, "mixed.example", "GLOBAL")
+    urls = ["https://mixed.example/ar-ae/p/a-111111", "https://mixed.example/de-de/p/b-222222", "https://mixed.example/p/c-333333", "https://mixed.example/en-gb/p/d-444444"]
+    chosen = msc.choose_candidates(urls, "mixed.example")
+    assert chosen == ["https://mixed.example/p/c-333333"]
+
+
+def test_protection_plans_and_gift_cards_are_not_products_to_measure(monkeypatch):
+    monkeypatch.setitem(msc._COUNTRY_OF, "shop.example", "US")
+    urls = ["https://shop.example/site/geek-squad-protection/6003001.p", "https://shop.example/gift-card/200", "https://shop.example/site/blue-kettle/7771234.p"]
+    assert msc.choose_candidates(urls, "shop.example") == ["https://shop.example/site/blue-kettle/7771234.p"]

@@ -25,8 +25,8 @@ from app.scraper import browser_setup
 
 logger = logging.getLogger("pricehound.browser_tools")
 
-DEFAULT_ORDER = ("selenium_driverless,camoufox,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,"
-                 "brimp,scrapling_http,rebrowser,scrapling_stealth,wreq,drissionpage,pydoll,nodriver")
+DEFAULT_ORDER = ("selenium_driverless,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,"
+                 "brimp,scrapling_http,rebrowser,scrapling_stealth,wreq,drissionpage,pydoll,nodriver,playwright")
 _WAIT_ROUNDS = 7
 
 # Tools that did best against a vendor in docs/coverage/tool_bench.json (16 walled stores; wall-passed counts). Only entries the data supports belong here:
@@ -70,7 +70,10 @@ async def _selenium_driverless(url, proxy, is_challenge) -> ToolResult:
     from selenium_driverless import webdriver
     opts = webdriver.ChromeOptions()
     opts.binary_location = _chrome()
-    opts.add_argument("--headless=new")
+    if browser_setup.headed_ready(settings.BROWSER_HEADED):
+        opts.add_argument("--window-position=-32000,-32000")   # a real windowed Chrome (it passes walls that refuse headless ones), placed off-screen
+    else:
+        opts.add_argument("--headless=new")
     opts.add_argument("--window-size=1920,1080")
     if proxy:
         opts.add_argument(f"--proxy-server={proxy}")

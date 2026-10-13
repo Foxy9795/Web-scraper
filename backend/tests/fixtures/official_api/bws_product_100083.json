@@ -1,0 +1,17 @@
+{
+ "PackDefaultStockCode": 100083,
+ "PackParentStockCode": 100083,
+ "Products": [
+  {
+   "Stockcode": 100083,
+   "Name": "White Light Vodka Original 700ml ",
+   "UrlFriendlyName": "white-light-vodka-original-700ml",
+   "Price": 56,
+   "WasPrice": 56,
+   "IsAvailable": true,
+   "BrandName": "White Light",
+   "Title": "Vodka Original 700mL ",
+   "ParentStockCode": 100083
+  }
+ ]
+}

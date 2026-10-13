@@ -117,3 +117,37 @@ def test_other_stores_and_the_off_switch_are_ignored(monkeypatch):
     assert asyncio.run(oar.OfficialApiResolvers.try_resolve("https://www.example-shop.com/products/x")) is None
     monkeypatch.setattr(oar.settings, "ENABLE_OFFICIAL_API_RESOLVERS", False)
     assert asyncio.run(oar.OfficialApiResolvers.try_resolve(TARGET_URL)) is None
+
+
+# BWS (Australia) and Takealot (South Africa): fixtures are the live responses of 2026-10-13 trimmed to the fields the parsers read.
+from app.scraper import official_api_resolvers_intl as oari  # noqa: E402
+
+BWS_URL = "https://bws.com.au/product/100083/white-light-vodka-original-700ml"
+TAKEALOT_URL = "https://www.takealot.com/throne-of-glass-box-set-paperback/PLID92645919"
+
+
+def test_bws_product_call_gives_a_verified_aud_price():
+    data = oari.parse_bws_product(_load("bws_product_100083.json"), oari.bws_stockcode(BWS_URL), BWS_URL)
+    assert (data.price, data.currency, data.price_source, data.identity_verified, data.sku) == (56.0, "AUD", "OFFICIAL_API", True, "100083")
+    assert data.title == "White Light Vodka Original 700ml" and data.original_price is None and data.in_stock_known is True and data.in_stock is True
+
+
+def test_bws_identity_mismatch_and_unavailable_item():
+    payload = _load("bws_product_100083.json")
+    assert oari.parse_bws_product(payload, "999999", BWS_URL) is None
+    payload["Products"][0]["IsAvailable"] = False
+    gone = oari.parse_bws_product(payload, "100083", BWS_URL)
+    assert gone.price is None and gone.in_stock is False and gone.in_stock_known is True
+
+
+def test_takealot_product_call_uses_the_buy_box_winner_and_the_stated_currency():
+    data = oari.parse_takealot_product(_load("takealot_product_92645919.json"), oari.takealot_plid(TAKEALOT_URL), TAKEALOT_URL)
+    assert (data.price, data.original_price, data.currency, data.identity_verified) == (1399.0, 2518.0, "ZAR", True)
+    assert data.title == "Throne of Glass Box Set (Paperback)" and data.in_stock_known is True
+
+
+def test_takealot_refuses_a_response_for_another_product_or_without_a_currency():
+    payload = _load("takealot_product_92645919.json")
+    assert oari.parse_takealot_product(payload, "11111111", TAKEALOT_URL) is None
+    payload["enhanced_ecommerce_add_to_cart"] = {}
+    assert oari.parse_takealot_product(payload, "92645919", TAKEALOT_URL) is None   # a price without a stated currency is not a price

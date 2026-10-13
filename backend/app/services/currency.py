@@ -258,6 +258,22 @@ def convert_or_native(amount: Optional[float], from_currency: Optional[str], to_
     return converted, target
 
 
+_SHOWN_WITHOUT_DECIMALS = frozenset({"JPY", "KRW", "VND", "IDR"})   # ISO gives IDR two decimals, but no store shows them
+
+
+def minor_unit_digits(code: str) -> int:
+    """Decimal places a price in ``code`` is shown with: 0 for yen/won/dong/rupiah-style currencies, 3 for dinars and rials (KWD, BHD, OMR, JOD, TND), else 2.
+    The ISO 4217 table comes from py-moneyed; a code it does not know falls back to 2."""
+    code = (code or "").upper()
+    if code in _SHOWN_WITHOUT_DECIMALS:
+        return 0
+    try:
+        from moneyed import get_currency
+        return len(str(get_currency(code).sub_unit)) - 1
+    except Exception:
+        return 2
+
+
 def format_currency_amount(amount: Optional[float], currency: str = "USD") -> str:
     """
     Formats a numeric price into a localized currency string with proper symbol.
@@ -265,17 +281,15 @@ def format_currency_amount(amount: Optional[float], currency: str = "USD") -> st
     """
     curr = (currency or "USD").upper().strip()
     symbol = CURRENCY_SYMBOLS.get(curr, f"{curr} ")
+    digits = minor_unit_digits(curr)
 
     if amount is None:
-        return f"{symbol}0.00" if curr not in ["JPY", "KRW", "VND", "IDR"] else f"{symbol}0"
+        return f"{symbol}{0:.{digits}f}"
 
     is_negative = amount < 0
     abs_amount = abs(amount)
 
-    if curr in ["JPY", "KRW", "VND", "IDR"]:
-        formatted = f"{symbol}{int(round(abs_amount)):,}"
-    else:
-        formatted = f"{symbol}{abs_amount:,.2f}"
+    formatted = f"{symbol}{abs_amount:,.{digits}f}"
 
     return f"-{formatted}" if is_negative else formatted
 

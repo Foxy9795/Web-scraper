@@ -35,16 +35,14 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     if not html:
         return None
 
-    soup = BeautifulSoup(html, "lxml")
-    scripts = soup.find_all("script", type=lambda t: t and "ld+json" in t.lower())
+    script_texts = _jsonld_script_texts(html)
 
     candidates: List[ScrapedData] = []
     domain = extract_domain(url)
 
     url_tokens = _url_identity_tokens(url)
 
-    for script in scripts:
-        raw_text = script.string or script.get_text()
+    for raw_text in script_texts:
         data = _loads_jsonld(raw_text)
         if data is None:
             continue
@@ -79,6 +77,18 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     return candidates[0]
 
 
+def _jsonld_script_texts(html: str) -> List[str]:
+    """The text of every JSON-LD script block. frostwork reads them in one streaming pass without building a DOM (about 50x faster than parsing the page);
+    BeautifulSoup is the fallback for anything it refuses."""
+    try:
+        import frostwork   # declared in requirements.txt
+        return [t for t in frostwork.extract(html, ['script[type*="ld+json" i]::text'])[0] if t]
+    except Exception:
+        logger.debug("jsonld_extractor._jsonld_script_texts: frostwork unavailable, using BeautifulSoup", exc_info=True)
+        soup = BeautifulSoup(html, "lxml")
+        return [s.string or s.get_text() for s in soup.find_all("script", type=lambda t: t and "ld+json" in t.lower())]
+
+
 def _loads_jsonld(raw_text: Optional[str]) -> Any:
     if not raw_text:
         return None
@@ -93,11 +103,20 @@ def _loads_jsonld(raw_text: Optional[str]) -> Any:
         except Exception:
             logger.debug("jsonld_extractor._loads_jsonld: ignored error", exc_info=True)
     m = re.search(r"(\{[\s\S]*\}|\[[\s\S]*\])", text)
-    if not m:
+    start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
+    if not m and start < 0:
         return None
-    blob = re.sub(r",\s*([}\]])", r"\1", m.group(1))
+    blob = re.sub(r",\s*([}\]])", r"\1", m.group(1) if m else text[start:])   # no closing bracket at all: a cut-off block, left for the repair step
     try:
         return json.loads(blob, strict=False)
+    except Exception:
+        pass
+    # Last resort: a block that is almost JSON (a missing quote or comma, a cut-off tail, stray text). json-repair completes it; the extractor
+    # then judges the data like any other block, so a repaired block with no usable product node still yields nothing.
+    try:
+        from json_repair import repair_json   # declared in requirements.txt
+        repaired = repair_json(blob, return_objects=True)
+        return repaired if isinstance(repaired, (dict, list)) and repaired else None
     except Exception:
         return None
 

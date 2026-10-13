@@ -38,7 +38,7 @@ from app.scraper.response_classifier import ResponseCategory, ResponseClassifier
 from app.scraper.session_manager import session_manager
 from app.scraper.autoscaled_pool import autoscaled_pool
 from app.scraper.html_product_engine import extract_from_html
-from app.scraper import offer_details, selector_memory
+from app.scraper import api_miner, offer_details, selector_memory
 from app.scraper.corroboration import assess as assess_corroboration, CONFLICT as CORROBORATION_CONFLICT
 from app.scraper import browser_setup, browser_tools, wall_vendor
 from app.scraper.cascade_data import (  # noqa: F401  (re-exported: other modules and tests import these from cascade)
@@ -159,6 +159,17 @@ TLS_IMPERSONATE_PROFILES = [
 
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
 _DOMAIN_FAST_PATH_LAYER: Dict[str, str] = {}
+_WALL_COOLDOWN: Dict[str, float] = {}   # domain -> monotonic time before which the browser tier is not tried again (every participant just got a challenge page)
+_BROWSER_SLOTS: Dict[int, asyncio.Semaphore] = {}   # event loop id -> the semaphore that caps live browsers (a semaphore belongs to one loop)
+
+
+async def _slot(runner):
+    """Run one browser participant once a slot is free: at most settings.BROWSER_MAX_CONCURRENT browsers are alive across every concurrent scrape."""
+    sem = _BROWSER_SLOTS.setdefault(id(asyncio.get_running_loop()), asyncio.Semaphore(max(1, settings.BROWSER_MAX_CONCURRENT)))
+    async with sem:
+        return await asyncio.wait_for(runner(), settings.BROWSER_TOOL_TIMEOUT + 30)
+
+
 _NO_SHOPIFY_FEED: Dict[str, float] = {}   # domain -> monotonic time its /products/<handle>.js feed last answered nothing
 
 
@@ -588,6 +599,17 @@ class ScraperCascade:
         return clean
 
     @staticmethod
+    def _mine_price_call(html: str, url: str, data: Optional[ScrapedData]) -> None:
+        """After a browser tier read the page: if one of the page's own JSON calls states exactly this price, remember it (scraper/api_miner.py) so the next read is plain HTTP."""
+        try:
+            if data and data.price and api_miner.NETWORK_TAG in html and getattr(data, "price_corroboration", None) != "conflict":
+                recipe = api_miner.mine(html, url, data)
+                if recipe:
+                    api_miner.remember(url, recipe)
+        except Exception as exc:
+            logger.debug(f"[Cascade] price-call mining skipped: {exc}")
+
+    @staticmethod
     def _usable_product(data: Optional[ScrapedData]) -> bool:
         if not data or not data.title or len(data.title) < 3:
             return False
@@ -872,6 +894,7 @@ class ScraperCascade:
         proxy = None
         observed_failure = None
         last_wall_vendor = wall_vendor.UNKNOWN
+        browser_saw_real_page = False   # a browser tier rendered a page that is not a challenge: whatever the plain HTTP tiers met, the wall did not stop the browser
 
         def remember_block(html: Optional[str], status: int):
             nonlocal observed_failure, last_wall_vendor
@@ -901,6 +924,16 @@ class ScraperCascade:
                 return api_data, api_data.resolution_layer
         except Exception as e:
             _log_layer_error("L0A", f"layer for {domain}", e)
+
+        # ── LAYER 2F (runs early because it is the cheapest): the price endpoint a browser tier learned for THIS product page earlier (scraper/api_miner.py) ──
+        try:
+            recipe_data = await api_miner.replay(url, session_manager.get_cookies(domain))
+            recipe_data = self._gate(recipe_data, url, domain, OFFICIAL_API)
+            if recipe_data:
+                logger.info(f"[Cascade L2F SUCCESS] {domain} -> {recipe_data.title[:40]} ({recipe_data.currency} {recipe_data.price}) from the store's own price call")
+                return recipe_data, recipe_data.resolution_layer
+        except Exception as e:
+            _log_layer_error("L2F", f"layer for {domain}", e)
 
         # ── LAYER 0: Enterprise Public Direct APIs (Target, IKEA, REI, Home Depot, eBay) ──
         try:
@@ -1087,118 +1120,140 @@ class ScraperCascade:
                 return None
 
             tools_run: set = set()
-            tool_spend = {"seconds": 0.0, "no_price": 0}
-
-            async def _try_tools(names) -> Optional[Tuple[ScrapedData, str]]:
-                """Registry tools (scraper/browser_tools.py), each headless; the first whose page passes the gates and extracts wins and is remembered.
-                Bounded: BROWSER_TOOL_BUDGET_SECONDS in total, and it stops once BROWSER_TOOL_MAX_NO_PRICE tools saw a real page that states no price."""
-                nonlocal observed_failure
-                if not settings.ENABLE_BROWSER_TOOLS:
-                    return None
-                for name in names:
-                    if name in tools_run or name in browser_tools.BUILTIN or not browser_tools.is_available(name):
-                        continue
-                    remaining = settings.BROWSER_TOOL_BUDGET_SECONDS - tool_spend["seconds"]
-                    if remaining < 20 or tool_spend["no_price"] >= settings.BROWSER_TOOL_MAX_NO_PRICE:
-                        logger.info(f"[Cascade L4T] {domain}: tool tier stops (spent {tool_spend['seconds']:.0f}s, {tool_spend['no_price']} real pages without a price)")
-                        break
-                    tools_run.add(name)
-                    started = time.monotonic()
-                    try:
-                        logger.info(f"[Cascade L4T: {name}] Trying {domain}...")
-                        res = await browser_tools.fetch(name, url, proxy, is_challenge_page, timeout=min(100, remaining))
-                        html = res.html or ""
-                        note_seen_page(html, rendered=True)
-                        if res.final_url and redirect_is_suspicious(url, res.final_url):
-                            logger.info(f"[L4T {name}] {url[:120]} ended on {res.final_url[:120]}: the store redirected away from the product page")
-                            continue
-                        remember_block(html, 200 if html else 0)
-                        if html and not is_challenge_page(html):
-                            if res.network_json:   # the page's own JSON calls: corroboration material only, as for the Camoufox layer
-                                html += "".join(f'<script type="application/x-pricehound-network">{b.replace("</script", chr(60) + chr(92) + "/script")}</script>' for b in res.network_json)
-                            tag = f"L4_{name.upper()}"
-                            data, _tag = self._extract_product_from_html(html, url, domain, active_parser, tag)
-                            if data:
-                                if res.cookies:
-                                    session_manager.store_cookies(domain, res.cookies)   # the clearance the wall issued: the cheap HTTP layers reuse it next time
-                                session_manager.record_strategy_success(domain, tag)
-                                logger.info(f"[Cascade L4T SUCCESS: {name}] {domain} -> {data.title[:40]} (${data.price})")
-                                return data, tag
-                            tool_spend["no_price"] += 1
-                    except Exception as e:
-                        _log_layer_error("L4T", f"{name} for {domain}", e)
-                    finally:
-                        tool_spend["seconds"] += time.monotonic() - started
-                return None
+            tool_spend = {"no_price": 0}
+            error_label = {"camoufox": "L4A", "playwright": "L4B", "zendriver": "L4C"}
 
             def _tool_order() -> list:
                 preferred = session_manager.get_preferred_layer(domain)
                 pref = preferred[3:].lower() if preferred and preferred.startswith("L4_") else None
                 return browser_tools.ordered(domain, pref, last_wall_vendor)
 
-            # A wall was already seen at the HTTP layers and headless engines almost never pass one (0 of 16 walled stores in a measured trial,
-            # against 5 of 16 for a real windowed Chrome): when headed mode is possible it goes first instead of last.
-            if observed_failure and observed_failure[2] != "RATE_LIMITED":
-                order = _tool_order()
-                ahead = [n for n in (order[: next((i for i, n in enumerate(order) if n in browser_tools.BUILTIN), len(order))])]
-                found = await _try_tools(ahead)
-                if found:
-                    return found
+            def _runner(name):
+                """A coroutine function returning a browser_tools.ToolResult for one participant of the race, or None when it cannot run here."""
+                builtin = {
+                    "camoufox": (browser_setup.camoufox_ready, self._layer_4_camoufox, "L4A"),
+                    "playwright": (browser_setup.playwright_ready, self._layer_4_playwright, "L4B"),
+                    "zendriver": (browser_setup.zendriver_ready, self._layer_4_zendriver, "L4C"),
+                }.get(name)
+                if builtin:
+                    ready, layer, label = builtin
+                    if not ready():
+                        if name != "zendriver":
+                            browser_setup.warn_once(name)
+                        return None
+
+                    async def run_builtin():
+                        html = await retry_optional(lambda: layer(url, proxy), retries=1, label=label)
+                        return browser_tools.ToolResult(html or "", url, {}, [])
+                    return run_builtin
+                if not settings.ENABLE_BROWSER_TOOLS or not browser_tools.is_available(name):
+                    return None
+
+                async def run_tool():
+                    return await browser_tools.fetch(name, url, proxy, is_challenge_page, timeout=settings.BROWSER_TOOL_TIMEOUT)
+                return run_tool
+
+            def _read(name: str, res) -> Optional[Tuple[ScrapedData, str]]:
+                """What the cascade does with one participant's page: gates, extraction, memory of what worked."""
+                nonlocal browser_saw_real_page
+                html = res.html or ""
+                note_seen_page(html, rendered=True)
+                if res.final_url and redirect_is_suspicious(url, res.final_url):
+                    logger.info(f"[L4T {name}] {url[:120]} ended on {res.final_url[:120]}: the store redirected away from the product page")
+                    return None
+                remember_block(html, 200 if html else 0)
+                if not html or is_challenge_page(html):
+                    return None
+                browser_saw_real_page = True
+                if res.network:   # the page's own JSON calls with their addresses: corroboration material, and the API Miner's input
+                    html += api_miner.embed(res.network)
+                elif res.network_json:
+                    html += "".join(f'<script type="application/x-pricehound-network">{b.replace("</script", chr(60) + chr(92) + "/script")}</script>' for b in res.network_json)
+                tag = f"L4_{name.upper()}"
+                data, _tag = self._extract_product_from_html(html, url, domain, active_parser, tag)
+                if data:
+                    self._mine_price_call(html, url, data)
+                    if res.cookies:
+                        session_manager.store_cookies(domain, res.cookies)   # the clearance the wall issued: the cheap HTTP layers reuse it next time
+                    session_manager.record_strategy_success(domain, tag)
+                    logger.info(f"[Cascade L4T SUCCESS: {name}] {domain} -> {data.title[:40]} (${data.price})")
+                    return data, tag
+                tool_spend["no_price"] += 1
+                return None
+
+            async def _race(names) -> Optional[Tuple[ScrapedData, str]]:
+                """Browser tiers raced up to BROWSER_TOOL_PARALLEL at a time, in benchmark order, each started BROWSER_TOOL_STAGGER_SECONDS after the previous one
+                if nothing has answered yet (a store is never shown three browsers in the same second): the first whose page passes the gates and extracts wins,
+                the rest are cancelled (their browsers are closed). Bounded: BROWSER_TOOL_BUDGET_SECONDS of wall clock, and no new participant starts once
+                BROWSER_TOOL_MAX_NO_PRICE of them read a real page that states no price (another engine will not conjure one). When at least two participants
+                ran and every one of them got a challenge page, the store is left alone for BROWSER_WALL_COOLDOWN_SECONDS."""
+                if time.monotonic() < _WALL_COOLDOWN.get(domain, 0.0):
+                    logger.info(f"[Cascade L4T] {domain}: every browser tier was challenged a moment ago; not trying again for now")
+                    return None
+                queue = [n for n in names if n not in tools_run]
+                deadline = time.monotonic() + settings.BROWSER_TOOL_BUDGET_SECONDS
+                running: Dict[asyncio.Future, str] = {}
+                started = challenged = 0
+                try:
+                    while queue or running:
+                        more = bool(queue) and time.monotonic() < deadline and tool_spend["no_price"] < settings.BROWSER_TOOL_MAX_NO_PRICE
+                        if more and len(running) < max(1, settings.BROWSER_TOOL_PARALLEL):
+                            name = queue.pop(0)
+                            runner = _runner(name)
+                            if runner is None:
+                                continue
+                            tools_run.add(name)
+                            started += 1
+                            logger.info(f"[Cascade L4T: {name}] Trying {domain}...")
+                            running[asyncio.ensure_future(_slot(runner))] = name
+                        if not running:
+                            if not more:
+                                break
+                            continue
+                        can_add = more and bool(queue) and len(running) < max(1, settings.BROWSER_TOOL_PARALLEL)
+                        wait_for_s = settings.BROWSER_TOOL_STAGGER_SECONDS if can_add else max(1.0, deadline - time.monotonic())
+                        done, _ = await asyncio.wait(list(running), timeout=wait_for_s, return_when=asyncio.FIRST_COMPLETED)
+                        if not done:
+                            if can_add:
+                                continue   # nobody answered yet: start the next participant
+                            logger.info(f"[Cascade L4T] {domain}: out of time ({settings.BROWSER_TOOL_BUDGET_SECONDS}s) with {len(running)} still running")
+                            break
+                        for task in done:
+                            name = running.pop(task)
+                            try:
+                                res = task.result()
+                            except asyncio.CancelledError:
+                                continue
+                            except Exception as e:
+                                _log_layer_error(error_label.get(name, "L4T"), f"{name} for {domain}", e)
+                                continue
+                            before = tool_spend["no_price"]
+                            found = _read(name, res)
+                            if found:
+                                return found
+                            if tool_spend["no_price"] == before and (res.html or "") and is_challenge_page(res.html):
+                                challenged += 1
+                        if tool_spend["no_price"] >= settings.BROWSER_TOOL_MAX_NO_PRICE and not running:
+                            logger.info(f"[Cascade L4T] {domain}: {tool_spend['no_price']} real pages without a price; stopping")
+                            break
+                    if started >= 2 and challenged >= started:
+                        _WALL_COOLDOWN[domain] = time.monotonic() + settings.BROWSER_WALL_COOLDOWN_SECONDS
+                finally:
+                    for task in running:
+                        task.cancel()
+                    if running:
+                        await asyncio.gather(*running, return_exceptions=True)
+                return None
+
+            # ── headed first (only when a display is available and BROWSER_HEADED is on): a windowed Chrome is the one that passes more walls ──
             if observed_failure and observed_failure[2] != "RATE_LIMITED" and browser_setup.headed_ready(settings.BROWSER_HEADED):
+                tools_run.add("zendriver")
                 headed_first = await _try_zendriver()
                 if headed_first:
                     return headed_first
 
-            rendered_by_camoufox = False
-            # 1. Primary Browser Tier: Camoufox (C++ Engine-Level Firefox Anti-Detect)
-            try:
-                if not browser_setup.camoufox_ready():
-                    browser_setup.warn_once("camoufox")
-                    raise _SkipLayer()
-                logger.info(f"[Cascade L4A: Camoufox C++ Stealth] Launching Firefox engine for {domain}...")
-                html = await retry_optional(lambda: self._layer_4_camoufox(url, proxy), retries=1, label="L4A")
-                note_seen_page(html or "", rendered=True)
-                remember_block(html, 200 if html else 0)
-                if html and not is_challenge_page(html):
-                    rendered_by_camoufox = True
-                    data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_CAMOUFOX")
-                    if data:
-                        logger.info(f"[Cascade L4A SUCCESS: Camoufox] {domain} -> {data.title[:40]} (${data.price})")
-                        return data, "L4_CAMOUFOX"
-            except _SkipLayer:
-                pass
-            except Exception as e:
-                _log_layer_error("L4A", f"Camoufox for {domain}", e)
-
-            # 2. Secondary Browser Tier: Playwright Stealth Chromium. Only when Camoufox did not render the page: a second engine rendering the
-            #    same page yields the same markup and only costs ~20 s.
-            try:
-                if rendered_by_camoufox:
-                    raise _SkipLayer()
-                if not browser_setup.playwright_ready():
-                    browser_setup.warn_once("playwright")
-                    raise _SkipLayer()
-                logger.info(f"[Cascade L4B: Playwright Stealth] Launching Chromium engine for {domain}...")
-                html = await retry_optional(lambda: self._layer_4_playwright(url, proxy), retries=1, label="L4B")
-                note_seen_page(html or "", rendered=True)
-                if html and not is_challenge_page(html):
-                    data, _tag = self._extract_product_from_html(html, url, domain, active_parser, "L4_PLAYWRIGHT")
-                    if data:
-                        logger.info(f"[Cascade L4B SUCCESS: Playwright] {domain} -> {data.title[:40]} (${data.price})")
-                        return data, "L4_PLAYWRIGHT"
-            except _SkipLayer:
-                pass
-            except Exception as e:
-                _log_layer_error("L4B", f"Playwright for {domain}", e)
-
-            # 3. Third browser tier: zendriver (Chrome over CDP, headed when possible). Skipped when it already ran above.
-            if not zendriver_done:
-                found = await _try_zendriver()
-                if found:
-                    return found
-
-            # 4. The remaining registry tools (anything not yet tried), in the configured order
-            found = await _try_tools(_tool_order())
+            # ── the race: every headless participant in measured order (selenium-driverless, Camoufox, VoidCrawl, Scout, ... Playwright), three at a time ──
+            found = await _race(_tool_order())
             if found:
                 return found
 
@@ -1215,6 +1270,12 @@ class ScraperCascade:
             except Exception as e:
                 _log_layer_error("L6", f"layer for {domain}", e)
 
+
+        if observed_failure and browser_saw_real_page and observed_failure[2] != "RATE_LIMITED":
+            # The HTTP tiers met a wall, but a browser tier then loaded a real page that simply had no readable price (wrong page, JavaScript-only, out of range of
+            # the extractors). Calling that "blocked" hid the real cause and made the harness give up on the store; it is reported as a plain gap.
+            logger.warning(f"[Cascade FAILED ALL LAYERS] {url}: a browser rendered a real page, but no price could be read from it. Returning honest gap.")
+            return None, "FAILED"
 
         if observed_failure:
             reason, status, detector = observed_failure
@@ -1468,7 +1529,7 @@ class ScraperCascade:
             client = primp.AsyncClient(impersonate="chrome", follow_redirects=False, timeout=25, proxy=proxy or None)
         else:
             import impit
-            client = impit.AsyncClient(browser="chrome", follow_redirects=False, timeout=25, proxy_url=proxy or None)
+            client = impit.AsyncClient(browser="chrome", follow_redirects=False, timeout=25, proxy=proxy or None)
         target = url
         try:
             for _ in range(5):
@@ -2496,7 +2557,7 @@ class ScraperCascade:
                         host = urlparse(response.url).netloc.lower()
                         ctype = (response.headers or {}).get("content-type", "")
                         if len(pending) < 15 and "json" in ctype and (host == site or host.endswith("." + site)):
-                            pending.append(asyncio.ensure_future(response.text()))
+                            pending.append((response.url, asyncio.ensure_future(response.text())))
                     except Exception:
                         logger.debug("cascade._on_response: ignored error", exc_info=True)
 
@@ -2512,16 +2573,16 @@ class ScraperCascade:
                 if redirect_is_suspicious(url, str(page.url or "")):
                     logger.info(f"[L4A] {url[:120]} ended on {str(page.url)[:120]}: the store redirected away from the product page")
                     return None
-                bodies = []
-                for fut in pending:
+                pairs = []
+                for call_url, fut in pending:
                     try:
                         body = await asyncio.wait_for(fut, 3)
                         if body and len(body) < 400_000:
-                            bodies.append(body.replace("</script", "<\\/script"))
+                            pairs.append((call_url, body))
                     except Exception:
                         logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
-                if bodies and content:
-                    content += "".join(f'<script type="application/x-pricehound-network">{b}</script>' for b in bodies)
+                if pairs and content:
+                    content += api_miner.embed(pairs)
                 # NOTE: when the product page shows no price this layer used to navigate to the store's SEARCH page and return that HTML
                 # as the product page, so extraction read the first search hit. It now returns the product page only.
 

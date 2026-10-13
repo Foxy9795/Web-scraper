@@ -124,6 +124,13 @@ def is_listing_url(url: str) -> bool:
     if re.search(r"-c\d{5,}\.html?$", path):
         return True
     segments = [seg for seg in path.strip("/").split("/") if seg]
+    # Listing families seen in measured runs (their "price" was a tile of the page, not the page's product):
+    #   Fanatics / NFL Shop / MLB Shop / NHL Shop / NBA Store: ".../t-36820470+br-621144+ga-12+z-991-3570635625" is a team or category page; a product page also carries "+p-<id>" or "o-<id>"
+    #   LEGO "/themes/<name>", Abercrombie / Hollister "/shop/wd/<department>", HSN "/shop/customer-picks/<n>", Estee Lauder ".../product-catalog/..."
+    if segments and re.search(r"\+z-\d", segments[-1]) and not re.search(r"(?:^|\+)(?:p|o)-\d+", segments[-1]):
+        return True
+    if re.search(r"/themes?/[^/]+/?$|/shop/wd/|/shop/customer-picks/|/product-catalog/", path):
+        return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):
         return False
     # A campaign page ("/labor-day-mattress-sale/", "/2026-gaming-pc-offer"): its slug ENDS in a promo word and the path has no product marker or id.

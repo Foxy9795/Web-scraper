@@ -120,7 +120,7 @@ def test_the_whole_run_flow_with_a_fake_child(tmp_path, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_a_walled_product_page_stops_the_store_and_is_reported_as_blocked(monkeypatch):
+async def test_two_walled_product_pages_stop_the_store_and_it_is_reported_as_blocked(monkeypatch):
     calls = []
 
     async def walled(cascade, product):
@@ -134,4 +134,4 @@ async def test_a_walled_product_page_stops_the_store_and_is_reported_as_blocked(
     monkeypatch.setattr(msc, "discover", fake_discover)
     record = await msc.measure_store({"name": "Walled", "domain": "walled.example.com", "country": "US"}, None, None)
     assert record["outcome"] == "BLOCKED"
-    assert len(calls) == 1, "after a wall the remaining pages must not be requested in the same round"
+    assert len(calls) == 2, "one walled page can be a junk pin (a category page); a second one in a row ends the round, the rest are not requested"

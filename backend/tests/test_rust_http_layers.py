@@ -52,3 +52,9 @@ def test_rust_client_availability_reflects_the_installed_package(monkeypatch):
     assert browser_setup.rust_client_available("primp") is False
     assert browser_setup.rust_client_available("nonsense") is False
     browser_setup.rust_client_available.cache_clear()
+
+
+def test_impit_client_is_built_with_the_arguments_the_installed_version_accepts():
+    """The L2E layer once passed `proxy_url`, which impit 0.14 rejects; every call failed and was logged once. Build the real client."""
+    impit = pytest.importorskip("impit")
+    impit.AsyncClient(browser="chrome", follow_redirects=False, timeout=25, proxy=None)

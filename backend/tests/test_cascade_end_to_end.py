@@ -176,8 +176,119 @@ async def test_tool_tier_stops_after_real_pages_without_a_price(shop, monkeypatc
 
     monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
     monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 1)   # one at a time: the stop is then exactly after the second page
     monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
     monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fake1", "fake2", "fake3", "fake4"])
     monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
     await _scrape(shop("/product/quiet-widget"))
     assert calls == ["fake1", "fake2"], calls
+
+
+RENDERED_PRICE_PAGE = ("<html><head><title>Zed Widget Pro</title><meta property=\"og:type\" content=\"product\"></head><body><h1 itemprop=\"name\">Zed Widget Pro</h1>"
+                       "<div class=\"product-price\"><span class=\"price\">$49.99</span></div><button id=\"add-to-cart\" class=\"add-to-cart\">Add to cart</button>"
+                       + "<p>A sturdy widget for everyday use, with a long description that a real storefront would carry.</p>" * 40 + "</body></html>")
+
+
+@pytest.mark.asyncio
+async def test_browser_tiers_race_and_the_first_price_wins_while_the_others_are_stopped(shop, monkeypatch):
+    import asyncio
+    import time
+    from app.scraper import browser_tools
+
+    cancelled = []
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        try:
+            if name == "fakefast":
+                await asyncio.sleep(0.5)
+                return browser_tools.ToolResult(RENDERED_PRICE_PAGE, url, {}, [])
+            await asyncio.sleep(30)   # a wall that never answers
+            return browser_tools.ToolResult("", url, {}, [])
+        except asyncio.CancelledError:
+            cancelled.append(name)
+            raise
+
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 3)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_STAGGER_SECONDS", 0.2)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fakeslow1", "fakefast", "fakeslow2"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    started = time.monotonic()
+    data, layer = await _scrape(shop("/product/zed-widget-pro"))
+    assert data is not None and data.price == 49.99 and layer == "L4_FAKEFAST", (data, layer)
+    assert time.monotonic() - started < 20, "the slow participants must not delay the winner"
+    assert sorted(cancelled) == ["fakeslow1", "fakeslow2"], cancelled
+
+
+@pytest.mark.asyncio
+async def test_participants_start_one_after_another_not_all_at_once(shop, monkeypatch):
+    """A store is never shown several browsers in the same instant: a quick first answer means the others never start."""
+    import asyncio
+    from app.scraper import browser_tools
+
+    started = []
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        started.append(name)
+        await asyncio.sleep(0.3)
+        return browser_tools.ToolResult(RENDERED_PRICE_PAGE, url, {}, [])
+
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 3)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_STAGGER_SECONDS", 5.0)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fakea", "fakeb", "fakec"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    data, layer = await _scrape(shop("/product/zed-widget-pro"))
+    assert data is not None and data.price == 49.99 and started == ["fakea"], (started, layer)
+
+
+@pytest.mark.asyncio
+async def test_a_store_that_challenged_every_participant_is_left_alone_for_a_while(shop, monkeypatch):
+    from app.scraper import browser_tools
+
+    calls = []
+    challenge = "<html><head><title>Just a moment...</title></head><body>Checking your browser before accessing the site. cf-browser-verification</body></html>"
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        calls.append(name)
+        return browser_tools.ToolResult(challenge, url, {}, [])
+
+    cascade_module._WALL_COOLDOWN.clear()
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 2)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_STAGGER_SECONDS", 0.1)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fake1", "fake2", "fake3"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    await _scrape(shop("/product/zed-widget-pro"))
+    first_round = len(calls)
+    assert first_round >= 2
+    await _scrape(shop("/product/zed-widget-pro"))
+    assert len(calls) == first_round, "the second scrape must not touch the walled store again within the cool-down"
+    cascade_module._WALL_COOLDOWN.clear()
+
+
+@pytest.mark.asyncio
+async def test_a_wall_met_by_the_http_tiers_is_not_reported_when_a_browser_then_rendered_a_real_page(shop, monkeypatch):
+    """The plain fetch got a challenge (403), a browser then loaded the real page, which has no readable price: that is a gap, not a block."""
+    from app.scraper import browser_tools
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        page = ("<html><head><title>Protected Thing</title></head><body><h1>Protected Thing</h1>"
+                + "<p>A long description of the thing that a real storefront would carry, without a price anywhere.</p>" * 40 + "</body></html>")
+        return browser_tools.ToolResult(page, url, {}, [])
+
+    cascade_module._WALL_COOLDOWN.clear()
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 1)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fake1"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    data, layer = await _scrape(shop("/product/protected-thing"))
+    assert data is None and layer == "FAILED", layer

@@ -5,6 +5,8 @@ URL's own id, stock only when stated, currency from the response; anything doubt
   Best Buy Canada  /api/v2/json/product/<sku>                      sku from /en-ca/product/<slug>/<sku>
   Uniqlo Japan     /jp/api/commerce/v5/ja/products?productIds=<id>  id from /jp/ja/products/<E123456-000>/<colour>
   ASOS             /api/product/search/v2/?q=<id>                   id from /prd/<id>  (the search API returns the item for its own id)
+  BWS (Australia)  api.bws.com.au/apis/ui/Product/<stockcode>      stockcode from /product/<stockcode>/<slug>
+  Takealot (ZA)    api.takealot.com/rest/v-1-11-0/product-details/PLID<id>   id from /<slug>/PLID<id>
 """
 import logging
 import re
@@ -131,6 +133,65 @@ def parse_asos_search(payload: Dict[str, Any], product_id: str, url: str, curren
     return None
 
 
+# ── BWS (Australia) ──────────────────────────────────────────────────────────────────────────────
+def bws_stockcode(url: str) -> Optional[str]:
+    m = re.search(r"/product/(\d{4,9})(?:[/?#]|$)", urlparse(url).path)
+    return m.group(1) if m else None
+
+
+def parse_bws_product(payload: Dict[str, Any], stockcode: str, url: str) -> Optional[ScrapedData]:
+    """BWS's own product call (what bws.com.au draws its page from). Identity = the stockcode in the URL equals the one in the response."""
+    products = payload.get("Products") if isinstance(payload, dict) else None
+    item = next((p for p in (products or []) if isinstance(p, dict) and str(p.get("Stockcode")) == stockcode), None)
+    if not item:
+        return None
+    title = " ".join(str(item.get("Name") or "").split())
+    price, was = _num(item.get("Price")), _num(item.get("WasPrice"))
+    if not title or not price:
+        return None
+    data = ScrapedData(
+        title=title, price=price, original_price=was if was and was > price else None, currency="AUD",   # a single-currency storefront
+        brand=item.get("BrandName") or None, sku=stockcode, store_domain="bws.com.au", url=url,
+        resolution_layer="L0A_BWS_API", winning_selector=f"bws.com.au:apis/ui/Product/{stockcode}", price_source=OFFICIAL_API, identity_verified=True,
+    )
+    available = item.get("IsAvailable")
+    if isinstance(available, bool):
+        data.in_stock, data.in_stock_known = available, True
+        if not available:
+            data.price, data.original_price = None, None
+    return data
+
+
+# ── Takealot (South Africa) ──────────────────────────────────────────────────────────────────────
+def takealot_plid(url: str) -> Optional[str]:
+    m = re.search(r"/PLID(\d{4,12})(?:[/?#]|$)", urlparse(url).path, re.I)
+    return m.group(1) if m else None
+
+
+def parse_takealot_product(payload: Dict[str, Any], plid: str, url: str) -> Optional[ScrapedData]:
+    """Takealot's product-details call. Identity = core.id equals the PLID in the URL; the price is the buy box winner (first item); the currency must be
+    stated by the response itself (enhanced_ecommerce_add_to_cart.ecommerce.currencyCode)."""
+    if not isinstance(payload, dict) or str((payload.get("core") or {}).get("id")) != plid:
+        return None
+    title = str((payload.get("core") or {}).get("title") or "").strip()
+    items = (payload.get("buybox") or {}).get("items") or []
+    offer = items[0] if items and isinstance(items[0], dict) else None
+    currency = ((payload.get("enhanced_ecommerce_add_to_cart") or {}).get("ecommerce") or {}).get("currencyCode")
+    price = _num((offer or {}).get("price"))
+    if not title or not offer or not price or not currency or not re.fullmatch(r"[A-Z]{3}", str(currency)):
+        return None
+    listing = _num(offer.get("listing_price"))
+    data = ScrapedData(
+        title=title, price=price, original_price=listing if listing and listing > price else None, currency=str(currency),
+        sku=f"PLID{plid}", store_domain="takealot.com", url=url,
+        resolution_layer="L0A_TAKEALOT_API", winning_selector=f"takealot.com:product-details/PLID{plid}", price_source=OFFICIAL_API, identity_verified=True,
+    )
+    can_buy = offer.get("is_add_to_cart_available")
+    if isinstance(can_buy, bool):
+        data.in_stock, data.in_stock_known = can_buy, True
+    return data
+
+
 async def try_resolve_intl(url: str) -> Optional[ScrapedData]:
     host = _host(url)
     headers = {"Accept": "application/json"}
@@ -150,6 +211,20 @@ async def try_resolve_intl(url: str) -> Optional[ScrapedData]:
                 resp = await get_with_retry(session, f"https://www.{host}/jp/api/commerce/v5/ja/products?productIds={pid}", headers=headers, timeout=12)
                 ok = resp.status_code == 200 and resp.text.lstrip().startswith("{")
                 return parse_uniqlo_jp(resp.json(), pid, url) if ok else None
+            if host == "bws.com.au":
+                code = bws_stockcode(url)
+                if not code:
+                    return None
+                resp = await get_with_retry(session, f"https://api.bws.com.au/apis/ui/Product/{code}", headers={**headers, "Referer": "https://bws.com.au/"}, timeout=12)
+                ok = resp.status_code == 200 and resp.text.lstrip().startswith("{")
+                return parse_bws_product(resp.json(), code, url) if ok else None
+            if host == "takealot.com":
+                plid = takealot_plid(url)
+                if not plid:
+                    return None
+                resp = await get_with_retry(session, f"https://api.takealot.com/rest/v-1-11-0/product-details/PLID{plid}?platform=desktop", headers=headers, timeout=12)
+                ok = resp.status_code == 200 and resp.text.lstrip().startswith("{")
+                return parse_takealot_product(resp.json(), plid, url) if ok else None
             if host == "asos.com":
                 pid, store = asos_product_id(url), asos_store(url)
                 if not pid or not store:

@@ -108,7 +108,17 @@ class Settings(BaseSettings):
     ENABLE_BROWSER_TOOLS: bool = True   # the registry tier at all (L4T); the cascade's own browser layers are controlled by ENABLE_BROWSER_FALLBACK
     # One scrape never spends more than this many seconds in the tool tier, and stops after this many tools returned a real page with no price in it
     # (a page that rendered fine and states no price will not gain one from a seventh tool).
-    BROWSER_TOOL_BUDGET_SECONDS: int = 300
+    BROWSER_TOOL_BUDGET_SECONDS: int = 240
+    # Browser tiers raced at once on one page (the first that reads a price wins, the rest are stopped). 1 = one browser at a time: from a single address, three
+    # different fingerprints within seconds look like a bot, and a measured run was WORSE with 3 than with 1. Raise it only on an address with a good reputation.
+    BROWSER_TOOL_PARALLEL: int = 1
+    BROWSER_TOOL_TIMEOUT: int = 120       # one participant's limit, in seconds
+    # A store is not shown three browsers at the same instant (that is what gets an address blocked): the next participant starts only when the previous
+    # ones have not answered within this many seconds.
+    BROWSER_TOOL_STAGGER_SECONDS: float = 8.0
+    # After a tier in which every participant got a challenge page, the same store is not tried again for this long (seconds).
+    BROWSER_WALL_COOLDOWN_SECONDS: int = 1200
+    BROWSER_MAX_CONCURRENT: int = 6       # browsers alive at once across ALL concurrent scrapes (each runs headless)
     BROWSER_TOOL_MAX_NO_PRICE: int = 2
     # http://host:port (or ws://) of an already-running Chromium-compatible browser with remote debugging (Rayobrowse, Lightpanda, Browserless, CloakBrowser...).
     # Scout attaches to it instead of launching Chrome. Empty = launch the local Chrome.

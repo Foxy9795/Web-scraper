@@ -36,7 +36,10 @@ TOOLS: Dict[str, tuple] = {
     "crawl4ai": ("crawl4ai_fetch.py", ()),
     "crawl4ai_undetected": ("crawl4ai_fetch.py", ("--undetected",)),
     "crawlee": ("crawlee_fetch.py", ()),
+    "seleniumbase": ("seleniumbase_fetch.py", ()),
 }
+# Tools that need an environment of their own (their pins collide with the shared tools environment): registry name -> folder under the home directory.
+OWN_VENV: Dict[str, str] = {"seleniumbase": "phtools_sb"}
 _PASS_ENV = ("PATH", "TEMP", "TMP", "SYSTEMROOT", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "HOME", "LANG", "DISPLAY", "PLAYWRIGHT_BROWSERS_PATH")
 
 
@@ -51,14 +54,26 @@ def tools_python() -> Optional[str]:
     return None
 
 
+def python_for(name: str) -> Optional[str]:
+    """Interpreter that runs tool ``name``: its own environment when it has one, else the shared tools environment."""
+    folder = OWN_VENV.get(name)
+    if not folder:
+        return tools_python()
+    home = Path.home() / folder
+    for c in (home / "Scripts" / "python.exe", home / "bin" / "python"):
+        if c.exists():
+            return str(c)
+    return None
+
+
 def available(name: str) -> bool:
-    return name in TOOLS and (SCRIPTS_DIR / TOOLS[name][0]).exists() and tools_python() is not None
+    return name in TOOLS and (SCRIPTS_DIR / TOOLS[name][0]).exists() and python_for(name) is not None
 
 
 async def run(name: str, url: str, proxy: Optional[str], timeout: float = 150.0):
     """Fetch ``url`` with sidecar tool ``name``. Returns browser_tools.ToolResult; raises RuntimeError on a failure the caller should log."""
     from app.scraper.browser_tools import ToolResult
-    py = tools_python()
+    py = python_for(name)
     if py is None or name not in TOOLS:
         raise RuntimeError(f"sidecar tool {name} is not available")
     script, extra = TOOLS[name]
@@ -70,7 +85,7 @@ async def run(name: str, url: str, proxy: Optional[str], timeout: float = 150.0)
         args += ["--proxy", proxy]
     env = {k: v for k, v in os.environ.items() if k in _PASS_ENV}
     env["PYTHONIOENCODING"] = "utf-8"
-    out = await asyncio.to_thread(binary_tools.run_blocking, args, timeout, env, str(SCRIPTS_DIR))
+    out = await binary_tools.run_cancellable(args, timeout, env, str(SCRIPTS_DIR))
     text = out[:MAX_OUTPUT].decode("utf-8", "replace")
     if MARK not in text:
         raise RuntimeError(f"{name} produced no result")

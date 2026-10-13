@@ -27,6 +27,7 @@ DIST_TO_IMPORTS = {
     "google-auth-httplib2": {"google_auth_httplib2"},
     "google-auth-oauthlib": {"google_auth_oauthlib"},
     "curl-cffi": {"curl_cffi"},
+    "py-moneyed": {"moneyed"},
     "drissionpage": {"DrissionPage"},
     "botasaurus-driver": {"botasaurus_driver"},
     "pydoll-python": {"pydoll"},

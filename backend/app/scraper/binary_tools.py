@@ -15,6 +15,8 @@ import logging
 import os
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import List, Optional
 
@@ -45,18 +47,58 @@ def available(name: str) -> bool:
     return binary(name) is not None
 
 
-def run_blocking(args: List[str], timeout: float, env: Optional[dict] = None, cwd: Optional[str] = None) -> bytes:
-    """Run a child process to completion (argument list, no shell, hard timeout) and return its capped stdout. A plain subprocess in a worker thread keeps this
-    independent of the event-loop type (Windows' selector loop cannot start async subprocesses)."""
+def _kill_tree(proc: subprocess.Popen) -> None:
+    """Stop the child and everything it started (a tool's browser is a grandchild)."""
     try:
-        done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=timeout, env=env, cwd=cwd, check=False)
-    except subprocess.TimeoutExpired as exc:
-        raise asyncio.TimeoutError(f"{os.path.basename(args[0])} timed out after {timeout:.0f}s") from exc
-    return done.stdout[:_MAX_OUTPUT]
+        if sys.platform == "win32":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        else:
+            proc.kill()
+    except Exception:
+        logger.debug("binary_tools._kill_tree: ignored error", exc_info=True)
+
+
+def run_blocking(args: List[str], timeout: float, env: Optional[dict] = None, cwd: Optional[str] = None, cancel: Optional[threading.Event] = None) -> bytes:
+    """Run a child process to completion (argument list, no shell, hard timeout) and return its capped stdout. A plain subprocess in a worker thread keeps this
+    independent of the event-loop type (Windows' selector loop cannot start async subprocesses). ``cancel`` (set by the caller when its task is cancelled)
+    kills the child and its descendants, so a race that already has a winner does not leave browsers running."""
+    proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=cwd)
+    chunks: List[bytes] = []
+
+    def pump() -> None:
+        total = 0
+        for block in iter(lambda: proc.stdout.read(65536), b""):
+            if total < _MAX_OUTPUT:
+                chunks.append(block)
+                total += len(block)
+
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    deadline = time.monotonic() + timeout
+    while proc.poll() is None:
+        if cancel is not None and cancel.is_set():
+            _kill_tree(proc)
+            raise asyncio.CancelledError()
+        if time.monotonic() > deadline:
+            _kill_tree(proc)
+            raise asyncio.TimeoutError(f"{os.path.basename(args[0])} timed out after {timeout:.0f}s")
+        time.sleep(0.1)
+    reader.join(5)
+    return b"".join(chunks)[:_MAX_OUTPUT]
+
+
+async def run_cancellable(args: List[str], timeout: float, env: Optional[dict] = None, cwd: Optional[str] = None) -> bytes:
+    """``run_blocking`` in a worker thread whose child is killed when the awaiting task is cancelled."""
+    cancel = threading.Event()
+    try:
+        return await asyncio.to_thread(run_blocking, args, timeout, env, cwd, cancel)
+    except asyncio.CancelledError:
+        cancel.set()
+        raise
 
 
 async def _run(args: List[str], timeout: float) -> bytes:
-    return await asyncio.to_thread(run_blocking, args, timeout)
+    return await run_cancellable(args, timeout)
 
 
 async def moli_fetch(url: str, proxy: Optional[str], is_challenge=None):

@@ -31,8 +31,17 @@ def _lenient_loads(raw: str):
     try:
         return json.loads(raw, strict=False)
     except ValueError:
-        import chompjs   # declared in requirements.txt
+        pass
+    import chompjs   # declared in requirements.txt
+    try:
         return chompjs.parse_js_object(raw)
+    except ValueError:
+        pass
+    from json_repair import repair_json   # declared in requirements.txt: completes a truncated or slightly broken literal
+    repaired = repair_json(raw, return_objects=True)
+    if isinstance(repaired, (dict, list)) and repaired:
+        return repaired
+    raise ValueError("not JSON, not a JavaScript literal, and not repairable")
 
 
 class EmbeddedStateExtractor:

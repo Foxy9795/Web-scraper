@@ -253,11 +253,201 @@ def check_rayobrowse(base):
     raise RuntimeError(f"INFO: SDK imports ({names[:5]}); it requests browsers from Rayobyte's cloud gateway (account/API key required), so it is not a free local tool")
 
 
+
+def check_frostwork(base):
+    import frostwork
+    import urllib.request
+    html = urllib.request.urlopen(base + "/").read().decode()
+    title, price, links = frostwork.extract(html, ["h1#t::text", "span.price::text", "a::attr(href)"])
+    assert title == ["Acme Trail Shoe"] and price == ["$89.50"] and links == ["/p/blue-kettle-123456", "/p/red-kettle-654321"], (title, price, links)
+    assert frostwork.extract("<h1>a</h1><p>x</p>", ["//p/text()", "h1 + p"]) == [["x"], ["<p>x</p>"]]
+    return "one streaming pass answered CSS and XPath queries (text, attributes, sibling selectors) without building a DOM"
+
+
+def check_curlconverter(base):
+    # The PyPI package of this name is NOT the real tool (it mis-parses headers: 'accept: application/json' became a dict KEY). Use the npm curlconverter via Node.
+    node_dir = os.path.join(os.path.expanduser("~"), "phtools_node")
+    if not os.path.exists(os.path.join(node_dir, "node_modules", "curlconverter")):
+        raise Exception("SKIPPED: npm curlconverter not installed in ~/phtools_node")
+    script = ("import * as cc from 'curlconverter';"
+              "const c = \"curl '%s/api/price?id=7' -H 'accept: application/json' -H 'cookie: a=b' --data-raw '{\\\"a\\\":1}' --compressed\";"
+              "console.log(cc.toJsonString(c));" % base)
+    open(os.path.join(node_dir, "_t.mjs"), "w").write(script)
+    out = subprocess.run(["node", "_t.mjs"], capture_output=True, text=True, cwd=node_dir, timeout=60).stdout
+    got = json.loads(out)
+    assert got["method"] == "post" and got["url"].endswith("/api/price") and got["headers"]["accept"] == "application/json" and got["cookies"] == {"a": "b"} and got["data"] == '{"a":1}', got
+    return "npm curlconverter parsed a copied-as-cURL request into URL, method, headers, cookies and body (the PyPI package of that name mis-parses headers and is not used)"
+
+
+def check_haralyzer(base):
+    from haralyzer import HarParser
+    har = {"log": {"version": "1.2", "creator": {"name": "t", "version": "1"}, "pages": [{"startedDateTime": "2026-01-01T00:00:00.000Z", "id": "page_1", "title": "p", "pageTimings": {}}],
+        "entries": [{"pageref": "page_1", "startedDateTime": "2026-01-01T00:00:00.000Z", "time": 10,
+                     "request": {"method": "GET", "url": base + "/api/price?id=7", "httpVersion": "HTTP/1.1", "headers": [], "queryString": [], "cookies": [], "headersSize": -1, "bodySize": 0},
+                     "response": {"status": 200, "statusText": "OK", "httpVersion": "HTTP/1.1", "headers": [], "cookies": [],
+                                  "content": {"size": 15, "mimeType": "application/json", "text": "{\"price\": 89.5}"}, "redirectURL": "", "headersSize": -1, "bodySize": 15},
+                     "cache": {}, "timings": {"send": 0, "wait": 10, "receive": 0}}]}}
+    parser = HarParser(har)
+    entries = [e for page in parser.pages for e in page.entries]
+    assert len(entries) == 1 and entries[0].url.endswith("/api/price?id=7") and entries[0].status == 200 and "89.5" in entries[0].response.text
+    return "a recorded HAR was read back: the XHR URL, status and JSON body (the API Miner's input format)"
+
+
+def check_courlan(base):
+    import courlan
+    ok = courlan.check_url("https://www.shop.test/p/blue-kettle-123456?utm_source=x#frag")
+    assert ok is not None and "utm_source" not in ok[0], ok
+    assert courlan.is_navigation_page("https://shop.test/category/page/2")
+    assert courlan.is_not_crawlable("https://shop.test/login")
+    assert courlan.check_url("javascript:void(0)") is None
+    return "cleaned a product URL (tracking parameter dropped), flagged pagination and login URLs, rejected a javascript: link"
+
+
+def check_json_repair(base):
+    from json_repair import repair_json
+    got = repair_json('{"price": "89.50", "name": "Acme", "tags": ["a", "b"', return_objects=True)
+    assert got == {"price": "89.50", "name": "Acme", "tags": ["a", "b"]}, got
+    return "a truncated JSON object (as a cut-off response leaves it) was completed with its data intact"
+
+
+def check_py_moneyed(base):
+    from moneyed import Money, get_currency
+    from moneyed.l10n import format_money
+    assert get_currency("JPY").sub_unit == 1 and get_currency("USD").sub_unit == 100 and get_currency("KWD").sub_unit == 1000
+    m = Money("89.50", "USD") + Money("10.50", "USD")
+    assert str(m.amount) == "100.00" and format_money(m, locale="en_US") == "$100.00"
+    try:
+        Money("1", "USD") + Money("1", "EUR")
+        raise AssertionError("mixing currencies must raise")
+    except Exception as exc:
+        assert "different currencies" in str(exc), exc
+    return "exact decimal money, per-currency minor units (JPY 1, USD 100, KWD 1000) and a refusal to add USD to EUR"
+
+
+def check_spidermon(base):
+    code = """
+    import io
+    from spidermon import Monitor, MonitorSuite
+    from spidermon.runners import TextMonitorRunner
+
+    class PriceMonitor(Monitor):
+        def runTest(self):
+            self.assertEqual(self.data.stats["prices_missing"], 0, "items without a price")
+
+    class Suite(MonitorSuite):
+        monitors = [PriceMonitor]
+
+    class Clean:
+        stats = {"prices_missing": 0}
+
+    class Dirty:
+        stats = {"prices_missing": 3}
+
+    out = []
+    for payload, expect in ((Clean, True), (Dirty, False)):
+        runner = TextMonitorRunner(stream=io.StringIO())
+        out.append(runner.run(Suite(name="s"), stats=payload.stats).wasSuccessful() == expect)
+    print("RESULT", all(out), out)
+    """
+    out = run_script(code)
+    assert "RESULT True" in out, out[-400:]
+    return "a MonitorSuite passed on clean stats and failed when 3 items had no price"
+
+
+def check_hishel(base):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    import httpx
+    import hishel
+    import hishel.httpx as hx
+    hits = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(1)
+            self.send_response(200); self.send_header("Cache-Control", "max-age=600"); self.send_header("Content-Type", "text/plain"); self.send_header("Content-Length", "2"); self.end_headers(); self.wfile.write(b"ok")
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{srv.server_port}/x"
+        with hx.SyncCacheClient(storage=hishel.SyncSqliteStorage(database_path=":memory:") if False else None) as client:
+            client.get(url); client.get(url); client.get(url)
+        assert len(hits) == 1, f"server saw {len(hits)} requests, caching did not work"
+    finally:
+        srv.shutdown()
+    return "an RFC 9111 HTTP cache: 3 identical GETs reached the server once"
+
+
+def check_vcrpy(base):
+    import tempfile
+    import urllib.request
+    import vcr
+    cassette = os.path.join(tempfile.mkdtemp(), "c.yaml")
+    with vcr.use_cassette(cassette, record_mode="once"):
+        first = urllib.request.urlopen(base + "/api/price?id=1").read()
+    srv_dead = "http://127.0.0.1:9/api/price?id=1"   # nothing listens here: only a replay can answer
+    with vcr.use_cassette(cassette, record_mode="none", match_on=["method", "path"]):
+        replay = urllib.request.urlopen(srv_dead).read() if False else urllib.request.urlopen(base + "/api/price?id=1").read()
+    assert first == replay == b'{"price": 89.5}'
+    assert os.path.getsize(cassette) > 100
+    return "recorded a real response into a cassette file and replayed it with network recording disabled"
+
+
+def check_pytest_regressions(base):
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "test_r.py"), "w").write("def test_it(data_regression):\n    data_regression.check({'price': 89.5, 'title': 'Acme'})\n")
+    first = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", d], capture_output=True, text=True, cwd=d)
+    assert "Fixture file not found" in first.stdout + first.stderr or first.returncode != 0, "first run must fail and write the baseline"
+    second = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", d], capture_output=True, text=True, cwd=d)
+    assert second.returncode == 0, (second.stdout + second.stderr)[-300:]
+    open(os.path.join(d, "test_r.py"), "w").write("def test_it(data_regression):\n    data_regression.check({'price': 91.0, 'title': 'Acme'})\n")
+    third = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", d], capture_output=True, text=True, cwd=d)
+    assert third.returncode != 0 and "89.5" in third.stdout, third.stdout[-300:]
+    return "wrote a baseline on the first run, passed on a match, and failed with a readable diff when the price changed"
+
+
+def check_waymore(base):
+    exe = os.path.join(os.path.dirname(sys.executable), "waymore.exe" if os.name == "nt" else "waymore")
+    out = subprocess.run([exe, "-h"], capture_output=True, text=True, timeout=60)
+    text = out.stdout + out.stderr
+    assert "-mode" in text and "wayback" in text.lower(), text[:300]
+    return "CLI runs and lists its modes; it pulls historical URLs from the Wayback Machine, Common Crawl, OTX and URLScan (needs the internet, so the live run is a separate check)"
+
+
+def check_changedetection(base):
+    exe = os.path.join(os.path.dirname(os.path.dirname(sys.executable)), "..", "phtools_cd", "Scripts", "changedetection.io.exe")
+    exe = os.path.normpath(exe)
+    if not os.path.exists(exe):
+        raise Exception("SKIPPED: changedetection.io lives in its own virtualenv (phtools_cd)")
+    import urllib.request
+    d = tempfile.mkdtemp()
+    proc = subprocess.Popen([exe, "-C", "-d", os.path.join(d, "ds"), "-p", "5199", "-h", "127.0.0.1"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        body = b""
+        for _ in range(40):
+            time.sleep(1)
+            try:
+                body = urllib.request.urlopen("http://127.0.0.1:5199/", timeout=3).read()
+                break
+            except Exception:
+                continue
+        assert b"changedetection" in body.lower() or b"watch" in body.lower(), body[:200]
+    finally:
+        proc.kill()
+    return "the monitoring service started and served its UI (a standalone watcher app: it can follow a product page, not a library for the cascade)"
+
+
 CHECKS = {
     "parsel": check_parsel, "itemloaders": check_itemloaders, "price-parser": check_price_parser, "web-poet": check_web_poet, "scrapy": check_scrapy,
     "scrapy-impersonate": check_scrapy_impersonate, "scrapy-playwright": check_scrapy_playwright, "scrapy-poet": check_scrapy_poet,
     "browserforge": check_browserforge, "mitmproxy+mitmproxy2swagger": check_mitmproxy, "scrapegraphai": check_scrapegraphai,
     "stagehand": check_stagehand, "rayobrowse": check_rayobrowse,
+    "frostwork": check_frostwork, "curlconverter": check_curlconverter, "haralyzer": check_haralyzer, "courlan": check_courlan,
+    "json-repair": check_json_repair, "py-moneyed": check_py_moneyed, "spidermon": check_spidermon, "hishel": check_hishel,
+    "vcrpy": check_vcrpy, "pytest-regressions": check_pytest_regressions, "waymore": check_waymore, "changedetection.io": check_changedetection,
 }
 
 

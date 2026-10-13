@@ -24,6 +24,7 @@ Outcome classes (best first):
 import argparse
 import asyncio
 import gzip
+import html as html_lib
 import json
 import os
 import re
@@ -35,7 +36,8 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urljoin, urlparse
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_DIR))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
 from curl_cffi.requests import AsyncSession  # noqa: E402
@@ -49,7 +51,7 @@ from app.scraper.trust import is_listing_url  # noqa: E402
 from app.scraper.corroboration import CONFLICT as CORROBORATION_CONFLICT  # noqa: E402
 from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp_url  # noqa: E402
 
-PER_URL_TIMEOUT = 150   # the browser layer (Camoufox, then Playwright) can need two minutes on a JavaScript storefront under load
+PER_URL_TIMEOUT = 480   # longer than the cascade's own worst case (HTTP tiers, then the 240 s browser tier): quality over speed, a page that timed out HERE used to be scored as a failure the cascade never reached
 MAX_PRODUCTS = 2     # priced results wanted per store
 MAX_ATTEMPTS = 4     # candidate pages tried before giving up (one junk sample must not decide a store)
 MAX_SKIPPED = 2      # extra pages allowed for ones that are positively NOT product pages (404, article, category): they do not use up a try, but each can cost a full PER_URL_TIMEOUT
@@ -68,7 +70,7 @@ _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
 # Every rule was checked against 272 pages the extractor prices (none rejected); over 1002 pinned URLs it rejects 13, all editorial, support or category pages (tests/test_coverage_harness.py).
 _NON_PRODUCT_SUBDOMAINS = frozenset({
     "promo", "promos", "promotion", "promotions", "topics", "stores", "blog", "news", "help", "support", "community", "forum", "events", "magazine",
-    "press", "careers", "investors",
+    "press", "careers", "investors", "click", "links", "email", "mail", "track", "tracking", "go", "redirect",
 })
 _NON_PRODUCT_SEGMENT_RE = re.compile(r"^(?:wiki|notices?|news[_-]events|newsroom|lp\d*|landing-?pages?|cid|scid|catid|category-?id)$")
 _VIDEO_TRANSCRIPT_RE = re.compile(r"^(?:video-)?transcripts?\d*$")
@@ -88,6 +90,66 @@ _TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   
 # A store whose "/buy/<phrase>" pages are search landing pages (Myer's products live under /p/); chemistwarehouse.com.au /buy/<id>/<slug> and footlocker are not affected.
 # dji.com/altitude/<article> is DJI's blog (the saved page is "5 Things to Try With Your New Black Friday Phantom 3"); its products live under /<region>/<model>.
 _STORE_NON_PDP_PATHS = {"myer.com.au": re.compile(r"^/buy/"), "dji.com": re.compile(r"^/altitude/")}
+
+
+_NOT_A_GOOD_RE = re.compile(r"(?:geek-?squad|protection-?plan|care-?plan|accidental-?damage|extended-?warranty|warranty-?plan|gift-?card|e-?gift|membership|subscription|"
+                            r"installation-?service|service-?plan|allstate|squaretrade|assurant)", re.I)   # sold on a product-looking page, but not a product with a price of its own
+# Locale of the address, taken from its first path segment: "en-us", "fr_fr", "ar-ae", or a bare country like "at" / "dz". Language-only segments ("en", "de") say nothing.
+_BARE_COUNTRY_SEGMENTS = frozenset({"ae", "al", "at", "au", "bh", "br", "ca", "ch", "cn", "dz", "eg", "hk", "id", "il", "in", "jp", "ke", "kr", "kw", "ma", "mx", "my", "ng", "nz",
+                                    "om", "ph", "qa", "sa", "sg", "th", "tn", "tr", "tw", "ua", "uk", "us", "vn", "za"})
+
+
+_LANGUAGES = frozenset({"en", "fr", "de", "es", "it", "pt", "nl", "ja", "ko", "zh", "ar", "ru", "pl", "sv", "da", "no", "fi", "tr", "cs", "hu", "he", "th", "id", "vi"})
+
+
+def url_locale_country(url: str) -> Optional[str]:
+    segs = [seg for seg in urlparse(url).path.lower().split("/") if seg]
+    if not segs:
+        return None
+    first = segs[0]
+    m = re.fullmatch(r"([a-z]{2,3})[-_]([a-z]{2})", first)
+    if m:
+        lead, tail = m.group(1), m.group(2)
+        if tail in _LANGUAGES and lead in _BARE_COUNTRY_SEGMENTS:
+            return lead   # "us-en", "ae-en": country first, language second
+        return tail
+    if first in _BARE_COUNTRY_SEGMENTS:
+        return first
+    return None
+
+
+def locale_reason(url: str, country: str) -> Optional[str]:
+    """A US store's pinned page must not be its Austrian storefront, nor an Indian store's its Algerian one: the wrong market's page prices in another currency, is
+    often a different catalogue, and often has no shop at all. Only US and IN registry entries are strict; GLOBAL stores are ranked, not rejected (see locale_rank)."""
+    loc = url_locale_country(url)
+    if loc is None or country not in ("US", "IN"):
+        return None
+    want = {"US": {"us"}, "IN": {"in"}}[country]
+    return None if loc in want else f"/{loc}/ storefront for a {country} store"
+
+
+def locale_rank(url: str, country: str) -> int:
+    """0 = no locale or the store's own market, 1 = an English-language market, 2 = anything else (used to order candidates for GLOBAL stores)."""
+    loc = url_locale_country(url)
+    if loc is None or (country in ("US", "IN") and loc == country.lower()):
+        return 0
+    return 1 if loc in {"us", "uk", "gb", "au", "ca", "in", "nz", "ie", "sg", "za"} else 2
+
+
+_COUNTRY_OF = {s["domain"]: str(getattr(s["country"], "value", s["country"])) for s in CANONICAL_STORES}
+
+
+def choose_candidates(urls: list, domain: str, limit: int = 0) -> list:
+    """From every address found for a store: drop the wrong market, then rank (own / English markets first) and sample evenly across what is left."""
+    country = _COUNTRY_OF.get(domain, "GLOBAL")
+    keep = [u for u in urls if not locale_reason(u, country) and not _NOT_A_GOOD_RE.search(urlparse(u).path)]
+    keep = sorted(keep, key=lambda u: locale_rank(u, country)) if country == "GLOBAL" else keep
+    best_rank = locale_rank(keep[0], country) if keep and country == "GLOBAL" else None
+    if best_rank is not None:
+        keep = [u for u in keep if locale_rank(u, country) == best_rank]
+    limit = limit or CANDIDATES
+    step = max(1, len(keep) // limit)
+    return keep[::step][:limit]
 
 
 def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
@@ -390,6 +452,7 @@ def _category_links(text: str, page_url: str, base: str) -> list:
     base_host = urlparse(base).netloc.removeprefix("www.")
     found, seen = [], set()
     for href in _HREF_RE.findall(text):
+        href = html_lib.unescape(href)   # markup carries &amp; for &: a link written that way must be read back as the real address
         absolute = urljoin(page_url, href).split("#")[0].split("?")[0]
         parsed = urlparse(absolute)
         link_host = parsed.netloc.removeprefix("www.")
@@ -409,7 +472,7 @@ def _category_links(text: str, page_url: str, base: str) -> list:
 def _product_links(text: str, page_url: str, base: str) -> list:
     found = []
     for href in _HREF_RE.findall(text):
-        absolute = urljoin(page_url, href)
+        absolute = urljoin(page_url, html_lib.unescape(href))   # &amp; in markup is "&" in the address
         link_host, base_host = urlparse(absolute).netloc.removeprefix("www."), urlparse(base).netloc.removeprefix("www.")
         if link_host and link_host != base_host and not link_host.endswith("." + base_host):
             continue   # another site (a store's own subdomain such as item.rakuten.co.jp is the same store)
@@ -422,10 +485,25 @@ def _product_links(text: str, page_url: str, base: str) -> list:
     return found[:CANDIDATES]
 
 
+async def _archive_products(domain: str) -> list:
+    from app.scraper import archive_discovery
+    if not archive_discovery.available():
+        return []
+    host = "https://" + domain.split("/")[0]
+    prefix = "/" + domain.split("/", 1)[1].strip("/") if "/" in domain else ""
+    urls = [u for u in await archive_discovery.archive_urls(domain) if not non_product_url_reason(u, host) and urlparse(u).path.startswith(prefix or "/")]
+    return choose_candidates([u for u in urls if is_genuine_product_pdp_url(u)], domain)
+
+
 async def discover(session, domain: str, cascade=None):
     """Returns (list of {url, truth?}, reachable, method). `reachable` False means no usable answer; method 'blocked' means HTTP 403/429/503.
     A registry domain may carry a path (dell.com/en-in, mi.com/in): robots and sitemaps live at the host root, pages are kept to the path."""
     blocked = reachable_any = False
+    if domain in WALL_DOMAINS:
+        # Known to refuse non-browser clients (scripts/validate_urls.py): every guessed sitemap / robots / feed / search address would be one more 403 against an address
+        # that is already under suspicion. Ask the public archives instead; the store is touched only when its product pages are scraped.
+        archived = await _archive_products(domain)
+        return ([{"url": u} for u in archived], True, "archive") if archived else ([], False, "blocked")
     api_found = await _search_api_products(session, domain)
     if api_found:
         return [{"url": u} for u in api_found], True, "store_api"
@@ -438,19 +516,26 @@ async def discover(session, domain: str, cascade=None):
             if shop:
                 return shop, True, "shopify_feed"
         sitemap = await _sitemap_products(session, base, prefix)
-        if sitemap:
-            step = max(1, len(sitemap) // CANDIDATES)
-            return [{"url": u} for u in sitemap[::step][:CANDIDATES]], True, "sitemap"
+        chosen_sitemap = choose_candidates(sitemap, domain) if sitemap else []
+        if chosen_sitemap:
+            return [{"url": u} for u in chosen_sitemap], True, "sitemap"
         home, reachable = await _homepage_products(session, base + prefix, cascade)
+        home = choose_candidates(home, domain) if home else home
         if home:
-            return [{"url": u} for u in home[:CANDIDATES]], True, "homepage_links"
+            return [{"url": u} for u in home], True, "homepage_links"
         reachable_any = reachable_any or reachable
         if reachable:
             searched = await _search_products(session, base + prefix, domain, cascade)
+            searched = choose_candidates(searched, domain) if searched else searched
             if searched:
-                return [{"url": u} for u in searched[:CANDIDATES]], True, "store_search"
+                return [{"url": u} for u in searched], True, "store_search"
         if not reachable and await _status(session, base + prefix + "/") in (401, 403, 429, 451, 503):
             blocked = True
+    # Nothing usable from the store itself (walled sitemap/home/search, or no links): ask the public archives for its product addresses. This never contacts the
+    # store; the pages are still scraped, gated and scored like any other candidate, so a walled store simply fails there and a readable one is found here.
+    archived = await _archive_products(domain)
+    if archived:
+        return [{"url": u} for u in archived], True, "archive"
     if reachable_any:
         return [], True, "none"
     return [], False, ("blocked" if blocked else "none")
@@ -490,7 +575,7 @@ def save_failed_html(url: str, html: str) -> None:
     import hashlib
     folder = HTML_DIR / (urlparse(url).netloc.lower().removeprefix("www.") or "unknown")
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")).write_text(html[:120_000], encoding="utf-8", errors="replace")
+    (folder / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")).write_text(html[:2_000_000], encoding="utf-8", errors="replace")   # whole page: a price near the end of the document must not be cut off
 
 
 async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
@@ -531,15 +616,40 @@ def write_json_atomic(path: str, data) -> None:
     os.replace(tmp, path)
 
 
+WALL_DOMAINS: set = set()   # stores validate_urls.py found to refuse non-browser clients: discovery does not probe them
 PINS: dict = {}   # domain -> [product page URLs]; loaded from --pins so every run measures the SAME pages (re-discovery changes the sample each time)
 
 
-async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False) -> dict:
+OTHER_MARKET_PINS: dict = {}   # domain -> product pages of ANOTHER market of the same store (a US store's UAE page): they prove the extractor works there, not that the US page works
+
+
+async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False, sink: Optional[list] = None) -> dict:
+    """The store's own market first. When that gives no price and an earlier run priced a page of another market of the same store, those pages are tried and the
+    result is labelled discovery='other_market_pin', so the report can say 'works, but only seen on another market'."""
+    record = await _measure_store(store, session, cascade, ignore_pin, sink)
+    domain = store["domain"]
+    if record.get("outcome") in ("NO_PRICE", "NO_PRODUCT_FOUND", "UNREACHABLE", "BLOCKED") and OTHER_MARKET_PINS.get(domain) and not ignore_pin:
+        saved = PINS.get(domain)
+        PINS[domain] = list(OTHER_MARKET_PINS[domain])[:MAX_ATTEMPTS]
+        try:
+            extra = await _measure_store(store, session, cascade, False, None)
+        finally:
+            if saved is None:
+                PINS.pop(domain, None)
+            else:
+                PINS[domain] = saved
+        if extra.get("outcome") in ("STRUCTURED_OK", "VERIFIED_FEED", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK"):
+            return {**extra, "discovery": "other_market_pin"}
+    return record
+
+
+async def _measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False, sink: Optional[list] = None) -> dict:
     domain = store["domain"]
     pinned = None if ignore_pin else PINS.get(domain)
     if pinned:
         # a page pinned by an earlier run that the filter now recognises as editorial/category is dropped; with nothing left, discover again
-        pinned = [u for u in pinned if not non_product_url_reason(u, f"https://{domain.split('/')[0]}")] or None
+        pinned = [u for u in pinned if not non_product_url_reason(u, f"https://{domain.split('/')[0]}")
+                  and not locale_reason(u, _COUNTRY_OF.get(domain, "GLOBAL")) and not _NOT_A_GOOD_RE.search(urlparse(u).path)] or None
     if pinned:
         products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
     else:
@@ -552,8 +662,8 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         return {**record, "outcome": "BLOCKED" if method == "blocked" else "UNREACHABLE", "pages": []}
     if not products:
         return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": []}
-    pages = []
-    attempts = 0
+    pages = sink if sink is not None else []
+    attempts = walled = 0
     for product in products[:MAX_ATTEMPTS + MAX_SKIPPED]:
         if attempts >= MAX_ATTEMPTS:
             break
@@ -567,14 +677,16 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         if sum(1 for p in pages if p["class"] not in ("NO_PRICE", "NOT_A_PRODUCT")) >= MAX_PRODUCTS:
             break
         if result.get("failure") in WALL_FAILURES:
-            break   # the store answered with a bot wall: more pages in the same minute only make it stricter (and cost minutes of browser time)
+            walled += 1
+            if walled >= 2:
+                break   # two pages in a row answered with a bot wall: more pages in the same minute only make it stricter (and cost minutes of browser time)
     rank = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
     classes = {p["class"] for p in pages}
     real = classes - {"NOT_A_PRODUCT"}
     if not real:
         # every page read was positively not a product page: nothing was measured about the extractor, so the coverage is UNKNOWN rather than NO_PRICE
         if method == "pinned":
-            fresh = await measure_store(store, session, cascade, ignore_pin=True)
+            fresh = await _measure_store(store, session, cascade, ignore_pin=True, sink=sink)
             if fresh.get("pages"):
                 return {**fresh, "discovery": "pinned_stale"}
         return {**record, "outcome": "NO_PRODUCT_FOUND", "pages": pages}
@@ -583,7 +695,7 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         return {**record, "outcome": "BLOCKED", "pages": pages}   # the product pages themselves were walled (discovery got through)
     if method == "pinned" and real == {"NO_PRICE"}:
         # every pinned page now gives nothing (delisted since the pin was taken?): look for current product pages instead of scoring the store on dead ones forever
-        fresh = await measure_store(store, session, cascade, ignore_pin=True)
+        fresh = await _measure_store(store, session, cascade, ignore_pin=True)
         if fresh.get("pages"):
             return {**fresh, "discovery": "pinned_stale"}
     return {**record, "outcome": outcome, "pages": pages}
@@ -633,6 +745,18 @@ async def main() -> int:
     if args.summarize:
         summarize(args.summarize, args.diagnosis)
         return 0
+    other_file = BACKEND_DIR.parent / "docs" / "coverage" / "pinned_pages_other_market.json"
+    if other_file.exists():
+        try:
+            OTHER_MARKET_PINS.update(json.load(open(other_file, encoding="utf-8")))
+        except ValueError:
+            pass
+    walls_file = BACKEND_DIR / "validated_urls.json"
+    if walls_file.exists():
+        try:
+            WALL_DOMAINS.update(d for d, r in json.load(open(walls_file, encoding="utf-8")).items() if r.get("home_verdict") == "WALL" or r.get("verdict") == "WALL")
+        except ValueError:
+            pass
     if args.pins and os.path.exists(args.pins):
         try:
             PINS.update(json.load(open(args.pins, encoding="utf-8")))
@@ -660,15 +784,25 @@ async def main() -> int:
         async def run(store):
             nonlocal finished
             async with sem:
+                sink: list = []
                 try:
-                    rec = await asyncio.wait_for(measure_store(store, session, cascade), STORE_TIMEOUT)
+                    rec = await asyncio.wait_for(measure_store(store, session, cascade, sink=sink), STORE_TIMEOUT)
                 except Exception as exc:
                     rec = {"name": store["name"], "domain": store["domain"], "discovery": "none", "outcome": "UNREACHABLE", "pages": [], "error": type(exc).__name__}
+                    measured = [p for p in sink if p.get("class")]
+                    if measured:   # the store ran out of time AFTER some pages were measured: keep them (they used to be thrown away and the store scored UNREACHABLE)
+                        real = {p["class"] for p in measured} - {"NOT_A_PRODUCT"}
+                        order = ["WRONG", "VERIFIED_FEED", "STRUCTURED_OK", "DOM_CORROBORATED", "ID_VERIFIED", "DOM_ONLY", "OUT_OF_STOCK", "NO_PRICE"]
+                        rec["pages"] = measured
+                        rec["outcome"] = next((c for c in order if c in real), "NO_PRODUCT_FOUND")
+                        rec["discovery"] = "timeout_partial"
             async with lock:
                 with open(args.out, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(rec) + "\n")
-                if args.pins and rec.get("discovery") != "pinned" and rec.get("pages"):
-                    PINS[rec["domain"]] = [p["url"] for p in rec["pages"] if p.get("url")][:MAX_ATTEMPTS]
+                priced_pages = [p["url"] for p in rec.get("pages", []) if p.get("url") and p.get("price")]
+                if args.pins and rec.get("discovery") != "pinned" and priced_pages:
+                    # only pages that really returned a price are pinned: a failed or non-product page pinned once would be measured (and fail) forever
+                    PINS[rec["domain"]] = priced_pages[:MAX_ATTEMPTS]
                     write_json_atomic(args.pins, PINS)
                 finished += 1
                 if finished % 10 == 0:

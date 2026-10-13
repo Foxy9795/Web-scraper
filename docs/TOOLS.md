@@ -71,6 +71,38 @@ The registry (`browser_tools.py`) orders tools by this data, puts a vendor's bes
 | Gemini Reader | `app/scraper/gemini_reader.py` | Last resort for a page that is real but whose price no extractor found. Off by default (`ENABLE_GEMINI_READER`). The model must quote the price verbatim from the page, the number must match the quote, the title must overlap the product, instalment and per-unit prices are rejected, and it goes through the existing budget cap. It confirms a reading from the page; it never supplies one. |
 | API Miner (in progress) | `ToolResult.network`, `Scout.captured_responses` | Scout now returns each captured JSON response with its URL, the raw material for replaying a store's own product endpoint over plain HTTP. |
 
+### Added in the second round (each run for real by `backend/scripts/verify_tools.py`)
+
+| Tool | Verified | Status in PriceHound |
+|---|---|---|
+| Frostwork (scrapy/frostwork, Zyte) | pass: CSS and XPath answered in one streaming pass, no DOM | **Used**: reads the JSON-LD blocks of every page (`jsonld_extractor._jsonld_script_texts`). On 200 saved store pages it found exactly the blocks BeautifulSoup finds, about 50x faster (0.026 s against 0.65 s per page for the whole sample). It is an extractor, not a fetcher: it does not help with walls. |
+| json-repair | pass: completed a truncated object with its data intact | **Used** as the last step after `json.loads` and chompjs for JSON-LD and embedded page state (a cut-off or slightly broken block). The extractor still judges the repaired data, so garbage yields nothing. |
+| Courlan | pass: dropped a tracking parameter, flagged pagination/login URLs, rejected `javascript:` | **Used** to clean addresses from the web archives (`archive_discovery`). |
+| Waymore | pass: CLI runs; live lookup of `neimanmarcus.com` returned `/p/...` product pages without touching the store | **Used** (`archive_discovery`, harness discovery): product addresses for stores whose sitemap, home page and search are walled. |
+| py-moneyed | pass: exact decimals, JPY 1 / USD 100 / KWD 1000 minor units, refuses to add USD to EUR | **Used** for the ISO 4217 decimal places in `currency.minor_unit_digits` (KWD now shows 3 decimals, CLP none). |
+| curlconverter | pass **for the npm package** (`curlconverter` 4.12, run with Node): URL, method, headers, cookies, body parsed correctly | Kept in the tools folder (`~/phtools_node`) for turning a "copy as cURL" request from a browser into a recipe. The PyPI package named `curlconverter` is a different, broken program (it turned `accept: application/json` into a dictionary key) and is NOT used. |
+| haralyzer | pass: read XHR URL, status and JSON body from a HAR | Verified; used as the format reference for the API Miner (the miner reads the same fields straight from the captured calls). |
+| Hishel | pass: three identical GETs reached the server once (RFC 9111 cache) | Verified, not adopted: PriceHound's fetchers use curl_cffi/rnet, which Hishel (httpx/requests) cannot sit in front of. |
+| Spidermon | pass: a monitor suite failed when 3 items had no price | Verified, not adopted: it monitors Scrapy crawls and there is no Scrapy crawl in the runtime. The coverage harness already prints the same counts. |
+| pytest-regressions | pass: baseline written, match passes, change fails with a diff | **Used** in `tests/test_adopted_tools.py` (extractor output on recorded store pages). |
+| VCR.py | pass for urllib/requests/httpx | Not adopted: PriceHound's fetchers are curl_cffi, which VCR cannot record. |
+| changedetection.io | pass: the service starts and serves its UI (in its own virtualenv, `~/phtools_cd`, because it pins old `websockets`) | Not integrated: it is a separate monitoring application. Its restock/price processors were read as a reference only. |
+| SeleniumBase (UC + CDP mode, headless; own venv `~/phtools_sb`) | wired as sidecar tool `seleniumbase`; on 12 currently walled stores: 1 priced (etsy.com, a DataDome store), 3 got past the wall but showed no price, 6 still challenged (Cloudflare "Just a moment"), 2 empty | **Used** (third in the race order). It is not a Cloudflare breakthrough from this IP: the managed challenge answers the address, not only the browser. |
+| html-to-schema | **not found**: no package or repository of that name on PyPI, npm or GitHub | Nothing to install. The nearest real tools are extruct (already evaluated; false positives on category pages) and schema-driven LLM extraction (the Gemini reader). |
+
+## More tools written for this project
+
+| Tool | File | What it does |
+|---|---|---|
+| API Miner | `app/scraper/api_miner.py` | After a browser tier reads a page, the page's own JSON calls are searched for the one call that states exactly that price (price-like key, same product, no ambiguity). That GET becomes a recipe for the product URL; every later read is one plain HTTP request (`L2F_API_RECIPE`, runs before everything else). Two failed replays delete the recipe. |
+| Browser race | `cascade._race` | The browser tiers (selenium-driverless, Camoufox, SeleniumBase, VoidCrawl, Scout, ... Playwright) run up to three at a time, each starting 8 s after the previous one only if nothing has answered (a store is never shown three browsers in the same second). The first page that passes the gates wins, the others are cancelled and their browsers killed. When every participant got a challenge page the store is left alone for 20 minutes. Bounded by 120 s of wall clock, a 75 s limit per tool, a cap on live browsers across all scrapes, and a stop after two real pages without a price. |
+| Archive discovery | `app/scraper/archive_discovery.py` | Product addresses from Wayback/Common Crawl/OTX/URLScan through Waymore. Never contacts the store. |
+| URL validator | `scripts/validate_urls.py` | One GET per registry address and per pinned page; each gets OK / WALL / DEAD / BAD_HOST / TIMEOUT. Found 48 pinned URLs stored with `&amp;` and 83 dead pinned pages (fixed in `docs/coverage/pinned_pages.json`). |
+
+## About a small language model (SLM)
+
+There is none in the code. A search of the PriceHound tree and of the Antigravity folder (code and saved chats) finds no local model, ONNX/GGUF file, llama.cpp, Ollama or transformers usage. The only language-model path is Gemini: the capped on-demand dossier and the off-by-default Gemini reader. A local model small enough to be cheap would be a poor reader of arbitrary store HTML and conflicts with the headless/low-compute rule; the Gemini reader (with its verbatim-quote check) is the model route that exists.
+
 ## Honest limits
 
 * Some stores still return a deny page to every headless tool we have. Headed `selenium-driverless` and headed zendriver pass some Akamai pages that headless Scout does not; the reason was not found (flags, transition type, tab reuse and domain enabling were each ruled out). Headed mode exists (`BROWSER_HEADED`) but is off, by the headless-only rule.
