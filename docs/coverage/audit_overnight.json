@@ -1,0 +1,3328 @@
+{
+ "costco.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "target.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "walmart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "samsclub.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "ebay.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "macys.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bloomingdales.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nordstrom.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kohls.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dillards.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nordstromrack.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "belk.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "qvc.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bhphotovideo.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jcpenney.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dell.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "saksfifthavenue.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "woot.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "abt.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beachcamera.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "buydig.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "focuscamera.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "mpb.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cdw.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "connection.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "insight.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "razer.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "samsung.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "steelseries.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hyperx.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nzxt.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "elgato.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "satechi.net": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "anker.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bose.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "corsair.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sennheiser-hearing.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "gamestop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "direct.playstation.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "gear.xbox.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "store.nintendo.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "store.steampowered.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "store.epicgames.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gog.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gear.blizzard.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gear.bethesda.net": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "store.ubisoft.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "merch.riotgames.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "secretlab.co": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "noblechairs.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fanatical.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "greenmangaming.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "humblebundle.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fye.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "belkin.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "adidas.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "nike.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "underarmour.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lululemon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "athleta.gap.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gymshark.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "aloyoga.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "vuoriclothing.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "newbalance.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nobullproject.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "puma.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "reebok.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "converse.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "footlocker.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "champssports.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stance.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kidsfootlocker.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zappos.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "finishline.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stadiumgoods.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jdsports.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "academy.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "basspro.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dsw.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dickssportinggoods.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "vans.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stockx.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "patagonia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cabelas.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thenorthface.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "columbia.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "rei.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "arcteryx.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "timberland.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "merrell.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "birkenstock.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sierra.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "salomon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "skechers.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "chubbiesshorts.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stevemadden.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "colehaan.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "clarksusa.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "aldoshoes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gap.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "oldnavy.gap.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bananarepublic.gap.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "asos.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "freepeople.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "urbanoutfitters.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "farfetch.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "mytheresa.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "ae.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mrporter.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "arket.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fwrd.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "wrangler.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "lee.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "usa.tommy.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jcrew.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "factory.jcrew.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "madewell.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "express.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "forever21.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "pacsun.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zumiez.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "net-a-porter.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "buckle.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "chicos.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "whitehouseblackmarket.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "homedepot.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "wayfair.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "allmodern.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "jossandmain.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "birchlane.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "perigold.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "potterybarn.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "lanebryant.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "potterybarnkids.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "pbteen.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "ikea.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ethanallen.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "williams-sonoma.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "crateandbarrel.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ashleyfurniture.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "roomstogo.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "westelm.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "surlatable.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "pier1.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stanley1913.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fellowproducts.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "harborfreight.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tractorsupply.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "casper.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "menards.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "saatva.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cb2.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tuftandneedle.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ulta.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sephora.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bathandbodyworks.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thebodyshop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kiehls.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "maccosmetics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "clinique.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lancome-usa.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "glossier.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fentybeauty.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rarebeauty.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "colourpop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "morphe.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "elfcosmetics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dermstore.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "iherb.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "la-z-boy.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "gnc.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "petco.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "petsmart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "loccitane.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "advanceautoparts.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "oreillyauto.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tirerack.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "carparts.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "discounttire.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "etsy.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "hobbylobby.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "michaels.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "staples.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "officedepot.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "amazon.in": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "flipkart.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "myntra.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ajio.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "luxury.tatacliq.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tatacliq.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "meesho.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "snapdeal.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shopclues.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "shopsy.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "moglix.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "industrybuying.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jiomart.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "reliancedigital.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "croma.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "vijaysales.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "poorvika.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "giriasindia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "boat-lifestyle.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fireboltt.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gonoise.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zebronics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mivi.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "crossbeats.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "portronics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ptron.in": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "apple.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hammeronline.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "boultaudio.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mi.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "oppo.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "realme.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mdcomputers.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "store.acer.com/en-in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "primeabgb.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "theitdepot.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "vedantcomputers.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nike.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "in.puma.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "oneplus.in": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "reebok.abfrl.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "decathlon.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "adidas.co.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bata.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "metroshoes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "underarmour.in": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "redtape.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mochishoes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "campusshoes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "libertyshoesonline.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "relaxofootwear.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "woodlandworldwide.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "paragonfootwear.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "khadims.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lenskart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "titaneyeplus.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "asus.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hp.com/in-en/shop": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "keychron.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "titan.co.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fastrack.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sonatawatches.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "helioswatchstore.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "clovia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "enamor.co.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bewakoof.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "jockey.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beyoung.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "snitch.co.in": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "westside.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shoppersstop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "pantaloons.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lifestylestores.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thesouledstore.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "fabindia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "maxfashion.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "biba.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "wforwoman.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shopforaurelia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "globaldesi.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "peterengland.abfrl.in": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "andindia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "louisphilippe.abfrl.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "vanheusenindia.abfrl.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "allensolly.abfrl.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "myraymond.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "muftijeans.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "spykar.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "killerjeans.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "epomaker.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "thehouseofrare.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "getketch.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "nykaaman.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nykaa.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "orbitkey.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "tirabeauty.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thedermaco.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "mamaearth.in": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "aqualogica.in": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "forestessentialsindia.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "buywow.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "plumgoodness.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sugarcosmetics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "drsheths.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "himalayawellness.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "patanjaliayurved.net": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "biotique.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "daburshop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kamaayurveda.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "foxtale.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beminimalist.co": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mcaffeine.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dotandkey.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "juicychemistry.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "discoverpilgrim.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "justherbs.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beardo.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "healthkart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "themancompany.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bombayshavingcompany.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "muscleblaze.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "myprotein.co.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "pepperfry.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fastandup.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "wakefit.co": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "urbanladder.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "duroflexworld.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thesleepcompany.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "woodenstreet.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "homecentre.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kurlon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hometown.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ddecor.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ikea.com/in/en": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "spaces.in": {
+  "outcome": "VERIFIED_FEED",
+  "flags": [],
+  "details": []
+ },
+ "mothercare.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "chicco.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hamleys.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "pharmeasy.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "apollopharmacy.in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "medplusmart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "netmeds.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "firstcry.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hopscotch.in": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "amazon.co.uk": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "currys.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "johnlewis.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "next.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "asos.com/gb": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "sportsdirect.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "boohoo.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "uk.gymshark.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "prettylittlething.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ebuyer.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "argos.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "box.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lookfantastic.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "richersounds.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gloriousgaming.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sephora.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cultbeauty.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "spacenk.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "selfridges.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "harveynichols.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "harrods.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "libertylondon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "diy.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "superdrug.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "toolstation.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thewhitecompany.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "halfords.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "habitat.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "made.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dunelm.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "article.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "floydhome.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "waterstones.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "thetoyshop.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "fromourplace.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "foyles.co.uk": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "evanscycles.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "schuh.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "prodirectsport.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "size.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "madeincookware.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "flannels.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cotswoldoutdoor.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "blackwells.co.uk": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "amazon.de": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "caseking.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zalando.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "alternate.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "conrad.de": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "reichelt.de": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "hamleys.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "otto.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tchibo.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lidl.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "baur.de": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "breuninger.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "smythstoys.com/uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bonprix.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "aboutyou.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "solebox.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "snipes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mytheresa.com/de-de": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "douglas.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "afew-store.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "overkillshop.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "flaconi.de": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "docmorris.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shop-apotheke.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rossmann.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "toom.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "xxxlutz.de": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "dm.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zooplus.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "moebel-kraft.de": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "westwing.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thalia.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fressnapf.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hugendubel.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rueducommerce.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.fr": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "ldlc.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "manomano.fr": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "boulanger.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bricodepot.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "materiel.net": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "decathlon.fr": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "cdiscount.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "conforama.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "marionnaud.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nocibe.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "debijenkorf.nl": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.es": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "elcorteingles.es": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sephora.fr": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "amazon.it": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "unieuro.it": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "euronics.it": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zalando.it": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "notino.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fractal-design.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "bol.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "emag.ro": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thermal-grizzly.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rinascente.it": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "yoox.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "walmart.ca": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "simons.ca": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bestbuy.ca": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "schiit.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "jlab.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.ca": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "morele.net": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shoppersdrugmart.ca": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "memoryexpress.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "skullcandy.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "well.ca": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "indigo.ca": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "staples.ca": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kantoaudio.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "homedepot.ca": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "golftown.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "aritzia.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rona.ca": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sephora.com/ca/en": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jbhifi.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.com.au": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "fluance.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "kmart.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "thegoodguys.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jackery.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "harveynorman.com.au": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "bluettipower.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "ecoflow.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "myer.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "theiconic.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cottonon.com/au": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "ple.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "umart.com.au": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "davidjones.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "edifier.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "costco.ca": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "mwave.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "chemistwarehouse.com.au": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "focusrite.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "computeralliance.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mecca.com/en-au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ankerwork.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "amazon.co.jp": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "yodobashi.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "biccamera.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dospara.co.jp": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sephora.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "priceline.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "jp.mercari.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rakuten.co.jp": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "e-trend.co.jp": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "uniqlo.com/jp": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "gu-global.com/jp": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "muji.com/jp": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nitori-net.jp": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "11st.co.kr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "coupang.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "everlane.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "lotteon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "musinsa.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zozo.jp": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.sg": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "danmurphys.com.au": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tokopedia.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "untuckit.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tiki.vn": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "mackweldon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.com.br": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "tentree.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "outerknown.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kabum.com.br": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "terabyteshop.com.br": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ssg.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cotopaxi.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "dafiti.com.br": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "netshoes.com.br": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "liverpool.com.mx": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "coppel.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "topodesigns.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.com.mx": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "matadorup.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "falabella.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "simple.ripley.cl": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "paris.cl": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "uae.sharafdg.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "amazon.sa": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "virginmegastore.ae": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "jarir.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "extra.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.ae": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "ounass.ae": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "noon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "makro.co.za": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "superbalist.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hasselblad.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "incredible.co.za": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "dji.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "namshi.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gopro.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "polar.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "withings.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "therabody.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hyperice.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nordictrack.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bowflex.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "roguefitness.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "titan.fitness": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "repfitness.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shop.tesla.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "garmin.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "suunto.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tonal.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "concept2.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "sleepnumber.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beautyrest.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "serta.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "avocadogreenmattress.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "birchliving.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "eightsleep.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tempurpedic.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "winkbeds.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "bearmattress.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "amerisleep.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "vayasleep.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "brentwoodhome.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nestbedding.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "parachutehome.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "brooklinen.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "buffy.co": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "laylasleep.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "bollandbranch.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cozyearth.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gravityblankets.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cariloha.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "bang-olufsen.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "masterdynamic.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "kef.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "polkaudio.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sonos.com/shop": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "denon.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "definitivetechnology.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "pioneerelectronics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "nadelectronics.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shure.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "marantz.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "beyerdynamic.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "gradolabs.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "audeze.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "apple.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hp.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "store.acer.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "brooksrunning.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "on.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "sonos.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zara.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "uniqlo.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "stories.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "manyavar.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "levi.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hsn.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "lenovo.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "electronicexpress.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "logitech.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "logitechg.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hottopic.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "boxlunch.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "abercrombie.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "hollisterco.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "raymourflanigan.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "purple.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fastenal.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "barnesandnoble.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "abebooks.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "rockauto.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "luxe.ajio.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "indiamart.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "tradeindia.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "lenovo.com/in": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zivame.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "ustraa.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "akkogear.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "marksandspencer.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "wickes.co.uk": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "burrow.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "home24.de": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "castorama.fr": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "eprice.it": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "creative.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "bws.com.au": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "americanas.com.br": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "takealot.com": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "store.google.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "wahoofitness.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "onepeloton.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "stearnsandfoster.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "zomasleep.com": {
+  "outcome": "DOM_CORROBORATED",
+  "flags": [],
+  "details": []
+ },
+ "plushbeds.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "shop.asus.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "fanatics.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "esteelauder.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "napaonline.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "zeptonow.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "booksamillion.com": {
+  "outcome": "DOM_ONLY",
+  "flags": [
+   "SINGLE_SOURCE"
+  ],
+  "details": []
+ },
+ "swiggy.com/instamart": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "amazon.nl": {
+  "outcome": "ID_VERIFIED",
+  "flags": [],
+  "details": []
+ },
+ "pccomponentes.com": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "worten.es": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ },
+ "cyberpuerta.mx": {
+  "outcome": "STRUCTURED_OK",
+  "flags": [],
+  "details": []
+ }
+}

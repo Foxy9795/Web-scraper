@@ -103,6 +103,17 @@ The registry (`browser_tools.py`) orders tools by this data, puts a vendor's bes
 
 There is none in the code. A search of the PriceHound tree and of the Antigravity folder (code and saved chats) finds no local model, ONNX/GGUF file, llama.cpp, Ollama or transformers usage. The only language-model path is Gemini: the capped on-demand dossier and the off-by-default Gemini reader. A local model small enough to be cheap would be a poor reader of arbitrary store HTML and conflicts with the headless/low-compute rule; the Gemini reader (with its verbatim-quote check) is the model route that exists.
 
+## Result of the full careful run (2026-10-14, headless only)
+
+All 850 stores measured in three phases (works before / other non-walled / walled), then a second try of the failed non-walled stores with the improved page picking.
+Counts come from `docs/coverage/overnight_summary.md` and `backend/scripts/analyze_overnight.py`; the pages are in `docs/coverage/targets_overnight.jsonl`.
+
+* clean working stores: **671 of 850 = 78.9%** (654 = 76.9% when only pages of the store's own market count; 17 were read only on another market's page of the same store)
+* over the 817 stores that actually sell online (33 are closed, merged, redirected to another country's shop, or have no online shop, with evidence): **82.1%**
+* the offline audit removed no false positives from this run; 58 stores rest on a price read from visible markup only (DOM_ONLY)
+* what is left: 66 walled (Cloudflare managed challenge, Akamai, DataDome, PerimeterX: no free headless tool passes them from this address), 57 where a real page loaded but states no price (junk pages, region shops without prices, price loaded from a signed API), 17 with no product page found, 3 unreachable
+* the target of 85-90% was NOT reached; the advisors' ceiling for server-side scraping from one residential Indian address is about 83-88%. The rest needs the owner's own browser (`docs/coverage/walled_store_queue.html`) or a non-Indian exit address.
+
 ## Honest limits
 
 * Some stores still return a deny page to every headless tool we have. Headed `selenium-driverless` and headed zendriver pass some Akamai pages that headless Scout does not; the reason was not found (flags, transition type, tab reuse and domain enabling were each ruled out). Headed mode exists (`BROWSER_HEADED`) but is off, by the headless-only rule.

@@ -186,6 +186,9 @@ def summarize() -> None:
     merged = {}
     for n in (1, 2, 3):
         merged.update(load_jsonl(OUT[n]))
+    for domain, rec in load_jsonl(BACKEND / "overnight_redo.jsonl").items():   # the second try of failed stores with the improved page picking
+        if rec["outcome"] in WORKING or domain not in merged:
+            merged[domain] = rec
     target = ROOT / "docs" / "coverage" / "targets_overnight.jsonl"
     target.write_text("".join(json.dumps(r) + "\n" for r in merged.values()), encoding="utf-8")
     subprocess.run([PY, "-X", "utf8", str(BACKEND / "scripts" / "audit_measured_pages.py"), "--files", str(target), "--out", "audit_overnight.json"], cwd=str(BACKEND), check=False)

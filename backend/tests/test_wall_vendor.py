@@ -31,3 +31,20 @@ def test_the_vendor_best_tool_goes_first_after_the_remembered_one(monkeypatch):
     assert bt.ordered("shop.example", vendor="datadome")[0] == "scout"
     assert bt.ordered("shop.example", preferred="botasaurus", vendor="datadome")[0] == "botasaurus"   # what worked on this very domain beats the vendor default
     assert bt.ordered("shop.example", vendor="akamai")[0] == "selenium_driverless"                   # no vendor entry: the measured default order
+
+
+import pytest as _pytest
+
+from app.scraper.cascade_helpers import is_challenge_page as _is_challenge
+
+
+@_pytest.mark.parametrize("title", ["Human Verification", "Are you a robot? - Digitec", "Are you a human?", "Help us verify real visitors, Dr. Martens",
+                                    "THANK YOU FOR YOUR PATIENCE | COS", "Pardon Our Interruption", "Request unsuccessful. Incapsula incident ID"])
+def test_interstitials_that_announce_themselves_in_the_title_are_challenges(title):
+    body = f"<html><head><title>{title}</title></head><body>" + "<p>Please wait a moment while we check your connection.</p>" * 30 + "</body></html>"
+    assert _is_challenge(body)
+
+
+def test_a_product_page_with_human_in_its_title_is_not_a_challenge():
+    body = "<html><head><title>Human Hair Wig Cap - 100% Remy</title></head><body>" + "<p>A soft wig cap description that a real store carries.</p>" * 60 + "</body></html>"
+    assert not _is_challenge(body)

@@ -51,6 +51,11 @@ def looks_like_undecoded_body(text: str) -> bool:
     return controls / len(sample) > UNDECODED_CONTROL_RATIO
 
 
+_HUMAN_CHECK_TITLE = re.compile(
+    r"human verification|are you a (?:robot|human)|verify (?:real visitors|you are (?:a )?human|that you are human)|thank you for your patience|pardon our interruption|"
+    r"request unsuccessful|checking your browser|please verify you|one more step|you have been blocked|unusual traffic")
+
+
 def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict] = None) -> bool:
     """
     Detects whether the returned HTML is an anti-bot challenge / captcha / block page.
@@ -67,6 +72,12 @@ def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict]
 
     html_lower = html.lower()
     is_large_page = len(html) > 10000
+    if len(html) < 60000:
+        # Interstitials that announce themselves in the title (seen on Coolblue, Digitec, Galaxus, Newegg, Dr. Martens, COS in measured runs): they were being read as
+        # "a real page with no price", which hid the wall and let the browser tier count them toward its stop rule.
+        title = re.search(r"<title[^>]*>(.*?)</title>", html_lower, re.S)
+        if title and _HUMAN_CHECK_TITLE.search(title.group(1)):
+            return True
 
     search_target = html_lower
     if is_large_page:

@@ -33,7 +33,7 @@ def load(files):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--files", nargs="*", default=["overnight_phase1.jsonl", "overnight_phase2.jsonl", "overnight_phase3.jsonl"])
+    ap.add_argument("--files", nargs="*", default=["overnight_phase1.jsonl", "overnight_phase2.jsonl", "overnight_phase3.jsonl", "overnight_redo.jsonl"])
     args = ap.parse_args()
     from app.services.store_registry import CANONICAL_STORES
     rows = load(args.files)
