@@ -1150,6 +1150,7 @@ def infer_verticals_from_product(
 
 ASSET_EXT_RE = re.compile(r"\.(?:ico|png|jpe?g|gif|webp|svg|avif|woff2?|ttf|otf|eot|css|js|map|json|xml|gz|zip|pdf|txt|mp4|webm|mp3)$", re.I)
 _NON_PRODUCT_SEGMENTS = frozenset({
+    "product-category", "product-archive", "product-tag", "demandware.store",   # WooCommerce archives; Salesforce Commerce service endpoints
     "about", "about-us", "brands", "brand", "plp", "lp", "language", "api", "sitemap", "help", "support", "contact", "contact-us",
     "blog", "stories", "story", "stores", "store-locator", "gift-cards", "giftcards", "careers", "policies", "privacy", "terms",
     "returns", "shipping", "faq", "customer-care", "customer-service", "help-center", "helpcenter", "engagement", "news", "press", "wishlist", "sale", "deals", "new-arrivals", "login", "register", "stylist",
@@ -1160,7 +1161,8 @@ _NON_PRODUCT_SEGMENTS = frozenset({
 })
 # Slugs that name a policy / legal / editorial page ("return-refund-and-cancellation", "zalando-informativa-sulla-privacy", "csr-and-whistle-blower-policy").
 _POLICY_SLUG_RE = re.compile(r"(?:^|[-_])(?:privacy|policy|policies|terms|refund|cancellation|datenschutz|informativa|whistle|faq|cookie|cookies|sitemap|careers|blog|article|lp)(?:[-_.]|$)", re.I)
-_PRODUCT_MARKER_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "items", "ip", "prod", "detail", "buy"})
+_PRODUCT_MARKER_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "item", "items", "ip", "prod", "detail", "buy",
+                                        "produkt", "produto", "produit", "producto", "articolo", "artikel"})   # the singular word for "product" in German / Portuguese / French / Spanish / Italian
 
 # Stores whose product URLs have one known shape. When the host matches, that shape decides (the generic heuristics below let their
 # category and brand pages through, e.g. tatacliq.com/reebok-online/reebok-black-sports-shoes or croma.com/zeb-store/b/...).

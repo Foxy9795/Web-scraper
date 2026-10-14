@@ -1,0 +1,64 @@
+"""Wrong or lost prices found by reading real store pages (advisor probes of 2026-10-13): each case is a small page that reproduces the page's markup."""
+import pytest
+
+from app.scraper.cascade import ScraperCascade
+from app.scraper.jsonld_extractor import extract_schema_jsonld
+from app.scraper.trust import is_listing_url
+
+PAD = "<p>A sturdy product description that a real storefront would carry, long enough to look like a page.</p>" * 30
+
+
+def page(body: str, head: str = "") -> str:
+    return f"<html><head><title>Test Product</title>{head}</head><body><h1>Test Product</h1>{body}{PAD}</body></html>"
+
+
+def ld(block: str) -> str:
+    return f'<script type="application/ld+json">{block}</script>'
+
+
+def test_sub_offers_inherit_the_parent_offers_currency_microsoft_in():
+    block = '{"@context":"https://schema.org","@type":"Product","name":"Surface Laptop","offers":{"@type":"AggregateOffer","priceCurrency":"INR","lowPrice":"999","offers":[{"@type":"Offer","price":"999","currency":"INR"}]}}'
+    got = extract_schema_jsonld(page("", ld(block)), "https://www.microsoft.com/en-in/d/surface-laptop/abc123")
+    assert (got.price, got.currency) == (999.0, "INR")   # was labelled USD
+
+
+def test_a_three_decimal_structured_price_is_a_decimal_not_a_thousands_group_raymour():
+    block = '{"@context":"https://schema.org","@type":"Product","name":"Sofa","offers":{"@type":"Offer","price":"997.450","priceCurrency":"USD"}}'
+    got = extract_schema_jsonld(page("", ld(block)), "https://www.raymourflanigan.com/p/sofa-1")
+    assert got.price == 997.45   # was 997450.0, then dropped by the ceiling gate
+
+
+def test_the_crossed_out_old_price_is_not_the_price_magento_hifiman():
+    body = ('<div class="price-box"><span class="old-price"><span class="price">$149.00</span></span>'
+            '<span class="special-price"><span class="price" id="product-price-123">$109.00</span></span></div><button class="add-to-cart">Add to cart</button>')
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://store.hifiman.com/he400se-planar")
+    assert data.price == 109.0
+
+
+def test_magento_2_marks_the_old_price_on_the_element():
+    body = ('<div class="product-info-price"><span data-price-type="oldPrice" class="price-wrapper"><span class="price">$80.00</span></span>'
+            '<span data-price-type="finalPrice" class="price-wrapper"><span class="price">$64.00</span></span></div><button class="add-to-cart">Add to cart</button>')
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://shop.example/blue-widget")
+    assert data.price == 64.0
+
+
+def test_a_membership_rate_sentence_is_not_a_price_peloton():
+    body = '<p>A Member rate of $155 will be applied at checkout for members only.</p><button class="add-to-cart">Join</button>'
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://www.onepeloton.com/bike")
+    assert data is None or not data.price
+
+
+def test_the_real_price_beside_a_membership_sentence_still_wins():
+    body = '<div class="product-price"><span class="price">$1,695</span></div><p>A Member rate of $155 will be applied.</p><button class="add-to-cart">Add to cart</button>'
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://www.onepeloton.com/shop/bike")
+    assert data.price == 1695.0
+
+
+@pytest.mark.parametrize("url", ["https://purple.com/mattresses/rejuvenate-collection", "https://shop.example/women/spring-collections"])
+def test_collection_pages_are_listings(url):
+    assert is_listing_url(url)
+
+
+@pytest.mark.parametrize("url", ["https://shop.example/products/vintage-collection-vase-123456", "https://shop.example/p/the-collection-1234567"])
+def test_products_that_merely_mention_a_collection_are_not_listings(url):
+    assert not is_listing_url(url)

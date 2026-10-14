@@ -58,7 +58,7 @@ MAX_SKIPPED = 2      # extra pages allowed for ones that are positively NOT prod
 STORE_TIMEOUT = 900 + MAX_SKIPPED * PER_URL_TIMEOUT   # one store's whole measurement; the skipped pages are budgeted on top of the original 900 s
 WALL_FAILURES = frozenset({"CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED"})   # cascade FailureReason values that mean a bot wall, not a parser gap
 CANDIDATES = 8       # candidate product URLs discovered per store
-_LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
+_LOC_RE = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\s\]]+)\s*(?:\]\]>)?\s*</loc>", re.I)   # CDATA-wrapped addresses are common
 _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
 
 
@@ -148,8 +148,43 @@ def choose_candidates(urls: list, domain: str, limit: int = 0) -> list:
     if best_rank is not None:
         keep = [u for u in keep if locale_rank(u, country) == best_rank]
     limit = limit or CANDIDATES
-    step = max(1, len(keep) // limit)
-    return keep[::step][:limit]
+    return _sample_by_template(keep, limit)
+
+
+def url_template(url: str) -> str:
+    """The shape of an address with its variable parts blanked: /p/<slug>/<id> -> '/p/S/#'. A store's product pages share a few shapes and are by far its largest group;
+    category, brand, editorial and help pages are many shapes of few pages each."""
+    parts = []
+    for seg in [x for x in urlparse(url).path.lower().split("/") if x]:
+        if re.fullmatch(r"[a-z]{2,3}[-_][a-z]{2}", seg):
+            parts.append("L")
+        elif re.fullmatch(r"[0-9a-f]{8,}|[a-z]*\d[a-z0-9]{3,}|\d+", seg.split(".")[0]):
+            parts.append("#")
+        elif seg.count("-") >= 2 or "_" in seg:
+            parts.append("S")
+        else:
+            parts.append(seg)
+    return "/".join(parts)
+
+
+def _sample_by_template(urls: list, limit: int) -> list:
+    """Candidates spread over the store's biggest address shapes (the product-page shapes), largest first, instead of every Nth address of the whole list."""
+    groups: dict = {}
+    for u in urls:
+        groups.setdefault(url_template(u), []).append(u)
+    ranked = sorted(groups.values(), key=len, reverse=True)
+    if ranked:
+        floor = max(2, int(len(ranked[0]) * 0.2))
+        ranked = [g for g in ranked if len(g) >= floor][:3] or ranked[:1]   # a shape with a couple of addresses next to a shape with hundreds is a section page, not a product shape
+    picked = []
+    cursors = [0] * len(ranked)
+    while len(picked) < limit and any(c < len(g) for c, g in zip(cursors, ranked)):
+        for i, g in enumerate(ranked):
+            if cursors[i] < len(g) and len(picked) < limit:
+                step = max(1, len(g) // max(1, limit // len(ranked)))
+                picked.append(g[min(cursors[i] * step, len(g) - 1)] if cursors[i] * step < len(g) else g[-1])
+                cursors[i] += 1
+    return list(dict.fromkeys(picked))
 
 
 def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
@@ -734,6 +769,7 @@ async def main() -> int:
     ap.add_argument("--summarize", default="")
     ap.add_argument("--diagnosis", default="", help="diagnosis.json from diagnose_failures.py: stores it found bot-walled are reported separately in --summarize")
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
+    ap.add_argument("--max-products", type=int, default=0, help="priced pages wanted per store before it stops (default 2); 1 for stores already verified twice")
     ap.add_argument("--count", action="store_true", help="print how many stores would be measured and exit")
     ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
     args = ap.parse_args()
@@ -762,6 +798,9 @@ async def main() -> int:
             PINS.update(json.load(open(args.pins, encoding="utf-8")))
         except ValueError:
             print(f"{args.pins} is unreadable (interrupted write?): starting without pins", flush=True)
+    global MAX_PRODUCTS
+    if args.max_products:
+        MAX_PRODUCTS = args.max_products
     stores = CANONICAL_STORES
     if args.targets:
         stores = json.load(open(args.targets, encoding="utf-8"))["stores"]

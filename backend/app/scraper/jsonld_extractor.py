@@ -273,7 +273,11 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
     offer_list: List[Dict[str, Any]] = []
     if isinstance(offers, dict):
         if "offers" in offers and isinstance(offers["offers"], list):
-            offer_list.extend(offers["offers"])
+            parent_currency = offers.get("priceCurrency") or offers.get("currency")
+            for child in offers["offers"]:
+                if isinstance(child, dict) and parent_currency and not (child.get("priceCurrency") or child.get("currency")):
+                    child = {**child, "priceCurrency": parent_currency}   # a sub-offer without its own currency is priced in the parent's (an INR page was labelled USD)
+                offer_list.append(child)
         else:
             offer_list.append(offers)
     elif isinstance(offers, list):
@@ -292,10 +296,12 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
     if any(_is_new(o) for o in offer_list):
         offer_list = [o for o in offer_list if _is_new(o)]
 
-    currency_explicit = any(o.get("priceCurrency") for o in offer_list)
+    currency_explicit = any(isinstance(o, dict) and (o.get("priceCurrency") or o.get("currency")) for o in offer_list)
 
     for off in offer_list:
-        off_curr = str(off.get("priceCurrency") or currency).upper()
+        if not isinstance(off, dict):
+            continue
+        off_curr = str(off.get("priceCurrency") or off.get("currency") or currency).upper()
         avail = str(off.get("availability", "")).lower()
         off_in_stock = not any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"])
         off_stock_known = bool(avail.strip())  # no availability key => the markup says nothing about stock

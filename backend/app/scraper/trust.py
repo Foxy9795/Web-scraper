@@ -129,6 +129,8 @@ def is_listing_url(url: str) -> bool:
     #   LEGO "/themes/<name>", Abercrombie / Hollister "/shop/wd/<department>", HSN "/shop/customer-picks/<n>", Estee Lauder ".../product-catalog/..."
     if segments and re.search(r"\+z-\d", segments[-1]) and not re.search(r"(?:^|\+)(?:p|o)-\d+", segments[-1]):
         return True
+    if segments and re.search(r"-collections?$", segments[-1]) and not re.search(r"\d{4,}", segments[-1]):
+        return True   # "/mattresses/rejuvenate-collection": a collection page, its first price is one product's "starting at"
     if re.search(r"/themes?/[^/]+/?$|/shop/wd/|/shop/customer-picks/|/product-catalog/", path):
         return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):

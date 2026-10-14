@@ -101,9 +101,9 @@ def plan() -> dict:
     return {1: p1, 2: p2, 3: p3}
 
 
-def run_chunk(domains: list, out: Path, concurrency: int, env_extra: dict = None) -> None:
+def run_chunk(domains: list, out: Path, concurrency: int, env_extra: dict = None, max_products: int = 2) -> None:
     cmd = [PY, "-X", "utf8", str(BACKEND / "scripts" / "measure_store_coverage.py"), "--out", str(out), "--concurrency", str(concurrency),
-           "--pins", str(PINS), "--domains", ",".join(domains)]
+           "--pins", str(PINS), "--domains", ",".join(domains)] + (["--max-products", "1"] if max_products == 1 else [])
     env = {**os.environ, **(env_extra or {})}
     subprocess.run(cmd, cwd=str(BACKEND), env=env, stdout=open(BACKEND / "overnight_chunk.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT, check=False)
 
@@ -116,7 +116,7 @@ def run_phase(n: int, domains: list, chunk: int, earlier: dict) -> bool:
     for i in range(0, len(todo), chunk):
         part = todo[i:i + chunk]
         for attempt in (1, 2):
-            run_chunk(part, out, CONCURRENCY[n], PHASE_ENV.get(n))
+            run_chunk(part, out, CONCURRENCY[n], PHASE_ENV.get(n), 1 if n == 1 else 2)   # phase 1 stores were verified on two pages in earlier runs: one is enough here
             rows = load_jsonl(out)
             got = [rows[d] for d in part if d in rows]
             blocked_now = [r for r in got if r["outcome"] in ("BLOCKED", "UNREACHABLE") and earlier.get(r["domain"], {}).get("outcome") in WORKING]
@@ -152,6 +152,9 @@ def summarize() -> None:
     suspect = {d for d, r in audit.items() if set(r["flags"]) & {"LISTING_URL", "CURRENCY", "UNSTABLE"}}
     total = len(CANONICAL_STORES)
     other_market = [d for d in clean_domains(merged, suspect) if merged[d].get("discovery") == "other_market_pin"]
+    status_path = ROOT / "docs" / "coverage" / "store_status_from_advisors.json"
+    advisor_status = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
+    not_applicable = [d for d, v in advisor_status.items() if v.get("class") in ("DEAD", "NO_SHOP", "REGION_REDIRECT") and d not in clean_domains(merged, suspect)]
     counts = Counter(r["outcome"] for r in merged.values())
     clean = clean_domains(merged, suspect)
     lines = [f"# Overnight run summary ({time.strftime('%Y-%m-%d %H:%M')})", "",
@@ -162,13 +165,26 @@ def summarize() -> None:
              f"* **clean working stores: {len(clean)} of {total} = {100 * len(clean) / total:.1f}%**",
              f"  * of which read only on ANOTHER market of the same store (a US store's UAE page; the extractor works, the registry market was not shown): {len(other_market)}",
              f"  * strict, own-market only: {len(clean) - len(other_market)} = {100 * (len(clean) - len(other_market)) / total:.1f}%",
+             f"* stores the advisors found closed, merged into another site, redirected to another country's shop, or with no online shop (evidence: docs/coverage/store_status_from_advisors.json): {len(not_applicable)}",
+             f"* **over the {total - len(not_applicable)} stores that actually sell online: {len(clean)} = {100 * len(clean) / (total - len(not_applicable)):.1f}%**",
              "", "Not counted as working: DOM_ONLY prices are included above but are single-source (a price read from visible markup only).",
              f"DOM_ONLY stores: {counts['DOM_ONLY']}; verified or corroborated: {len(clean) - counts['DOM_ONLY']}.", ""]
     (ROOT / "docs" / "coverage" / "overnight_summary.md").write_text("\n".join(lines), encoding="utf-8")
     log("summary written: " + lines[5])
 
 
+def keep_awake() -> None:
+    """Windows: ask not to sleep while this process lives (the previous overnight run sat idle for hours)."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | 0x00000001)   # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+        except Exception:
+            pass
+
+
 def main() -> int:
+    keep_awake()
     sys.path.insert(0, str(BACKEND))
     os.environ.setdefault("PRICEHOUND_DATA_DIR", str(BACKEND / "data"))
     ap = argparse.ArgumentParser()

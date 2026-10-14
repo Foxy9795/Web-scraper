@@ -39,6 +39,7 @@ KNOWN_SHOPIFY_CENTS_INDICATORS = [
 ]
 
 MINOR_UNIT_SOURCES = frozenset({"shopify_variant", "shopify_analytics", "shopify_window"})
+_PLAIN_DECIMAL_SOURCES = frozenset({"jsonld", "microdata", "meta", "opengraph"})
 
 # Strikethrough / Outdated regular price HTML tags
 STRIKETHROUGH_TAGS = {"del", "strike", "s"}
@@ -49,7 +50,7 @@ STRIKETHROUGH_CLASS_KEYWORDS = [
     "original-price", "original_price", "regular-price", "regular_price",
     "list-price", "list_price", "basisprice", "strike-price",
     "price-was", "priceview-regular-price", "pricing-price__regular-price",
-    "a-text-price"
+    "a-text-price", "old-price", "old_price", "oldprice", "price-old", "price--old", "compare-at", "compare_at", "price__was",
 ]
 
 # Primary Buy-Box Containers in order of priority
@@ -96,13 +97,14 @@ RELATED_CONTAINER_KEYWORDS = (
 # The promo words must sit RIGHT before the amount ("orders over $50", "UP TO $249", "worth $50"): "Over-Ear Headphones $399.99" and "Up to 40 hours ... $199.99" are prices.
 _PROMO_BEFORE_RE = re.compile(
     r"(?:\bup\s+to|\b(?:orders?|purchases?)\s+(?:of|over|above|from)|\b(?:over|above)|\bspend(?:\s+(?:of|over|above|at\s+least))?"
-    r"|\bmin(?:imum|\.)?\s+(?:spend|purchase|order)(?:\s+of)?|\bworth|\bfree\s+(?:\w+\s+){0,2}(?:shipping|delivery)(?:\s+(?:on|for))?)[\s:(\-–]*$"
+    r"|\bmin(?:imum|\.)?\s+(?:spend|purchase|order)(?:\s+of)?|\bworth|\bfree\s+(?:\w+\s+){0,2}(?:shipping|delivery)(?:\s+(?:on|for))?"
+    r"|\b(?:rate|fee|charge|deposit|premium)\s+of|\bmember(?:ship)?\s+(?:rate|price|pricing))[\s:(\-–]*$"   # "A Member rate of $155 will be applied"
     # "Standard Delivery available for £3.99", "Shipping: $5.99", "Express delivery is available for most areas at $11.95"; a price label in between ("Fast shipping, our price: $49.99") ends it
     r"|\b(?:shipping|delivery)\b(?:\s+(?!(?:our|your|sale|now|price|total|deal|offer|special|regular|current|item|product)\b)\w+){0,6}\s*(?:for|from|costs?|is|at|:)\s*$",
     re.I,
 )
 _PROMO_AFTER_RE = re.compile(
-    r"^\s*\)?\s*(?:value\b|worth\b|min\b|min\.|minimum\b|spend\b|and\s+up\b|off\b|shipping\b"
+    r"^\s*\)?\s*(?:value\b|worth\b|min\b|min\.|minimum\b|spend\b|and\s+up\b|off\b|shipping\b|will\s+be\s+(?:applied|charged|added)\b"
     r"|for\s+(?:all\s+)?orders\b|(?:express|standard)\s+(?:shipping|delivery)\b|(?:return|restocking|handling)\s+(?:fee|charge)\b)", re.I)
 
 
@@ -315,6 +317,8 @@ class UniversalPriceSanitizer:
         for kw in STRIKETHROUGH_CLASS_KEYWORDS:
             if kw in classes or kw in el_id:
                 return True
+        if str(element.get("data-price-type", "")).lower() in ("oldprice", "old_price"):
+            return True   # Magento 2 marks the crossed-out price on the element itself
 
         # Check immediate parent
         parent = element.parent
@@ -325,6 +329,8 @@ class UniversalPriceSanitizer:
             for kw in STRIKETHROUGH_CLASS_KEYWORDS:
                 if kw in p_classes:
                     return True
+            if str(parent.get("data-price-type", "")).lower() in ("oldprice", "old_price"):
+                return True
 
         return False
 
@@ -343,6 +349,10 @@ class UniversalPriceSanitizer:
             return None  # a container is never a price: str({"number": "65.00", ...}) used to be read as 6500
         if isinstance(raw_val, str) and _INSTALLMENT_RE.search(raw_val):
             return None  # "12 x $9.99" is a payment plan, not the price
+        if isinstance(raw_val, str) and source_type in _PLAIN_DECIMAL_SOURCES and re.fullmatch(r"\d+(?:\.\d+)?", raw_val.strip()):
+            # machine-written markup (JSON-LD, microdata, meta tags) always uses "." for the decimal point; a 3-decimal string is not a thousands separator
+            value = float(raw_val.strip())
+            return value if value > 0 else None
         rules = UniversalPriceSanitizer._parse_numeric_price_rules(raw_val, currency, domain, source_type)
         if raw_val is None or isinstance(raw_val, (int, float)):
             return rules

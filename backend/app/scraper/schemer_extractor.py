@@ -45,7 +45,8 @@ PRICE_SPAN_PATTERN = re.compile(
 )
 _PROMO_CONTEXT_RE = re.compile(
     r"\b(?:cash\s*back|instant\s+(?:savings|discount)|bank\s+offer|eligible\s+(?:cards?|banks?)|no[\s-]cost\s+emi|emi\b|minimum\s+transaction|"
-    r"save\s+(?:up\s+to\s+)?|off\b|coupon|voucher|gift\s+card|per\s+month|/mo\b)",
+    r"save\s+(?:up\s+to\s+)?|off\b|coupon|voucher|gift\s+card|per\s+month|/mo\b|"
+    r"member(?:ship)?\s+(?:rate|price|pricing|discount)|will\s+be\s+applied|rate\s+of|as\s+low\s+as|starting\s+at|from\s+[\$€£₹]|financ|installment|delivery|shipping\s+(?:fee|cost)|fee\b)",
     re.I,
 )
 

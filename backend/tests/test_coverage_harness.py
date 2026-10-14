@@ -315,3 +315,19 @@ def test_protection_plans_and_gift_cards_are_not_products_to_measure(monkeypatch
     monkeypatch.setitem(msc._COUNTRY_OF, "shop.example", "US")
     urls = ["https://shop.example/site/geek-squad-protection/6003001.p", "https://shop.example/gift-card/200", "https://shop.example/site/blue-kettle/7771234.p"]
     assert msc.choose_candidates(urls, "shop.example") == ["https://shop.example/site/blue-kettle/7771234.p"]
+
+
+def test_candidates_come_from_the_stores_biggest_address_shapes_not_every_nth_address(monkeypatch):
+    monkeypatch.setitem(msc._COUNTRY_OF, "tpl.example", "US")
+    products = [f"https://tpl.example/p/blue-widget-model-{i}/{1000000 + i}" for i in range(40)]
+    others = ["https://tpl.example/brands/acme-tools", "https://tpl.example/about-the-company", "https://tpl.example/stories/our-founders-story",
+              "https://tpl.example/how-to/choose-a-kettle-guide"]
+    mixed = others[:2] + products[:20] + others[2:] + products[20:]
+    chosen = msc.choose_candidates(mixed, "tpl.example")
+    assert chosen and all("/p/blue-widget" in u for u in chosen), chosen
+    assert len(set(chosen)) == len(chosen)
+
+
+def test_url_template_blanks_the_variable_parts():
+    assert msc.url_template("https://x.example/en-us/p/trail-running-shoe/12345678") == "L/p/S/#"
+    assert msc.url_template("https://x.example/product/abc123def.html") == "product/#"
