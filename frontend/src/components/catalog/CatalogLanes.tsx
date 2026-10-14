@@ -8,19 +8,22 @@ const LANES: { tone: Tone; title: string; help: string; dot: string }[] = [
   { tone: "down", title: "Cheaper now", help: "Lower than when it was first recorded", dot: "bg-emerald-500" },
   { tone: "flat", title: "Holding steady", help: "No change in the recent history", dot: "bg-indigo-500" },
   { tone: "up", title: "Pricier now", help: "Higher than when it was first recorded", dot: "bg-rose-500" },
+  { tone: "none", title: "Too new to compare", help: "Fewer than 2 readings so far", dot: "bg-zinc-400" },
 ];
 
 /** Lanes: every tracked product sorted by what its price has done, so the answer to "what got cheaper?" is the first column. */
 export function CatalogLanes({ rows }: { rows: CatalogRow[] }) {
+  const hasNew = rows.some((r) => r.tone === "none");
+  const lanes = hasNew ? LANES : LANES.filter((l) => l.tone !== "none");
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start" aria-label="Tracked products by price movement">
-      {LANES.map((lane) => {
+    <div className={`grid grid-cols-1 ${hasNew ? "lg:grid-cols-2 xl:grid-cols-4" : "lg:grid-cols-3"} gap-5 items-start`} role="group" aria-label="Tracked products by price movement">
+      {lanes.map((lane) => {
         const items = rows.filter((r) => r.tone === lane.tone);
         return (
           <section key={lane.tone} className="rounded-3xl p-4 border border-[var(--border)] bg-[var(--surface)] flex flex-col gap-3 min-w-0">
             <header className="flex items-center gap-2.5">
               <span className={`w-3 h-3 rounded-full ${lane.dot}`} aria-hidden="true" />
-              <h3 className="text-base font-bold text-[var(--foreground)]">{lane.title}</h3>
+              <h2 className="text-base font-bold text-[var(--foreground)]">{lane.title}</h2>
               <span className="ml-auto text-sm font-bold tabular-nums text-[var(--foreground)]">{items.length}</span>
             </header>
             <p className="text-xs text-[var(--foreground-muted)] -mt-1">{lane.help}</p>
@@ -37,14 +40,14 @@ export function CatalogLanes({ rows }: { rows: CatalogRow[] }) {
                 </div>
                 <div className="text-sm font-bold leading-snug text-[var(--foreground)] line-clamp-2">{r.title}</div>
                 <div className="flex items-end justify-between gap-3">
-                  <div className="text-2xl font-black tabular-nums tracking-tight text-[var(--foreground)]">{r.priceText}</div>
+                  <div className={`font-black tabular-nums tracking-tight text-[var(--foreground)] ${r.price > 0 ? "text-2xl" : "text-lg"}`}>{r.priceText}</div>
                   {r.history.length >= 2 && (
                     <svg viewBox="0 0 100 32" width="100" height="32" role="img" aria-label="Recent price history">
                       <polyline points={sparkPoints(r.history, 100, 32)} fill="none" stroke={TONE_STROKE[r.tone]} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   )}
                 </div>
-                {r.isLow && <span className="text-[11px] font-bold text-amber-600 dark:text-amber-300">90-day low</span>}
+                {r.isLow && <span className="pd-chip pd-chip--down self-start">Lowest in 90 days</span>}
               </Link>
             ))}
           </section>

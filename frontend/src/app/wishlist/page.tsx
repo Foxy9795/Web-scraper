@@ -29,21 +29,26 @@ export default function WishlistPage() {
   const [loading, setLoading] = useState(true);
   const [removingId, setRemovingId] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [loadProblem, setLoadProblem] = useState<"signin" | "error" | null>(null);
   const { themeConfig, playClickSound, animationStyle } = useSettings();
   const { currency: userCurrency } = useCurrency();
 
   const fetchWishlist = async () => {
     setLoading(true);
+    setLoadProblem(null);
     try {
       const res = await fetch(`${API_BASE}/wishlist`, {
         headers: getAuthHeaders(),
       });
       if (res.ok) {
         const data = await res.json();
-        setItems(data);
+        setItems(Array.isArray(data) ? data : []);
+      } else {
+        setLoadProblem(res.status === 401 || res.status === 403 ? "signin" : "error");
       }
     } catch (err) {
       console.warn("Failed to load wishlist:", err);
+      setLoadProblem("error");
     } finally {
       setLoading(false);
     }
@@ -82,7 +87,7 @@ export default function WishlistPage() {
           <div>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} ${themeConfig.accentBorder} mb-3 shadow-sm`}>
               <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
-              <span>Saved Catalog SKUs</span>
+              <span>Saved products</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
               My Wishlist
@@ -91,7 +96,7 @@ export default function WishlistPage() {
               </span>
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-xl">
-              Curated items tracked for price drops, stock replenishment, and multi-retailer arbitrage.
+              Products you saved. Open one to see its lowest price and its history.
             </p>
           </div>
 
@@ -120,8 +125,19 @@ export default function WishlistPage() {
           </div>
         )}
 
+        {/* Could not load */}
+        {!loading && loadProblem && (
+          <div role="alert" className="pd-panel text-center max-w-lg mx-auto my-12 py-10">
+            <h2 className="text-xl font-extrabold pd-fg">{loadProblem === "signin" ? "Sign in to see your wishlist" : "Could not load your wishlist"}</h2>
+            <p className="text-sm pd-muted mt-2 mb-5">
+              {loadProblem === "signin" ? "The wishlist belongs to an account." : "PriceHound could not be reached. Your saved products are not lost."}
+            </p>
+            <button type="button" className="pd-btn" onClick={() => fetchWishlist()}>Try again</button>
+          </div>
+        )}
+
         {/* Empty State */}
-        {!loading && items.length === 0 && (
+        {!loading && !loadProblem && items.length === 0 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -133,7 +149,7 @@ export default function WishlistPage() {
             <div className="space-y-1.5">
               <h2 className="text-xl font-bold text-white">Your wishlist is empty</h2>
               <p className="text-xs text-zinc-400 max-w-sm mx-auto leading-relaxed">
-                Save products while browsing the catalog to monitor multi-store price trends, all-time lows, and restocks.
+                Save a product from its page and it will be listed here.
               </p>
             </div>
             <Link
@@ -142,13 +158,13 @@ export default function WishlistPage() {
               className={`apple-button inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary} shadow-lg transition-all`}
             >
               <ShoppingBag className="w-4 h-4" />
-              <span>Explore Products</span>
+              <span>Browse tracked products</span>
             </Link>
           </motion.div>
         )}
 
         {/* Product Cards Grid */}
-        {!loading && items.length > 0 && (
+        {!loading && !loadProblem && items.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             <AnimatePresence>
               {items.map((item) => (
@@ -179,6 +195,7 @@ export default function WishlistPage() {
                         <button
                           type="button"
                           title="Remove from wishlist"
+                          aria-label={`Remove ${item.title} from the wishlist`}
                           disabled={removingId === item.product_id}
                           onClick={() => handleRemove(item.product_id)}
                           className="w-8 h-8 rounded-full bg-black/60 hover:bg-rose-500/80 text-zinc-400 hover:text-white border border-white/10 flex items-center justify-center transition-colors shadow-md"
@@ -210,7 +227,7 @@ export default function WishlistPage() {
                   <div className="pt-4 mt-2 border-t border-white/5 flex items-center justify-between">
                     <div>
                       <div className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">
-                        Best Tracked Price
+                        Lowest price
                       </div>
                       <div className="text-lg font-black text-white font-mono tracking-tight">
                         {item.formatted_best_price}
@@ -222,7 +239,7 @@ export default function WishlistPage() {
                       onClick={() => playClickSound()}
                       className={`apple-button inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary} shadow-md transition-all`}
                     >
-                      <span>View Deal</span>
+                      <span>View product</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
                     </Link>
                   </div>

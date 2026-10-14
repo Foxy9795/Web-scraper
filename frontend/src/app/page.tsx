@@ -3,13 +3,12 @@ import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 
 export const metadata: Metadata = {
-  title: "PriceHound Gen 6 — Autonomous Price Intelligence & Tracking",
+  title: "PriceHound | Your tracked prices",
   description:
-    "Real-time price tracking, historical 90-day charts, and automated cross-store discovery across 850+ enterprise retailers with zero synthetic data.",
+    "The products you follow, the lowest price right now, and the price history PriceHound has recorded.",
   openGraph: {
-    title: "PriceHound Gen 6 — Autonomous Price Intelligence",
-    description:
-      "Track prices live across Amazon, Walmart, Target, Newegg, Nike, Flipkart and 850+ retailers.",
+    title: "PriceHound | Your tracked prices",
+    description: "Track the price of the things you want to buy and see how it has moved.",
     type: "website",
   },
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./themes.css";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -7,8 +8,8 @@ import { AppShell } from "@/components/AppShell";
 import { AuthModal } from "@/components/AuthModal";
 
 export const metadata: Metadata = {
-  title: "PriceHound Gen 6 | Authentic Multi-Store Price Comparison & Deal Radar",
-  description: "Real-time price tracking and comparison covering 850+ US, Indian, and Global retailers with authentic data provenance, 90-day history, and live deal analytics.",
+  title: "PriceHound | Price tracker",
+  description: "Track the price of the things you want to buy, compare stores, and see the price history PriceHound has actually recorded.",
 };
 
 export default function RootLayout({

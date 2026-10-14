@@ -382,7 +382,10 @@ export const fetchProductDetail = async (
     cacheKey,
     async () => {
       const res = await fetch(`${API_BASE}/products/${id}?currency=${currency}`);
-      if (!res.ok) throw new Error("Failed to fetch product details");
+      if (!res.ok) {
+        // `status` lets the page tell "this product does not exist" (404) from "the server could not answer" (anything else).
+        throw Object.assign(new Error("Failed to fetch product details"), { status: res.status });
+      }
       return res.json();
     },
     forceRefresh
@@ -821,6 +824,8 @@ export interface DiscountAuthenticityData {
   explanation?: string;
   stacking_tips?: string[];
   data_points_analyzed?: number;
+  /** False until the product has 3+ readings over 7+ days; no "inflated" or "genuine" verdict is made before that. */
+  enough_history?: boolean;
 }
 
 export interface SentimentDriftData {

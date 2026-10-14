@@ -21,7 +21,7 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
         title={`Authentic live data scraped via ${scrapeLayer || "Engine"}`}
       >
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 stroke-[2.5]" />
-        <span>LIVE SCRAPED</span>
+        <span>Read from the store page</span>
         {scrapeLayer && (
           <span className="text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded-full text-emerald-300 font-mono">
             {scrapeLayer}
@@ -69,11 +69,11 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-300 border border-rose-500/20 backdrop-blur-md ${className}`}
-      title="Live scrape failed across all layers"
+      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass-pill text-zinc-400 ${className}`}
+      title="PriceHound has no record of where this price came from"
     >
-      <XCircle className="w-3.5 h-3.5 text-rose-400 stroke-[2.5]" />
-      <span>UNAVAILABLE</span>
+      <XCircle className="w-3.5 h-3.5 text-zinc-400 stroke-[2.5]" aria-hidden="true" />
+      <span>Source not recorded</span>
     </span>
   );
 };

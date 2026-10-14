@@ -98,8 +98,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: "nav-stores",
-        title: "850+ Store Directory",
-        subtitle: "Browse verified US, Indian, and Global retailers",
+        title: "Stores",
+        subtitle: "The stores PriceHound reads prices from",
         category: "Navigation",
         icon: StoreIcon,
         action: () => router.push("/stores"),
@@ -340,7 +340,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products, 850+ stores, currencies, themes, routes..."
+              placeholder="Search products, stores, currencies, themes, pages"
               className="w-full bg-transparent text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none font-medium"
             />
             {query && (

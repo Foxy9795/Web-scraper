@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Check, ShieldCheck, Zap, Loader2 } from "lucide-react";
+import { Plus, Check, Loader2 } from "lucide-react";
 import { StoreMark } from "./atoms";
 import { useCurrency } from "@/context/CurrencyContext";
 import { fetchDeals, DealItem, getOptimizedImageUrl } from "@/lib/api";
@@ -159,7 +159,7 @@ export const ArbitrageStream: React.FC<{
 
   return (
     <div
-      className={`flex flex-col justify-between rounded-[28px] border border-white/10 bg-[#111217]/95 p-5 backdrop-blur-2xl shadow-xl ${className}`}
+      className={`flex flex-col justify-between rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl ${className}`}
       data-testid="arbitrage-stream-card"
     >
       {/* Stream Header */}
@@ -171,21 +171,18 @@ export const ArbitrageStream: React.FC<{
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
             </span>
             <span className="font-display text-sm font-bold uppercase tracking-[0.14em] text-white">
-              Live Arbitrage Feed
+              Price drops
             </span>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5 py-1 text-[11px] font-semibold text-slate-300 border border-white/[0.08]">
-            <Zap className="h-3 w-3 text-amber-400" />
-            <span>850 Stores</span>
-          </div>
+
         </div>
 
         {/* Live List Items */}
         {isLoading && items.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-400 text-xs">
             <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-            <span>Connecting to live store feeds...</span>
+            <span>Loading price drops...</span>
           </div>
         ) : items.length > 0 ? (
           <ul className="mt-4 space-y-2.5">
@@ -265,8 +262,10 @@ export const ArbitrageStream: React.FC<{
                           : "border-white/10 bg-white/5 text-slate-300 hover:border-white/30 hover:bg-white/10 hover:text-white"
                       }`}
                       title={isTracked ? "Tracking" : "Track price"}
+                      aria-label={isTracked ? `Tracking ${item.name}` : `Track the price of ${item.name}`}
+                      aria-pressed={isTracked}
                     >
-                      {isTracked ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                      {isTracked ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
                     </button>
                   </motion.li>
                 );
@@ -275,18 +274,14 @@ export const ArbitrageStream: React.FC<{
           </ul>
         ) : (
           <div className="py-8 text-center text-zinc-500 text-xs">
-            Monitoring 850 stores for drops...
+            No price drops right now.
           </div>
         )}
       </div>
 
       {/* Footer Verified Seal */}
       <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400">
-        <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>Extractive Verified</span>
-        </span>
-        <span className="text-slate-400 font-mono text-[10px]">Autonomous Stream</span>
+        <span className="text-slate-400">Prices are the ones PriceHound last read at each store.</span>
       </div>
     </div>
   );

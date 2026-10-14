@@ -1,128 +1,67 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
-import { TrendingDown, ShieldCheck, ShoppingBag, Zap } from "lucide-react";
+import { TrendingDown, ShoppingBag, Zap, Store } from "lucide-react";
 import { ProductItem } from "@/lib/api";
-import { useSettings, isColorLight } from "@/context/SettingsContext";
 
 interface DashboardMetricsStripProps {
   products: ProductItem[];
   currencySymbol: string;
 }
 
-export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
-  products,
-  currencySymbol,
-}) => {
-  const { themeConfig, backgroundColor } = useSettings();
-  const isLightMode = isColorLight(backgroundColor);
+/**
+ * Four plain counts about the products on screen. Savings are the gap to each store's own list price, and are only added up for products
+ * whose price and list price are both in the display currency (a list price in another currency is never mixed in).
+ */
+export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({ products, currencySymbol }) => {
+  let gapTotal = 0;
+  let belowList = 0;
+  let storeListings = 0;
 
-  // Aggregate statistics
-  const totalTracked = products.length;
-  
-  // Calculate total savings across all deals
-  let totalSavings = 0;
-  let discountedCount = 0;
-  let maxDiscountPercent = 0;
-
-  products.forEach((p) => {
-    const orig = p.original_price_converted || p.original_price;
-    const curr = p.best_price;
-    if (orig && curr && orig > curr) {
-      const diff = orig - curr;
-      totalSavings += diff;
-      discountedCount += 1;
-      const pct = Math.round((diff / orig) * 100);
-      if (pct > maxDiscountPercent) {
-        maxDiscountPercent = pct;
-      }
+  for (const p of products) {
+    storeListings += p.store_count || 0;
+    const price = p.best_price;
+    const list = p.original_price_converted;
+    if (typeof price === "number" && typeof list === "number" && price > 0 && list > price) {
+      gapTotal += list - price;
+      belowList += 1;
     }
-  });
+  }
 
   const cards = [
+    { title: "Products tracked", value: String(products.length), note: products.length === 1 ? "product" : "products on this page", icon: ShoppingBag },
     {
-      title: "Tracked Products",
-      value: totalTracked.toString(),
-      subtext: "Live multi-store sync",
-      icon: ShoppingBag,
-      color: "from-zinc-800/40 to-zinc-900/60",
-      iconColor: isLightMode ? "text-zinc-700" : "text-zinc-300",
-      badge: "Real-time",
-    },
-    {
-      title: "Total Savings Found",
-      value: totalSavings > 0 ? `${currencySymbol}${totalSavings.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : `${currencySymbol}0`,
-      subtext: `Across ${discountedCount} active deals`,
-      icon: TrendingDown,
-      color: "from-emerald-500/20 to-teal-500/20",
-      iconColor: isLightMode ? "text-emerald-600" : "text-emerald-400",
-      badge: maxDiscountPercent > 0 ? `Up to ${maxDiscountPercent}% OFF` : "Best Price",
-    },
-    {
-      title: "Price Drops Active",
-      value: discountedCount.toString(),
-      subtext: "Below retail MSRP",
+      title: "Below list price",
+      value: String(belowList),
+      note: belowList === 1 ? "product is under its store's list price" : "products are under their store's list price",
       icon: Zap,
-      color: "from-amber-500/20 to-orange-500/20",
-      iconColor: isLightMode ? "text-amber-600" : "text-amber-400",
-      badge: "Live Sale",
     },
     {
-      title: "Stores Monitored",
-      value: "850+",
-      subtext: "US, UK, EU, IN, JP",
-      icon: ShieldCheck,
-      color: "from-purple-500/20 to-pink-500/20",
-      iconColor: isLightMode ? "text-purple-600" : "text-purple-400",
-      badge: "In-Stock Verified",
+      title: "Gap to list prices",
+      value: `${currencySymbol}${gapTotal.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+      note: "added up across those products",
+      icon: TrendingDown,
     },
+    { title: "Store listings", value: String(storeListings), note: "prices being followed", icon: Store },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      {cards.map((c, idx) => {
+    <section aria-label="Catalog summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+      {cards.map((c) => {
         const Icon = c.icon;
         return (
-          <motion.div
-            key={c.title}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: idx * 0.08 }}
-            className={`rounded-2xl p-4 sm:p-5 border relative overflow-hidden group hover:-translate-y-0.5 transition-all duration-300 shadow-xl ${
-              isLightMode
-                ? "bg-white border-black/10 shadow-sm"
-                : "bg-gradient-to-b from-[#16161b] to-[#101014] border-white/[0.08] hover:border-white/20 shadow-lg"
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2 relative z-10">
-              <span className={`text-xs font-medium uppercase tracking-wider text-zinc-400`}>
-                {c.title}
-              </span>
-              <div className={`p-2 rounded-xl border ${
-                isLightMode ? "bg-black/[0.04] border-black/10" : "bg-white/[0.05] border-white/10"
-              } ${c.iconColor}`}>
+          <div key={c.title} className="rounded-2xl p-4 sm:p-5 border border-[var(--border)] bg-[var(--surface)] min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--foreground-muted)]">{c.title}</h3>
+              <span className="p-2 rounded-xl border border-[var(--border)] bg-[var(--pill-bg)] text-[var(--accent-text)]" aria-hidden="true">
                 <Icon className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="flex items-baseline gap-2 relative z-10 mb-1">
-              <span className={`text-2xl sm:text-3xl font-black tracking-tight text-white`}>
-                {c.value}
               </span>
             </div>
-
-            <div className="mt-2.5 flex items-center justify-between relative z-10 pt-2 border-t border-white/[0.06]">
-              <span className={`text-xs text-zinc-500`}>
-                {c.subtext}
-              </span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border bg-emerald-500/10 text-emerald-400 border-emerald-500/20`}>
-                {c.badge}
-              </span>
-            </div>
-          </motion.div>
+            <div className="text-2xl sm:text-3xl font-black tracking-tight tabular-nums text-[var(--foreground)] break-words">{c.value}</div>
+            <p className="mt-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--foreground-muted)]">{c.note}</p>
+          </div>
         );
       })}
-    </div>
+    </section>
   );
 };

@@ -73,11 +73,11 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
       id: "ai_dossier" as TabType,
       label: "Deal check",
       icon: Sparkles,
-      badge: data?.ai_dossier?.recommendation || "Deal check",
+      badge: data?.ai_dossier?.recommendation,
       badgeColor:
         data?.ai_dossier?.recommendation === "BUY NOW"
           ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-          : "bg-indigo-500/20 text-indigo-300 border-indigo-500/30",
+          : "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[var(--accent-text)] border-[var(--accent)]",
     },
     {
       id: "movement" as TabType,
@@ -88,16 +88,16 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
     },
     {
       id: "ghost" as TabType,
-      label: "Ghost Pricing",
+      label: "Ghost pricing",
       icon: ShieldAlert,
       badge: data?.ghost_pricing.has_discrimination ? `${data.ghost_pricing.max_savings_pct}% Var` : undefined,
       badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
     },
     {
       id: "discount_auth" as TabType,
-      label: "Fake Discount Radar",
+      label: "Discount check",
       icon: Percent,
-      badge: data?.discount_authenticity?.is_fake_discount ? "Fake Sale" : undefined,
+      badge: data?.discount_authenticity?.is_fake_discount && data.discount_authenticity.enough_history !== false ? "Inflated list price" : undefined,
       badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
     },
     {
@@ -116,21 +116,21 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
     },
     {
       id: "geo" as TabType,
-      label: "Global Arbitrage",
+      label: "Other countries",
       icon: Globe,
       badge: data?.geo_arbitrage.has_arbitrage ? `Save ${currencySymbol}${data.geo_arbitrage.max_global_savings.toFixed(0)}` : undefined,
       badgeColor: "bg-zinc-800/80 text-zinc-200 border-zinc-700",
     },
     {
       id: "spec" as TabType,
-      label: "Spec & Metric Cost",
+      label: "Specs and unit cost",
       icon: Cpu,
       badge: data ? `${data.spec_intelligence.spec_integrity_score}% Full` : undefined,
       badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/30",
     },
     {
       id: "depreciation" as TabType,
-      label: "TCO & Resale Curve",
+      label: "Cost over time",
       icon: TrendingDown,
       badge: data ? `Mo ${data.depreciation.optimal_exit_month}` : undefined,
       badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
@@ -138,7 +138,7 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
   ];
 
   return (
-    <section className="mt-12">
+    <section aria-label="More checks on this product" className="mt-12">
       {/* Section Header */}
       <div className="flex items-center justify-between gap-4 mb-5">
         <div className="flex items-center gap-2.5">
@@ -146,14 +146,9 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg sm:text-xl font-black text-white tracking-tight flex items-center gap-2">
-              <span>PriceHound Intelligence Suite</span>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-400/40">
-                PRO ACTIVE
-              </span>
-            </h3>
+            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">More checks on this product</h2>
             <p className="text-xs text-zinc-400">
-              Forensic anti-profiling radar, fake discount detection, review quality drift, price matching dossiers & TCO models.
+              Price movement, a discount check, other countries and more. Each one says when there is not enough data to tell.
             </p>
           </div>
         </div>
@@ -168,7 +163,7 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
         />
 
         {/* Tab Navigation Pill Bar */}
-        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-black/40 border border-white/10 mb-6 backdrop-blur-md">
+        <div role="tablist" aria-label="Checks on this product" className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-black/40 border border-white/10 mb-6 backdrop-blur-md">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -176,21 +171,22 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
               <button
                 key={tab.id}
                 type="button"
-                aria-label={`Switch to ${tab.label} tab`}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => {
                   playClickSound();
                   setActiveTab(tab.id);
                 }}
-                className={`apple-button relative flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
+                className={`apple-button relative flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-200 ${
                   isActive
                     ? "bg-white/15 text-white shadow-md border border-white/20"
                     : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? themeConfig.accentText : "text-zinc-400"}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? themeConfig.accentText : "text-zinc-400"}`} aria-hidden="true" />
                 <span>{tab.label}</span>
                 {tab.badge && (
-                  <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full border ${tab.badgeColor}`}>
+                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${tab.badgeColor}`}>
                     {tab.badge}
                   </span>
                 )}
@@ -207,13 +203,13 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
 
         {/* Content Area */}
         {isLoading ? (
-          <div className="h-64 flex flex-col items-center justify-center gap-3 text-zinc-400 text-xs font-mono">
-            <Activity className="w-6 h-6 animate-spin text-emerald-400" />
-            <span>Computing forensic multi-persona and international intelligence...</span>
+          <div role="status" className="h-64 flex flex-col items-center justify-center gap-3 text-zinc-400 text-sm">
+            <Activity className="w-6 h-6 animate-spin text-[var(--accent-text)]" aria-hidden="true" />
+            <span>Loading the checks...</span>
           </div>
         ) : error || !data ? (
-          <div className="p-8 text-center text-zinc-400 text-xs font-mono border border-dashed border-white/10 rounded-2xl">
-            {error || "Unable to load intelligence data at this time."}
+          <div role="alert" className="p-8 text-center text-zinc-400 text-sm border border-dashed border-white/10 rounded-2xl">
+            Could not load these checks{error ? `: ${error}` : "."}
           </div>
         ) : (
           <AnimatePresence mode="wait">

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
+  Bell,
   Plus,
   Flame,
   Layers,
@@ -55,9 +56,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
   }, [pathname]);
 
   const navLinks = [
-    { href: "/", label: "Catalog", icon: Search, badge: "Live" },
-    { href: "/deals", label: "Live Feed", icon: Flame, badge: "850+" },
-    { href: "/stores", label: "Stores", icon: StoreIcon, badge: "850+" },
+    { href: "/", label: "Catalog", icon: Search },
+    { href: "/deals", label: "Live Feed", icon: Flame },
+    { href: "/alerts", label: "Alerts", icon: Bell },
+    { href: "/stores", label: "Stores", icon: StoreIcon },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -108,12 +110,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                   <span className="font-bold text-sm text-white tracking-tight">
                     PriceHound
                   </span>
-                  <span className={`text-[9px] uppercase font-mono px-1.5 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
-                    Gen 5
-                  </span>
                 </div>
-                <span className="text-[10px] text-zinc-400 font-mono">
-                  850+ Retailers
+                <span className="text-[11px] text-zinc-400">
+                  Price tracker
                 </span>
               </motion.div>
             )}
@@ -125,8 +124,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
               playClickSound();
               toggleSidebar();
             }}
-            className="hidden lg:flex p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
-            title={isSidebarExpanded ? "Collapse Sidebar" : "Expand Sidebar"}
+            className="hidden lg:flex p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
+            aria-label={isSidebarExpanded ? "Collapse the sidebar" : "Expand the sidebar"}
+            title={isSidebarExpanded ? "Collapse the sidebar" : "Expand the sidebar"}
           >
             {isSidebarExpanded ? (
               <PanelLeftClose className="w-4 h-4" />
@@ -149,16 +149,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
               className={`w-full apple-button flex items-center justify-center gap-2 rounded-2xl font-bold transition-all shadow-lg ${themeConfig.buttonPrimary} ${
                 isSidebarExpanded ? "py-3 px-4 text-xs" : "p-3 text-xs"
               }`}
-              title="Track Any Store URL"
+              title="Track a product"
+              aria-label="Track a product"
             >
-              <Plus className="w-4 h-4 stroke-[3]" />
-              {isSidebarExpanded && <span>Track Product</span>}
+              <Plus className="w-4 h-4 stroke-[3]" aria-hidden="true" />
+              {isSidebarExpanded && <span>Track product</span>}
             </button>
           </div>
         )}
 
         {/* Navigation List */}
-        <nav className="space-y-1.5">
+        <nav aria-label="Main" className="space-y-1.5">
           {navLinks.map((link) => {
             const Icon = link.icon;
             const isActive = pathname === link.href;
@@ -168,6 +169,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                 key={link.href}
                 href={link.href}
                 onClick={handleNavClick}
+                aria-current={isActive ? "page" : undefined}
+                aria-label={isSidebarExpanded ? undefined : link.label}
                 className={`relative flex items-center gap-3 rounded-2xl font-medium transition-all group overflow-hidden ${
                   isSidebarExpanded ? "px-3.5 py-2.5 text-xs" : "p-3 justify-center text-xs"
                 } ${
@@ -191,19 +194,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                   className={`w-4 h-4 flex-shrink-0 transition-colors ${
                     isActive ? themeConfig.accentText : "text-zinc-400 group-hover:text-white"
                   }`}
+                  aria-hidden="true"
                 />
 
                 {isSidebarExpanded && (
                   <div className="flex-1 flex items-center justify-between min-w-0">
                     <span className="truncate">{link.label}</span>
 
-                    <div className="flex items-center gap-1.5">
-                      {link.badge && (
-                        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/5">
-                          {link.badge}
-                        </span>
-                      )}
-                    </div>
                   </div>
                 )}
               </Link>
@@ -238,10 +235,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                 playClickSound();
                 logout();
               }}
-              className="p-1 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/10 transition"
-              title="Sign Out"
+              className="p-2 rounded-xl text-zinc-400 hover:text-rose-400 hover:bg-white/10 transition"
+              title="Sign out"
+              aria-label="Sign out"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         )}
@@ -266,10 +264,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
             <Link
               href="/settings"
               onClick={handleNavClick}
-              className="p-1.5 rounded-xl hover:bg-white/5 text-zinc-400 hover:text-white transition-colors"
-              title="Change Theme & Physics"
+              className="p-2 rounded-xl hover:bg-white/5 text-zinc-400 hover:text-white transition-colors"
+              title="Change theme and motion"
+              aria-label="Change theme and motion"
             >
-              <Sliders className="w-3.5 h-3.5" />
+              <Sliders className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
         ) : (
@@ -279,6 +278,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
               onClick={handleNavClick}
               className="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white/5 transition-colors"
               title={`Theme: ${themeConfig.name}`}
+              aria-label={`Theme: ${themeConfig.name}. Open settings`}
             >
               <div
                 className="w-3 h-3 rounded-full"
@@ -330,15 +330,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                   >
                     P
                   </div>
-                  <span className="text-sm font-bold text-white">PriceHound Gen 5</span>
+                  <span className="text-sm font-bold text-white">PriceHound</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setIsMobileSidebarOpen(false)}
+                  aria-label="Close the menu"
                   className="p-2 rounded-full text-zinc-400 hover:text-white"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 

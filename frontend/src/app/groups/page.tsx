@@ -248,7 +248,7 @@ export default function GroupsPage() {
             </h3>
             <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
               {!isAuthenticated
-                ? "Sign in to track split-cart prices across 850+ stores, monitor budget health, and sync your project builds."
+                ? "Sign in to group products into bundles, see the basket price across stores, and keep your bundles between visits."
                 : "Create your first project bundle to group products together and track multi-store basket prices."}
             </p>
             <div className="flex items-center justify-center gap-3">

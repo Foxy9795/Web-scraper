@@ -53,13 +53,13 @@ export default function DealsPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-amber-500/10 text-amber-400 border border-amber-500/25 mb-3">
               <Flame className="w-3.5 h-3.5 text-amber-400" />
-              <span>Real-Time Arbitrage & Steals</span>
+              <span>Price drops</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight flex items-center gap-3">
-              Live Arbitrage Feed
+              Price drops
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-              Authentic price drops and cross-retailer arbitrage gaps calculated from live verified pricing across 850 stores.
+              Products priced below their store&apos;s own list price, from the prices PriceHound has read.
             </p>
           </div>
         </div>
@@ -95,11 +95,11 @@ export default function DealsPage() {
             <Loader2 className="w-8 h-8 text-emerald-400 animate-spin" />
           </div>
         ) : deals.length === 0 ? (
-          <div className="p-16 text-center rounded-2xl bg-[#121215] border border-white/[0.08]">
+          <div className="p-16 text-center rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
             <TrendingDown className="w-12 h-12 text-zinc-600 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-zinc-300">No active deals found in this category</h3>
+            <h3 className="text-base font-bold text-zinc-300">No price drops in this category</h3>
             <p className="text-xs text-zinc-500 mt-1">
-              PriceHound continuously monitors live price drops across all 850 stores.
+              When a tracked product is priced below its list price, it shows up here.
             </p>
           </div>
         ) : (

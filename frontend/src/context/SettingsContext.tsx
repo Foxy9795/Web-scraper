@@ -599,6 +599,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  // Lets CSS (themes.css) switch animation off for the in-app "Reduced" motion setting, as it already does for the OS-level preference.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (animationStyle === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
+    else document.documentElement.removeAttribute("data-motion");
+  }, [animationStyle]);
+
   const setBackgroundColor = (_color: string) => {
     // Theme strictly dictates background canvas
   };

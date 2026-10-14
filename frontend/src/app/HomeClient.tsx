@@ -8,14 +8,13 @@ import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
 import { CatalogViews, CatalogView, CATALOG_VIEWS, CATALOG_VIEW_STORAGE_KEY, isCatalogView } from "@/components/catalog/CatalogViews";
 import { useCatalogRows } from "@/components/catalog/useCatalogRows";
-import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
 import {
   Search,
   RefreshCw,
   ShoppingBag,
-  ShieldCheck,
   ArrowUpDown,
+  AlertCircle,
 } from "lucide-react";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
@@ -30,6 +29,7 @@ export default function HomeClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"default" | "discount" | "price_asc" | "price_desc" | "stores">("default");
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [view, setViewState] = useState<CatalogView>("grid");
 
   // The chosen layout is remembered between visits (read after mount so server and first client render agree).
@@ -69,6 +69,7 @@ export default function HomeClient() {
     if (products.length === 0) {
       setIsLoading(true);
     }
+    setLoadError(false);
     try {
       const data = await fetchProducts(
         currency,
@@ -79,6 +80,7 @@ export default function HomeClient() {
       setProducts(data.products || []);
     } catch (err) {
       console.error("Failed to load products", err);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
@@ -136,10 +138,10 @@ export default function HomeClient() {
 
   return (
     <IOSPageTransition>
-      <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 selection:bg-accent selection:text-black">
+      <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 selection:bg-accent selection:text-[var(--on-accent)]">
         
         {/* Apple-Style Cohesive Centered Hero Section */}
-        <div className="relative mb-8 text-center pt-2">
+        <div className="relative mb-8 text-center pt-2 overflow-x-clip">
           
           {/* Ambient Lighting Spotlights */}
           <div
@@ -151,21 +153,15 @@ export default function HomeClient() {
           />
 
           <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center">
-            {/* Authenticity Cert Badge */}
-            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} mb-5 border ${themeConfig.accentBorder} shadow-lg`}>
-              <ShieldCheck className="w-4 h-4" />
-              <span>100% Live Scraped • Zero Synthetic Placeholders</span>
-            </div>
-
             {/* Main Headline */}
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-tight mb-4">
-              <span>Price Comparison, </span>
-              <span className="text-zinc-400 font-medium whitespace-nowrap">Re-engineered.</span>
+            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-tight mb-4 break-words">
+              <span>What you are watching, </span>
+              <span className="text-zinc-400 font-medium">and what it costs.</span>
             </h1>
 
             {/* Subtitle */}
             <p className="text-sm sm:text-base lg:text-lg text-zinc-400 max-w-3xl leading-relaxed mb-8">
-              Autonomous real-time tracking across 850+ enterprise retailers with verified 90-day price history and live cross-store discovery.
+              Every product you follow, with the lowest price right now and the price history PriceHound has actually recorded for it.
             </p>
 
             {/* Centered Integrated Search Bar */}
@@ -174,7 +170,7 @@ export default function HomeClient() {
                 <Search className="w-5 h-5 text-zinc-400 flex-shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search across Nike, Amazon, Walmart, Target, Flipkart..."
+                  placeholder="Search your tracked products"
                   value={searchQuery}
                   aria-label="Search catalog products"
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -184,15 +180,15 @@ export default function HomeClient() {
                 <div className="flex items-center gap-2 pr-1.5">
                   <button
                     type="button"
-                    title="Sync and refresh catalog"
-                    aria-label="Sync and refresh catalog"
+                    title="Reload the catalog"
+                    aria-label="Reload the catalog"
                     onClick={() => {
                       playClickSound();
                       loadData(true);
                     }}
-                    className="p-2.5 rounded-full text-zinc-400 hover:text-white transition-colors apple-button"
+                    className="p-3 rounded-full text-zinc-400 hover:text-white transition-colors apple-button"
                   >
-                    <RefreshCw className={`w-4 h-4 ${isLoading ? `animate-spin ${themeConfig.accentText}` : ""}`} />
+                    <RefreshCw className={`w-4 h-4 ${isLoading ? `animate-spin ${themeConfig.accentText}` : ""}`} aria-hidden="true" />
                   </button>
 
                   <motion.button
@@ -200,7 +196,7 @@ export default function HomeClient() {
                     whileTap={animationStyle === "reduced" ? {} : { scale: 0.96 }}
                     transition={springTransition}
                     type="submit"
-                    aria-label="Submit search query"
+                    aria-label="Search"
                     className={`apple-button px-6 py-2.5 rounded-full text-xs sm:text-sm font-bold ${themeConfig.buttonPrimary} shadow-lg transition-colors`}
                   >
                     Search
@@ -210,16 +206,14 @@ export default function HomeClient() {
             </form>
 
             {/* Fluid Category Filter Pills with Sliding Indicator */}
-            <div className="flex items-center justify-center flex-wrap gap-2 pt-1" role="tablist" aria-label="Product categories">
+            <div className="flex items-center justify-center flex-wrap gap-2 pt-1" role="group" aria-label="Product categories">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat;
                 return (
                   <button
                     key={cat}
                     type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    aria-label={`Filter by category ${cat}`}
+                    aria-pressed={isSelected}
                     data-active={isSelected ? "true" : "false"}
                     onClick={() => {
                       if (isSelected) return;
@@ -228,7 +222,7 @@ export default function HomeClient() {
                     }}
                     className={`relative apple-button px-4 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium whitespace-nowrap transition-colors duration-200 select-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                       isSelected
-                        ? "text-black font-bold shadow-md"
+                        ? "text-[var(--on-accent)] font-bold shadow-md"
                         : "apple-glass-pill text-zinc-400 hover:text-white"
                     }`}
                   >
@@ -236,11 +230,11 @@ export default function HomeClient() {
                       <motion.div
                         layoutId="active-category-pill"
                         className="absolute inset-0 rounded-full -z-10"
-                        style={{ background: themeConfig.primaryColor }}
+                        style={{ background: "var(--accent)" }}
                         transition={springTransition}
                       />
                     )}
-                    <span className={isSelected ? "text-black font-bold" : ""}>{cat}</span>
+                    <span className={isSelected ? "font-bold" : ""}>{cat}</span>
                   </button>
                 );
               })}
@@ -270,7 +264,7 @@ export default function HomeClient() {
                   type="button"
                   aria-pressed={view === v.id}
                   onClick={() => setView(v.id)}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition-colors ${view === v.id ? themeConfig.pillActiveBg : "text-zinc-400 hover:text-white"}`}
+                  className={`px-3 py-2 rounded-lg font-bold transition-colors ${view === v.id ? themeConfig.pillActiveBg : "text-zinc-400 hover:text-white"}`}
                 >
                   {v.label}
                 </button>
@@ -300,8 +294,15 @@ export default function HomeClient() {
         </div>
 
         {/* Big Impact Product Showcase Grid with Skeletons */}
-        {isLoading ? (
-          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"} aria-live="polite">
+        {loadError && !isLoading && sortedProducts.length === 0 ? (
+          <div role="alert" className="pd-panel text-center max-w-md mx-auto my-12 py-10">
+            <AlertCircle className="w-10 h-10 mx-auto mb-3 pd-muted" aria-hidden="true" />
+            <h3 className="text-lg font-extrabold pd-fg">Could not load your products</h3>
+            <p className="text-sm pd-muted mt-2 mb-5">PriceHound could not be reached. Check that the app is running, then try again.</p>
+            <button type="button" className="pd-btn" onClick={() => { playClickSound(); loadData(true); }}>Try again</button>
+          </div>
+        ) : isLoading ? (
+          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"} role="status" aria-busy="true" aria-label="Loading your products">
             {[...Array(8)].map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
@@ -320,13 +321,15 @@ export default function HomeClient() {
             ))}
           </div>
         ) : (
-          <div className="apple-glass rounded-3xl p-12 text-center max-w-md mx-auto my-12 border border-white/5">
-            <ShoppingBag className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-            <h3 className="text-base font-bold text-white mb-1">No products found</h3>
-            <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
+          <div className="pd-panel text-center max-w-md mx-auto my-12 py-10">
+            <ShoppingBag className="w-12 h-12 mx-auto mb-4 pd-muted" aria-hidden="true" />
+            <h3 className="text-lg font-extrabold pd-fg mb-1">{searchQuery || selectedCategory !== "All" ? "No products found" : "Nothing tracked yet"}</h3>
+            <p className="text-sm pd-muted mb-6 leading-relaxed">
               {searchQuery
-                ? `No matching items found for "${searchQuery}". Try a different search term or track a new store URL.`
-                : "No products currently tracked in this category."}
+                ? `No tracked product matches "${searchQuery}". Try a different word, or track a new product with its link.`
+                : selectedCategory !== "All"
+                ? "No tracked product is in this category."
+                : "Use Track product at the top and paste the link of a product page. It will appear here with its price."}
             </p>
             {searchQuery && (
               <button

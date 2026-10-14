@@ -558,13 +558,13 @@ export default function SettingsPage() {
           <div>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} ${themeConfig.accentBorder} mb-3 shadow-sm`}>
               <Sliders className="w-3.5 h-3.5" />
-              <span>Control Center & Settings</span>
+              <span>Settings</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
               Settings & Preferences
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-              Manage developer API keys, alert batching cadence, purchase price-protection radar, visual themes, webhooks, and cloud integrations.
+              Themes, currency, alert delivery, exports and the other options for how PriceHound looks and notifies you.
             </p>
           </div>
 
@@ -588,15 +588,15 @@ export default function SettingsPage() {
                 <Flame className="w-4 h-4" />
               </div>
               <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Arbitrage
+                Drops
               </span>
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors flex items-center gap-1">
-                <span>Deals Radar</span>
+                <span>Price drops</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Live price drops & spreads</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Products below list price</div>
             </div>
           </Link>
 
@@ -610,15 +610,15 @@ export default function SettingsPage() {
                 <StoreIcon className="w-4 h-4" />
               </div>
               <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                850 Feeds
+                Stores
               </span>
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors flex items-center gap-1">
-                <span>Store Directory</span>
+                <span>Stores</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Retailer health & DOM status</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">The stores PriceHound reads</div>
             </div>
           </Link>
 
@@ -637,7 +637,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1">
-                <span>Saved Watchlist</span>
+                <span>Wishlist</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
               <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Tracked target prices</div>
@@ -659,10 +659,10 @@ export default function SettingsPage() {
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors flex items-center gap-1">
-                <span>Buying Groups</span>
+                <span>Bundles</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Cart budgets & pooling</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Group products, see the basket</div>
             </div>
           </Link>
 
@@ -675,16 +675,13 @@ export default function SettingsPage() {
               <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                100%
-              </span>
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-rose-400 transition-colors flex items-center gap-1">
-                <span>Forensic Audit</span>
+                <span>Data checks</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Telemetry & health checks</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Is the stored data consistent</div>
             </div>
           </Link>
         </div>
@@ -781,7 +778,7 @@ export default function SettingsPage() {
               {/* Sidebar Footer Info Card */}
               <div className="pt-3 mt-3 border-t border-white/5 px-2 space-y-1">
                 <div className="text-[10px] text-zinc-500">
-                  Engine: <span className="text-zinc-300 font-mono">PriceHound Gen 5</span>
+                  App: <span className="text-zinc-300 font-mono">PriceHound</span>
                 </div>
                 <div className="text-[10px] text-zinc-500">
                   Currency: <span className="text-cyan-400 font-mono font-bold">{currency}</span>
@@ -830,7 +827,7 @@ export default function SettingsPage() {
                           }}
                           className={`px-3 py-1 rounded-full text-xs font-semibold capitalize transition-all ${
                             selectedThemeCategory === cat
-                              ? (isLightMode ? "bg-zinc-950 text-white shadow-sm" : "bg-white text-black shadow-sm")
+                              ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm"
                               : (isLightMode ? "text-zinc-600 hover:text-zinc-900" : "text-zinc-400 hover:text-white")
                           }`}
                         >
@@ -2121,7 +2118,7 @@ export default function SettingsPage() {
                         </h2>
                       </div>
                       <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Track hardware criteria across the catalog (e.g., &quot;Any RTX 4070 laptop under $1,100&quot;). PriceHound scans all 850 stores for matching specifications.
+                        Track hardware criteria across the catalog (e.g., &quot;Any RTX 4070 laptop under $1,100&quot;). PriceHound checks the products in your catalog for matching specifications.
                       </p>
                     </div>
 
@@ -2370,7 +2367,7 @@ export default function SettingsPage() {
                     </h2>
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    PriceHound Gen 5 operates with zero-synthetic guardrails, 8-layer anti-bot scraper cascade, and live currency normalization.
+                    Your theme, currency, layout and sign-in are remembered in this browser. Resetting clears them (you are signed out); tracked products stay saved.
                   </p>
 
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
@@ -2388,7 +2385,7 @@ export default function SettingsPage() {
                       {cacheResetMessage && (
                         <span className={`text-xs ${themeConfig.accentText} font-mono flex items-center gap-1`}>
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          All settings reset to defaults!
+                          Cleared. Reload the page to see the defaults.
                         </span>
                       )}
                       <button

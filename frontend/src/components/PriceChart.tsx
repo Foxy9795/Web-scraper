@@ -3,62 +3,70 @@
 import React, { useState, useMemo } from "react";
 import {
   Chart as ChartJS,
-  CategoryScale,
   LinearScale,
   PointElement,
   LineElement,
-  Title,
   Tooltip,
-  Legend,
   Filler,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { PriceHistoryPoint } from "@/lib/api";
-import { Sparkles, Layers } from "lucide-react";
+import { Layers } from "lucide-react";
 import { useSettings, isColorLight } from "@/context/SettingsContext";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
-import { parseUTCDate } from "@/lib/dateUtils";
+import { parseReadingTime } from "@/lib/priceEvidence";
+import { chartThemeFor, withAlpha } from "@/lib/chartTheme";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler
-);
+ChartJS.register(LinearScale, PointElement, LineElement, Tooltip, Filler);
 
 interface PriceChartProps {
   history: PriceHistoryPoint[];
   currencySymbol: string;
 }
 
-const STORE_PALETTE = [
-  { stroke: "#38bdf8", fill: "rgba(56, 189, 248, 0.08)" }, // Sky Blue
-  { stroke: "#a855f7", fill: "rgba(168, 85, 247, 0.08)" }, // Purple
-  { stroke: "#f59e0b", fill: "rgba(245, 158, 11, 0.08)" }, // Amber
-  { stroke: "#ec4899", fill: "rgba(236, 72, 153, 0.08)" }, // Pink
-  { stroke: "#06b6d4", fill: "rgba(6, 182, 212, 0.08)" },  // Cyan
-  { stroke: "#94a3b8", fill: "rgba(148, 163, 184, 0.08)" }, // Slate
+type Range = "all" | "30d" | "7d" | "24h";
+const RANGES: { id: Range; label: string; ms: number | null }[] = [
+  { id: "all", label: "All time", ms: null },
+  { id: "30d", label: "30 days", ms: 30 * 86_400_000 },
+  { id: "7d", label: "7 days", ms: 7 * 86_400_000 },
+  { id: "24h", label: "24 hours", ms: 86_400_000 },
 ];
 
-export const PriceChart: React.FC<PriceChartProps> = ({
-  history,
-  currencySymbol,
-}) => {
-  const { themeConfig, backgroundColor, playClickSound } = useSettings();
+interface Reading {
+  store: string;
+  t: number;
+  price: number;
+  primary: boolean;
+}
+
+function prefersReducedMotion(): boolean {
+  try {
+    return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Price history, one line per store. Every point is a reading the store actually returned at the time it was read: lines are drawn between
+ * readings only (no carried-forward prices), the time axis is to scale, and readings in a currency with no exchange rate are left off
+ * and counted, never plotted at an invented rate. Colours come from the active theme (lib/chartTheme.ts).
+ */
+export const PriceChart: React.FC<PriceChartProps> = ({ history, currencySymbol }) => {
+  const { theme, themeConfig, backgroundColor, playClickSound, animationStyle } = useSettings();
   const { currency, convertPrice } = useCurrency();
-  const isLightMode = isColorLight(backgroundColor);
+  const ct = chartThemeFor(theme, themeConfig.primaryColor, isColorLight(backgroundColor));
   const [hoveredStore, setHoveredStore] = useState<string | null>(null);
   const [activeFilterStore, setActiveFilterStore] = useState<string | null>(null);
-  const [timeRange, setTimeRange] = useState<"all" | "30d" | "7d" | "24h">("all");
+  const [range, setRange] = useState<Range>("all");
+  const [reduceMotion] = useState(() => prefersReducedMotion());
+  // The chart's clock, read once on mount (reading it during render is impure)
+  const [nowMs] = useState(() => Date.now());
 
   const safeHistory = useMemo(() => (Array.isArray(history) ? history : []), [history]);
 
-  // A chart is drawn in one currency. When the readings all share a currency that has no exchange rate to the display currency, the chart is drawn
-  // in that currency and labelled with it; readings are never plotted at an invented rate (and are left off when currencies are mixed).
+  // A chart is drawn in one currency. When the readings all share a currency with no exchange rate to the display currency, the chart is
+  // drawn in that currency and labelled with it.
   const nativeChartCurrency = useMemo(() => {
     const codes = new Set(safeHistory.map((h) => (h.currency || "USD").toUpperCase()));
     if (codes.size !== 1) return null;
@@ -68,409 +76,198 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const chartCurrency = nativeChartCurrency ?? currency;
   const chartSymbol = nativeChartCurrency ? getCurrencySymbol(nativeChartCurrency) : currencySymbol;
 
-  // 1. Sort all history points chronologically
-  const sorted = useMemo(() => {
-    if (safeHistory.length === 0) return [];
-    return [...safeHistory].sort(
-      (a, b) => parseUTCDate(a.recorded_at).getTime() - parseUTCDate(b.recorded_at).getTime()
-    );
-  }, [safeHistory]);
-
-  // The chart's clock, read once on mount (reading it during render is impure)
-  const [nowMs] = useState(() => Date.now());
-
-  // 2. Filter by selected time range
-  const filteredHistory = useMemo(() => {
-    if (timeRange === "all") return sorted;
-    const now = nowMs;
-    const rangeMs =
-      timeRange === "24h"
-        ? 24 * 3600 * 1000
-        : timeRange === "7d"
-        ? 7 * 24 * 3600 * 1000
-        : 30 * 24 * 3600 * 1000;
-
-    const filtered = sorted.filter(
-      (h) => now - parseUTCDate(h.recorded_at).getTime() <= rangeMs
-    );
-    return filtered.length > 0 ? filtered : sorted;
-  }, [sorted, timeRange, nowMs]);
-
-  // 3. Extract unique timestamps coalesced by time window (15-min buckets)
-  const timelineData = useMemo(() => {
-    const allTimes = Array.from(
-      new Set(filteredHistory.map((h) => h.recorded_at))
-    ).sort((a, b) => parseUTCDate(a).getTime() - parseUTCDate(b).getTime());
-
-    const coalescedMap = new Map<string, string>();
-    const canonicalTimestamps: string[] = [];
-
-    for (const t of allTimes) {
-      const tMs = parseUTCDate(t).getTime();
-      const lastCanonical = canonicalTimestamps[canonicalTimestamps.length - 1];
-      if (lastCanonical && tMs - parseUTCDate(lastCanonical).getTime() <= 15 * 60 * 1000) {
-        coalescedMap.set(t, lastCanonical);
-      } else {
-        canonicalTimestamps.push(t);
-        coalescedMap.set(t, t);
+  const { readings, leftOff } = useMemo(() => {
+    const out: Reading[] = [];
+    let skipped = 0;
+    for (const h of safeHistory) {
+      const when = parseReadingTime(h.recorded_at);
+      const price = convertPrice(h.price, h.currency || "USD", chartCurrency);
+      if (!when || price === null || !(price > 0)) {
+        skipped += 1;
+        continue;
       }
+      out.push({ store: h.store_name || "Retailer", t: when.getTime(), price, primary: Boolean(h.is_primary) });
     }
+    out.sort((a, b) => a.t - b.t);
+    return { readings: out, leftOff: skipped };
+  }, [safeHistory, convertPrice, chartCurrency]);
 
-    const dateCounts: { [key: string]: number } = {};
-    for (const t of canonicalTimestamps) {
-      const dStr = parseUTCDate(t).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-      dateCounts[dStr] = (dateCounts[dStr] || 0) + 1;
+  const rangeMs = RANGES.find((r) => r.id === range)?.ms ?? null;
+  const visible = useMemo(() => (rangeMs === null ? readings : readings.filter((r) => nowMs - r.t <= rangeMs)), [readings, rangeMs, nowMs]);
+
+  const stores = useMemo(() => {
+    const map = new Map<string, { primary: boolean; latest: number; count: number }>();
+    for (const r of visible) {
+      const cur = map.get(r.store) ?? { primary: false, latest: r.price, count: 0 };
+      cur.latest = r.price;
+      cur.count += 1;
+      if (r.primary) cur.primary = true;
+      map.set(r.store, cur);
     }
+    const names = Array.from(map.keys());
+    if (names.length > 0 && !names.some((n) => map.get(n)!.primary)) map.get(names[0])!.primary = true;
+    return map;
+  }, [visible]);
+  const storeNames = Array.from(stores.keys());
+  const spotlight = hoveredStore || activeFilterStore;
 
-    const hasIntraDayScrapes = Object.values(dateCounts).some((count) => count > 1);
-    const isShortSpan =
-      canonicalTimestamps.length >= 2 &&
-      parseUTCDate(canonicalTimestamps[canonicalTimestamps.length - 1]).getTime() -
-        parseUTCDate(canonicalTimestamps[0]).getTime() <
-        48 * 3600 * 1000;
+  const spanMs = visible.length > 1 ? visible[visible.length - 1].t - visible[0].t : 0;
+  const withTime = spanMs < 2 * 86_400_000;
+  const fmt = (ms: number, long = false) => {
+    const d = new Date(ms);
+    const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(long ? { year: "numeric" as const } : {}) });
+    return withTime || long ? `${date}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : date;
+  };
 
-    const labels = canonicalTimestamps.map((t) => {
-      const d = parseUTCDate(t);
-      if (hasIntraDayScrapes || isShortSpan) {
-        const datePart = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-        const timePart = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-        return `${datePart}, ${timePart}`;
-      }
-      return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    });
+  const colorFor = (name: string): string => {
+    const s = stores.get(name);
+    if (s?.primary) return ct.accent;
+    const others = storeNames.filter((n) => !stores.get(n)!.primary);
+    return ct.series[others.indexOf(name) % ct.series.length] ?? ct.series[0];
+  };
 
-    return { rawTimestamps: canonicalTimestamps, coalescedMap, labels };
-  }, [filteredHistory]);
-
-  // 4. Group history by retailer
-  const storeGroups = useMemo(() => {
-    const groups: {
-      [key: string]: {
-        pointsByTime: Map<string, number>;
-        isPrimary: boolean;
-        latestPrice: number;
-        currency: string;
-      };
-    } = {};
-
-    for (const h of filteredHistory) {
-      const sName = h.store_name || "Retailer";
-      const canonicalTime = timelineData.coalescedMap.get(h.recorded_at) || h.recorded_at;
-      const effectivePrice = convertPrice(h.price, h.currency || "USD", chartCurrency);
-      // No exchange rate for this reading's currency: it cannot be drawn on a chart in the display currency (never plotted at an invented rate).
-      if (effectivePrice === null) continue;
-      if (!groups[sName]) {
-        groups[sName] = {
-          pointsByTime: new Map(),
-          isPrimary: Boolean(h.is_primary),
-          latestPrice: effectivePrice,
-          currency: chartCurrency,
+  const data = useMemo(
+    () => ({
+      datasets: storeNames.map((name) => {
+        const s = stores.get(name)!;
+        const color = colorFor(name);
+        const dim = spotlight !== null && spotlight !== name;
+        return {
+          label: name,
+          data: visible.filter((r) => r.store === name).map((r) => ({ x: r.t, y: r.price })),
+          borderColor: dim ? withAlpha(color, 0.25) : color,
+          backgroundColor: withAlpha(color, 0.14),
+          borderWidth: s.primary ? 3 : 2,
+          borderDash: s.primary ? [] : [6, 4],
+          pointRadius: s.count === 1 ? 5 : s.primary ? 4 : 3,
+          pointHoverRadius: 7,
+          pointBackgroundColor: dim ? withAlpha(color, 0.25) : color,
+          pointBorderColor: ct.pointBorder,
+          pointBorderWidth: 1.5,
+          fill: s.primary && !dim,
+          tension: 0,
+          spanGaps: true,
         };
-      }
-      groups[sName].pointsByTime.set(canonicalTime, effectivePrice);
-      groups[sName].latestPrice = effectivePrice;
-      if (h.is_primary) groups[sName].isPrimary = true;
-    }
+      }),
+    }),
+    // colorFor and ct are derived from stores/theme, which are already listed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [stores, visible, spotlight, theme],
+  );
 
-    const storeKeys = Object.keys(groups);
-    const hasPrimary = storeKeys.some((k) => groups[k].isPrimary);
-    if (!hasPrimary && storeKeys.length > 0) {
-      groups[storeKeys[0]].isPrimary = true;
-    }
-
-    return groups;
-  }, [filteredHistory, timelineData, convertPrice, chartCurrency]);
-
-  const storeNames = Object.keys(storeGroups);
-  const spotlightStore = hoveredStore || activeFilterStore;
-
-  // 5. Build Chart.js Datasets with forward price propagation
-  const datasets = useMemo(() => {
-    let colorIdx = 0;
-    const { rawTimestamps } = timelineData;
-
-    return storeNames.map((storeName) => {
-      const group = storeGroups[storeName];
-      const isPrimary = group.isPrimary;
-      const isSpotlighted = spotlightStore === storeName;
-      const hasAnySpotlight = spotlightStore !== null;
-
-      let strokeColor: string;
-      let fillColor: string;
-      let borderWidth: number;
-      let borderDash: number[];
-      let pointRadius: number;
-      let pointHoverRadius: number;
-      let fill: boolean;
-
-      if (isPrimary) {
-        const primaryColor = themeConfig.primaryColor || "#10b981";
-        strokeColor = hasAnySpotlight && !isSpotlighted ? "rgba(16, 185, 129, 0.25)" : primaryColor;
-        fillColor = hasAnySpotlight && !isSpotlighted ? "rgba(16, 185, 129, 0.02)" : "rgba(16, 185, 129, 0.12)";
-        borderWidth = isSpotlighted ? 4.5 : 3.5;
-        borderDash = [];
-        pointRadius = isSpotlighted ? 7 : 5;
-        pointHoverRadius = 10;
-        fill = true;
-      } else {
-        const palette = STORE_PALETTE[colorIdx % STORE_PALETTE.length];
-        colorIdx++;
-
-        if (isSpotlighted) {
-          strokeColor = palette.stroke;
-          fillColor = palette.fill;
-          borderWidth = 3.5;
-          borderDash = [];
-          pointRadius = 6;
-          pointHoverRadius = 10;
-          fill = true;
-        } else if (hasAnySpotlight) {
-          strokeColor = "rgba(148, 163, 184, 0.15)";
-          fillColor = "transparent";
-          borderWidth = 1.2;
-          borderDash = [4, 4];
-          pointRadius = 1.5;
-          pointHoverRadius = 4;
-          fill = false;
-        } else {
-          strokeColor = palette.stroke;
-          fillColor = palette.fill;
-          borderWidth = 2;
-          borderDash = [5, 4];
-          pointRadius = 3.5;
-          pointHoverRadius = 7;
-          fill = false;
-        }
-      }
-
-      // Map across every timestamp point, carrying forward known price
-      let lastKnownPrice = group.latestPrice;
-      const data = rawTimestamps.map((t) => {
-        if (group.pointsByTime.has(t)) {
-          lastKnownPrice = group.pointsByTime.get(t)!;
-        }
-        return lastKnownPrice;
-      });
-
-      return {
-        label: isPrimary ? `★ ${storeName} (Tracked)` : storeName,
-        rawStoreName: storeName,
-        data,
-        borderColor: strokeColor,
-        backgroundColor: fillColor,
-        borderWidth,
-        borderDash,
-        pointBackgroundColor: strokeColor,
-        pointBorderColor: "#ffffff",
-        pointBorderWidth: isPrimary || isSpotlighted ? 2 : 1,
-        pointRadius,
-        pointHoverRadius,
-        cubicInterpolationMode: "monotone" as const,
-        fill,
-      };
-    });
-  }, [storeGroups, storeNames, timelineData, spotlightStore, themeConfig]);
-
-  // Handle single data point case gracefully
-  const finalChartData = useMemo(() => {
-    if (timelineData.labels.length === 1) {
-      return {
-        labels: ["Initial Scrape", "Current"],
-        datasets: datasets.map((d) => ({
-          ...d,
-          data: [d.data[0], d.data[0]],
-        })),
-      };
-    }
-    return {
-      labels: timelineData.labels,
-      datasets,
-    };
-  }, [timelineData, datasets]);
-
-  // Chart.js Options memoized with hardware-accelerated nearest XY hover
-  const options = useMemo(() => ({
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: {
-      duration: 300,
-      easing: "easeOutQuart" as const,
-    },
-    elements: {
-      line: {
-        cubicInterpolationMode: "monotone" as const,
-      },
-    },
-    interaction: {
-      mode: "nearest" as const,
-      axis: "xy" as const,
-      intersect: false,
-    },
-    plugins: {
-      legend: {
-        display: false,
-      },
-      tooltip: {
-        backgroundColor: isLightMode ? "rgba(255, 255, 255, 0.98)" : "rgba(10, 14, 23, 0.96)",
-        titleColor: isLightMode ? "#09090b" : "#ffffff",
-        bodyColor: isLightMode ? "#0284c7" : "#38bdf8",
-        borderColor: isLightMode ? "rgba(0, 0, 0, 0.12)" : "rgba(255, 255, 255, 0.16)",
-        borderWidth: 1,
-        padding: 12,
-        cornerRadius: 14,
-        displayColors: true,
-        usePointStyle: true,
-        titleFont: { size: 12, weight: "bold" as const, family: "-apple-system, sans-serif" },
-        bodyFont: { size: 13, weight: "bold" as const, family: "-apple-system, sans-serif" },
-        footerFont: { size: 10, weight: "normal" as const, family: "-apple-system, sans-serif" },
-        footerColor: isLightMode ? "#64748b" : "#94a3b8",
-        filter: () => true,
-        callbacks: {
-          title: (items: any[]) => {
-            if (items.length > 0) {
-              const datasetLabel = items[0].dataset.label || "Retailer";
-              return `${datasetLabel}`;
-            }
-            return "";
-          },
-          label: (context: any) => {
-            const val =
-              context.parsed.y !== null
-                ? `${chartSymbol}${context.parsed.y.toFixed(2)}`
-                : "N/A";
-            return ` ${val}`;
-          },
-          footer: (items: any[]) => {
-            if (items.length > 0) {
-              return `Recorded: ${items[0].label}`;
-            }
-            return "";
+  const options = useMemo(
+    () => ({
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: animationStyle === "reduced" || reduceMotion ? (false as const) : { duration: 300 },
+      interaction: { mode: "nearest" as const, axis: "xy" as const, intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: ct.tooltipBg,
+          titleColor: ct.tooltipText,
+          bodyColor: ct.tooltipBody,
+          footerColor: ct.tooltipBody,
+          borderColor: ct.tooltipBorder,
+          borderWidth: 1,
+          padding: 12,
+          cornerRadius: 12,
+          usePointStyle: true,
+          callbacks: {
+            title: (items: any[]) => (items.length ? String(items[0].dataset.label || "Retailer") : ""),
+            label: (c: any) => ` ${chartSymbol}${Number(c.parsed.y).toFixed(2)}`,
+            footer: (items: any[]) => (items.length ? `Read ${fmt(items[0].parsed.x, true)}` : ""),
           },
         },
       },
-    },
-    scales: {
-      x: {
-        grid: { color: isLightMode ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.03)" },
-        ticks: {
-          color: isLightMode ? "#475569" : "#64748b",
-          font: { size: 10, family: "-apple-system, sans-serif" },
-          maxRotation: 45,
-          minRotation: 0,
+      scales: {
+        x: {
+          type: "linear" as const,
+          bounds: "data" as const,
+          grid: { color: ct.grid },
+          ticks: { color: ct.text, maxTicksLimit: 6, maxRotation: 0, font: { size: 11 }, callback: (v: any) => fmt(Number(v)) },
+          border: { color: ct.grid },
+        },
+        y: {
+          grid: { color: ct.grid },
+          ticks: { color: ct.text, font: { size: 11 }, callback: (v: any) => `${chartSymbol}${v}` },
+          border: { color: ct.grid },
         },
       },
-      y: {
-        grid: { color: isLightMode ? "rgba(0, 0, 0, 0.05)" : "rgba(255, 255, 255, 0.03)" },
-        ticks: {
-          color: isLightMode ? "#475569" : "#64748b",
-          font: { size: 11, family: "-apple-system, sans-serif" },
-          callback: (value: any) => `${chartSymbol}${value}`,
-        },
-      },
-    },
-  }), [isLightMode, chartSymbol]);
+    }),
+    // fmt depends only on withTime
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ct.accent, ct.grid, ct.text, ct.tooltipBg, ct.tooltipText, chartSymbol, withTime, animationStyle, reduceMotion],
+  );
 
   if (safeHistory.length === 0) {
     return (
-      <div className="h-64 flex items-center justify-center border border-dashed border-white/10 rounded-2xl bg-white/[0.01] text-zinc-500 text-xs font-mono">
-        No live price history recorded yet for this product.
+      <div className="min-h-40 flex items-center justify-center text-center px-4 py-8 border border-dashed border-[var(--border)] rounded-2xl text-[var(--foreground-muted)] text-sm">
+        No price readings yet for this product. The chart appears after the first one.
       </div>
     );
   }
 
+  const summary = `Price history chart. ${visible.length} readings from ${storeNames.length} ${storeNames.length === 1 ? "store" : "stores"}${
+    visible.length ? `, from ${fmt(visible[0].t, true)} to ${fmt(visible[visible.length - 1].t, true)}` : ""
+  }. The readings are also listed below the chart.`;
+
   return (
     <div className="w-full">
-      {/* Top Controls: Range Selector & Store Filters */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
-        {/* Retailer Spotlight Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Show one store">
           <button
+            type="button"
+            aria-pressed={spotlight === null}
             onClick={() => {
               playClickSound();
               setActiveFilterStore(null);
               setHoveredStore(null);
             }}
-            className={`apple-button inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all ${
-              spotlightStore === null
-                ? `${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`
-                : "bg-white/[0.03] text-zinc-400 border border-white/5 hover:text-white"
-            }`}
+            className={`pd-chip ${spotlight === null ? "pd-chip--accent" : "pd-chip--flat"} min-h-8 cursor-pointer`}
           >
-            <Layers className="w-3 h-3" />
-            <span>All Stores ({storeNames.length})</span>
+            <Layers className="w-3 h-3" aria-hidden="true" />
+            <span>All stores ({storeNames.length})</span>
           </button>
-
-          {storeNames.map((storeName, idx) => {
-            const group = storeGroups[storeName];
-            const isPrimary = group.isPrimary;
-            const isSpotlighted = spotlightStore === storeName;
-            const palette =
-              STORE_PALETTE[(idx - (isPrimary ? 0 : 1)) % STORE_PALETTE.length] ||
-              STORE_PALETTE[0];
-            const dotColor = isPrimary
-              ? themeConfig.primaryColor || "#10b981"
-              : palette.stroke;
-
+          {storeNames.map((name) => {
+            const s = stores.get(name)!;
+            const on = spotlight === name;
             return (
               <button
-                key={storeName}
-                onMouseEnter={() => setHoveredStore(storeName)}
+                key={name}
+                type="button"
+                aria-pressed={activeFilterStore === name}
+                onMouseEnter={() => setHoveredStore(name)}
                 onMouseLeave={() => setHoveredStore(null)}
                 onClick={() => {
                   playClickSound();
-                  setActiveFilterStore(
-                    activeFilterStore === storeName ? null : storeName
-                  );
+                  setActiveFilterStore(activeFilterStore === name ? null : name);
                 }}
-                className={`apple-button inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
-                  isSpotlighted
-                    ? "bg-white/15 text-white border border-white/30 shadow-lg scale-105"
-                    : isPrimary
-                    ? "bg-emerald-950/40 text-emerald-300 border border-emerald-500/30 hover:border-emerald-400"
-                    : "bg-white/[0.03] text-zinc-400 border border-white/5 hover:text-zinc-200"
-                }`}
+                className={`pd-chip ${on ? "pd-chip--accent" : "pd-chip--flat"} min-h-8 cursor-pointer`}
               >
-                <span
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{
-                    backgroundColor: dotColor,
-                    boxShadow: isSpotlighted ? `0 0 6px ${dotColor}` : "none",
-                  }}
-                />
-                <span className={isPrimary ? "font-bold text-white" : ""}>
-                  {isPrimary ? `★ ${storeName}` : storeName}
-                </span>
-                <span className="font-mono text-[10px] opacity-80">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: colorFor(name) }} aria-hidden="true" />
+                <span className="text-[var(--foreground)]">{name}</span>
+                <span className="font-mono text-[11px] text-[var(--foreground-muted)]">
                   {chartSymbol}
-                  {typeof group.latestPrice === "number" ? group.latestPrice.toFixed(2) : "0.00"}
+                  {s.latest.toFixed(2)}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Time Range Filter Pills */}
-        <div className="flex items-center gap-1 bg-black/40 p-1 rounded-full border border-white/10 self-start sm:self-auto">
-          {[
-            { id: "all", label: "All Time" },
-            { id: "30d", label: "30D" },
-            { id: "7d", label: "7D" },
-            { id: "24h", label: "24H" },
-          ].map((r) => (
+        <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--surface-elevated)] border border-[var(--border)] self-start lg:self-auto" role="group" aria-label="Time range">
+          {RANGES.map((r) => (
             <button
               key={r.id}
               type="button"
+              aria-pressed={range === r.id}
               onClick={() => {
                 playClickSound();
-                setTimeRange(r.id as any);
+                setRange(r.id);
               }}
-              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-all ${
-                timeRange === r.id
-                  ? "bg-white text-black shadow-sm"
-                  : "text-zinc-400 hover:text-white"
+              className={`px-3 min-h-8 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                range === r.id ? "bg-[var(--accent)] text-[var(--on-accent)]" : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {r.label}
@@ -479,10 +276,57 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         </div>
       </div>
 
-      {/* Chart Canvas */}
-      <div className="h-64 sm:h-72 w-full relative">
-        <Line data={finalChartData} options={options} />
-      </div>
+      {visible.length === 0 ? (
+        <div className="min-h-48 flex flex-col items-center justify-center gap-3 text-center px-4 py-8 border border-dashed border-[var(--border)] rounded-2xl text-[var(--foreground-muted)] text-sm">
+          <p>No readings in the last {RANGES.find((r) => r.id === range)?.label.toLowerCase()}.</p>
+          <button type="button" className="pd-btn-quiet" onClick={() => setRange("all")}>
+            Show all time
+          </button>
+        </div>
+      ) : (
+        <div className="h-60 sm:h-72 w-full relative" role="img" aria-label={summary}>
+          <Line data={data} options={options as any} />
+        </div>
+      )}
+
+      {leftOff > 0 && (
+        <p className="mt-3 text-xs text-[var(--foreground-muted)]">
+          {leftOff} {leftOff === 1 ? "reading is" : "readings are"} not drawn: {leftOff === 1 ? "its" : "their"} currency has no exchange rate to {chartCurrency}, and PriceHound does not guess one.
+        </p>
+      )}
+
+      {visible.length > 0 && (
+        <details className="pd-details mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]">
+          <summary className="px-4 py-3 text-sm font-semibold text-[var(--foreground)] flex items-center justify-between">
+            <span>Readings as a list ({visible.length})</span>
+            <span aria-hidden="true" className="text-[var(--foreground-muted)]">+</span>
+          </summary>
+          <div className="pd-scroll-x max-h-72 overflow-y-auto px-4 pb-3">
+            <table className="w-full text-left text-sm">
+              <caption className="sr-only">Every reading drawn on the chart, newest first</caption>
+              <thead>
+                <tr className="text-xs uppercase tracking-wide text-[var(--foreground-muted)]">
+                  <th scope="col" className="py-2 pr-4 font-semibold">Read</th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">Store</th>
+                  <th scope="col" className="py-2 text-right font-semibold">Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...visible].reverse().map((r, i) => (
+                  <tr key={`${r.store}-${r.t}-${i}`} className="border-t border-[var(--border)]">
+                    <td className="py-2 pr-4 text-[var(--foreground-muted)] whitespace-nowrap">{fmt(r.t, true)}</td>
+                    <td className="py-2 pr-4 text-[var(--foreground)]">{r.store}</td>
+                    <td className="py-2 text-right tabular-nums font-semibold text-[var(--foreground)]">
+                      {chartSymbol}
+                      {r.price.toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </div>
   );
 };

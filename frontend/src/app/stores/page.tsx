@@ -70,7 +70,7 @@ export default function StoresPage() {
   }, [filteredStores, currentPage]);
 
   const countryRegions = [
-    { code: "ALL", label: "Global (All 850)" },
+    { code: "ALL", label: "All countries" },
     { code: "US", label: "United States" },
     { code: "IN", label: "India" },
     { code: "UK", label: "United Kingdom" },
@@ -89,13 +89,13 @@ export default function StoresPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 mb-3">
               <Globe2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>850 Verified Enterprise & D2C Stores</span>
+              <span>Stores</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Global Retailer Radar
+              Stores
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-              Monitoring 850+ stores across US, UK, EU, India, Japan, Canada, and Australia with real-time price & stock verification.
+              The stores PriceHound reads prices from, and whether the last test read one.
             </p>
           </div>
 
@@ -128,8 +128,8 @@ export default function StoresPage() {
               <Globe2 className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Audited Stores</p>
-              <p className="text-lg font-bold text-white font-mono">{summary?.total || 850}</p>
+              <p className="text-[11px] font-mono text-zinc-400">Stores listed</p>
+              <p className="text-lg font-bold text-white font-mono">{summary ? summary.total : "-"}</p>
             </div>
           </div>
 
@@ -138,9 +138,9 @@ export default function StoresPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-emerald-300">Passing / Live</p>
+              <p className="text-[11px] font-mono text-emerald-300">Last test read a price</p>
               <p className="text-lg font-bold text-emerald-400 font-mono">
-                {summary?.passed || 850} <span className="text-xs text-emerald-500/80">({summary?.pass_rate_pct || 100.0}%)</span>
+                {summary ? summary.passed : "-"} {summary ? <span className="text-xs text-emerald-500/80">({summary.pass_rate_pct}%)</span> : null}
               </p>
             </div>
           </div>
@@ -150,8 +150,8 @@ export default function StoresPage() {
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Active Listings</p>
-              <p className="text-lg font-bold text-white font-mono">852 Live PDPs</p>
+              <p className="text-[11px] font-mono text-zinc-400">Not tested yet</p>
+              <p className="text-lg font-bold text-white font-mono">{summary ? summary.untested : "-"}</p>
             </div>
           </div>
 
@@ -160,8 +160,8 @@ export default function StoresPage() {
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Solver Engine</p>
-              <p className="text-sm font-bold text-indigo-300 font-mono">L0/L1/L2 Active</p>
+              <p className="text-[11px] font-mono text-zinc-400">Last test failed</p>
+              <p className="text-lg font-bold text-white font-mono">{summary ? summary.failed : "-"}</p>
             </div>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function StoresPage() {
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search 850+ stores, domains, or layers..."
+              placeholder="Search stores or domains"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
