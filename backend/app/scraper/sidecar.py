@@ -92,7 +92,7 @@ async def run(name: str, url: str, proxy: Optional[str], timeout: float = 150.0)
     payload = json.loads(text.rsplit(MARK, 1)[1].strip().splitlines()[0])
     if payload.get("error") and not payload.get("html"):
         raise RuntimeError(f"{name}: {payload['error']}")
-    return ToolResult(payload.get("html") or "", payload.get("final_url") or url, payload.get("cookies") or {})
+    return ToolResult(payload.get("html") or "", payload.get("final_url") or url, payload.get("cookies") or {}, status=int(payload.get("status") or 200))
 
 
 def register(adapters: dict, requires: dict) -> None:

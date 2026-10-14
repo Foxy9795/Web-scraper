@@ -92,3 +92,11 @@ def test_json_ld_extraction_is_stable_across_the_recorded_pages(page, data_regre
     html = page.read_text(encoding="utf-8", errors="replace")
     got = extract_schema_jsonld(html, f"https://www.{page.stem}.example/p/x")
     data_regression.check({} if got is None else {"title": got.title, "price": got.price, "currency": got.currency, "sku": got.sku})
+
+
+def test_documented_tool_paths_are_read_from_the_pricehound_names(monkeypatch):
+    from app.core.config import Settings
+    monkeypatch.setenv("PRICEHOUND_TOOLS_PYTHON", "C:/tools/python.exe")
+    monkeypatch.setenv("PRICEHOUND_TOOLS_BIN", "C:/tools/bin")
+    cfg = Settings()
+    assert cfg.TOOLS_PYTHON == "C:/tools/python.exe" and cfg.TOOLS_BIN_DIR == "C:/tools/bin"

@@ -204,7 +204,11 @@ class Scout:
                 shutil.rmtree(self.profile_dir, ignore_errors=True)
 
     async def __aenter__(self) -> "Scout":
-        await self.start()
+        try:
+            await self.start()
+        except BaseException:   # also a cancellation (a race loser): `async with` never calls __aexit__ when __aenter__ raises, so the browser would stay running
+            await self.close()
+            raise
         return self
 
     async def __aexit__(self, *exc) -> None:
@@ -264,11 +268,15 @@ class Scout:
         except Exception:
             return ""
 
-    async def cookies(self) -> Dict[str, str]:
-        """Every cookie the session holds (name -> value), e.g. the clearance cookies a wall issued after the page passed."""
+    async def cookies(self, site: Optional[str] = None) -> Dict[str, str]:
+        """The session's cookies (name -> value), e.g. the clearance cookies a wall issued after the page passed. With ``site`` only that site's own cookies are
+        returned: a shared browser profile holds the cookies of every site it ever visited and they must not travel to another store."""
         try:
+            from app.scraper.trust import registrable_site
             out = await self._send("Network.getAllCookies")
-            return {c["name"]: c["value"] for c in out.get("cookies", []) if "name" in c and "value" in c}
+            wanted = registrable_site(site) if site else None
+            return {c["name"]: c["value"] for c in out.get("cookies", [])
+                    if "name" in c and "value" in c and (wanted is None or registrable_site(str(c.get("domain", "")).lstrip(".")) == wanted)}
         except Exception:
             return {}
 

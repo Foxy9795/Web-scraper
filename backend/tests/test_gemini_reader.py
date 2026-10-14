@@ -60,3 +60,17 @@ async def test_a_failing_or_missing_model_gives_an_honest_gap():
     assert await gr.read_price(PAGE, "https://acme.example/p/x", "acme.example", boom) is None
     assert await gr.read_price(PAGE, "https://acme.example/p/x", "acme.example", nothing) is None
     assert await gr.read_price("<html><title>x</title></html>", "https://acme.example/p/x", "acme.example", nothing) is None
+
+
+def test_a_quote_figure_must_be_a_whole_number_on_the_page_not_part_of_a_bigger_one():
+    page = "Acme Trail Shoe\nOur price: $129.99 per pair. Add to cart. " + "More about the shoe. " * 20
+    reply = '{"price": 12, "currency": "USD", "quote": "$12", "title": "Acme Trail Shoe"}'
+    assert gr.check_reply(reply, page, "Acme Trail Shoe", "shop.example") is None
+    good = '{"price": 129.99, "currency": "USD", "quote": "$129.99", "title": "Acme Trail Shoe"}'
+    assert gr.check_reply(good, page, "Acme Trail Shoe", "shop.example").price == 129.99
+
+
+def test_a_reply_without_any_currency_is_refused_not_labelled_usd():
+    page = "Acme Trail Shoe 129.99 only. " + "Filler text for the page. " * 20
+    reply = '{"price": 129.99, "currency": "", "quote": "129.99 only", "title": "Acme Trail Shoe"}'
+    assert gr.check_reply(reply, page, "Acme Trail Shoe", "shop.example") is None

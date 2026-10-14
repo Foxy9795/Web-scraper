@@ -79,3 +79,23 @@ def test_the_yuan_shops_are_not_labelled_usd():
 def test_a_product_page_under_a_product_marker_is_not_a_listing_even_if_its_name_ends_in_collection():
     assert not is_listing_url("https://www.potterybarn.com/products/marina-modular-media-collection/")
     assert is_listing_url("https://purple.com/mattresses/rejuvenate-collection")
+
+
+def test_a_price_followed_by_free_delivery_is_still_a_price():
+    body = '<div class="buy"><b>£49.99</b> Free delivery</div><button class="add-to-cart">Add to basket</button>'
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://shop.example/p/blue-kettle-123456")
+    assert data is not None and data.price == 49.99
+
+
+def test_only_whole_class_tokens_mark_a_crossed_out_price():
+    from bs4 import BeautifulSoup
+    from app.scraper.price_sanitizer import UniversalPriceSanitizer as S
+    soup = BeautifulSoup('<span class="gold-price">$50</span><span class="old-price">$80</span><span class="household-price">$9</span>', "html.parser")
+    gold, old, house = soup.find_all("span")
+    assert not S.is_strikethrough_node(gold) and S.is_strikethrough_node(old) and not S.is_strikethrough_node(house)
+
+
+def test_dot_thousands_currencies_keep_their_thousands():
+    from app.scraper.base_parser import parse_numeric_price
+    assert parse_numeric_price("299.000", "IDR", "shop.co.id", "jsonld") == 299000.0
+    assert parse_numeric_price("997.450", "USD", "shop.example", "jsonld") == 997.45

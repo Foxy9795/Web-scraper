@@ -129,12 +129,17 @@ def is_listing_url(url: str) -> bool:
     #   LEGO "/themes/<name>", Abercrombie / Hollister "/shop/wd/<department>", HSN "/shop/customer-picks/<n>", Estee Lauder ".../product-catalog/..."
     if segments and re.search(r"\+z-\d", segments[-1]) and not re.search(r"(?:^|\+)(?:p|o)-\d+", segments[-1]):
         return True
-    if re.search(r"/themes?/[^/]+/?$|/shop/wd/|/shop/customer-picks/|/product-catalog/", path):
+    host = (urlparse(url or "").netloc or "").lower()
+    if "esteelauder." in host and "/product-catalog/" in path:
         return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):
         return False
-    if segments and re.search(r"-collections?$", segments[-1]) and not re.search(r"\d{4,}", segments[-1]):
-        return True   # "/mattresses/rejuvenate-collection": a collection page, its first price is one product's "starting at"
+    if re.search(r"/shop/wd/[^/]+/?$|/shop/customer-picks/", path):
+        return True   # Abercrombie / Hollister department pages ("/shop/wd/p/<product>" has a product marker and returned above), HSN picks
+    if "lego." in host and re.search(r"/themes?/[^/]+/?$", path):
+        return True
+    if len(segments) >= 2 and re.search(r"-collections?$", segments[-1]) and not re.search(r"\d{4,}", segments[-1]):
+        return True   # "/mattresses/rejuvenate-collection": a collection page under a section, its first price is one product's "starting at"
     # A campaign page ("/labor-day-mattress-sale/", "/2026-gaming-pc-offer"): its slug ENDS in a promo word and the path has no product marker or id.
     if segments and _PROMO_SLUG_RE.search(segments[-1]) and not re.search(r"\d{6,}", segments[-1]):
         return True

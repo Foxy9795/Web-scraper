@@ -160,6 +160,13 @@ TLS_IMPERSONATE_PROFILES = [
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
 _DOMAIN_FAST_PATH_LAYER: Dict[str, str] = {}
 _WALL_COOLDOWN: Dict[str, float] = {}   # domain -> monotonic time before which the browser tier is not tried again (every participant just got a challenge page)
+def _browser_tier_usable() -> bool:
+    """True when at least one browser participant can run here (without one, skipping the plain HTTP tiers would leave the store unread)."""
+    if browser_setup.camoufox_ready() or browser_setup.playwright_ready() or browser_setup.zendriver_ready():
+        return True
+    return any(n not in browser_tools.BUILTIN for n in browser_tools.ordered("", None, None))
+
+
 _BROWSER_SLOTS: Dict[int, asyncio.Semaphore] = {}   # event loop id -> the semaphore that caps live browsers (a semaphore belongs to one loop)
 
 
@@ -964,7 +971,7 @@ class ScraperCascade:
 
         # A store that walled a plain HTTP client a few hours ago: its plain HTTP tiers (L1, L2, L2C, L2D, L2E) are skipped, each of them would only collect another refusal.
         skip_http = bool(settings.WALL_MEMORY_HOURS and settings.ENABLE_BROWSER_FALLBACK and settings.ENABLE_BROWSER_TOOLS
-                         and session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS))
+                         and session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS) and _browser_tier_usable())
         if skip_http:
             start_layer = 2
             logger.info(f"[Cascade] {domain} walled a plain HTTP client recently: going straight to the browser tier")
@@ -982,6 +989,7 @@ class ScraperCascade:
                     data, layer_tag = self._extract_product_from_html(html, url, domain, active_parser, "L1_HTTPX")
                     if data:
                         _DOMAIN_FAST_PATH_LAYER[domain] = "L1_HTTPX"
+                        session_manager.clear_walled(domain)
                         logger.info(f"[Cascade L1 SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
                         return data, "L1_HTTPX"
             except Exception as e:
@@ -999,6 +1007,7 @@ class ScraperCascade:
                 data, layer_tag = self._extract_product_from_html(html, url, domain, active_parser, "L2_CURL_CFFI")
                 if data:
                     _DOMAIN_FAST_PATH_LAYER[domain] = "L2_CURL_CFFI"
+                    session_manager.clear_walled(domain)
                     logger.info(f"[Cascade L2 SUCCESS] {domain} -> {data.title[:40]} (${data.price}) via {layer_tag}")
                     return data, "L2_CURL_CFFI"
         except Exception as e:
@@ -1166,6 +1175,8 @@ class ScraperCascade:
                 """What the cascade does with one participant's page: gates, extraction, memory of what worked."""
                 nonlocal browser_saw_real_page
                 html = res.html or ""
+                if getattr(res, "status", 200) >= 400:
+                    return None   # an HTTP-only tool handed back an error page: not a rendered page, and not evidence that the browser got through
                 note_seen_page(html, rendered=True)
                 if res.final_url and redirect_is_suspicious(url, res.final_url):
                     logger.info(f"[L4T {name}] {url[:120]} ended on {res.final_url[:120]}: the store redirected away from the product page")
@@ -1196,8 +1207,11 @@ class ScraperCascade:
                 the rest are cancelled (their browsers are closed). Bounded: BROWSER_TOOL_BUDGET_SECONDS of wall clock, and no new participant starts once
                 BROWSER_TOOL_MAX_NO_PRICE of them read a real page that states no price (another engine will not conjure one). When at least two participants
                 ran and every one of them got a challenge page, the store is left alone for BROWSER_WALL_COOLDOWN_SECONDS."""
+                nonlocal observed_failure
                 if time.monotonic() < _WALL_COOLDOWN.get(domain, 0.0):
                     logger.info(f"[Cascade L4T] {domain}: every browser tier was challenged a moment ago; not trying again for now")
+                    if observed_failure is None:   # report it as the wall it is, so the scheduler waits (12 h) instead of retrying in an hour
+                        observed_failure = (FailureReason.WAF_CHALLENGE_BLOCKED, 403, "COOLDOWN")
                     return None
                 queue = [n for n in names if n not in tools_run]
                 deadline = time.monotonic() + settings.BROWSER_TOOL_BUDGET_SECONDS
@@ -1234,7 +1248,7 @@ class ScraperCascade:
                             except asyncio.CancelledError:
                                 continue
                             except Exception as e:
-                                _log_layer_error(error_label.get(name, "L4T"), f"{name} for {domain}", e)
+                                _log_layer_error(error_label.get(name, f"L4T:{name}"), f"{name} for {domain}", e)
                                 continue
                             before = tool_spend["no_price"]
                             found = _read(name, res)

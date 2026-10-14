@@ -40,6 +40,7 @@ KNOWN_SHOPIFY_CENTS_INDICATORS = [
 
 MINOR_UNIT_SOURCES = frozenset({"shopify_variant", "shopify_analytics", "shopify_window"})
 _PLAIN_DECIMAL_SOURCES = frozenset({"jsonld", "microdata", "meta", "opengraph"})
+_DOT_THOUSANDS_CURRENCIES = frozenset({"IDR", "VND", "CLP", "COP", "ISK", "PYG", "UGX", "KRW", "JPY"})   # no minor unit: "299.000" is two hundred ninety-nine thousand, never 299
 
 # Strikethrough / Outdated regular price HTML tags
 STRIKETHROUGH_TAGS = {"del", "strike", "s"}
@@ -50,8 +51,10 @@ STRIKETHROUGH_CLASS_KEYWORDS = [
     "original-price", "original_price", "regular-price", "regular_price",
     "list-price", "list_price", "basisprice", "strike-price",
     "price-was", "priceview-regular-price", "pricing-price__regular-price",
-    "a-text-price", "old-price", "old_price", "oldprice", "price-old", "price--old", "compare-at", "compare_at", "price__was",
+    "a-text-price",
 ]
+# Class names that mark a crossed-out price only as WHOLE tokens ("gold-price" and "household-price" must not match "old-price").
+_STRIKE_TOKEN_RE = re.compile(r"(?<![a-z0-9])(?:old-price|old_price|oldprice|price-old|price--old|compare-at|compare_at|price__was)(?![a-z0-9])")
 
 # Primary Buy-Box Containers in order of priority
 BUYBOX_CONTAINER_SELECTORS = [
@@ -317,6 +320,8 @@ class UniversalPriceSanitizer:
         for kw in STRIKETHROUGH_CLASS_KEYWORDS:
             if kw in classes or kw in el_id:
                 return True
+        if _STRIKE_TOKEN_RE.search(classes) or _STRIKE_TOKEN_RE.search(el_id):
+            return True
         if str(element.get("data-price-type", "")).lower() in ("oldprice", "old_price"):
             return True   # Magento 2 marks the crossed-out price on the element itself
 
@@ -329,6 +334,8 @@ class UniversalPriceSanitizer:
             for kw in STRIKETHROUGH_CLASS_KEYWORDS:
                 if kw in p_classes:
                     return True
+            if _STRIKE_TOKEN_RE.search(p_classes):
+                return True
             if str(parent.get("data-price-type", "")).lower() in ("oldprice", "old_price"):
                 return True
 
@@ -349,7 +356,8 @@ class UniversalPriceSanitizer:
             return None  # a container is never a price: str({"number": "65.00", ...}) used to be read as 6500
         if isinstance(raw_val, str) and _INSTALLMENT_RE.search(raw_val):
             return None  # "12 x $9.99" is a payment plan, not the price
-        if isinstance(raw_val, str) and source_type in _PLAIN_DECIMAL_SOURCES and re.fullmatch(r"\d+(?:\.\d+)?", raw_val.strip()):
+        if (isinstance(raw_val, str) and source_type in _PLAIN_DECIMAL_SOURCES and (currency or "").upper() not in _DOT_THOUSANDS_CURRENCIES
+                and re.fullmatch(r"\d+(?:\.\d+)?", raw_val.strip())):
             # machine-written markup (JSON-LD, microdata, meta tags) always uses "." for the decimal point; a 3-decimal string is not a thousands separator
             value = float(raw_val.strip())
             return value if value > 0 else None

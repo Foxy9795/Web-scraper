@@ -92,13 +92,14 @@ _TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   
 _STORE_NON_PDP_PATHS = {"myer.com.au": re.compile(r"^/buy/"), "dji.com": re.compile(r"^/altitude/")}
 
 
-_NOT_A_GOOD_RE = re.compile(r"(?:geek-?squad|protection-?plan|care-?plan|accidental-?damage|extended-?warranty|warranty-?plan|gift-?card|e-?gift|membership|subscription|"
-                            r"installation-?service|service-?plan|allstate|squaretrade|assurant)", re.I)   # sold on a product-looking page, but not a product with a price of its own
+_NOT_A_GOOD_RE = re.compile(r"(?<![a-z])(?:geek-?squad|protection-?plan|care-?plan|accidental-?damage|extended-?warranty|warranty-?plan|gift-?card|e-?gift-?card|"
+                            r"installation-?service|service-?plan|allstate|squaretrade|assurant)(?![a-z])", re.I)   # whole words only: "wine-gift-basket" and "skincare-planner" are products   # sold on a product-looking page, but not a product with a price of its own
 # Locale of the address, taken from its first path segment: "en-us", "fr_fr", "ar-ae", or a bare country like "at" / "dz". Language-only segments ("en", "de") say nothing.
 _BARE_COUNTRY_SEGMENTS = frozenset({"ae", "al", "at", "au", "bh", "br", "ca", "ch", "cn", "dz", "eg", "hk", "id", "il", "in", "jp", "ke", "kr", "kw", "ma", "mx", "my", "ng", "nz",
                                     "om", "ph", "qa", "sa", "sg", "th", "tn", "tr", "tw", "ua", "uk", "us", "vn", "za"})
 
 
+_ISO_COUNTRIES = frozenset("ad ae af ag ai al am ao ar as at au aw ax az ba bb bd be bf bg bh bi bj bm bn bo br bs bt bw by bz ca cd cf cg ch ci ck cl cm cn co cr cu cv cw cy cz de dj dk dm do dz ec ee eg er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gt gu gw gy hk hn hr ht hu id ie il im in iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mg mk ml mm mn mo mq mr ms mt mu mv mw mx my mz na nc ne ng ni nl no np nr nz om pa pe pf pg ph pk pl pm pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg si sk sl sm sn so sr st sv sx sy sz tc td tg th tj tl tm tn to tr tt tv tw tz ua ug uk us uy uz va vc ve vg vi vn vu ws ye yt za zm zw".split())
 _LANGUAGES = frozenset({"en", "fr", "de", "es", "it", "pt", "nl", "ja", "ko", "zh", "ar", "ru", "pl", "sv", "da", "no", "fi", "tr", "cs", "hu", "he", "th", "id", "vi"})
 
 
@@ -112,7 +113,9 @@ def url_locale_country(url: str) -> Optional[str]:
         lead, tail = m.group(1), m.group(2)
         if tail in _LANGUAGES and lead in _BARE_COUNTRY_SEGMENTS:
             return lead   # "us-en", "ae-en": country first, language second
-        return tail
+        if lead in _LANGUAGES and tail in _ISO_COUNTRIES:
+            return tail   # "en-us", "ar-ae", "fr-ca": language first, country second
+        return None       # "pc-hd", "tv-lg", "pet-id", "new-in": a product-type word with two letters after a hyphen is not a locale
     if first in _BARE_COUNTRY_SEGMENTS:
         return first
     return None
@@ -142,7 +145,7 @@ _COUNTRY_OF = {s["domain"]: str(getattr(s["country"], "value", s["country"])) fo
 def choose_candidates(urls: list, domain: str, limit: int = 0) -> list:
     """From every address found for a store: drop the wrong market, then rank (own / English markets first) and sample evenly across what is left."""
     country = _COUNTRY_OF.get(domain, "GLOBAL")
-    keep = [u for u in urls if not locale_reason(u, country) and not _NOT_A_GOOD_RE.search(urlparse(u).path)]
+    keep = [u for u in urls if not locale_reason(u, country) and not _NOT_A_GOOD_RE.search(urlparse(u).path) and not is_listing_url(u)]   # the trust gate's own listing families (team pages, themes, departments) are never candidates
     keep = sorted(keep, key=lambda u: locale_rank(u, country)) if country == "GLOBAL" else keep
     best_rank = locale_rank(keep[0], country) if keep and country == "GLOBAL" else None
     if best_rank is not None:
@@ -160,8 +163,8 @@ def url_template(url: str) -> str:
             parts.append("L")
         elif re.fullmatch(r"[0-9a-f]{8,}|[a-z]*\d[a-z0-9]{3,}|\d+", seg.split(".")[0]):
             parts.append("#")
-        elif seg.count("-") >= 2 or "_" in seg:
-            parts.append("S")
+        elif "-" in seg or "_" in seg:
+            parts.append("S")   # any slug: "/shop/sonos-arc" and "/shop/airpods-pro" are the same shape
         else:
             parts.append(seg)
     return "/".join(parts)
@@ -277,9 +280,19 @@ def non_product_page_reason(url: str, html: str) -> Optional[str]:
 
 
 async def _get(session, url: str, timeout: int = 20):
+    """GET with redirects followed by hand: every hop must resolve to a public host (the addresses come from the store's own robots.txt / sitemaps)."""
+    from app.services.image_resolver import is_safe_url_host_async
     try:
-        resp = await session.get(url, timeout=timeout, allow_redirects=True)
-        return resp if resp.status_code == 200 and resp.text else None
+        target = url
+        for _hop in range(6):
+            if not await is_safe_url_host_async(target):
+                return None
+            resp = await session.get(target, timeout=timeout, allow_redirects=False)
+            if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                target = urljoin(target, resp.headers["location"])
+                continue
+            return resp if resp.status_code == 200 and resp.text else None
+        return None
     except Exception:
         return None
 
@@ -318,7 +331,9 @@ def _sitemap_text(resp) -> str:
     body = getattr(resp, "content", b"") or b""
     if body[:2] == b"\x1f\x8b":
         try:
-            return gzip.decompress(body).decode("utf-8", "replace")
+            import zlib
+            inflater = zlib.decompressobj(16 + zlib.MAX_WBITS)
+            return inflater.decompress(body, 60 * 1024 * 1024).decode("utf-8", "replace")   # capped: a compression bomb in a sitemap must not fill the memory
         except Exception:
             return ""
     return resp.text or ""
@@ -691,7 +706,7 @@ async def _measure_store(store: dict, session, cascade: ScraperCascade, ignore_p
     if pinned:
         # a page pinned by an earlier run that the filter now recognises as editorial/category is dropped; with nothing left, discover again
         pinned = [u for u in pinned if not non_product_url_reason(u, f"https://{domain.split('/')[0]}")
-                  and (allow_other_market or not locale_reason(u, _COUNTRY_OF.get(domain, "GLOBAL"))) and not _NOT_A_GOOD_RE.search(urlparse(u).path)] or None
+                  and (allow_other_market or not locale_reason(u, _COUNTRY_OF.get(domain, "GLOBAL"))) and not _NOT_A_GOOD_RE.search(urlparse(u).path) and not is_listing_url(u)] or None
     if pinned:
         products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
     else:

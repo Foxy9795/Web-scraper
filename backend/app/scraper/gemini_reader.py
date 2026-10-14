@@ -14,6 +14,7 @@ The result is marked as a single DOM reading (`price_source=PAGE_DOM`, corrobora
 the same capped daily Gemini budget as every other Gemini call (services/gemini_budget.py).
 """
 import json
+import math
 import logging
 import re
 from typing import Awaitable, Callable, Optional
@@ -80,15 +81,23 @@ def check_reply(raw: Optional[str], page_text: str, title: str, domain: str) -> 
         claimed = float(obj["price"])
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(claimed) or claimed <= 0:
+        return None
     currency = (str(obj.get("currency") or "").upper() or infer_currency_from_domain_or_text(domain, quote)) or None
-    seen = UniversalPriceSanitizer.parse_numeric_price(quote, currency=currency or "USD", domain=domain)
+    if not currency:
+        return None   # a price without a stated or inferable currency is not a price (no silent USD)
+    # The quote's figure must appear in the page as a WHOLE number: "$12" is not found inside "$129.99".
+    figure = re.search(r"\d[\d.,]*\d|\d", quote)
+    if not figure or not re.search(r"(?<![\d.,])" + re.escape(figure.group(0)) + r"(?![\d]|[.,]\d)", page_text):
+        return None
+    seen = UniversalPriceSanitizer.parse_numeric_price(quote, currency=currency, domain=domain)
     if not seen or seen <= 0 or abs(seen - claimed) > max(0.01, claimed * _TOLERANCE):
         return None   # the quote does not say what the model says it says
     reported_title = str(obj.get("title") or "").strip()
     shared = _words(reported_title) & _words(title)
     if not reported_title or len(shared) < max(1, min(2, len(_words(reported_title)))):
         return None   # a different product than the one this page is about
-    return ScrapedData(title=reported_title[:300], price=round(seen, 2), currency=currency or "USD", in_stock=True, resolution_layer="L3_GEMINI_READER")
+    return ScrapedData(title=reported_title[:300], price=round(seen, 2), currency=currency, in_stock=True, resolution_layer="L3_GEMINI_READER")
 
 
 async def read_price(html: str, url: str, domain: str, generate: Generate) -> Optional[ScrapedData]:
@@ -104,5 +113,5 @@ async def read_price(html: str, url: str, domain: str, generate: Generate) -> Op
             data.store_domain = domain
         return data
     except Exception as exc:   # noqa: BLE001 - an advisory layer must never break a scrape
-        logger.debug("gemini_reader failed: %s", exc)
+        logger.warning("gemini_reader failed: %s", exc)
         return None

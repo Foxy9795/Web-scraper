@@ -74,6 +74,11 @@ def reset_scraper_process_state():
         for d in (cb._states, cb._failure_counts, cb._cooldown_expiry, cb._cooldown_duration, cb._probe_started, cb._success_counts):
             d.clear()
         polite_scraper.rate_limiter._min_delay.clear()
+        from app.scraper import cascade as cascade_module
+        from app.scraper.session_manager import session_manager
+        cascade_module._WALL_COOLDOWN.clear()   # browser-tier cool-down after a fully challenged store
+        for entry in session_manager._domain_strategies.values():
+            entry.pop("walled_at", None)       # wall memory: a wall seen in one test must not skip the HTTP tiers in the next
 
     _clear()
     yield

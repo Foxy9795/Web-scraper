@@ -62,7 +62,18 @@ class ImpersonatingWebClient(AbstractWebClient):   # type: ignore[misc,valid-typ
         if not is_safe_url_host(url):
             return WebClientErrorResponse(message=f"refused: {url} does not resolve to a public host", retryable=False)
         try:
-            resp = self._session.get(url, timeout=self._timeout, allow_redirects=True)
+            from urllib.parse import urljoin
+            target, resp = url, None
+            for _hop in range(6):   # redirects by hand: a public sitemap address that 302s to a private one must not be fetched
+                resp = self._session.get(target, timeout=self._timeout, allow_redirects=False)
+                if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                    target = urljoin(target, resp.headers["location"])
+                    if not is_safe_url_host(target):
+                        return WebClientErrorResponse(message=f"refused: redirect to {target} does not resolve to a public host", retryable=False)
+                    continue
+                break
+            else:
+                return WebClientErrorResponse(message="too many redirects", retryable=False)
         except Exception as exc:
             return WebClientErrorResponse(message=f"{type(exc).__name__}: {exc}", retryable=True)
         if resp.status_code >= 400:

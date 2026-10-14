@@ -7,6 +7,8 @@ import time
 
 from _emit import arg, emit
 
+os.chdir(tempfile.mkdtemp(prefix="seleniumbase_"))   # SeleniumBase writes ./latest_logs and ./downloaded_files in the working directory: one folder per run, no clashes
+
 url, proxy, chrome = arg("--url"), arg("--proxy"), arg("--chrome")
 MARKERS = ("just a moment", "challenge-platform", "cf-challenge", "attention required", "access denied", "verify you are human", "px-captcha", "datadome")
 

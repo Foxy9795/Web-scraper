@@ -123,3 +123,25 @@ def test_replayed_result_passes_the_trust_gate():
 def test_a_graphql_call_is_never_mined_because_it_cannot_be_repeated_as_a_get():
     call = ("https://shop.example/api/graphql", json.dumps({"data": {"product": {"name": TITLE, "price": 89.5}}}))
     assert api_miner.mine(page_with(call), PRODUCT_URL, data()) is None
+
+
+def test_a_price_found_at_a_list_index_is_never_mined():
+    call = ("https://shop.example/api/search?q=shoe", json.dumps({"results": [{"name": TITLE, "price": 89.5}, {"name": "Other shoe", "price": 91.0}]}))
+    assert api_miner.mine(page_with(call), PRODUCT_URL, data()) is None
+
+
+def test_a_third_party_host_under_the_same_public_suffix_is_not_the_same_site():
+    url = "https://www.jdsports.co.uk/product/blue-trainer-123456/"
+    foreign = ("https://tracker.other-brand.co.uk/c", json.dumps({"name": TITLE, "price": 89.5}))
+    assert api_miner.mine(page_with(foreign), url, data()) is None
+    own = ("https://api.jdsports.co.uk/products/123456", json.dumps({"product": {"name": TITLE, "price": 89.5}}))
+    assert api_miner.mine(page_with(own), url, data()) is not None
+
+
+def test_an_unreadable_recipe_file_is_never_overwritten(tmp_path, monkeypatch):
+    path = tmp_path / "api_recipes.json"
+    path.write_text('{"https://keep.example/p/1": {"url": "x"}', encoding="utf-8")   # damaged / half-written by another process
+    monkeypatch.setattr(api_miner, "_store_path", lambda: str(path))
+    api_miner.remember(PRODUCT_URL, {"url": "https://shop.example/api/p", "price_path": ["a"], "title_tokens": [], "title": "t", "currency": "USD", "price": 1.0})
+    assert path.read_text(encoding="utf-8") == '{"https://keep.example/p/1": {"url": "x"}'
+    assert api_miner.recipe_for(PRODUCT_URL) is None

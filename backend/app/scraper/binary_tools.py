@@ -25,7 +25,8 @@ from app.services.image_resolver import is_safe_url_host
 
 logger = logging.getLogger("pricehound.binary_tools")
 _EXE = ".exe" if sys.platform == "win32" else ""
-_MAX_OUTPUT = 8 * 1024 * 1024
+_MAX_OUTPUT = 12 * 1024 * 1024   # the same as the sidecar's cap, so a long page is not cut in the middle of its JSON
+_PASS_ENV = ("PATH", "TEMP", "TMP", "SYSTEMROOT", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "HOME", "LANG", "DISPLAY")
 
 
 def _bin_dir() -> Path:
@@ -62,6 +63,8 @@ def run_blocking(args: List[str], timeout: float, env: Optional[dict] = None, cw
     """Run a child process to completion (argument list, no shell, hard timeout) and return its capped stdout. A plain subprocess in a worker thread keeps this
     independent of the event-loop type (Windows' selector loop cannot start async subprocesses). ``cancel`` (set by the caller when its task is cancelled)
     kills the child and its descendants, so a race that already has a winner does not leave browsers running."""
+    if env is None:
+        env = {k: v for k, v in os.environ.items() if k in _PASS_ENV}   # no API keys or secrets from the app's environment
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=cwd)
     chunks: List[bytes] = []
 

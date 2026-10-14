@@ -41,6 +41,7 @@ class ToolResult:
     cookies: Dict[str, str] = field(default_factory=dict)
     network_json: List[str] = field(default_factory=list)   # the page's own same-site JSON responses (corroboration material only)
     network: List[tuple] = field(default_factory=list)       # the same responses as (url, body) pairs, for the API Miner
+    status: int = 200                                        # the HTTP status when the tool knows it (HTTP-only tools return a 403 body as a 'page')
 
 
 def _chrome() -> str:
@@ -87,11 +88,13 @@ async def _selenium_driverless(url, proxy, is_challenge) -> ToolResult:
 async def _scout(url, proxy, is_challenge) -> ToolResult:
     from urllib.parse import urlparse
     from app.scraper.scout_engine import Scout
-    async with Scout(_chrome(), _profile("scout"), proxy, endpoint=settings.REMOTE_CDP_URL or None) as scout:
+    from app.scraper.trust import registrable_site
+    # A fresh profile per run (deleted on close): a shared one is locked by a second concurrent scrape and carries other sites' cookies.
+    async with Scout(_chrome(), None, proxy, endpoint=settings.REMOTE_CDP_URL or None) as scout:
         html, final_url = await scout.fetch(url, is_challenge)
-        site = ".".join((urlparse(url).hostname or "").split(".")[-2:])
+        site = registrable_site(urlparse(url).hostname or "")
         pairs = await scout.captured_responses(site)
-        return ToolResult(html, final_url, await scout.cookies(), [b for _u, b in pairs], pairs)
+        return ToolResult(html, final_url, await scout.cookies(site), [b for _u, b in pairs], pairs)
 
 
 def _botasaurus_sync(url, proxy, is_challenge) -> ToolResult:

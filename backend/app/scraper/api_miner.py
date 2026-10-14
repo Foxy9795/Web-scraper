@@ -96,14 +96,15 @@ def mine(html: str, product_url: str, data: ScrapedData) -> Optional[Dict[str, A
     """A recipe from the page's captured JSON calls, or None. ``data`` is the price the page was just read as."""
     if not data or not data.price or data.price <= 0 or not data.title:
         return None
-    site = (urlparse(product_url).hostname or "").lower().removeprefix("www.")
+    from app.scraper.trust import registrable_site
+    site = registrable_site(urlparse(product_url).hostname or "")
     tokens = _title_tokens(data.title)
     found: List[Dict[str, Any]] = []
     for xhr_url, body in captured(html):
         host = (urlparse(xhr_url).hostname or "").lower()
         if "graphql" in urlparse(xhr_url).path.lower():
             continue   # a GraphQL call is a POST with a query in its body: the capture holds no body, so it cannot be repeated as a plain GET
-        if not xhr_url.startswith("http") or not (host == site or host.endswith("." + site) or site.endswith("." + ".".join(host.split(".")[-2:]))):
+        if not xhr_url.startswith("http") or registrable_site(host) != site:
             continue
         try:
             doc = json.loads(body.replace("<\\/script", "</script"))
@@ -117,7 +118,7 @@ def mine(html: str, product_url: str, data: ScrapedData) -> Optional[Dict[str, A
             key = _key_of(path)
             if num is not None and abs(num - data.price) < 0.005 and _PRICE_KEY.search(key) and not _NOT_PRICE_KEY.search(key):
                 hits.append(list(path))
-        if len(hits) == 1:
+        if len(hits) == 1 and not any(isinstance(step, int) for step in hits[0]):   # "results[0].price" is whatever the endpoint lists first today, not this product
             found.append({"url": xhr_url, "price_path": hits[0]})
     if len(found) != 1:   # no call states the price, or several do: nothing here is unambiguous enough to repeat later
         return None
@@ -129,20 +130,33 @@ def _store_path() -> str:
     return settings.data_file("api_recipes.json")
 
 
+class StoreUnreadable(RuntimeError):
+    """The recipe file exists but cannot be read right now (another process holds it, or it is damaged): nothing may be written over it."""
+
+
 def _load() -> Dict[str, Any]:
     try:
         with open(_store_path(), encoding="utf-8") as fh:
             return json.load(fh)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError) as exc:
+        raise StoreUnreadable(str(exc)) from exc
 
 
 def _save(recipes: Dict[str, Any]) -> None:
     path = _store_path()
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
-    with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(recipes, fh)
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(recipes, fh)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def key_for(url: str) -> str:
@@ -150,28 +164,38 @@ def key_for(url: str) -> str:
 
 
 def remember(product_url: str, recipe: Dict[str, Any]) -> None:
-    with _LOCK:
-        recipes = _load()
-        recipes[key_for(product_url)] = recipe
-        _save(recipes)
+    try:
+        with _LOCK:
+            recipes = _load()
+            recipes[key_for(product_url)] = recipe
+            _save(recipes)
+    except (StoreUnreadable, OSError) as exc:
+        logger.warning("[API Miner] recipe not stored (%s); the existing recipes are left untouched", exc)
+        return
     logger.info("[API Miner] recipe stored for %s -> %s", product_url[:90], recipe["url"][:90])
 
 
 def recipe_for(product_url: str) -> Optional[Dict[str, Any]]:
-    return _load().get(key_for(product_url))
+    try:
+        return _load().get(key_for(product_url))
+    except StoreUnreadable:
+        return None
 
 
 def _record_failure(product_url: str) -> None:
-    with _LOCK:
-        recipes = _load()
-        recipe = recipes.get(key_for(product_url))
-        if not recipe:
-            return
-        recipe["failures"] = recipe.get("failures", 0) + 1
-        if recipe["failures"] >= MAX_FAILURES:
-            del recipes[key_for(product_url)]
-            logger.info("[API Miner] recipe dropped after %d failures: %s", MAX_FAILURES, product_url[:90])
-        _save(recipes)
+    try:
+        with _LOCK:
+            recipes = _load()
+            recipe = recipes.get(key_for(product_url))
+            if not recipe:
+                return
+            recipe["failures"] = recipe.get("failures", 0) + 1
+            if recipe["failures"] >= MAX_FAILURES:
+                del recipes[key_for(product_url)]
+                logger.info("[API Miner] recipe dropped after %d failures: %s", MAX_FAILURES, product_url[:90])
+            _save(recipes)
+    except (StoreUnreadable, OSError) as exc:
+        logger.warning("[API Miner] failure not recorded (%s)", exc)
 
 
 def read_price(recipe: Dict[str, Any], body: str) -> Optional[float]:

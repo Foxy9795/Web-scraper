@@ -127,9 +127,9 @@ class Settings(BaseSettings):
     # Scout attaches to it instead of launching Chrome. Empty = launch the local Chrome.
     REMOTE_CDP_URL: str = ""
     # Interpreter of the isolated virtualenv that holds Scrapling, Crawl4AI, Crawlee, VoidCrawl, Brimp and wreq (scraper/sidecar.py). Empty = ~/phtools.
-    TOOLS_PYTHON: str = ""
+    TOOLS_PYTHON: str = Field(default="", validation_alias=AliasChoices("PRICEHOUND_TOOLS_PYTHON", "TOOLS_PYTHON"))
     # Folder holding the standalone binaries (moli, katana, gospider), see scraper/binary_tools.py. Empty = ~/phtools_bin.
-    TOOLS_BIN_DIR: str = ""
+    TOOLS_BIN_DIR: str = Field(default="", validation_alias=AliasChoices("PRICEHOUND_TOOLS_BIN", "TOOLS_BIN_DIR"))
     BROWSER_HEADED: bool = False   # off by default: headless only, so a scrape does not open windows or cost extra compute
     ENABLE_BROWSER_FALLBACK: bool = True   # browser layers L4A/L4B; each is skipped (one warning) if its browser is not installed, see scraper/browser_setup.py
     # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action

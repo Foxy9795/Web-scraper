@@ -39,8 +39,10 @@ class SessionManager:
     def _save_strategies(self):
         try:
             os.makedirs(os.path.dirname(STRATEGY_CACHE_PATH), exist_ok=True)
-            with open(STRATEGY_CACHE_PATH, "w", encoding="utf-8") as f:
+            tmp = f"{STRATEGY_CACHE_PATH}.{os.getpid()}.tmp"   # write beside it, then replace: a crash mid-write must not leave a truncated memory file
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self._domain_strategies, f, indent=2)
+            os.replace(tmp, STRATEGY_CACHE_PATH)
         except Exception as e:
             logger.debug(f"Could not save domain strategies: {e}")
 

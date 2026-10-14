@@ -318,3 +318,16 @@ def test_team_theme_and_department_pages_are_listings(url):
 def test_product_pages_under_the_same_prefixes_are_not_listings(url):
     from app.scraper.trust import is_listing_url
     assert not is_listing_url(url)
+
+
+@pytest.mark.parametrize("url", [
+    "https://www.hollisterco.com/shop/wd/p/boxy-textural-crew-sweater-63938321?categoryId=12556&faceout=model&seq=01",
+    "https://www.abercrombie.com/shop/wd/p/high-rise-90s-straight-jean-56421130",
+    "https://themeisle.com/themes/neve/",
+    "https://www.coleparmer.com/product-catalog/masterflex-pump-head-77200",
+    "https://www.crateandbarrel.com/marin-collection",
+    "https://www.lenox.com/butterfly-meadow-collection",
+])
+def test_real_product_pages_are_not_swept_up_by_the_listing_families(url):
+    from app.scraper.trust import is_listing_url
+    assert not is_listing_url(url)

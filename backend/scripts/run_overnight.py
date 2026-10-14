@@ -6,7 +6,7 @@ The careful full run: all 850 stores in three phases, each at the pace its store
 Phases (the order exists to touch walled stores least, and last):
   1  stores that returned a clean price in an earlier run          concurrency 5   (mostly plain HTTP)
   2  other stores that are not on the validated WALL list          concurrency 3   (re-discovery with cleaned / agent-verified pins)
-  3  stores on the WALL list                                       concurrency 2   (a real windowed Chrome off-screen, one store at a time, long timeouts)
+  3  stores on the WALL list                                       concurrency 2   (headless browsers only, long timeouts)
 Each phase runs scripts/measure_store_coverage.py in chunks (a fresh process per chunk, resumable: re-running the same command continues).
 Ban detection: after each chunk of phase 1 the share of stores that were priced before and are BLOCKED now is checked. Above 40% the run pauses 30 minutes
 and retries the chunk once; if it happens again the phase stops and says so (the network, not the scraper, is the likely cause).
@@ -33,8 +33,8 @@ LOG = BACKEND / "overnight_run.log"
 OUT = {1: BACKEND / "overnight_phase1.jsonl", 2: BACKEND / "overnight_phase2.jsonl", 3: BACKEND / "overnight_phase3.jsonl"}
 CONCURRENCY = {1: 5, 2: 3, 3: 2}
 ATTEMPTS = {1: 4, 2: 3, 3: 2}   # pages tried per store: a failing store otherwise costs half an hour, and the walled ones are decided after two walled pages anyway
-# Walled stores are tried with a real windowed Chrome placed off-screen (BROWSER_HEADED): it passes walls that refuse headless ones. One store at a time.
-PHASE_ENV = {3: {"BROWSER_HEADED": "true"}}
+# Headless only (the owner's rule: windowed browsers cost too much compute). Nothing here switches BROWSER_HEADED on.
+PHASE_ENV: dict = {}
 
 
 def log(msg: str) -> None:
@@ -49,7 +49,10 @@ def load_jsonl(path: Path) -> dict:
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                rec = json.loads(line)
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue   # a line another process is still writing
                 rows[rec["domain"]] = rec
     return rows
 
@@ -68,12 +71,15 @@ def merge_agent_pins() -> int:
     pins = json.loads(PINS.read_text(encoding="utf-8")) if PINS.exists() else {}
     best = best_earlier()
     changed = 0
+    audit_path = BACKEND / "audit_measured_pages.json"
+    audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.exists() else {}
+    suspect = {d for d, r in audit.items() if set(r["flags"]) & {"LISTING_URL", "CURRENCY", "UNSTABLE"}}   # priced on a listing page: not really working
     for name in AGENT_PIN_FILES:
         path = ROOT / "docs" / "coverage" / name
         if not path.exists():
             continue
         for domain, urls in json.loads(path.read_text(encoding="utf-8")).items():
-            if urls and best.get(domain, {}).get("outcome") not in WORKING:
+            if urls and (best.get(domain, {}).get("outcome") not in WORKING or domain in suspect):
                 pins[domain] = list(dict.fromkeys(urls))[:4]
                 changed += 1
     PINS.write_text(json.dumps(pins, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -102,11 +108,45 @@ def plan() -> dict:
     return {1: p1, 2: p2, 3: p3}
 
 
+def _kill_tree(proc: subprocess.Popen) -> None:
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        else:
+            proc.kill()
+    except Exception:
+        pass
+
+
 def run_chunk(domains: list, out: Path, concurrency: int, env_extra: dict = None, max_products: int = 2, attempts: int = 4) -> None:
     cmd = [PY, "-X", "utf8", str(BACKEND / "scripts" / "measure_store_coverage.py"), "--out", str(out), "--concurrency", str(concurrency),
            "--pins", str(PINS), "--domains", ",".join(domains)] + (["--max-products", "1"] if max_products == 1 else []) + ["--max-attempts", str(attempts)]
     env = {**os.environ, **(env_extra or {})}
-    subprocess.run(cmd, cwd=str(BACKEND), env=env, stdout=open(BACKEND / "overnight_chunk.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT, check=False)
+    log_file = open(BACKEND / "overnight_chunk.log", "a", encoding="utf-8")
+    proc = subprocess.Popen(cmd, cwd=str(BACKEND), env=env, stdout=log_file, stderr=subprocess.STDOUT)
+    complete_since = None
+    last_progress = time.time()
+    seen = 0
+    while proc.poll() is None:
+        time.sleep(15)
+        rows = load_jsonl(out)
+        done = sum(1 for d in domains if d in rows)
+        if done != seen:
+            seen, last_progress = done, time.time()
+        if done >= len(domains):
+            # every store of the chunk has its row, yet the process lingers (a browser or thread that never closes): give it two minutes, then stop it
+            complete_since = complete_since or time.time()
+            if time.time() - complete_since > 120:
+                log(f"chunk finished but its process did not exit: stopping it ({done} stores recorded)")
+                _kill_tree(proc)
+                break
+        else:
+            complete_since = None
+            if time.time() - last_progress > 3 * 3600:
+                log("no store finished for 3 hours: stopping the chunk")
+                _kill_tree(proc)
+                break
+    log_file.close()
 
 
 def run_phase(n: int, domains: list, chunk: int, earlier: dict) -> bool:

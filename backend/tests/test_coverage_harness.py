@@ -365,3 +365,19 @@ def test_a_product_page_that_mentions_closing_hours_is_still_a_product_page():
     html = ('<html><head><title>Kettle</title><script type="application/ld+json">{"@type":"Product","name":"Kettle","offers":{"price":"19.99","priceCurrency":"USD"}}</script></head>'
             "<body><h1>Kettle</h1><p>Our returns desk is closed on Sundays.</p></body></html>")
     assert msc.non_product_page_reason("https://shop.example/p/kettle-123456", html) is None
+
+
+@pytest.mark.parametrize("path", ["/pc-hd/p_123HDR44/Sony-HDR.html", "/tv-lg/oled-c3-55", "/pet-id/tag-gold-heart", "/new-in/linen-shirt-123456"])
+def test_two_letters_after_a_hyphen_are_not_a_locale_unless_the_pair_is_language_and_country(path):
+    assert msc.locale_reason("https://shop.example" + path, "US") is None
+
+
+@pytest.mark.parametrize("path", ["/products/wine-gift-basket", "/products/coffee-gift-set", "/p/skincare-planner-2026", "/products/subscription-box-organizer-tray"])
+def test_junk_words_match_whole_words_only(path):
+    assert not msc._NOT_A_GOOD_RE.search(path)
+
+
+def test_single_hyphen_product_slugs_form_one_address_shape(monkeypatch):
+    monkeypatch.setitem(msc._COUNTRY_OF, "slug.example", "US")
+    urls = [f"https://slug.example/shop/product-{n}" for n in ("arc", "beam", "move", "roam", "ray", "sub", "five", "one", "era", "ace")]
+    assert len(msc.choose_candidates(urls, "slug.example")) >= 4

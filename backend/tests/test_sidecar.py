@@ -74,6 +74,22 @@ async def test_the_child_does_not_inherit_secrets_from_the_environment(stub_tool
 
 def test_run_blocking_caps_output_and_names_the_timeout():
     big = binary_tools.run_blocking([sys.executable, "-c", "print('x' * 20_000_000)"], 30)
-    assert len(big) <= 8 * 1024 * 1024
+    assert len(big) <= binary_tools._MAX_OUTPUT
     with pytest.raises(Exception, match="timed out"):
         binary_tools.run_blocking([sys.executable, "-c", "import time; time.sleep(30)"], 0.5)
+
+
+@pytest.mark.asyncio
+async def test_the_http_status_of_a_tool_travels_with_its_result(stub_tool):
+    stub_tool('''
+import json
+print("@@PRICEHOUND_RESULT@@" + json.dumps({"html": "<html>denied</html>", "final_url": "https://shop.example/x", "status": 403, "cookies": {}, "error": None}))
+''')
+    res = await sidecar.run("stub", "https://shop.example/x", None)
+    assert res.status == 403
+
+
+def test_child_processes_get_an_allowlisted_environment(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret")
+    out = binary_tools.run_blocking([sys.executable, "-c", "import os; print(sorted(k for k in os.environ if 'KEY' in k or 'SECRET' in k) or 'clean')"], 30)
+    assert b"clean" in out

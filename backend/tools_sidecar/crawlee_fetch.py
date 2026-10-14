@@ -1,7 +1,12 @@
 """Crawlee for Python: PlaywrightCrawler (real Chrome, headless) with its fingerprint injection."""
 import asyncio
+import os
+import tempfile
 
 from _emit import arg, emit
+
+# Crawlee keeps its request queue on disk (./storage by default): two runs at once share it, purge it under each other and skip a URL the other already queued.
+os.environ["CRAWLEE_STORAGE_DIR"] = tempfile.mkdtemp(prefix="crawlee_")
 
 url, chrome = arg("--url"), arg("--chrome")
 
