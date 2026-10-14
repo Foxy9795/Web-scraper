@@ -6,7 +6,7 @@ The careful full run: all 850 stores in three phases, each at the pace its store
 Phases (the order exists to touch walled stores least, and last):
   1  stores that returned a clean price in an earlier run          concurrency 5   (mostly plain HTTP)
   2  other stores that are not on the validated WALL list          concurrency 3   (re-discovery with cleaned / agent-verified pins)
-  3  stores on the WALL list                                       concurrency 1   (a real windowed Chrome off-screen, one store at a time, long timeouts)
+  3  stores on the WALL list                                       concurrency 2   (a real windowed Chrome off-screen, one store at a time, long timeouts)
 Each phase runs scripts/measure_store_coverage.py in chunks (a fresh process per chunk, resumable: re-running the same command continues).
 Ban detection: after each chunk of phase 1 the share of stores that were priced before and are BLOCKED now is checked. Above 40% the run pauses 30 minutes
 and retries the chunk once; if it happens again the phase stops and says so (the network, not the scraper, is the likely cause).
@@ -31,7 +31,8 @@ WORKING = {"STRUCTURED_OK", "VERIFIED_FEED", "DOM_CORROBORATED", "ID_VERIFIED", 
 EARLIER = ["coverage.jsonl", "coverage_rerun1.jsonl", "coverage_blocked_tools.jsonl", "coverage_blocked_v2.jsonl", "coverage_wall_ip2.jsonl"]
 LOG = BACKEND / "overnight_run.log"
 OUT = {1: BACKEND / "overnight_phase1.jsonl", 2: BACKEND / "overnight_phase2.jsonl", 3: BACKEND / "overnight_phase3.jsonl"}
-CONCURRENCY = {1: 5, 2: 3, 3: 1}
+CONCURRENCY = {1: 5, 2: 3, 3: 2}
+ATTEMPTS = {1: 4, 2: 3, 3: 2}   # pages tried per store: a failing store otherwise costs half an hour, and the walled ones are decided after two walled pages anyway
 # Walled stores are tried with a real windowed Chrome placed off-screen (BROWSER_HEADED): it passes walls that refuse headless ones. One store at a time.
 PHASE_ENV = {3: {"BROWSER_HEADED": "true"}}
 
@@ -101,9 +102,9 @@ def plan() -> dict:
     return {1: p1, 2: p2, 3: p3}
 
 
-def run_chunk(domains: list, out: Path, concurrency: int, env_extra: dict = None, max_products: int = 2) -> None:
+def run_chunk(domains: list, out: Path, concurrency: int, env_extra: dict = None, max_products: int = 2, attempts: int = 4) -> None:
     cmd = [PY, "-X", "utf8", str(BACKEND / "scripts" / "measure_store_coverage.py"), "--out", str(out), "--concurrency", str(concurrency),
-           "--pins", str(PINS), "--domains", ",".join(domains)] + (["--max-products", "1"] if max_products == 1 else [])
+           "--pins", str(PINS), "--domains", ",".join(domains)] + (["--max-products", "1"] if max_products == 1 else []) + ["--max-attempts", str(attempts)]
     env = {**os.environ, **(env_extra or {})}
     subprocess.run(cmd, cwd=str(BACKEND), env=env, stdout=open(BACKEND / "overnight_chunk.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT, check=False)
 
@@ -116,7 +117,7 @@ def run_phase(n: int, domains: list, chunk: int, earlier: dict) -> bool:
     for i in range(0, len(todo), chunk):
         part = todo[i:i + chunk]
         for attempt in (1, 2):
-            run_chunk(part, out, CONCURRENCY[n], PHASE_ENV.get(n), 1 if n == 1 else 2)   # phase 1 stores were verified on two pages in earlier runs: one is enough here
+            run_chunk(part, out, CONCURRENCY[n], PHASE_ENV.get(n), 1 if n == 1 else 2, ATTEMPTS[n])   # phase 1 stores were verified on two pages in earlier runs: one is enough here
             rows = load_jsonl(out)
             got = [rows[d] for d in part if d in rows]
             blocked_now = [r for r in got if r["outcome"] in ("BLOCKED", "UNREACHABLE") and earlier.get(r["domain"], {}).get("outcome") in WORKING]

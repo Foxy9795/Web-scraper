@@ -229,6 +229,10 @@ def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
     return None
 
 
+# A store's own words for "we are gone / we are moving": such a page is a store-level fact (the registry entry is retired), not a failure of the extractor.
+_STORE_CLOSED_RE = re.compile(r"\b(?:this\s+(?:site|store|website)\s+(?:has\s+been\s+)?(?:retired|closed|shut\s+down|discontinued)|(?:we(?:'|’)?re|we\s+are)\s+(?:now\s+)?(?:closed|shutting\s+down|closing\s+down|"
+                              r"relaunching)|permanently\s+closed|site\s+(?:has\s+)?(?:retired|been\s+retired)|has\s+(?:now\s+)?(?:closed\s+down|ceased\s+trading)|no\s+longer\s+(?:trading|in\s+business)|"
+                              r"(?:store|shop|site)\s+is\s+(?:now\s+)?closed)\b", re.I)
 _ERROR_PAGE_RE = re.compile(r"\b(?:404|page not found|not found|something went wrong|we couldn.t find|no longer exists|error 404)\b", re.I)
 _META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
 _OG_ARTICLE_TAG_RE = re.compile(r"""property\s*=\s*["']og:type["']""", re.I)
@@ -252,6 +256,9 @@ def non_product_page_reason(url: str, html: str) -> Optional[str]:
         return "age verification page (route /agecheck/)"   # the page's own declaration, so it outranks what the URL suggests
     if has_strong_product_evidence(head) or url_declares_product(url):
         return None
+    closed = _STORE_CLOSED_RE.search(re.sub(r"<script\b.*?</script>|<style\b.*?</style>", " ", head[:200_000], flags=re.I | re.S))
+    if closed:
+        return f"the store says it is closed ({closed.group(0)[:50]})"
     title = re.search(r"<title[^>]*>(.*?)</title>", head, re.I | re.S)
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", head, re.I | re.S)
     for label, found in (("title", title), ("h1", h1)):
@@ -667,7 +674,7 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
         saved = PINS.get(domain)
         PINS[domain] = list(OTHER_MARKET_PINS[domain])[:MAX_ATTEMPTS]
         try:
-            extra = await _measure_store(store, session, cascade, False, None)
+            extra = await _measure_store(store, session, cascade, False, None, allow_other_market=True)
         finally:
             if saved is None:
                 PINS.pop(domain, None)
@@ -678,13 +685,13 @@ async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pi
     return record
 
 
-async def _measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False, sink: Optional[list] = None) -> dict:
+async def _measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False, sink: Optional[list] = None, allow_other_market: bool = False) -> dict:
     domain = store["domain"]
     pinned = None if ignore_pin else PINS.get(domain)
     if pinned:
         # a page pinned by an earlier run that the filter now recognises as editorial/category is dropped; with nothing left, discover again
         pinned = [u for u in pinned if not non_product_url_reason(u, f"https://{domain.split('/')[0]}")
-                  and not locale_reason(u, _COUNTRY_OF.get(domain, "GLOBAL")) and not _NOT_A_GOOD_RE.search(urlparse(u).path)] or None
+                  and (allow_other_market or not locale_reason(u, _COUNTRY_OF.get(domain, "GLOBAL"))) and not _NOT_A_GOOD_RE.search(urlparse(u).path)] or None
     if pinned:
         products, reachable, method = [{"url": u} for u in pinned], True, "pinned"
     else:
@@ -769,6 +776,7 @@ async def main() -> int:
     ap.add_argument("--summarize", default="")
     ap.add_argument("--diagnosis", default="", help="diagnosis.json from diagnose_failures.py: stores it found bot-walled are reported separately in --summarize")
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
+    ap.add_argument("--max-attempts", type=int, default=0, help="pages tried per store before giving up (default 4)")
     ap.add_argument("--max-products", type=int, default=0, help="priced pages wanted per store before it stops (default 2); 1 for stores already verified twice")
     ap.add_argument("--count", action="store_true", help="print how many stores would be measured and exit")
     ap.add_argument("--targets", default="", help="docs/TARGET_STORES.json: measure the target list (IN/US/WORLD groups) instead of the whole registry")
@@ -798,9 +806,11 @@ async def main() -> int:
             PINS.update(json.load(open(args.pins, encoding="utf-8")))
         except ValueError:
             print(f"{args.pins} is unreadable (interrupted write?): starting without pins", flush=True)
-    global MAX_PRODUCTS
+    global MAX_PRODUCTS, MAX_ATTEMPTS
     if args.max_products:
         MAX_PRODUCTS = args.max_products
+    if args.max_attempts:
+        MAX_ATTEMPTS = args.max_attempts
     stores = CANONICAL_STORES
     if args.targets:
         stores = json.load(open(args.targets, encoding="utf-8"))["stores"]

@@ -331,3 +331,37 @@ def test_candidates_come_from_the_stores_biggest_address_shapes_not_every_nth_ad
 def test_url_template_blanks_the_variable_parts():
     assert msc.url_template("https://x.example/en-us/p/trail-running-shoe/12345678") == "L/p/S/#"
     assert msc.url_template("https://x.example/product/abc123def.html") == "product/#"
+
+
+@pytest.mark.asyncio
+async def test_the_other_market_fallback_actually_measures_the_other_market_pages(monkeypatch):
+    """A US store whose only known priced pages are another market's: the own-market round finds nothing, the fallback must be allowed to use those pages."""
+    measured = []
+
+    async def priced(cascade, product):
+        measured.append(product["url"])
+        return {"url": product["url"], "price": 59.0, "currency": "EUR", "layer": "L2_CURL_CFFI", "source": "PAGE_STRUCTURED", "seconds": 0.1}
+
+    async def nothing(session, domain, cascade=None):
+        return [], True, "none"
+
+    monkeypatch.setattr(msc, "scrape_one", priced)
+    monkeypatch.setattr(msc, "discover", nothing)
+    monkeypatch.setitem(msc._COUNTRY_OF, "market.example", "US")
+    monkeypatch.setitem(msc.PINS, "market.example", ["https://market.example/de-de/p/kettle-1234567"])
+    monkeypatch.setitem(msc.OTHER_MARKET_PINS, "market.example", ["https://market.example/de-de/p/kettle-1234567"])
+    record = await msc.measure_store({"name": "Market", "domain": "market.example", "country": "US"}, None, None)
+    assert measured == ["https://market.example/de-de/p/kettle-1234567"] and record["discovery"] == "other_market_pin"
+    assert record["outcome"] in ("STRUCTURED_OK", "DOM_ONLY", "DOM_CORROBORATED", "ID_VERIFIED")
+
+
+@pytest.mark.parametrize("text", ["This site has been retired.", "We are shutting down. Thank you for shopping with us.", "Our shop is now closed", "The company has ceased trading."])
+def test_a_page_saying_the_store_is_gone_is_a_store_fact_not_an_extractor_failure(text):
+    html = f"<html><head><title>Goodbye</title></head><body><h1>Goodbye</h1><p>{text}</p></body></html>"
+    assert "closed" in (msc.non_product_page_reason("https://gone.example/p/kettle", html) or "")
+
+
+def test_a_product_page_that_mentions_closing_hours_is_still_a_product_page():
+    html = ('<html><head><title>Kettle</title><script type="application/ld+json">{"@type":"Product","name":"Kettle","offers":{"price":"19.99","priceCurrency":"USD"}}</script></head>'
+            "<body><h1>Kettle</h1><p>Our returns desk is closed on Sundays.</p></body></html>")
+    assert msc.non_product_page_reason("https://shop.example/p/kettle-123456", html) is None

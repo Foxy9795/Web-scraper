@@ -101,6 +101,8 @@ def mine(html: str, product_url: str, data: ScrapedData) -> Optional[Dict[str, A
     found: List[Dict[str, Any]] = []
     for xhr_url, body in captured(html):
         host = (urlparse(xhr_url).hostname or "").lower()
+        if "graphql" in urlparse(xhr_url).path.lower():
+            continue   # a GraphQL call is a POST with a query in its body: the capture holds no body, so it cannot be repeated as a plain GET
         if not xhr_url.startswith("http") or not (host == site or host.endswith("." + site) or site.endswith("." + ".".join(host.split(".")[-2:]))):
             continue
         try:

@@ -62,3 +62,20 @@ def test_collection_pages_are_listings(url):
 @pytest.mark.parametrize("url", ["https://shop.example/products/vintage-collection-vase-123456", "https://shop.example/p/the-collection-1234567"])
 def test_products_that_merely_mention_a_collection_are_not_listings(url):
     assert not is_listing_url(url)
+
+
+def test_a_next_js_price_hook_is_read_oura():
+    body = '<div><span data-cy="product-detail-price">$59</span><button>Add to Cart</button></div>'
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://ouraring.com/store/accessories/oura-ring-4-charger")
+    assert data.price == 59.0
+
+
+def test_the_yuan_shops_are_not_labelled_usd():
+    from app.services.currency import infer_currency_from_domain_or_text as infer
+    assert infer("world.taobao.com") == "CNY" and infer("detail.tmall.com") == "CNY" and infer("jd.com") == "CNY"
+    assert infer("amazon.com") == "USD" and infer("shop.example.in") == "INR"
+
+
+def test_a_product_page_under_a_product_marker_is_not_a_listing_even_if_its_name_ends_in_collection():
+    assert not is_listing_url("https://www.potterybarn.com/products/marina-modular-media-collection/")
+    assert is_listing_url("https://purple.com/mattresses/rejuvenate-collection")

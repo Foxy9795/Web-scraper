@@ -315,6 +315,8 @@ def infer_currency_from_domain_or_text(domain: str, raw_text: str = "") -> str:
     dom = (domain or "").lower()
     text = (raw_text or "").upper()
 
+    if dom == "taobao.com" or dom.endswith((".taobao.com", ".tmall.com", ".jd.com", ".1688.com")) or dom in ("tmall.com", "jd.com", "1688.com"):
+        return "CNY"   # the yen-like sign on these shops is the yuan
     if (
         dom.endswith(".in")
         or "amazon.in" in dom

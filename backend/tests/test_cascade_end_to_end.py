@@ -292,3 +292,39 @@ async def test_a_wall_met_by_the_http_tiers_is_not_reported_when_a_browser_then_
     monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
     data, layer = await _scrape(shop("/product/protected-thing"))
     assert data is None and layer == "FAILED", layer
+
+
+@pytest.mark.asyncio
+async def test_a_store_that_walled_the_plain_http_tiers_is_not_asked_by_them_again(shop, monkeypatch):
+    """Each refusal is one more bot signal: after a wall, the next scrape goes straight to the browser tier."""
+    from app.scraper import browser_tools
+    from app.scraper.session_manager import session_manager
+
+    calls = {"curl": 0, "browser": 0}
+    original = ScraperCascade._layer_2_curl_cffi
+
+    async def counting(self, url, proxy):
+        calls["curl"] += 1
+        return await original(self, url, proxy)
+
+    async def fake_fetch(name, url, proxy, is_challenge, timeout=100):
+        calls["browser"] += 1
+        return browser_tools.ToolResult("<html><head><title>x</title></head><body>" + "<p>no price anywhere in this long page of text.</p>" * 60 + "</body></html>", url, {}, [])
+
+    monkeypatch.setattr(ScraperCascade, "_layer_2_curl_cffi", counting)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", True)
+    monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_FALLBACK", True)
+    monkeypatch.setattr(cascade_module.settings, "BROWSER_TOOL_PARALLEL", 1)
+    monkeypatch.setattr(browser_tools, "is_available", lambda name: name.startswith("fake"))
+    monkeypatch.setattr(browser_tools, "ordered", lambda domain, preferred, vendor: ["fake1"])
+    monkeypatch.setattr(browser_tools, "fetch", fake_fetch)
+    cascade_module._WALL_COOLDOWN.clear()
+    url = shop("/product/protected-thing")   # answers 403 with a challenge page
+    await _scrape(url)
+    assert calls["curl"] == 1 and session_manager.recently_walled(url.split("/product")[0].removeprefix("http://"), 6)
+    await _scrape(url)
+    assert calls["curl"] == 1, "the second scrape must not ask the plain HTTP tier again"
+    assert calls["browser"] >= 1
+    monkeypatch.setattr(cascade_module.settings, "WALL_MEMORY_HOURS", 0)   # switched off: the plain tier is asked again
+    await _scrape(url)
+    assert calls["curl"] == 2

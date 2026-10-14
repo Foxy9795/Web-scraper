@@ -112,6 +112,9 @@ class Settings(BaseSettings):
     # Browser tiers raced at once on one page (the first that reads a price wins, the rest are stopped). 1 = one browser at a time: from a single address, three
     # different fingerprints within seconds look like a bot, and a measured run was WORSE with 3 than with 1. Raise it only on an address with a good reputation.
     BROWSER_TOOL_PARALLEL: int = 1
+    # A store that walled a plain HTTP client is not asked again by the plain HTTP tiers for this many hours (each refusal is one more bot signal against us): its next scrape goes
+    # straight to the browser tier. 0 turns this off.
+    WALL_MEMORY_HOURS: float = 6.0
     BROWSER_TOOL_TIMEOUT: int = 120       # one participant's limit, in seconds
     # A store is not shown three browsers at the same instant (that is what gets an address blocked): the next participant starts only when the previous
     # ones have not answered within this many seconds.

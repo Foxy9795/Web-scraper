@@ -905,6 +905,8 @@ class ScraperCascade:
                 observed_failure = (FailureReason.WAF_CHALLENGE_BLOCKED, status, result.challenge_type or "SOFT_BLOCK")
             elif result.category == ResponseCategory.RATE_LIMITED:
                 observed_failure = (FailureReason.HTTP_NON_200, status, "RATE_LIMITED")
+            if observed_failure and observed_failure[2] != "RATE_LIMITED":
+                session_manager.mark_walled(domain)
             if observed_failure and html:
                 vendor = wall_vendor.detect(html)
                 if vendor != wall_vendor.UNKNOWN:
@@ -960,6 +962,13 @@ class ScraperCascade:
         # Skip Layer 1 for hard anti-bot targets (e.g. Amazon, Walmart, Nike, Flipkart)
         start_layer = 2 if (domain in HARD_ANTI_BOT_DOMAINS or fast_path in ["L2_CURL_CFFI", "L4_CAMOUFOX", "L4_PLAYWRIGHT", "L4_ZENDRIVER"]) else 1
 
+        # A store that walled a plain HTTP client a few hours ago: its plain HTTP tiers (L1, L2, L2C, L2D, L2E) are skipped, each of them would only collect another refusal.
+        skip_http = bool(settings.WALL_MEMORY_HOURS and settings.ENABLE_BROWSER_FALLBACK and settings.ENABLE_BROWSER_TOOLS
+                         and session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS))
+        if skip_http:
+            start_layer = 2
+            logger.info(f"[Cascade] {domain} walled a plain HTTP client recently: going straight to the browser tier")
+
         # ── LAYER 1: Async httpx (HTTP/2 Fast Path) ──────────────────────────
         if start_layer <= 1:
             try:
@@ -982,7 +991,7 @@ class ScraperCascade:
         try:
             _report("fetching_browser_like", "Fetching the page with a browser-like request")
             logger.info(f"[Cascade L2: curl_cffi TLS] Scraping {domain}...")
-            html, status = await self._layer_2_curl_cffi(url, proxy)
+            html, status = (None, 0) if skip_http else await self._layer_2_curl_cffi(url, proxy)
             remember_block(html, status)
             if observed_failure and observed_failure[2] == "RATE_LIMITED":
                 return self._rate_limited_result(domain, observed_failure)
@@ -999,7 +1008,7 @@ class ScraperCascade:
         try:
             if browser_setup.rnet_available():
                 logger.info(f"[Cascade L2C: rnet TLS] Retrying {domain} on a second TLS stack...")
-                html, status = await self._layer_2_rnet(url, proxy)
+                html, status = (None, 0) if skip_http else await self._layer_2_rnet(url, proxy)
                 remember_block(html, status)
                 if html and 0 < status < 400 and not is_challenge_page(html, status):
                     data, layer_tag = self._extract_product_from_html(html, url, domain, active_parser, "L2C_RNET")
@@ -1017,7 +1026,7 @@ class ScraperCascade:
                     if not browser_setup.rust_client_available(kind):
                         continue
                     logger.info(f"[Cascade {tag}] Retrying {domain} on the {kind} TLS stack...")
-                    html, status = await self._layer_2_rust_client(kind, url, proxy)
+                    html, status = (None, 0) if skip_http else await self._layer_2_rust_client(kind, url, proxy)
                     remember_block(html, status)
                     if observed_failure and observed_failure[2] == "RATE_LIMITED":
                         return self._rate_limited_result(domain, observed_failure)
@@ -2452,6 +2461,7 @@ class ScraperCascade:
             ".x-price-primary span.ux-textspans", ".s-item__price",
             ".clsPriceSection span.amount", ".vjs-price", ".pr-price",
             "span[itemprop='price']", "div[data-testid='product-price'] span",
+            "[data-cy='product-detail-price']", "[data-test='price-and-cta']",   # Oura (Next.js), Google Store
             ".product-price", "span.price", ".current-price"
         ]
 

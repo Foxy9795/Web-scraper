@@ -118,3 +118,8 @@ def test_replayed_result_passes_the_trust_gate():
     scraped = ScrapedData(title=TITLE, price=84.0, currency="USD", url=PRODUCT_URL, resolved_url=PRODUCT_URL, resolution_layer=api_miner.LAYER,
                           price_source="OFFICIAL_API", identity_verified=True)
     assert ScraperCascade._gate(scraped, PRODUCT_URL, "shop.example", "OFFICIAL_API") is not None
+
+
+def test_a_graphql_call_is_never_mined_because_it_cannot_be_repeated_as_a_get():
+    call = ("https://shop.example/api/graphql", json.dumps({"data": {"product": {"name": TITLE, "price": 89.5}}}))
+    assert api_miner.mine(page_with(call), PRODUCT_URL, data()) is None

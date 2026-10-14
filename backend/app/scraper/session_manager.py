@@ -71,6 +71,23 @@ class SessionManager:
             entry["last_success"] = time.time()
         self._save_strategies()
 
+    def mark_walled(self, domain: str) -> None:
+        """Remember that this store answered a plain HTTP client with a bot wall (a challenge / WAF block, not a rate limit)."""
+        domain_clean = domain.lower().removeprefix("www.")
+        entry = self._domain_strategies.setdefault(domain_clean, {"preferred_layer": None, "success_count": 0, "failure_count": 0, "avg_response_ms": 0})
+        entry["walled_at"] = time.time()
+        self._save_strategies()
+
+    def recently_walled(self, domain: str, hours: float) -> bool:
+        entry = self._domain_strategies.get(domain.lower().removeprefix("www."))
+        return bool(entry and entry.get("walled_at") and time.time() - float(entry["walled_at"]) < hours * 3600)
+
+    def clear_walled(self, domain: str) -> None:
+        """A plain HTTP tier read the store again: the wall is gone."""
+        entry = self._domain_strategies.get(domain.lower().removeprefix("www."))
+        if entry and entry.pop("walled_at", None) is not None:
+            self._save_strategies()
+
     def record_strategy_failure(self, domain: str, layer: str):
         domain_clean = domain.lower().removeprefix("www.")
         if domain_clean in self._domain_strategies:
