@@ -13,13 +13,7 @@ from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.services.currency import convert_currency, display_currency_for
 from app.services.price_sanity import trusted_histories
-from app.services.ghost_pricing import analyze_ghost_pricing
-from app.services.price_match import generate_price_match_dossier
-from app.services.geo_arbitrage import calculate_geo_arbitrage, unavailable_geo_arbitrage
-from app.services.spec_intelligence import extract_spec_intelligence
-from app.services.depreciation import calculate_tco_and_depreciation
 from app.services.discount_authenticity import analyze_discount_authenticity
-from app.services.sentiment_drift import analyze_review_sentiment_drift
 from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
 from app.services.price_forecast import calculate_price_forecast
 from app.services.variant_matrix import compute_variant_matrix
@@ -122,15 +116,12 @@ async def get_full_intelligence_suite(
     db: AsyncSession = Depends(get_db)
 ) -> Dict[str, Any]:
     """
-    Returns the complete aggregated PriceHound Gen 6 Intelligence Suite:
-    - Ghost Price Radar (Live multi-persona probing)
-    - 1-Click Price Match Guarantee Dossier
-    - Global Geo-Arbitrage & Import Tariffs
-    - Spec Metric Cost & Shrinkflation Detection
-    - 3-Year Resale Depreciation & TCO
-    - Fake Discount & Coupon Stacking Radar
-    - Review Quality Drift & Sentiment Delta Radar
-    - Cross-Store Real-Time Arbitrage Opportunities
+    Returns the intelligence that is computed from real recorded data only:
+    - Deal dossier, price movement and price forecast (from the product's own scraped history)
+    - Fake-discount check (list price vs the recorded history)
+    - Cross-store price gaps and the variant matrix (from scraped listings)
+    Modelled or unverifiable features (geo-arbitrage, resale curves, price-match policies, ghost pricing, spec scoring, review drift)
+    were removed: they produced figures the scrapers never saw.
     """
     requested_curr = (currency or "USD").upper().strip()
     user_curr = requested_curr
@@ -154,7 +145,6 @@ async def get_full_intelligence_suite(
     best_original_price_user_curr = None
     best_listing_url = ""
     best_store_name = "Primary Store"
-    base_price_usd = 0.0
     all_price_histories = []
 
     product_listings = getattr(product, "listings", []) or []
@@ -164,7 +154,6 @@ async def get_full_intelligence_suite(
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
             if converted is None:
                 continue        # no exchange rate: listed under `unconverted_listings` with its native price instead
-            usd_p = convert_currency(sp.current_price, sp.currency, "USD")      # None when the currency has no rate to USD
             store_name = sp.store.name if sp.store else "Retailer"
             store_domain = sp.store.domain if sp.store else ""
 
@@ -184,61 +173,12 @@ async def get_full_intelligence_suite(
             if best_price_user_curr == 0.0 or converted < best_price_user_curr:
                 best_price_user_curr = converted
                 best_original_price_user_curr = convert_currency(sp.original_price, sp.currency, user_curr) if sp.original_price else None
-                base_price_usd = usd_p
                 best_listing_url = sp.url
                 best_store_name = store_name
 
     if best_price_user_curr == 0.0:
         # Never analyse an invented price: with no scraped listing there is nothing to report.
         raise HTTPException(status_code=409, detail="No priced listing yet; intelligence needs at least one scraped price.")
-
-    # 1. Ghost Pricing & Discrimination Detection
-    ghost_data = analyze_ghost_pricing(
-        product_title=product.title,
-        base_price=best_price_user_curr,
-        currency=user_curr,
-        store_name=best_store_name,
-        pdp_url=best_listing_url
-    )
-
-    # 2. 1-Click Price Match Guarantee Dossier
-    price_match_data = generate_price_match_dossier(
-        product_title=product.title,
-        brand=product.brand or "",
-        model_or_sku=product.gtin or product.canonical_slug or "",
-        listings=listings_data,
-        user_currency=user_curr
-    )
-
-    # 3. Global Geo-Arbitrage & Import Duty Radar
-    if base_price_usd:
-        geo_arbitrage_data = calculate_geo_arbitrage(
-            product_title=product.title,
-            base_price_usd=base_price_usd,
-            user_currency=user_curr,
-            category=product.category or ""
-        )
-    else:
-        # The model works from the USD price; with no exchange rate to USD there is no honest base to model from.
-        geo_arbitrage_data = unavailable_geo_arbitrage(user_curr, "Not modelled: there is no exchange rate from this product's currency to USD.")
-
-    # 4. Shrinkflation & Spec Metric Cost
-    spec_data = extract_spec_intelligence(
-        product_title=product.title,
-        price=best_price_user_curr,
-        currency=user_curr,
-        category=product.category or "",
-        description=product.description or ""
-    )
-
-    # 5. Total Cost of Ownership & Depreciation Engine
-    depreciation_data = calculate_tco_and_depreciation(
-        product_title=product.title,
-        brand=product.brand or "",
-        price=best_price_user_curr,
-        currency=user_curr,
-        category=product.category or ""
-    )
 
     # 6. Fake Discount & Coupon Stacking Radar
     discount_auth_data = analyze_discount_authenticity(
@@ -249,18 +189,6 @@ async def get_full_intelligence_suite(
         store_name=best_store_name,
         pdp_url=best_listing_url,
         target_currency=user_curr
-    )
-
-    # 7. Review Sentiment Delta & Quality Drift Radar
-    rated = [(sp.rating, sp.review_count or 0) for sp in product_listings if getattr(sp, "rating", None)]
-    total_reviews = sum(rc for _, rc in rated)
-    real_rating = (
-        sum(r * (rc or 1) for r, rc in rated) / sum((rc or 1) for _, rc in rated) if rated else None
-    )
-    sentiment_drift_data = analyze_review_sentiment_drift(
-        product_title=product.title,
-        overall_rating=real_rating,
-        review_count=total_reviews,
     )
 
     # 9. Statistical Price Trend Forecasting & Buy/Wait Recommendation
@@ -302,13 +230,7 @@ async def get_full_intelligence_suite(
         "requested_currency": requested_curr,
         "currency_note": currency_note,
         "unconverted_listings": unconverted_listings,
-        "ghost_pricing": ghost_data,
-        "price_match": price_match_data,
-        "geo_arbitrage": geo_arbitrage_data,
-        "spec_intelligence": spec_data,
-        "depreciation": depreciation_data,
         "discount_authenticity": discount_auth_data,
-        "sentiment_drift": sentiment_drift_data,
         "cross_store_arbitrage": arbitrage_data,
         "price_forecast": forecast_data,
         "variant_matrix": variant_matrix_data,

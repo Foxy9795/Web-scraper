@@ -32,3 +32,18 @@ def test_page_wrappers_are_never_removed_and_the_input_is_untouched():
     soup = BeautifulSoup('<html><body style="display:none"><p>$5</p></body></html>', "lxml")
     out = strip_hidden_nodes(soup)
     assert "$5" in out.get_text() and soup.find("p") is not None
+
+
+def test_bidi_scrambled_price_is_read_the_way_the_visitor_sees_it():
+    # markup says "99.94$", CSS direction:rtl + unicode-bidi:bidi-override paints "$49.99"
+    text = _clean('<span style="direction:rtl; unicode-bidi:bidi-override">99.94$</span>')
+    assert "$49.99" in text
+
+
+def test_bidi_only_touches_price_only_text_and_needs_both_properties():
+    words = _clean('<span style="direction:rtl; unicode-bidi:bidi-override">olleh $5</span>')
+    assert "olleh $5" in words                                                    # not price-only: left as written
+    only_rtl = _clean('<span style="direction:rtl">99.94$</span>')
+    assert "99.94$" in only_rtl                                                   # rtl alone does not reorder characters
+    plain = _clean('<span>$49.99</span>')
+    assert "$49.99" in plain

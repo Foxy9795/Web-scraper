@@ -55,12 +55,7 @@ export const FlashCard: React.FC<{
         <div className="flex items-center justify-between mb-4">
           <span className="flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
             <Zap className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
-            <span>LIVE DROP</span>
-          </span>
-
-          <span className="flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.16em] text-amber-400">
-            <Sparkles className="h-3 w-3" />
-            <span>FLASH</span>
+            <span>PRICE DROP</span>
           </span>
         </div>
 

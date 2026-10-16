@@ -81,3 +81,21 @@ def test_phone_tier_uses_whole_words():
     """'fe' in 'coffee', 'pro' in 'protein', '+' in 'Fitness + Health' assigned phone tiers to non-phones."""
     assert _verdict("Fitbit Charge 6 Fitness Tracker Obsidian", "Fitbit Charge 6 Advanced Fitness + Health Tracker - Obsidian/Black", "Fitbit") is True
     assert _verdict("Organic Whey Protein Powder Chocolate 2lb", "Organic Whey Protein Powder, Chocolate, 2 lb", None) is True
+
+
+def test_spec_tokens_are_not_edition_codes():
+    """Noise level ("0dB") and interface versions ("HDMI 2.1b", "DisplayPort 2.1b") are specs, not edition codes: the same card listed by two stores matched."""
+    short = "ASUS Dual GeForce RTX 5060 Ti OC 16GB GDDR7 Graphics Card"
+    long = ("ASUS Dual GeForce RTX 5060 Ti 16GB GDDR7 OC Edition (PCIe 5.0, 16GB GDDR7, DLSS 4, HDMI 2.1b, DisplayPort 2.1b, "
+            "2.5-Slot Design, Axial-tech Fan Design, 0dB Technology, and More)")
+    assert conflict(short, long) is None
+    # a genuinely different card still conflicts (different memory generation / cooler line)
+    assert conflict("GIGABYTE GeForce RTX 5060 Ti WINDFORCE 2X OC 16GB GDDR6", "GIGABYTE GeForce RTX 5060 Ti WINDFORCE MAX OC 16GB GDDR7")
+
+
+def test_conflict_reason_is_explained_in_words():
+    from app.scraper.entity_invariants import explain_conflict
+    assert explain_conflict(None) is None
+    assert "different model numbers" in explain_conflict("different numbers: [2.0] vs [7.0]")
+    assert explain_conflict("wired vs wireless") == "One is wired and the other is wireless."
+    assert "accessory" in explain_conflict("accessory/condition word only on one side: ['case']")

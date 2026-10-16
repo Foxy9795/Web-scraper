@@ -2,6 +2,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Tuple, Optional
 from sqlalchemy import select, or_
+from app.scraper.provenance import witness_to_json
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.product import Product
@@ -167,6 +168,7 @@ class ProductIngestionService:
                 price_source=getattr(scraped_data, "price_source", None),
                 **{k: getattr(scraped_data, k, None) for k in offer_details.OFFER_DETAIL_FIELDS},
                 price_corroboration=getattr(scraped_data, "price_corroboration", None),
+                price_witness=witness_to_json(getattr(scraped_data, "price_witness", None)),
                 last_scraped_at=datetime.now(timezone.utc),
                 rating=scraped_data.rating,
                 review_count=scraped_data.review_count
@@ -190,6 +192,7 @@ class ProductIngestionService:
                 offer_details.copy_to_listing(listing, scraped_data)
                 listing.price_source = getattr(scraped_data, "price_source", None)
                 listing.price_corroboration = getattr(scraped_data, "price_corroboration", None)
+                listing.price_witness = witness_to_json(getattr(scraped_data, "price_witness", None))
             listing.last_scraped_at = datetime.now(timezone.utc)
             if scraped_data.rating:
                 listing.rating = scraped_data.rating

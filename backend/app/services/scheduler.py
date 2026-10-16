@@ -18,6 +18,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.scraper import offer_details
+from app.scraper.provenance import witness_to_json
 from typing import Optional, Dict, Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -209,8 +210,7 @@ async def check_single_product(product_id: int):
                 if not scrape_data or (scrape_data.in_stock and (not scrape_data.price or scrape_data.price <= 0)):
                     failure_category = LAST_FAILURE_REASON.get() or "PRICE_EXTRACTION_FAILED"   # why the cascade gave up: decides how soon to retry
                     err_msg = f"Failed to extract valid price via {layer_used}" + (f" ({failure_category})" if failure_category != "PRICE_EXTRACTION_FAILED" else "")
-                    listing.scrape_error = err_msg
-                    listing.scrape_layer_used = layer_used
+                    listing.scrape_error = err_msg    # `scrape_layer_used` keeps naming the layer behind the last good price, never "FAILED"
 
                     attempt = ScrapeAttempt(
                         store_id=listing.store_id,
@@ -306,6 +306,7 @@ async def check_single_product(product_id: int):
                 listing.scrape_layer_used = layer_used
                 listing.price_source = getattr(scrape_data, "price_source", None)
                 listing.price_corroboration = getattr(scrape_data, "price_corroboration", None)
+                listing.price_witness = witness_to_json(getattr(scrape_data, "price_witness", None))
                 offer_details.copy_to_listing(listing, scrape_data)
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1

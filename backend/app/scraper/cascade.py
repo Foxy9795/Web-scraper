@@ -16,6 +16,8 @@ from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
 from app.scraper.stock_signals import page_says_unavailable
+from app.scraper.provenance import build_price_witness
+from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
 from app.services.currency import infer_currency_from_domain_or_text
 from app.services.store_registry import ASSET_EXT_RE, is_genuine_product_pdp_url
@@ -345,6 +347,8 @@ class ScraperCascade:
                 data = await self._maybe_llm_verify(data)
             if data:
                 data = await self._finalize_scraped_data(data, url, domain)
+            if data and data.price and data.price_witness is None:
+                data.price_witness = build_price_witness(self._last_html, data.price, data.currency)
 
             if data and data.title and len(data.title) >= 3 and ((data.price and data.price > 0) or data.is_member_only or not data.in_stock):
                 circuit_breaker.record_success(domain)
@@ -368,6 +372,7 @@ class ScraperCascade:
                     duration_ms=duration_ms,
                     failure_reason=FailureReason.NONE
                 ))
+                emit_scrape_event(domain=domain, url=url, success=True, layer=layer, latency_ms=duration_ms)
                 return data, layer
             else:
                 failure_reason = FailureReason.MISSING_DOM_SELECTOR
@@ -407,6 +412,11 @@ class ScraperCascade:
                     )
                 ))
                 LAST_FAILURE_REASON.set(failure_reason.value)
+                emit_scrape_event(
+                    domain=domain, url=url, success=False, layer=layer, latency_ms=duration_ms,
+                    status_code=failure_status, blocked=failure_reason.value in BLOCKING_FAILURES,
+                    reason=failure_reason.value, waf=waf_detected,
+                )
                 return None, "FAILED"
 
     async def _maybe_llm_verify(self, data: ScrapedData) -> Optional[ScrapedData]:
@@ -1823,15 +1833,9 @@ class ScraperCascade:
                 price_raw_text = offscreen.get_text(strip=True) if offscreen else price_el.get_text(strip=True)
             price = parse_numeric_price(price_raw_text) if price_raw_text else None
 
-            # Fallback: scan card text for currency-prefixed prices ($399.99, ₹29,990, etc.)
-            if not price or price <= 0:
-                card_text = target_card.get_text(separator=" ", strip=True)
-                # Strictly match price formats with currency symbols (avoid matching rating numbers like 4.2)
-                p_match = re.search(r'(?:[\$₹£€¥]|USD\s*|INR\s*|GBP\s*|EUR\s*)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{2})?|[0-9]{2,}(?:\.[0-9]{2})?)', card_text)
-                if p_match:
-                    price = parse_numeric_price(p_match.group(0))
-                    price_raw_text = p_match.group(0)
-
+            # A card without its own price block ("See options", "More buying choices from EUR 59.98", an unavailable item) has NO price for this
+            # product: the free-text amounts on such a card are other sellers' / used offers. Never read a price out of card text; the product
+            # page below is asked instead and an unavailable item stays unpriced.
             if not price or price <= 0:
                 # If search card does not display price (e.g. "See Details" or Dynamic Offer),
                 # fetch the target DP page directly via Layer 2 curl_cffi!

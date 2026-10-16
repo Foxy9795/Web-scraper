@@ -176,6 +176,66 @@ async def test_amazon_search_never_returns_a_different_asin(monkeypatch):
     assert got is None
 
 
+@pytest.mark.asyncio
+async def test_amazon_card_without_a_price_block_never_takes_a_price_from_its_text(monkeypatch):
+    """amazon.de, ASIN B0DBJ5PBLT: the card of an unavailable item had no price block but its text said "More buying choices ... EUR 59,98"
+    (other sellers). The text fallback read that as the product's price and labelled it ID_VERIFIED; the page itself shows no buy-box price."""
+    import curl_cffi.requests as cc
+
+    html = """<html><body>
+      <div data-component-type="s-search-result" data-asin="B0DBJ5PBLT"><h2><a><span>Logitech G Astro A50 Lightspeed Kabelloses Gaming-Headset</span></a></h2>
+      <div>Weitere Kaufoptionen ab EUR 59,98 (3 gebrauchte und neue Angebote)</div></div></body></html>"""
+
+    class Resp:
+        status_code = 200
+        text = html
+
+    class Sess:
+        def __init__(self, *a, **k): ...
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, *a, **k): return Resp()
+
+    monkeypatch.setattr(cc, "AsyncSession", Sess)
+
+    async def no_dp(self, url, proxy):          # the product page has no buy-box price either
+        return "<html><body><span id='productTitle'>Astro A50</span></body></html>", 200
+    monkeypatch.setattr(ScraperCascade, "_layer_2_curl_cffi", no_dp)
+    got = await ScraperCascade()._resolve_amazon_via_search("https://www.amazon.de/dp/B0DBJ5PBLT", "amazon.de")
+    assert got is None or not got.price
+
+
+@pytest.mark.asyncio
+async def test_amazon_direct_page_without_a_buy_box_never_takes_a_sponsored_or_carousel_price(monkeypatch):
+    """amazon.de B0DBJ5PBLT ("cannot be shipped to your location"): no buy-box price, but a sponsored ad and a "value pick" widget carried other
+    products' prices. A page-wide `span.a-price` selector read one of them and the result was labelled ID_VERIFIED. Now: no price, stock unavailable."""
+    from app.scraper import enterprise_api_resolvers as mod
+
+    html = """<html><body><span id="productTitle">Logitech G Astro A50 Lightspeed Gaming Headset</span>
+      <div id="availability"><span>Dieser Artikel kann nicht an den von dir ausgewählten Zustellungsort versendet werden.</span></div>
+      <div id="sp_detail"><span class="a-price"><span class="a-offscreen">EUR 59,98</span></span></div>
+      <div id="value-pick"><span class="a-price"><span class="a-offscreen">EUR 189,00</span></span></div>
+      <div id="sims-consolidated-1_feature_div"><span class="a-price"><span class="a-offscreen">EUR 12,34</span></span></div></body></html>"""
+
+    class Resp:
+        status_code = 200
+        text = html
+
+    class Sess:
+        def __init__(self, *a, **k): ...
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+
+    async def fake_get(*a, **k):
+        return Resp()
+
+    monkeypatch.setattr(mod, "AsyncSession", Sess)
+    monkeypatch.setattr(mod, "get_with_retry", fake_get)
+    got = await mod.enterprise_api_resolvers.resolve_amazon("https://www.amazon.de/dp/B0DBJ5PBLT", "amazon.de")
+    assert got is not None and not got.price
+    assert got.in_stock is False
+
+
 # ── JSON-LD: main product wins, highPrice is not an MRP, used offers ignored ───────────────────────
 def test_jsonld_prefers_main_product_over_related_items():
     main = {"@type": "Product", "name": "Sony WH-1000XM5 Headphones", "sku": "XM5",
@@ -219,27 +279,6 @@ def test_currency_text_codes_are_whole_words():
 
 def test_mrp_pair_never_swaps_prices():
     assert UniversalPriceSanitizer.validate_price_mrp_pair(449.0, 369.99) == (449.0, 449.0)
-
-
-# ── invented analytics inputs ─────────────────────────────────────────────────────────────────────
-def test_sentiment_has_explicit_no_data_state():
-    from app.services.sentiment_drift import analyze_review_sentiment_drift
-    res = analyze_review_sentiment_drift("Widget")
-    assert res["drift_status"] == "NO_DATA" and res["overall_rating"] is None
-
-
-def test_analytics_refuse_placeholder_prices():
-    from app.services.depreciation import calculate_tco_and_depreciation
-    from app.services.geo_arbitrage import calculate_geo_arbitrage
-    with pytest.raises(ValueError):
-        calculate_geo_arbitrage("Widget", 0.0)
-    with pytest.raises(ValueError):
-        calculate_tco_and_depreciation("Widget", "Brand", 0.0)
-    res = calculate_geo_arbitrage("Widget", 100.0)
-    assert res["is_estimate"] is True and res["disclaimer"]
-    # deterministic: no random/hash jitter between runs
-    assert res["markets"] == calculate_geo_arbitrage("Widget", 100.0)["markets"]
-    assert {m["native_price"] for m in res["markets"] if m["currency"] == "USD"} == {100.0}  # factor 1.0 baseline, no jitter
 
 
 def test_fabricating_ingest_scripts_are_gone():

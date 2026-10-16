@@ -69,8 +69,9 @@ _GPU_RE = re.compile(r"\b(?:rtx|gtx|rx|arc)\s?[a-z]?\d{3,4}")
 SPEC_WORDS = frozenset({"ssd", "hdd", "nvme", "quart", "qt", "oz", "inch", "pack", "count", "gb", "tb", "ram", "oled", "qled", "led", "lcd", "4k", "8k", "hd"})
 # Spec tokens such as 128gb, 20000mah, 4k, 5g, 6.8in, 120fps: units, not model codes.
 _UNIT_RE = re.compile(
-    r"^(?:\d+(?:\.\d+)?(?:gb|tb|mb|g|mah|k|hz|w|mm|cm|in|inch|oz|ml|l|v|ft|lb|lbs|kg|pack|pk|ct|qt|quart|mp|fps|dpi|nm|ghz|mhz|wh|st|nd|rd|th)?"
-    r"|f\d(?:\.\d)?|g?ddr\d+x?|usb\d?|pcie?\d*|wifi\d*|hdmi\d*|h\d{3}|av\d|c(?:l)?\d{2}|\d{1,2}d)$"
+    r"^(?:\d+(?:\.\d+)?(?:gb|tb|mb|g|mah|k|hz|w|mm|cm|in|inch|oz|ml|l|v|ft|lb|lbs|kg|pack|pk|ct|qt|quart|mp|fps|dpi|nm|ghz|mhz|wh|st|nd|rd|th|db|dba)?"
+    r"|f\d(?:\.\d)?|g?ddr\d+x?|usb\d?|pcie?\d*|wifi\d*|hdmi\d*|h\d{3}|av\d|c(?:l)?\d{2}|\d{1,2}d"
+    r"|\d+\.\d+[a-z]?)$"      # spec versions: HDMI/DisplayPort "2.1b", PCIe "5.0", Bluetooth "5.3" are not edition codes
 )
 
 
@@ -210,3 +211,25 @@ def conflict(target: str, candidate: str, brand: Optional[str] = None) -> Option
         if not _has_token(token, c_set, c_norm) and (substitutes or num_subs):
             return f"name core word {token!r} replaced by {(substitutes or num_subs)[0]!r}"
     return None
+
+
+def explain_conflict(reason: Optional[str]) -> Optional[str]:
+    """The matcher's reason as a sentence a shopper can read. The reason itself is unchanged (tests and logs keep using it)."""
+    if not reason:
+        return None
+    head, _, tail = reason.partition(": ")
+    tail = tail.replace("[", "").replace("]", "").replace("'", "").replace(".0", "")
+    sentences = {
+        "different numbers": "The titles carry different model numbers or sizes, so this looks like another model.",
+        "accessory/condition word only on one side": f"Only one title mentions {tail}: an accessory, a part, or a different condition.",
+        "different audience": f"They are made for different people ({tail}).",
+        "different variant": f"One title has a variant the other lacks ({tail}).",
+        "different board edition": "One is a different board edition (for example the white version), which is its own product.",
+        "different format": f"Different formats ({tail}).",
+        "different size": f"Different sizes ({tail}).",
+        "different attribute": f"Different attribute ({tail}).",
+        "extra edition code on candidate": f"This one carries an extra edition code ({tail}).",
+    }
+    if reason == "wired vs wireless":
+        return "One is wired and the other is wireless."
+    return sentences.get(head, f"Looks like a different product ({reason}).")

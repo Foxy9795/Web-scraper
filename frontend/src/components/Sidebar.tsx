@@ -57,7 +57,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
 
   const navLinks = [
     { href: "/", label: "Catalog", icon: Search },
-    { href: "/deals", label: "Live Feed", icon: Flame },
     { href: "/alerts", label: "Alerts", icon: Bell },
     { href: "/stores", label: "Stores", icon: StoreIcon },
     { href: "/settings", label: "Settings", icon: Sliders },

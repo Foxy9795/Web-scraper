@@ -425,3 +425,18 @@ class CurrencyService:
 currency_service = CurrencyService()
 
 
+_EXPLICIT_CODE_RE = re.compile(r"(?<![A-Za-z])(USD|EUR|GBP|INR|JPY|CAD|AUD|CHF|SEK|PLN|BRL|MXN|AED|SAR|SGD|NZD)(?![A-Za-z])")
+
+
+def explicit_currency(price_text: str) -> Optional[str]:
+    """The currency a price's own text states: an ISO code ("USD19.87", "EUR 189,00"), or an unambiguous symbol (£ € ₹). None when it only
+    says "$" or "¥" (several currencies) or nothing: callers then keep what the store/domain implies. Used where a store localises prices
+    by session (Amazon shows USD on amazon.co.uk to some visitors), so a domain default would mislabel the number."""
+    text = price_text or ""
+    m = _EXPLICIT_CODE_RE.search(text.upper().replace(" ", " "))
+    if m:
+        return m.group(1)
+    for symbol, code in (("£", "GBP"), ("€", "EUR"), ("₹", "INR")):
+        if symbol in text:
+            return code
+    return None

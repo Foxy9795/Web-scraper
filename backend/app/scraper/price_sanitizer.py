@@ -198,8 +198,11 @@ def strip_hidden_nodes(soup: BeautifulSoup) -> BeautifulSoup:
         classes = {str(c).lower() for c in (tag.get("class") or [])}
         if classes & _SCREEN_READER_CLASSES:
             continue
-        if tag.has_attr("hidden") or _HIDDEN_STYLE_RE.search(str(tag.get("style") or "")):
+        style = str(tag.get("style") or "")
+        if tag.has_attr("hidden") or _HIDDEN_STYLE_RE.search(style):
             tag.decompose()
+        elif _BIDI_OVERRIDE_RE.search(style) and _RTL_RE.search(style):
+            _unscramble_bidi_price_text(tag)
     return clean
 
 
@@ -234,6 +237,19 @@ def _in_ad_tile(element: Tag) -> bool:
         if any(isinstance(n, NavigableString) and _AD_LABEL_RE.match(str(n).strip()) for n in nodes):
             return True
     return False
+# Anti-scraper trick: the markup spells a price backwards ("99.94$") and CSS direction:rtl + unicode-bidi:bidi-override paints it the right way round.
+_BIDI_OVERRIDE_RE = re.compile(r"unicode-bidi\s*:\s*bidi-override", re.I)
+_RTL_RE = re.compile(r"direction\s*:\s*rtl", re.I)
+_PRICE_CHARS_RE = re.compile(r"^[\s\d.,' $€£¥₹]+$")
+
+
+def _unscramble_bidi_price_text(tag: Tag) -> None:
+    """Reverse the element's own text nodes back to what the visitor sees, but only when the text is nothing but price characters
+    (digits, separators, a currency symbol): words and anything else are left exactly as written."""
+    for node in list(tag.find_all(string=True, recursive=False)):
+        text = str(node)
+        if text.strip() and _PRICE_CHARS_RE.match(text) and any(ch.isdigit() for ch in text):
+            node.replace_with(text[::-1])
 
 
 class UniversalPriceSanitizer:

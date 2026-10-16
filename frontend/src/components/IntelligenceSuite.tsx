@@ -4,25 +4,14 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
-  ShieldAlert,
-  Zap,
-  Globe,
-  Cpu,
   TrendingDown,
   Activity,
   Percent,
-  Star,
 } from "lucide-react";
 import { IntelligenceSuiteData, fetchProductIntelligence, askGeminiForDossier } from "@/lib/api";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
-import { GhostPriceRadar } from "./GhostPriceRadar";
-import { PriceMatchDossierModal } from "./PriceMatchDossierModal";
-import { GeoArbitrageRadar } from "./GeoArbitrageRadar";
-import { SpecIntelligenceRadar } from "./SpecIntelligenceRadar";
-import { DepreciationTCOChart } from "./DepreciationTCOChart";
 import DiscountAuthenticityRadar from "./DiscountAuthenticityRadar";
-import QualityDriftRadar from "./QualityDriftRadar";
 import { AIStudioDossierCard } from "./AIStudioDossierCard";
 import { PriceMovementCard } from "./PriceMovementCard";
 
@@ -30,7 +19,7 @@ interface IntelligenceSuiteProps {
   productId: number;
 }
 
-type TabType = "ai_dossier" | "movement" | "ghost" | "discount_auth" | "price_match" | "quality_drift" | "geo" | "spec" | "depreciation";
+type TabType = "ai_dossier" | "movement" | "discount_auth";
 
 export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId }) => {
   const { themeConfig, playClickSound } = useSettings();
@@ -87,53 +76,11 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
       badgeColor: data?.price_movement?.trend === "RISING" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     },
     {
-      id: "ghost" as TabType,
-      label: "Ghost pricing",
-      icon: ShieldAlert,
-      badge: data?.ghost_pricing.has_discrimination ? `${data.ghost_pricing.max_savings_pct}% Var` : undefined,
-      badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-    },
-    {
       id: "discount_auth" as TabType,
       label: "Discount check",
       icon: Percent,
       badge: data?.discount_authenticity?.is_fake_discount && data.discount_authenticity.enough_history !== false ? "Inflated list price" : undefined,
       badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-    },
-    {
-      id: "price_match" as TabType,
-      label: "Price Match",
-      icon: Zap,
-      badge: data?.price_match.is_eligible ? `+${currencySymbol}${data.price_match.best_savings_amount.toFixed(0)}` : undefined,
-      badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-    },
-    {
-      id: "quality_drift" as TabType,
-      label: "Quality Drift",
-      icon: Star,
-      badge: data?.sentiment_drift?.warning_flag ? "Quality Warning" : undefined,
-      badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
-    },
-    {
-      id: "geo" as TabType,
-      label: "Other countries",
-      icon: Globe,
-      badge: data?.geo_arbitrage.has_arbitrage ? `Save ${currencySymbol}${data.geo_arbitrage.max_global_savings.toFixed(0)}` : undefined,
-      badgeColor: "bg-zinc-800/80 text-zinc-200 border-zinc-700",
-    },
-    {
-      id: "spec" as TabType,
-      label: "Specs and unit cost",
-      icon: Cpu,
-      badge: data ? `${data.spec_intelligence.spec_integrity_score}% Full` : undefined,
-      badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/30",
-    },
-    {
-      id: "depreciation" as TabType,
-      label: "Cost over time",
-      icon: TrendingDown,
-      badge: data ? `Mo ${data.depreciation.optimal_exit_month}` : undefined,
-      badgeColor: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     },
   ];
 
@@ -148,7 +95,7 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
           <div>
             <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">More checks on this product</h2>
             <p className="text-xs text-zinc-400">
-              Price movement, a discount check, other countries and more. Each one says when there is not enough data to tell.
+              Price movement and a discount check. Each one says when there is not enough data to tell.
             </p>
           </div>
         </div>
@@ -231,26 +178,8 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
                 />
               )}
               {activeTab === "movement" && <PriceMovementCard data={data.price_movement} currencySymbol={currencySymbol} />}
-              {activeTab === "ghost" && (
-                <GhostPriceRadar data={data.ghost_pricing} currencySymbol={currencySymbol} />
-              )}
               {activeTab === "discount_auth" && (
                 <DiscountAuthenticityRadar data={data.discount_authenticity} />
-              )}
-              {activeTab === "price_match" && (
-                <PriceMatchDossierModal data={data.price_match} currencySymbol={currencySymbol} />
-              )}
-              {activeTab === "quality_drift" && (
-                <QualityDriftRadar data={data.sentiment_drift} />
-              )}
-              {activeTab === "geo" && (
-                <GeoArbitrageRadar data={data.geo_arbitrage} currencySymbol={currencySymbol} />
-              )}
-              {activeTab === "spec" && (
-                <SpecIntelligenceRadar data={data.spec_intelligence} currencySymbol={currencySymbol} />
-              )}
-              {activeTab === "depreciation" && (
-                <DepreciationTCOChart data={data.depreciation} currencySymbol={currencySymbol} />
               )}
             </motion.div>
           </AnimatePresence>

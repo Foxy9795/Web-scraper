@@ -132,6 +132,9 @@ class Settings(BaseSettings):
     TOOLS_BIN_DIR: str = Field(default="", validation_alias=AliasChoices("PRICEHOUND_TOOLS_BIN", "TOOLS_BIN_DIR"))
     BROWSER_HEADED: bool = False   # off by default: headless only, so a scrape does not open windows or cost extra compute
     ENABLE_BROWSER_FALLBACK: bool = True   # browser layers L4A/L4B; each is skipped (one warning) if its browser is not installed, see scraper/browser_setup.py
+    # Live feed of scrape outcomes to the local Terminal "Scraper Warfare Monitor" (services/telemetry_stream.py). 0 = off.
+    # Loopback only: the monitor listens on 127.0.0.1:9876 by default.
+    WARFARE_MONITOR_PORT: int = 0
     # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action
     # (the "Ask Gemini" button, a smart-search query): nothing is sent to Google while a page is merely viewed. Calls are cached and capped per day.
     ENABLE_GEMINI: bool = True
@@ -180,10 +183,14 @@ class Settings(BaseSettings):
 
     # CORS Config
     ALLOWED_ORIGINS: list[str] | str = [
+        "http://localhost:2000",
+        "http://127.0.0.1:2000",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
+        "http://localhost:7000",
+        "http://127.0.0.1:7000",
         "http://localhost:8000",
         "http://127.0.0.1:8000",
     ]

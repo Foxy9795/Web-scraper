@@ -5,6 +5,7 @@ from sqlalchemy import select, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from rapidfuzz import fuzz
 from app.models.product import Product
+from app.services.gtin import gtin_variants, valid_gtin
 from app.scraper.entity_matcher import is_exact_entity_match
 
 logger = logging.getLogger("pricehound.matching")
@@ -90,10 +91,11 @@ async def resolve_or_create_product(
     """
     clean_title = scraped_title.strip()[:500]
 
-    # 1. Exact GTIN Match
-    if gtin and gtin.strip():
-        clean_gtin = gtin.strip()
-        stmt = select(Product).where(Product.gtin == clean_gtin)
+    # 1. Exact GTIN Match: only a REAL barcode (legal length + GS1 check digit, services/gtin.py) may merge products at confidence 1.0.
+    #    A store's internal id, "0000000000000" or a truncated number in a gtin field must never do that; it is also not stored.
+    clean_gtin = valid_gtin(gtin)
+    if clean_gtin:
+        stmt = select(Product).where(Product.gtin.in_(gtin_variants(clean_gtin)))      # UPC-A, EAN-13 and GTIN-14 spellings of one barcode
         matched_gtin_prod = (await db.execute(stmt)).scalars().first()
         if matched_gtin_prod:
             logger.info(f"[Entity Match] GTIN exact match found: {matched_gtin_prod.canonical_name} (GTIN: {clean_gtin})")
@@ -163,7 +165,7 @@ async def resolve_or_create_product(
         canonical_name=clean_title,
         category=category,
         brand=brand,
-        gtin=gtin.strip() if gtin and gtin.strip() else None,
+        gtin=clean_gtin,
         image_url=image_url,
         description=f"Auto-resolved catalog entity for {clean_title}"
     )

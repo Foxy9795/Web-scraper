@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional
-from sqlalchemy import String, Float, Boolean, Integer, DateTime, ForeignKey, UniqueConstraint, Enum as SQLEnum
+from sqlalchemy import String, Text, Float, Boolean, Integer, DateTime, ForeignKey, UniqueConstraint, Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin
 from app.models.enums import DataSource
@@ -53,6 +53,8 @@ class StoreProduct(Base, TimestampMixin):
     # (scraper/corroboration.py): PAGE_STRUCTURED | PAGE_DOM | OFFICIAL_API | SEARCH_CARD | THIRD_PARTY_READER, and agree | single | conflict.
     price_source: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     price_corroboration: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # JSON witness of where the page spells out the price (scraper/provenance.py); NULL = could not be located in the HTML.
+    price_witness: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     # in_stock / out_of_stock / unknown: `in_stock` (bool, legacy) keeps its last KNOWN value; this says whether the last scrape knew.
     stock_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     # What the page stated besides the price (scraper/offer_details.py). NULL = not stated, never a default.

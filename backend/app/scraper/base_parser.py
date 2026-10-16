@@ -44,6 +44,8 @@ class ScrapedData:
     identity_verified: bool = False
     # "agree" | "single" | "conflict": do independent on-page signals (OpenGraph, microdata) confirm the price? (scraper/corroboration.py)
     price_corroboration: Optional[str] = None
+    # Where in the fetched HTML the price is spelled out (scraper/provenance.py); None = not locatable (e.g. read from a store API).
+    price_witness: Optional[dict] = None
     # Did anything on the page actually say whether the item is in stock? `in_stock` stays a plain bool (legacy consumers
     # compare it with `is True/False`) but its default True is NOT evidence. Assigning `in_stock` after construction, or
     # constructing with in_stock=False, marks it known; a constructor True needs in_stock_known=True to count.
@@ -109,6 +111,7 @@ class ScrapedData:
             "price_source": self.price_source,
             "identity_verified": self.identity_verified,
             "price_corroboration": self.price_corroboration,
+            "price_witness": self.price_witness,
             "in_stock_known": self.in_stock_known,
             "stock_status": self.stock_status,
             "selector_status": self.selector_status,

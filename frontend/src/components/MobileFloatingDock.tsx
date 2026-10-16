@@ -32,7 +32,6 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
 
   const links = [
     { href: "/", label: "Catalog", icon: Search },
-    { href: "/deals", label: "Feed", icon: Flame },
     { href: "/alerts", label: "Alerts", icon: Bell },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];

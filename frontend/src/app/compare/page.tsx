@@ -86,7 +86,7 @@ export default function ComparePage() {
               </>
             ) : (
               <p className="text-zinc-300">
-                {result.summary.read} page(s) read, {result.summary.comparable} comparable. At least two readable pages of the same product are needed to name a cheapest.
+                {result.summary.note || `${result.summary.read} page(s) read, ${result.summary.comparable} comparable. At least two readable pages of the same product are needed to name a cheapest.`}
               </p>
             )}
           </div>
@@ -107,7 +107,7 @@ export default function ComparePage() {
                   <tr key={r.url} className={`border-t border-white/5 ${r.url === result.summary.cheapest_url ? "bg-emerald-500/5" : ""}`}>
                     <td className="px-5 py-3">
                       <div className="text-white font-medium">{r.store_domain}</div>
-                      <div className="text-xs text-zinc-400 max-w-xs truncate">{r.ok ? r.title : r.error}</div>
+                      <div className="text-xs text-zinc-400 max-w-sm">{r.ok ? r.title : r.error}</div>
                       <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
                         Open <ExternalLink className="w-3 h-3" />
                       </a>
@@ -121,7 +121,7 @@ export default function ComparePage() {
                       ) : r.same_product ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Yes</span>
                       ) : (
-                        <span className="inline-flex items-start gap-1 text-amber-400"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Different: {r.difference}</span>
+                        <span className="inline-flex items-start gap-1 text-amber-400"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> {r.difference}</span>
                       )}
                     </td>
                   </tr>

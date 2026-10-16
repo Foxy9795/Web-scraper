@@ -237,17 +237,6 @@ def test_bundle_pricing_shows_an_unconvertible_listing_natively():
     assert only_rub["items"][0]["unit_price"] == 0.0 and only_rub["items"][0]["unconverted_listings"][0]["native_price"] == 5000.0
 
 
-def test_geo_arbitrage_never_presents_usd_amounts_under_an_unknown_currency():
-    from app.services.geo_arbitrage import calculate_geo_arbitrage, unavailable_geo_arbitrage
-
-    res = calculate_geo_arbitrage(product_title="Camera", base_price_usd=1000.0, user_currency="ZZZ", category="Cameras")
-    assert res["user_currency"] == "USD" and res["local_baseline_cost"] == 1000.0
-    ok = calculate_geo_arbitrage(product_title="Camera", base_price_usd=1000.0, user_currency="INR", category="Cameras")
-    assert ok["user_currency"] == "INR" and ok["local_baseline_cost"] == round(1000.0 * EXCHANGE_RATES["INR"], 2)
-    na = unavailable_geo_arbitrage("RUB", "no rate")
-    assert na["has_arbitrage"] is False and na["markets"] == [] and na["local_baseline_cost"] is None and na["actionable_insight"] == "no rate"
-
-
 def test_deals_csv_exports_the_native_price_when_there_is_no_converted_one():
     import csv
     import io
@@ -424,7 +413,7 @@ async def test_intelligence_for_a_rub_only_product_is_in_rubles(client, rub_and_
     assert "No exchange rate" in body["currency_note"]
     assert body["price_forecast"]["currency"] == "RUB" and body["price_forecast"]["current_price"] == 5000.0
     assert body["discount_authenticity"]["currency"] == "RUB"
-    assert body["geo_arbitrage"]["has_arbitrage"] is False and body["geo_arbitrage"]["markets"] == []     # the model needs a USD price
+    assert "geo_arbitrage" not in body      # the modelled features were removed (they showed figures no scraper saw)
     assert body["unconverted_listings"] == []
 
     forecast = (await client.get(f"/api/v1/intelligence/{rub_and_usd_products.only_rub}/forecast", params={"currency": "USD"})).json()

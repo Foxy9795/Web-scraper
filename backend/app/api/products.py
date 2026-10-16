@@ -1,5 +1,6 @@
 import asyncio
 import json
+from app.scraper.provenance import witness_from_json
 import logging
 import time
 from datetime import datetime, timezone
@@ -22,7 +23,7 @@ from app.scraper import offer_details
 from app.scraper.cascade import FORCE_FRESH, ScraperCascade
 from app.scraper.variant_matrix import extract_variant_matrix
 from app.scraper.offer_extras import extract_offer_extras
-from app.scraper.entity_invariants import conflict as product_conflict
+from app.scraper.entity_invariants import conflict as product_conflict, explain_conflict
 from app.services.deal_metrics import compute_listing_deal_metrics
 from app.services.currency import convert_currency, format_price
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
@@ -33,6 +34,8 @@ from app.api.auth import get_current_user, require_admin_user
 from app.models.user import User
 
 logger = logging.getLogger("pricehound.api.products")
+RESCRAPE_TIMEOUT_SECONDS = 90.0   # per store; the cascade can take a minute when it has to fall back to a browser layer
+
 router = APIRouter(prefix="/products", tags=["Products"])
 
 # Thread-safe Bounded In-Memory Cache with TTL Eviction
@@ -305,8 +308,10 @@ async def get_product_detail(
             "is_primary": is_primary,
             "data_source": l.data_source.value,  # PROVENANCE INVARIANT
             "scrape_layer_used": l.scrape_layer_used,
+            "scrape_error": l.scrape_error,      # set when the LATEST attempt failed; the listing still shows its last good price
             "price_source": l.price_source,
             "price_corroboration": l.price_corroboration,
+            "price_witness": witness_from_json(l.price_witness),
             "stock_status": l.stock_status or ("in_stock" if l.in_stock else "out_of_stock"),
             **{k: getattr(l, k) for k in offer_details.OFFER_DETAIL_FIELDS},
             # shipping is only added when the page stated it; coupons are shown as "if the coupon applies", never folded into the price
@@ -492,9 +497,13 @@ async def compare_store_links(request: Request, req: CompareLinksSchema, _curren
             r["same_product"], r["difference"] = True, None
         else:
             reason = product_conflict(reference["title"] or "", r["title"] or "")
-            r["same_product"], r["difference"] = reason is None, reason
+            r["same_product"], r["difference"] = reason is None, explain_conflict(reason)
     comparable = [r for r in good if r["same_product"]]
     summary: Dict[str, Any] = {"display_currency": target, "read": len(good), "failed": len(rows) - len(good), "comparable": len(comparable), "cheapest_url": None}
+    if len(good) >= 2 and len(comparable) < 2:
+        summary["note"] = "These pages look like different products, so no cheapest is named. Each page's own price is still shown so you can compare by hand."
+    elif len(good) < 2:
+        summary["note"] = "Fewer than two of the pages could be read, so there is nothing to compare yet."
     # Rank in the display currency. A page whose currency has no exchange rate cannot be ranked against the others; if the comparable pages all
     # quote the same currency they are ranked by their own prices and the summary says which currency its figures are in.
     rankable = [r for r in comparable if r["price_converted"] is not None]
@@ -751,12 +760,12 @@ async def rescrape_product_all_stores(
         try:
             _fresh = FORCE_FRESH.set(True)   # the rescrape button wants the live page, not a cached copy
             try:
-                scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=25.0)
+                scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=RESCRAPE_TIMEOUT_SECONDS)
             finally:
                 FORCE_FRESH.reset(_fresh)
             return listing_obj, scraped, layer, None
         except Exception as err_exc:
-            return listing_obj, None, "FAILED", str(err_exc)
+            return listing_obj, None, "FAILED", (str(err_exc) or type(err_exc).__name__)
 
     tasks = [scrape_single_listing(l) for l in product.listings]
     scrape_results = await asyncio.gather(*tasks)
@@ -768,7 +777,8 @@ async def rescrape_product_all_stores(
     for listing, scraped_data, layer_used, err in scrape_results:
         listing.last_scraped_at = datetime.now(timezone.utc)
         listing.scrape_attempt_count = (listing.scrape_attempt_count or 0) + 1
-        listing.scrape_layer_used = layer_used
+        # `scrape_layer_used` names the layer behind the price this listing HOLDS. A failed attempt must not overwrite it with
+        # "FAILED": the stored price is still the last good reading; the failure is recorded in `scrape_error`.
 
         if err:
             failed_count += 1
@@ -810,6 +820,7 @@ async def rescrape_product_all_stores(
 
             if scraped_data.price and scraped_data.price > 0:
                 listing.current_price = scraped_data.price
+                listing.scrape_layer_used = layer_used
                 listing.currency = scraped_data.currency or listing.currency
                 # A stale list price must not outlive the sale it belonged to: take the page's current one (or "no markdown").
                 listing.original_price = scraped_data.original_price or scraped_data.price
@@ -830,6 +841,7 @@ async def rescrape_product_all_stores(
                 )
                 db.add(new_history)
             else:
+                listing.scrape_layer_used = layer_used
                 listing.in_stock = False
                 listing.stock_status = "out_of_stock"
                 listing.scrape_error = None

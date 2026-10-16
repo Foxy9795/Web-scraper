@@ -22,24 +22,18 @@ import {
   Compass,
   Bell,
   Cloud,
-  FileSpreadsheet,
-  Download,
   Send,
   RefreshCw,
-  Key,
   Mail,
   Receipt,
   Cpu,
   Lock,
-  Copy,
   Trash2,
   ExternalLink,
   Bookmark,
   Store as StoreIcon,
   Flame,
   Users,
-  AlertCircle,
-  Loader2,
   Plus
 } from "lucide-react";
 import {
@@ -58,10 +52,6 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { downloadWithAuth,
   API_BASE,
   getAuthHeaders,
-  getPersonalApiKeyStatus,
-  generatePersonalApiKey,
-  revokePersonalApiKey,
-  PersonalApiKeyStatus,
   getPendingDigest,
   updateDigestPreferences,
   triggerSendDigestNow,
@@ -83,7 +73,6 @@ import { downloadWithAuth,
 type SettingsSection =
   | "themes"
   | "digest"
-  | "developer"
   | "purchases"
   | "spec_alerts"
   | "vault"
@@ -137,13 +126,6 @@ export default function SettingsPage() {
   const [schedulerRunning, setSchedulerRunning] = useState(true);
   const [activeJobsCount, setActiveJobsCount] = useState(0);
   const [scrapeTriggerFeedback, setScrapeTriggerFeedback] = useState("");
-
-  // ── 1. Developer API Key State ──
-  const [apiKeyStatus, setApiKeyStatus] = useState<PersonalApiKeyStatus | null>(null);
-  const [rawGeneratedKey, setRawGeneratedKey] = useState<string | null>(null);
-  const [apiKeyLoading, setApiKeyLoading] = useState(false);
-  const [apiKeyFeedback, setApiKeyFeedback] = useState("");
-  const [copiedKey, setCopiedKey] = useState(false);
 
   // ── 2. Alert Digest Cadence State ──
   const [digestData, setDigestData] = useState<DigestPendingResponse | null>(null);
@@ -243,8 +225,7 @@ export default function SettingsPage() {
           }
         }
 
-        // 5. Hydrate Developer API Key, Digest, Purchases, Spec Alerts, Vault
-        getPersonalApiKeyStatus().then((s) => isMounted && setApiKeyStatus(s)).catch(() => {});
+        // 5. Hydrate Digest, Purchases, Spec Alerts, Vault
         getPendingDigest().then((d) => isMounted && setDigestData(d)).catch(() => {});
         listUserPurchases().then((p) => isMounted && setPurchasesList(p)).catch(() => {});
         listSpecAlerts().then((sa) => isMounted && setSpecAlertsList(sa)).catch(() => {});
@@ -262,40 +243,6 @@ export default function SettingsPage() {
   }, []);
 
   // ── Handler Methods for New Settings Options ──
-  const handleGenerateKey = async () => {
-    setApiKeyLoading(true);
-    setApiKeyFeedback("");
-    try {
-      const res = await generatePersonalApiKey();
-      setRawGeneratedKey(res.api_key);
-      setApiKeyStatus({
-        has_key: true,
-        masked_key: res.api_key.slice(0, 8) + "..." + res.api_key.slice(-4),
-        created_at: res.created_at,
-      });
-      setApiKeyFeedback("New API key generated! Copy it now before navigating away.");
-    } catch (err: any) {
-      setApiKeyFeedback(err.message || "Failed to generate API key");
-    } finally {
-      setApiKeyLoading(false);
-    }
-  };
-
-  const handleRevokeKey = async () => {
-    setApiKeyLoading(true);
-    setApiKeyFeedback("");
-    try {
-      await revokePersonalApiKey();
-      setRawGeneratedKey(null);
-      setApiKeyStatus({ has_key: false });
-      setApiKeyFeedback("Personal API key revoked successfully.");
-    } catch (err: any) {
-      setApiKeyFeedback(err.message || "Failed to revoke API key");
-    } finally {
-      setApiKeyLoading(false);
-    }
-  };
-
   const handleUpdateDigestFreq = async (freq: "instant" | "daily" | "weekly") => {
     setDigestLoading(true);
     setDigestFeedback("");
@@ -437,7 +384,6 @@ export default function SettingsPage() {
   const settingsSidebarTabs: { id: SettingsSection; label: string; icon: any; badge?: string }[] = [
     { id: "themes", label: "Visual Color Themes", icon: Palette, badge: String(ACTIVE_THEMES.length) },
     { id: "digest", label: "Alert Cadence & Digest", icon: Mail, badge: "NEW" },
-    { id: "developer", label: "Developer API & Exports", icon: Key, badge: "API" },
     { id: "purchases", label: "Purchase Retrospective", icon: Receipt, badge: "REFUND" },
     { id: "spec_alerts", label: "Hardware Spec Radar", icon: Cpu, badge: "RADAR" },
     { id: "vault", label: "Wholesale Club Vault", icon: Lock },
@@ -578,27 +524,6 @@ export default function SettingsPage() {
 
         {/* Quick Navigation Hub */}
         <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <Link
-            href="/deals"
-            onClick={() => playClickSound()}
-            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
-                <Flame className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Drops
-              </span>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-amber-400 transition-colors flex items-center gap-1">
-                <span>Price drops</span>
-                <ExternalLink className="w-3 h-3 opacity-50" />
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Products below list price</div>
-            </div>
-          </Link>
 
           <Link
             href="/stores"
@@ -1142,38 +1067,6 @@ export default function SettingsPage() {
                       )}
                     </div>
                   </div>
-
-                  {/* Data Export Center */}
-                  <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="text-xs font-bold text-white flex items-center gap-2">
-                        <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-                        <span>Data Export Center</span>
-                      </div>
-                      <div className="text-[11px] text-zinc-400 mt-0.5">
-                        Download full product catalog spreadsheets with live prices, MRPs, discounts, and store URLs.
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Export Catalog (CSV)</span>
-                      </a>
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/backup/json", "pricehound_backup.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>JSON Dump</span>
-                      </a>
-                    </div>
-                  </div>
                 </motion.div>
               )}
 
@@ -1642,178 +1535,6 @@ export default function SettingsPage() {
                   </div>
                 </motion.div>
 
-              )}
-
-              {/* DEVELOPER API & DIRECT DATA EXPORTS */}
-              {activeSection === "developer" && (
-                <motion.div
-                  key="developer-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Key className={`w-5 h-5 ${themeConfig.accentText}`} />
-                        <h2 className="text-base font-bold text-white tracking-tight">
-                          Personal Developer API & Live Data Feeds
-                        </h2>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Access your tracked catalog, historical pricing points, and arbitrage data programmatically in scripts, dashboards, and Jupyter notebooks.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                        apiKeyStatus?.has_key ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-zinc-500/10 text-zinc-400 border border-zinc-500/20"
-                      }`}>
-                        {apiKeyStatus?.has_key ? "API KEY ACTIVE" : "NO ACTIVE KEY"}
-                      </span>
-                    </div>
-                  </div>
-
-                  {apiKeyFeedback && (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>{apiKeyFeedback}</span>
-                    </div>
-                  )}
-
-                  {/* API Key Management Box */}
-                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="text-xs font-bold text-white">Cryptographic Personal API Key</div>
-                        <div className="text-[10px] text-zinc-400 mt-0.5">
-                          {apiKeyStatus?.has_key
-                            ? `Active Key: ${apiKeyStatus.masked_key || "ph_live_..."} (Created: ${apiKeyStatus.created_at ? new Date(apiKeyStatus.created_at).toLocaleDateString() : "Active"})`
-                            : "Generate a read-only live token to access endpoints without session cookies."}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {apiKeyStatus?.has_key ? (
-                          <button
-                            type="button"
-                            onClick={handleRevokeKey}
-                            disabled={apiKeyLoading}
-                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Revoke Key</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleGenerateKey}
-                            disabled={apiKeyLoading}
-                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-500/20"
-                          >
-                            <Key className="w-3.5 h-3.5" />
-                            <span>Generate API Key</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Freshly Generated Key Display */}
-                    {rawGeneratedKey && (
-                      <div className="p-3.5 rounded-xl bg-black/60 border border-emerald-500/30 space-y-2">
-                        <div className="flex items-center justify-between text-[11px] font-mono text-emerald-400">
-                          <span>ph_live_********************************</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(rawGeneratedKey);
-                              setCopiedKey(true);
-                              setTimeout(() => setCopiedKey(false), 2000);
-                            }}
-                            className="flex items-center gap-1 text-xs text-white bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                          >
-                            {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                            <span>{copiedKey ? "Copied!" : "Copy Secret Key"}</span>
-                          </button>
-                        </div>
-                        <input
-                          readOnly
-                          value={rawGeneratedKey}
-                          className="w-full bg-transparent text-xs font-mono text-white select-all outline-none"
-                        />
-                        <div className="text-[10px] text-amber-400/90 font-sans">
-                          ⚠️ Copy this secret key immediately. It is never displayed in plaintext again.
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Example cURL Usage */}
-                    <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1.5 font-mono text-[11px]">
-                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-sans font-bold">
-                        REST API Curl Example
-                      </div>
-                      <div className="text-zinc-300 break-all select-all">
-                        curl -H &quot;X-API-Key: {rawGeneratedKey || apiKeyStatus?.masked_key || "ph_live_YOUR_KEY"}&quot; {API_BASE}/data/history?format=json
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Direct One-Click Downloads */}
-                  <div>
-                    <div className="text-xs font-bold text-white mb-2">Direct Bulk Data Exports</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=csv", "pricehound_history.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Download className="w-4 h-4 text-emerald-400" />
-                          <span>Tracked (CSV)</span>
-                        </div>
-                        <ExternalLink className="w-3 h-3 opacity-40" />
-                      </a>
-
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=json", "pricehound_history.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Download className="w-4 h-4 text-cyan-400" />
-                          <span>Tracked (JSON)</span>
-                        </div>
-                        <ExternalLink className="w-3 h-3 opacity-40" />
-                      </a>
-
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Download className="w-4 h-4 text-amber-400" />
-                          <span>Catalog (CSV)</span>
-                        </div>
-                        <ExternalLink className="w-3 h-3 opacity-40" />
-                      </a>
-
-                      <a
-                        href="#"
-                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/deals/csv", "pricehound_deals.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
-                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
-                      >
-                        <div className="flex items-center gap-2">
-                          <Download className="w-4 h-4 text-purple-400" />
-                          <span>All Deals (CSV)</span>
-                        </div>
-                        <ExternalLink className="w-3 h-3 opacity-40" />
-                      </a>
-                    </div>
-                  </div>
-                </motion.div>
               )}
 
               {/* ALERT CADENCE & CONSOLIDATED DIGEST */}

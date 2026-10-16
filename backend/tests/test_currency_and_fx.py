@@ -42,3 +42,25 @@ async def test_live_fx_api_sync(db_session: AsyncSession):
         assert success is True
         assert currency_service.get_rate("INR") == 84.10
         assert currency_service.get_rate("EUR") == 0.91
+
+
+def test_explicit_currency_reads_only_what_the_price_text_states():
+    from app.services.currency import explicit_currency
+    assert explicit_currency("USD19.87") == "USD" and explicit_currency("EUR 189,00") == "EUR"
+    assert explicit_currency("£15.00") == "GBP" and explicit_currency("₹1,887.30") == "INR" and explicit_currency("INR\xa01,887.30") == "INR"
+    assert explicit_currency("$19.87") is None and explicit_currency("¥2,980") is None     # ambiguous symbols: keep the store's own currency
+    assert explicit_currency("") is None and explicit_currency("NEURO 5") is None            # no code hidden inside words
+
+
+def test_amazon_price_currency_comes_from_the_price_text_not_the_domain():
+    """amazon.co.uk served "USD 19.87" to a visitor whose session was localised to dollars; the parser labelled it GBP (the domain default)."""
+    from app.scraper.stores import get_parser_for_url
+    url = "https://www.amazon.co.uk/dp/B07R5QBCBL"
+    def page(price_text):
+        return ('<html><body><span id="productTitle">Merino Sock</span><div id="availability"><span>In stock</span></div>'
+                '<div id="corePrice_feature_div"><span class="a-price"><span class="a-offscreen">%s</span></span></div>'
+                '<input id="add-to-cart-button" type="submit"></body></html>' % price_text)
+    usd = get_parser_for_url(url).parse(page("USD19.87"), url)
+    gbp = get_parser_for_url(url).parse(page("£15.00"), url)
+    assert (usd.price, usd.currency) == (19.87, "USD")
+    assert (gbp.price, gbp.currency) == (15.0, "GBP")

@@ -3,7 +3,7 @@ export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   (typeof window !== "undefined" && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1"
     ? `${window.location.protocol}//${window.location.host}/api/v1`
-    : "http://127.0.0.1:8000/api/v1");
+    : "http://127.0.0.1:7000/api/v1");
 
 export function getAuthHeaders(): Record<string, string> {
   if (typeof window === "undefined") return {};
@@ -99,6 +99,7 @@ export interface StoreListing {
   is_primary?: boolean;
   data_source: string;
   scrape_layer_used?: string;
+  scrape_error?: string | null;
   /** Where the price came from: PAGE_STRUCTURED | PAGE_DOM | OFFICIAL_API | SEARCH_CARD | THIRD_PARTY_READER */
   price_source?: string | null;
   /** Do the page's other price signals confirm the price? agree | single | conflict */
@@ -456,6 +457,27 @@ export const fetchAuditReport = async (forceRefresh = false): Promise<AuditRepor
     },
     forceRefresh
   );
+};
+
+export interface NewArrival {
+  title: string;
+  url: string;
+  image_url?: string | null;
+  store_domain: string;
+  published_at: string;
+  price: number;
+  original_price?: number | null;
+  currency: string;
+  in_stock?: boolean | null;
+}
+
+/** Newest products from stores' own catalogs that are not tracked yet (prices read from each store's own endpoint). `seen` = links already shown. */
+export const fetchNewArrivals = async (seen: string[] = [], limit = 6): Promise<{ items: NewArrival[]; count: number }> => {
+  const params = new URLSearchParams({ limit: String(limit) });
+  seen.slice(-100).forEach((u) => params.append("seen", u));
+  const res = await fetch(`${API_BASE}/discover/new-arrivals?${params.toString()}`, { headers: { ...getAuthHeaders() } });
+  if (!res.ok) throw new Error("Could not load new arrivals");
+  return res.json();
 };
 
 export const scrapeProductUrl = async (url: string, category?: string) => {
@@ -1038,6 +1060,7 @@ export interface CompareResponse {
     spread_percent?: number;
     shipping_unstated_for?: number;
     cheapest_landed_url?: string;
+    note?: string;
   };
 }
 

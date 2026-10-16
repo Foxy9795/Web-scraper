@@ -54,20 +54,13 @@ def extract_smart_query(url: str) -> str:
     return " ".join(clean[:4]) if clean else slug
 
 
-_ISO_CODES = {"GBP", "EUR", "USD", "INR", "JPY", "CAD", "AUD", "SEK", "PLN", "BRL", "MXN", "CHF", "AED", "SAR", "SGD"}
-_SYMBOL_CURRENCY = {"£": "GBP", "€": "EUR", "₹": "INR"}
 
 
 def explicit_price_currency(text: str) -> Optional[str]:
-    """Currency a price string itself names ("INR 83,130.47", "£979.00"), else None. A bare "$" or no marker says nothing, so the store default stays."""
-    raw = text or ""
-    code = re.search(r"(?<![A-Za-z])([A-Z]{3})(?![A-Za-z])", raw)
-    if code and code.group(1) in _ISO_CODES:
-        return code.group(1)
-    for sym, cur in _SYMBOL_CURRENCY.items():
-        if sym in raw:
-            return cur
-    return None
+    """Currency a price string itself names ("INR 83,130.47", "£979.00"), else None. A bare "$" or no marker says nothing, so the store default stays.
+    One implementation for the whole tree: `services.currency.explicit_currency`."""
+    from app.services.currency import explicit_currency
+    return explicit_currency(text)
 
 
 def _relevant(url: str, title: str) -> bool:
@@ -228,34 +221,21 @@ class EnterpriseApiResolvers:
                         t_el = soup.select_one("#productTitle, #title")
                         title = t_el.get_text(strip=True) if t_el else ""
                         if title and len(title) >= 3 and not any(k in title.lower() for k in ["robot check", "captcha"]):
-                            p_el = soup.select_one("span.a-price:not(.a-text-price) span.a-offscreen, #corePriceDisplay_desktop_feature_div span.a-offscreen, #corePrice_feature_div span.a-offscreen, .a-price-whole")
-                            p_val = parse_numeric_price(p_el.get_text(strip=True)) if p_el else None
-                            price_cur = (explicit_price_currency(p_el.get_text(strip=True)) if p_el else None) or pref_curr
-                            
-                            orig_el = soup.select_one("span.a-price.a-text-price span.a-offscreen")
-                            orig_val = parse_numeric_price(orig_el.get_text(strip=True)) if orig_el else p_val
-                            
-                            avail_el = soup.select_one("#availability, .availability")
-                            avail_text = avail_el.get_text(strip=True).lower() if avail_el else ""
-                            in_stock = not any(w in avail_text for w in ["unavailable", "out of stock", "derzeit nicht verfügbar", "non disponible"])
-                            
-                            img_el = soup.select_one("#landingImage, #imgBlkFront, #main-image")
-                            img_url = upgrade_cdn_image_url(img_el.get("src") or img_el.get("data-old-hires", "")) if img_el else None
-                            
-                            if (p_val and p_val > 0) or (not in_stock and title):
-                                return ScrapedData(
-                                    title=title,
-                                    price=p_val,
-                                    original_price=orig_val or p_val,
-                                    currency=price_cur,
-                                    image_url=img_url,
-                                    in_stock=in_stock,
-                                    in_stock_known=bool(avail_text),
-                                    resolved_url=url,
-                                    resolution_layer=f"L0_{domain.upper().replace('.', '_')}",
-                                    price_source="PAGE_DOM",
-                                    identity_verified=True,
-                                )
+                            # The dedicated Amazon parser reads ONLY the buy box (it strips carousels, sponsored ads and "value pick" widgets first).
+                            # A page-wide `span.a-price` selector used to take the first price anywhere on the page when the item had no buy box
+                            # (unavailable / cannot be shipped here), i.e. another product's price, and labelled it ID_VERIFIED.
+                            from app.scraper.stores import get_parser_for_url
+                            parser = get_parser_for_url(pdp_url)
+                            parsed = parser.parse(resp.text, pdp_url) if parser else None
+                            if parsed and ((parsed.price and parsed.price > 0) or (not parsed.in_stock and (parsed.title or title))):
+                                parsed.title = parsed.title or title
+                                parsed.currency = parsed.currency or pref_curr   # the parser already took the price text's own currency when it states one
+                                parsed.original_price = parsed.original_price or parsed.price
+                                parsed.resolved_url = url
+                                parsed.resolution_layer = f"L0_{domain.upper().replace('.', '_')}"
+                                parsed.price_source = "PAGE_DOM"
+                                parsed.identity_verified = True
+                                return parsed
             except Exception as e:
                 logger.debug(f"[Amazon Direct PDP Error] {url}: {e}")
 

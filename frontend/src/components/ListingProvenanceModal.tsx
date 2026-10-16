@@ -251,7 +251,7 @@ export function ListingProvenanceModal({
                   <Layers className="w-3.5 h-3.5 text-cyan-400" /> Retailer Feed:
                 </span>
                 <span className="font-mono text-[11px] text-white">
-                  {selectedListing.scrape_layer_used ? "Direct Retailer Feed" : "Live Store Feed"}
+                  {selectedListing.scrape_layer_used ? `Scraped via ${selectedListing.scrape_layer_used}` : "Not scraped yet"}
                 </span>
               </div>
 

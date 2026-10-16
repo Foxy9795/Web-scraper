@@ -6,6 +6,7 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
+import { ArbitrageStream } from "@/components/pricehound/ArbitrageStream";
 import { CatalogViews, CatalogView, CATALOG_VIEWS, CATALOG_VIEW_STORAGE_KEY, isCatalogView } from "@/components/catalog/CatalogViews";
 import { useCatalogRows } from "@/components/catalog/useCatalogRows";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
@@ -244,6 +245,11 @@ export default function HomeClient() {
 
         {/* Live Intelligence KPI Metrics Strip */}
         <DashboardMetricsStrip products={products} currencySymbol={currencySymbol} />
+
+        {/* New products stores just published (not tracked yet), read from the stores themselves */}
+        <div className="mb-8">
+          <ArbitrageStream />
+        </div>
 
         {/* Catalog Section Header with Interactive Sort Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-3 border-b border-white/5 mt-8">

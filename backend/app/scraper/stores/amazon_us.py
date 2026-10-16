@@ -1,6 +1,7 @@
 import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+from app.services.currency import explicit_currency
 
 
 class AmazonUSParser(BaseStoreParser):
@@ -109,6 +110,9 @@ class AmazonUSParser(BaseStoreParser):
                     p = parse_numeric_price(el.get_text(strip=True))
                     if p:
                         data.price = p
+                        stated = explicit_currency(el.get_text(" ", strip=True))   # the price's own text beats the domain's default currency
+                        if stated:
+                            data.currency = stated
                         data.winning_selector = f"amazon_dom:{sel}"
                         parent_el = el.parent or el
                         data.html_snapshot = str(parent_el)[:1500]

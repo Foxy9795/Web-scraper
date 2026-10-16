@@ -61,3 +61,11 @@ def test_package_contains_everything_the_manifest_references():
     assert {"manifest.json", "background.js", "content.js", "popup.html", "popup.js"} <= names
     assert {f"icons/icon{n}.png" for n in (16, 32, 48, 128)} <= names
     assert not any(n.startswith(("tests/", "tools/", "dist/")) for n in names)
+
+
+def test_every_major_store_is_covered_by_the_extension():
+    """The extension is the route for stores that refuse server requests, so every one of the major 50 must be on its list."""
+    matches = set(MANIFEST["content_scripts"][0]["matches"])
+    major = json.loads((ROOT / "docs" / "MAJOR_50.json").read_text(encoding="utf-8"))["stores"]
+    assert len(major) == 50
+    assert [d for d in major if f"*://*.{d}/*" not in matches] == []

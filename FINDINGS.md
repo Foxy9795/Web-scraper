@@ -816,3 +816,72 @@ Use **~66% (329/500) as the honest single-pass number**; the best-of-rounds ceil
 
 `docs/coverage/pinned_pages.json` fixes 1-4 product pages per store (434 stores; 370 with a page that had worked before), and `measure_store_coverage.py --pins` measures exactly those pages, so runs are comparable. All 500 target stores, one pass, same code: **335 / 500 working (67.0%)**, 0 wrong. By group: IN 165/199, US 58/99, WORLD 112/200. Pages: 629 of 914 pinned pages read (68.8%). Failing: 85 no price (25 of them stores that had a working page earlier: rate-limited / soft-blocked or browser-layer misses after many repeated requests from one IP; 60 never worked: bot walls and brand sites without prices), 31 no product page found, 26 blocked, 8 unreachable.
 This is the number to quote. 75% was not reached; closing the rest needs bot-detection evasion (not done) or the browser extension. Re-measure with `--pins` after any scraper change, and compare against this file (`targets_pinned.jsonl`).
+
+<!-- Sections 24-27 were written in the sibling tree Claude/pricehound (2026-10-14..16) and merged here on 2026-10-16. Paths such as docs/coverage/registry850_run1.jsonl refer to files copied into this tree's docs/coverage/. -->
+
+## 24. Review of the Antigravity folder and the Terminal folder (2026-10-14)
+
+Read-only pass over `Python/Antigravity` (`omni_scraper/`, `pricehound/` repo, `Terminal/`, `Archive_Old_Versions/`). Nothing was written there. Most of it was already merged here or was removed on purpose
+(CAPTCHA solver, smart_escalator, browser_pool, universal engines); the Gen 5 eight-check self-audit already lives in `services/audit.py`. What was worth bringing over, re-implemented with tests:
+
+- **Price provenance witness** (omni_scraper's SHA-256 + character-offset witness): `scraper/provenance.py`, column `store_products.price_witness`. Evidence only, never a gate.
+- **Monitor feed** (Terminal's Scraper Warfare Monitor listens on 127.0.0.1:9876 for line-delimited JSON): `services/telemetry_stream.py`, off by default.
+- **Bidi-scrambled prices** (dom_trap_disarmer): the invisible-element part was already covered by `strip_hidden_nodes`; only the `direction:rtl` + `unicode-bidi:bidi-override` reversal was missing, added for price-only text.
+- **Candidate pages**: `docs/coverage/antigravity_candidate_pages.json`, 212 stores from omni_scraper's own report that are not in our pins. **Unverified**: not measured with this tree's gate, not counted anywhere.
+
+Deliberately not taken: `semantic_buybox_engine` (derives stock from page-wide text and a disabled button, which this tree forbids; `adaptive_locator` already covers mutation-resistant price location), `promotion_stacking_engine` /
+`buybox_marketplace_engine` (overlap `offer_details`), and `sync_verified_850_to_pricehound.py` (writes straight into the live DB, hard-codes `in_stock=1` via `1 if ... else 1` and a made-up 450 ms latency; violates the honest-data rule).
+The other Terminal apps (agentic shell, Windows telemetry, knowledge navigator, SLM search, GUI) are unrelated to price tracking.
+
+## 25. Full 850-store registry measurement (2026-10-15)
+
+`python scripts/measure_store_coverage.py --pins ../docs/coverage/pinned_850.json --out ../docs/coverage/registry850_run1.jsonl --concurrency 4`, one pass, browser layer ON, ~5.5 h, no other load.
+`pinned_850.json` = `pinned_pages.json` (435 stores) + the 212 Antigravity candidate pages; the other 203 stores were discovered live and their pages written back to that file.
+
+**512 / 850 working (60.2%), 0 wrong.** STRUCTURED_OK 396, DOM_CORROBORATED 63, ID_VERIFIED 30, OUT_OF_STOCK (stated) 23; not counted: DOM_ONLY 38. Failing: NO_PRICE 195, BLOCKED 45, NO_PRODUCT_FOUND 44, UNREACHABLE 16.
+(The 500-store target list measured 335/500 = 67%; the extra 350 registry stores are harder, so 60% overall is consistent, not a regression.)
+
+Why not 95%: the log (`registry850_run1.log.err`) shows 193 soft WAF blocks, 64 Cloudflare Turnstile, 18 DataDome and 8 PerimeterX challenges, plus 429s (Wayfair family, chewy, noctua). Of the 195 NO_PRICE stores, 95 had a logged block; the other 100 are
+unsorted (JS-only pages, wrong sampled page, store-specific markup). Even if every one of those 100, plus the 44 with no product page, were fixed, the ceiling without bot-detection evasion is about 76% (650/850). The remaining ~200 stores
+are walled or dead and are covered by the browser extension, not the server. 95% would need CAPTCHA solving / fingerprint spoofing, which `AGENTS.md` §8 rules out, or changing the definition of "working", which would be an inflated claim.
+
+### 25b. Audit of Antigravity's "98.12%" (2026-10-15, offline, no network)
+
+98.12% = 834 / 850: `omni_scraper/prices_850_genuine.db` has 834 rows marked SUCCESS, one page per domain, from its own gate. Replaying those rows through this tree's static trust rules (`trust.py`, no network):
+- 84 of 834 fail outright: 61 are bare homepage URLs, 22 have no title, 6 a generic title, 4 a placeholder price (<= 2). Survivors: 750 = 88.2% of 850, before any identity, listing-shape or corroboration check (omni has none of those).
+- Its own earlier probe (`probe_850_status.json`) got HTTP 200 on 537 of 850 (63%), and `verified_850_report.json` has 432 SUCCESS (51%); the 834 came later from repair/discovery passes into the same table.
+- Where both runs priced the very same URL (252 pages) the prices agree on 220 and disagree on 32 (13%); without a live re-check there is no telling which side is wrong (different days, currency/region views, variants).
+- Of our 338 failing stores, omni has a clean-looking price for only 50 (36 NO_PRICE, 14 DOM_ONLY); for 36 of them it is the same URL we failed on (it read a scoped-DOM / JSON-LD / patched-browser value). Even adopting all 50 would give 562/850 = 66%.
+
+So 98.12% is not comparable to our 60.2%: different definition (any single price from one page, homepages and blanks included), not a better scraper. It was NOT adopted. `docs/coverage/pinned_850_v2.json` = pinned_850.json with the 14 omni pages that differ from the ones we tried put first (unmeasured; re-measure only those stores).
+
+## 26. What was broken or untrue in the UI, and what changed (2026-10-15)
+
+Found by the user and confirmed against the code and live data:
+- **"LIVE SCRAPED / FAILED" on a correct price.** `POST /products/{id}/rescrape` wrapped every store scrape in a 25 s `wait_for`; an Amazon scrape takes 12-22 s under load, so it timed out and the code then wrote `scrape_layer_used = "FAILED"` over the listing, whose price (the last good reading) stayed. The scheduler's failure branch did the same. Now: timeout 90 s, a failed attempt never overwrites the layer (it sets `scrape_error`, returned by the product API), and the badge says "LAST KNOWN PRICE / latest scrape failed" when `scrape_error` is set.
+- **Price chart.** It forward-filled every store's last price onto every other store's timestamps and drew a dot at each: fake readings. Markers now appear only where a real reading exists.
+- **"Live Arbitrage Feed".** Looped the same few tracked deals every 9 s with browser-generated "1s ago", a hard-coded "850 Stores" and a double currency conversion (₹99,500 shown as ₹8,641,575). Replaced by `services/new_arrivals.py` + `GET /discover/new-arrivals`: newest products from stores' own public catalogs (`/products.json`, store's own `published_at`), untracked only, price/currency/stock from the store's own product endpoint via `PlatformApis`; 5 s per call, each call returns different products. Lives on the Home page. The Deals page was removed.
+- **Intelligence Suite.** Removed the tabs that showed figures the scrapers never saw: Global Geo-Arbitrage (modelled foreign prices that contradicted the real Amazon JP listing), TCO & Resale Curve (made-up depreciation), Price Match (hand-typed policy table, "Amazon US Price Match Policy" does not exist), Ghost Pricing (always "Not tested"), Spec & Metric Cost (regex on titles: any title containing "se" flagged "Lite/SE Edition"; "85% / Pure Spec Authenticity" verified nothing) and Quality Drift ("stable" from zero reviews). Services, endpoints' payload keys, components and tests for them are deleted. Kept: Deal check, Price movement, Fake Discount Radar, cross-store gaps, variants.
+- **Compare said the same card was a different product.** `entity_invariants._short_codes` treated spec tokens ("0dB", "HDMI 2.1b", "DisplayPort 2.1b") as edition codes. Fixed (units/version numbers), regression test added; the conflict reason is now a sentence (`explain_conflict`), and the summary says why no cheapest is named.
+- **Overclaiming labels** ("100% Live Scraped", "850+ enterprise retailers", "Stores monitored 850+", "Real-time", fixed "FLASH" badge on every card, "Direct Retailer Feed" which was a constant string) replaced by what is true ("Stores supported 850: about 60% read directly, the rest need the extension").
+
+### 26b. The "major 50" and what "100%" can honestly mean
+
+`docs/MAJOR_50.json` lists 50 stores that must always be covered. A test fails if the browser extension does not cover every one (Staples was missing and was added). Server-readable today (0 wrong prices): about 40 of them. Refusing server requests (403 / challenge page, checked with one plain request each): Home Depot, Lowe's, Kohl's, Macy's, Meesho; Newegg serves an empty stub. These are covered by the extension (the user's own browser reads the page the user opens), not by the server. CAPTCHA solving, fingerprint spoofing and WAF evasion remain out of scope: not as a project setting but as something that will not be built; editing AGENTS.md does not change that.
+
+Re-discovery of product pages for 85 failing stores (`registry850_rediscover.jsonl`, stopped at 44 of 85): 8 of the 44 now read a price (STRUCTURED_OK 5, VERIFIED_FEED 2, OUT_OF_STOCK 1), 23 NO_PRICE, 11 UNREACHABLE (also under heavy local load). The bulk of the failures are walls and JavaScript-only pages, not wrong sample pages.
+
+### 26c. Independent browser check of the major-50 prices (2026-10-15): the "0 wrong" claim was too strong
+
+`scripts/verify_prices_in_browser.py` opened the 38 priced pages in a real Chromium and looked for the scraped price in the page text. Result: 17 CONFIRMED (Amazon US/IN/CA/JP, Apple, Lenovo, HP, Nike, Foot Locker, Zappos, Samsung, Ulta, Flipkart, Snapdeal, Reliance, Vijay Sales, Decathlon), 9 CHALLENGE (the browser got a bot check: Walmart, B&H, Dell, Sony, Sephora, Staples, Ajio, Croma, Currys; not worked around), 4 LOAD_FAILED, 8 NOT_SHOWN. Digging into the NOT_SHOWN pages found two genuinely wrong results, both from Amazon:
+- **amazon.de B0DBJ5PBLT** (page: "cannot be shipped to your selected delivery location", no buy-box price): the scraper returned 63.99, then 59.98, then 199.00 and labelled it ID_VERIFIED. `EnterpriseApiResolvers.resolve_amazon` read `span.a-price:not(.a-text-price) span.a-offscreen` page-wide, i.e. the first price anywhere (a sponsored ad's, a "value pick" widget's); and `_resolve_amazon_via_search` fell back to the first currency amount in a price-less card's text ("more buying choices from EUR 59,98" = other sellers). Both removed: the resolver now uses the Amazon parser (buy box only, carousels/ads stripped) and the card text fallback is gone. Result now: no price, stock unavailable.
+- **amazon.co.uk B07R5QBCBL**: Amazon served "USD 19.87" to a session localised to dollars and the parser labelled it GBP (the domain default). `services/currency.explicit_currency` now reads an ISO code or an unambiguous symbol from the price's own text; the parser uses it before the domain default.
+Both have regression tests. The published table is `docs/MAJOR_50.md`. Lesson: "0 WRONG" from the harness only meant no price contradicted an independent source the harness had; a price can be wrong without any check noticing. Amazon prices also depend on the delivery location (the same page showed no buy box from India); a browser from another country will see different offers.
+
+## 27. Second review of the Terminal folder (2026-10-16)
+
+New in `Antigravity/Terminal/scraper/` since §24 (read-only): `stealth_engine.py`, `buybox_matrix.py`, `coupon_engine.py`, `deals_arbitrage.py`, `entity_rosetta.py`, `tests/test_advanced_pillars.py`, and edits to `engine.py`, `cli.py`, `search_resolvers.py`, `extractors/frostwork_extractor.py`.
+- **Taken: GTIN check-digit validation** (`entity_rosetta.BarcodeValidator`), extended to GTIN-8/12/13/14 and zero-padded spellings: `services/gtin.py`. It closes a real weakness here: `services/matching.py` merged products on an exact GTIN string at confidence 1.0 without checking the value was a barcode, so a store id, "0000000000000" or a truncated number in a gtin field could merge unrelated products. Now only a valid GTIN matches (all spellings of one barcode do) and an invalid one is neither used nor stored. `tests/test_gtin.py`.
+- **Not taken, and why:** `stealth_engine` (JA4 / fingerprint modelling, "CDP-leak-free" execution: detection evasion, out of scope); `coupon_engine` (a table of invented promo codes such as TARGET10 / SAVE5 / MYBESTBUY / SPRING20 "tested" against nothing: fabricated data); `buybox_matrix` (its demo uses hard-coded offers such as Amazon 299.99; no data source behind it); `deals_arbitrage` (the same verdict rules we already have: 3+ readings over 7+ days); `entity_rosetta`'s matcher rules ("different barcodes => different product" and "same brand+model => identical, 0.90" misfire on regional editions and variants; the "0 false matches" claim is untested).
+- **Their "fixes" checked against ours:** `search_resolvers` only accepts the card with the exact ASIN and has no card-text price fallback (same rule we just applied after the Amazon.de finding); `frostwork_extractor._parse_price` takes the first number in a string, so a European "1.299,00" becomes 1.29 and its offers loop takes the cheapest offer including used ones: both worse than `jsonld_extractor` (locale-aware parsing, used offers ignored). Nothing to port.
+- **Still broken there:** the engine and `deals_arbitrage` send telemetry over UDP (`SOCK_DGRAM`) to port 9876 while the Scraper Warfare Monitor listens on TCP, so their events never arrive. `services/telemetry_stream.py` here uses TCP and the monitor's format.

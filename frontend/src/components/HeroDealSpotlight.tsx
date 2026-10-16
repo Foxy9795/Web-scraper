@@ -189,7 +189,7 @@ export const HeroDealSpotlight: React.FC = () => {
                   <span className="text-sm font-bold text-white">Live Store Prices</span>
                 </div>
                 <span className="text-xs text-zinc-400">
-                  Updated just now • 100% In-Stock Verified
+                  Prices from the latest scrape of each store
                 </span>
               </div>
 

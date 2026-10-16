@@ -89,14 +89,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => router.push("/groups"),
       },
       {
-        id: "nav-deals",
-        title: "Deals & Price Drops",
-        subtitle: "Active price drops and lowest-in-90-days deals",
-        category: "Navigation",
-        icon: Flame,
-        action: () => router.push("/deals"),
-      },
-      {
         id: "nav-stores",
         title: "Stores",
         subtitle: "The stores PriceHound reads prices from",
