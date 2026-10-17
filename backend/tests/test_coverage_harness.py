@@ -381,3 +381,54 @@ def test_single_hyphen_product_slugs_form_one_address_shape(monkeypatch):
     monkeypatch.setitem(msc._COUNTRY_OF, "slug.example", "US")
     urls = [f"https://slug.example/shop/product-{n}" for n in ("arc", "beam", "move", "roam", "ray", "sub", "five", "one", "era", "ace")]
     assert len(msc.choose_candidates(urls, "slug.example")) >= 4
+
+
+# --- page selection rules found by reading the pages the 2026-10-17 run measured (every URL below is a page that run read and scored as a store's "product") ---
+@pytest.mark.parametrize("url,base", [
+    ("https://t19.email.hm.com/r/3Fid3Dh474988dd-209d-4f7a-b6db-ecc74c7938cc,18cd6d9a,f3686c29", "https://www.hm.com"),       # an e-mail tracking redirect
+    ("https://helpdesk.drop.com/hc/en-us/sections/44214114564241-Troubleshooting", "https://drop.com"),                         # the help centre
+    ("https://customerservice.costco.ca/app/answers/list/p/2186/categoryRecordID/RN_PRODUCT_2186", "https://www.costco.ca"),    # "priced" a help page once
+    ("http://house.dz.jumia.com/vente-dappartement-promotionnel-de-type-f5-dans-une-tres-belle-residence-42191-29.html", "https://www.jumia.com"),
+    ("https://deals.zm.jumia.com/woodlands-3-bedroomed-for-rent-near-crossroads-mall-pid5357300", "https://www.jumia.com"),
+    ("https://www.cambridgeaudio.com/row/en/retailer/richer-sounds-london-southgate", "https://www.cambridgeaudio.com"),
+    ("https://www.cambridgeaudio.com/row/en/faqs/can-i-connect-two-pairs-speakers", "https://www.cambridgeaudio.com"),
+    ("https://www.barkbox.com/themes/night-at-the-squeakeasy", "https://www.barkbox.com"),
+    ("https://www.cyberpuerta.mx/acerca-de-la-comunidad/", "https://www.cyberpuerta.mx"),
+    ("https://kogan.com/au/why-choose-freight-protection/", "https://www.kogan.com/au"),
+    ("https://www.mercadolibre.com.mx/gz/account-verification", "https://www.mercadolibre.com.mx"),
+    ("https://torrid.com/todays-deals/", "https://torrid.com"),
+    ("https://fanatical.com/en/best-games-of-2025", "https://www.fanatical.com"),
+])
+def test_pages_that_are_not_products_are_not_picked(url, base):
+    assert msc.non_product_url_reason(url, base)
+
+
+@pytest.mark.parametrize("url,base", [
+    ("https://www.cyberpuerta.mx/bundle-kingston-fury-mk1/", "https://www.cyberpuerta.mx"),
+    ("https://www.eg.jumia.com/The-DL-Sneakers-%E2%80%93-Black-%26-White-79787.html", "https://www.jumia.com"),
+    ("https://www.jumia.com.ng/apple-iphone-15-128gb-black-12345.html", "https://www.jumia.com"),
+    ("https://shop.example/products/retailer-grade-mop-123456", "https://shop.example"),                 # a slug that merely contains the word
+    ("https://shop.example/products/theme-park-lego-set-98765", "https://shop.example"),
+    ("https://drop.com/buy/sennheiser-hd-6xx", "https://drop.com"),
+    ("https://www.hm.com/en_in/productpage.1234567001.html", "https://www.hm.com"),
+])
+def test_real_product_addresses_are_not_rejected_by_those_rules(url, base):
+    assert not msc.non_product_url_reason(url, base)
+
+
+@pytest.mark.parametrize("title", ["Site Error: Books-A-Million Online", "301 Moved Permanently", "undefined", "Page Not Found"])
+def test_error_titles_mean_the_page_is_not_a_product(title):
+    assert msc._ERROR_PAGE_RE.search(title)
+
+
+def test_a_product_title_that_contains_the_word_undefined_is_not_an_error_page():
+    assert not msc._ERROR_PAGE_RE.search("Undefined Behaviour: a book about C")
+
+
+@pytest.mark.asyncio
+async def test_pages_a_stores_api_returns_go_through_the_same_junk_filters(monkeypatch):
+    """fluance.com's search API answered with its extended-warranty pages and the harness scored the warranty as the store's product."""
+    async def fake_api(_session, _domain):
+        return ["https://www.fluance.com/1-year-extended-warranty-for-rt87wh2mblue.html", "https://www.fluance.com/fluance-ringo-bluetooth-speaker.html"]
+    monkeypatch.setattr(msc, "_search_api_products_raw", fake_api)
+    assert await msc._search_api_products(None, "fluance.com") == ["https://www.fluance.com/fluance-ringo-bluetooth-speaker.html"]

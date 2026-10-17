@@ -71,7 +71,10 @@ _HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.I)
 _NON_PRODUCT_SUBDOMAINS = frozenset({
     "promo", "promos", "promotion", "promotions", "topics", "stores", "blog", "news", "help", "support", "community", "forum", "events", "magazine",
     "press", "careers", "investors", "click", "links", "email", "mail", "track", "tracking", "go", "redirect",
+    "helpdesk", "helpcenter", "customerservice", "selfservice", "corporate",
 })
+# Classified-ad / property / jobs sub-sites that live under a marketplace's own domain (deals.zm.jumia.com, house.dz.jumia.com): never the store's products.
+_STORE_NON_PDP_SUBDOMAINS = {"jumia.com": frozenset({"deals", "house", "car", "cars", "jobs", "services", "travel", "food"})}
 _NON_PRODUCT_SEGMENT_RE = re.compile(r"^(?:wiki|notices?|news[_-]events|newsroom|lp\d*|landing-?pages?|cid|scid|catid|category-?id)$")
 _VIDEO_TRANSCRIPT_RE = re.compile(r"^(?:video-)?transcripts?\d*$")
 _FACET_SLUG_RE = re.compile(r"-by-(?:product-)?(?:type|category|brand|price|size|colou?r|room|style|collection)$")
@@ -83,9 +86,12 @@ _LOCALE_SEGMENT_RE = re.compile(r"^[a-z]{2}(?:[-_][a-z]{2})?$")
 _INFO_SEGMENT_RE = re.compile(
     r"^(?:about|about-us|aboutus|press|press-room|pressroom|investors?|investor-relations|sustainability|careers|jobs|corporate|store-locator|store-finder|"
     r"locations|community|science|clinical-and-science-experts|financing|support|help|faq|faqs|contact|contact-us|terms|privacy|legal|newsletter|"
-    r"blog|blogs|stories|inspiration|lookbook|gift-guides?|resources|sizing|size-guide|announcements|company)$"
+    r"blog|blogs|stories|inspiration|lookbook|gift-guides?|resources|sizing|size-guide|announcements|company|"
+    r"retailers?|stockists?|where-to-buy|find-a-retailer|dealers?|themes?)$"
 )
-_INFO_SLUG_RE = re.compile(r"^(?:how-(?:will|do|can|to|it)-[a-z0-9-]+|new-arrivals|best-?sellers|clearance|last-chance[a-z0-9-]*|[a-z0-9-]*exclusive-prices|shop-all|view-all)$")
+_INFO_SLUG_RE = re.compile(r"^(?:how-(?:will|do|can|to|it)-[a-z0-9-]+|new-arrivals|best-?sellers|clearance|last-chance[a-z0-9-]*|[a-z0-9-]*exclusive-prices|shop-all|view-all"
+                           r"|(?:acerca-de|sobre-nosotros|quienes-somos|a-propos|qui-sommes-nous|ueber-uns|uber-uns|chi-siamo|over-ons|om-oss|hakkimizda)(?:-[a-z0-9-]+)?"
+                           r"|why-(?:choose|shop|buy)-[a-z0-9-]+|account-(?:verification|settings|login)|todays?-deals|limited-time-offers?|best-[a-z0-9-]+-of-\d{4})$")
 _TEST_LISTING_RE = re.compile(r"(?:^|[-_])(?:do-not-buy|dont-buy)(?:[-_]|$)")   # a seller's own placeholder listing (lazada.sg "autolswtest-product-do-not-buy-...")
 # A store whose "/buy/<phrase>" pages are search landing pages (Myer's products live under /p/); chemistwarehouse.com.au /buy/<id>/<slug> and footlocker are not affected.
 # dji.com/altitude/<article> is DJI's blog (the saved page is "5 Things to Try With Your New Black Friday Phantom 3"); its products live under /<region>/<model>.
@@ -197,8 +203,13 @@ def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
     path = parsed.path.lower()
     base_host = urlparse(base).netloc.lower().split(":")[0] if base else ""
     labels = host.removeprefix("www.").split(".")
-    if len(labels) >= 3 and labels[0] in _NON_PRODUCT_SUBDOMAINS and host != base_host:
-        return f"{labels[0]}. subdomain"
+    if len(labels) >= 3 and host != base_host:
+        hit = next((lab for lab in labels[:-2] if lab in _NON_PRODUCT_SUBDOMAINS), None)
+        if hit:
+            return f"{hit}. subdomain"
+        for store, subs in _STORE_NON_PDP_SUBDOMAINS.items():
+            if host.endswith("." + store) and labels[0] in subs:
+                return f"{store} classifieds sub-site ({labels[0]}.)"
     for store, rx in _STORE_NON_PDP_PATHS.items():
         if (host == store or host.endswith("." + store)) and rx.search(path):
             return f"{store} landing page"
@@ -236,7 +247,7 @@ def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
 _STORE_CLOSED_RE = re.compile(r"\b(?:this\s+(?:site|store|website)\s+(?:has\s+been\s+)?(?:retired|closed|shut\s+down|discontinued)|(?:we(?:'|’)?re|we\s+are)\s+(?:now\s+)?(?:closed|shutting\s+down|closing\s+down|"
                               r"relaunching)|permanently\s+closed|site\s+(?:has\s+)?(?:retired|been\s+retired)|has\s+(?:now\s+)?(?:closed\s+down|ceased\s+trading)|no\s+longer\s+(?:trading|in\s+business)|"
                               r"(?:store|shop|site)\s+is\s+(?:now\s+)?closed)\b", re.I)
-_ERROR_PAGE_RE = re.compile(r"\b(?:404|page not found|not found|something went wrong|we couldn.t find|no longer exists|error 404)\b", re.I)
+_ERROR_PAGE_RE = re.compile(r"\b(?:404|page not found|not found|something went wrong|we couldn.t find|no longer exists|error 404|site error|moved permanently)\b|^undefined$", re.I)
 _META_TAG_RE = re.compile(r"<meta\b[^>]*>", re.I)
 _OG_ARTICLE_TAG_RE = re.compile(r"""property\s*=\s*["']og:type["']""", re.I)
 _OG_ARTICLE_VALUE_RE = re.compile(r"""content\s*=\s*["'](?:article|blog|news)""", re.I)
@@ -410,7 +421,7 @@ _STORE_SEARCH_PAGES = {
 }
 
 
-async def _search_api_products(session, domain: str) -> list:
+async def _search_api_products_raw(session, domain: str) -> list:
     """Stores whose own search API (the one their search box calls) answers a normal request: product page URLs straight from it."""
     try:
         if domain == "bestbuy.ca":
@@ -434,6 +445,13 @@ async def _search_api_products(session, domain: str) -> list:
     except Exception:
         return []
     return []
+
+
+async def _search_api_products(session, domain: str) -> list:
+    """The store's own API answers, minus pages that are not products: the same filters every other discovery source gets (fluance.com's search API answered with its extended-warranty pages)."""
+    base = f"https://{domain.split('/')[0]}"
+    return [u for u in await _search_api_products_raw(session, domain)
+            if not _NOT_A_GOOD_RE.search(urlparse(u).path) and not non_product_url_reason(u, base) and not is_listing_url(u)]
 
 
 async def _search_products(session, base: str, domain: str, cascade=None):

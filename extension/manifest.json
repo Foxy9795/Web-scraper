@@ -920,7 +920,8 @@
         "*://*.spinn.com/*",
         "*://*.undefeated.com/*",
         "*://*.vitalydesign.com/*",
-        "*://*.westpaw.com/*"
+        "*://*.westpaw.com/*",
+        "*://*.reiss.com/*"
       ],
       "js": [
         "content.js"

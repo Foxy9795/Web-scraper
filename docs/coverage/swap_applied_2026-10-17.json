@@ -33,7 +33,8 @@
   "tigerdirect.com",
   "urbanic.com",
   "usa.yamaha.com",
-  "wacom.com"
+  "wacom.com",
+  "casioindiashop.com"
  ],
  "added": [
   "nomadgoods.com",
@@ -69,7 +70,8 @@
   "jarrow.com",
   "maap.cc",
   "dakine.com",
-  "rails.com"
+  "rails.com",
+  "reiss.com"
  ],
  "added_outcomes": {
   "nomadgoods.com": "STRUCTURED_OK",
@@ -105,6 +107,8 @@
   "jarrow.com": "VERIFIED_FEED",
   "maap.cc": "STRUCTURED_OK",
   "dakine.com": "VERIFIED_FEED",
-  "rails.com": "VERIFIED_FEED"
- }
+  "rails.com": "VERIFIED_FEED",
+  "reiss.com": "STRUCTURED_OK"
+ },
+ "note_casio": "casioindiashop.com answers every page with 301 to support.casio.in/redirect/redirect_to_casiostorebhawar (online shop retired); swapped 2026-10-17 after batch 2"
 }

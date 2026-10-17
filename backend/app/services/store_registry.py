@@ -362,7 +362,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Titan India", "domain": "titan.co.in", "slug": "titan-india-titan-co-in", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
     {"name": "Fastrack", "domain": "fastrack.in", "slug": "fastrack-fastrack-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Sonata Watches", "domain": "sonatawatches.in", "slug": "sonata-watches-sonatawatches-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "Casio India Shop", "domain": "casioindiashop.com", "slug": "casio-india-shop-casioindiashop-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Orbitkey", "domain": "orbitkey.com", "slug": "orbitkey-orbitkey-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Helios Watch Store", "domain": "helioswatchstore.com", "slug": "helios-watch-store-helioswatchstore-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Zivame", "domain": "zivame.com", "slug": "zivame-zivame-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
@@ -856,6 +855,7 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Maap", "domain": "maap.cc", "slug": "maap-maap-cc", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Dakine", "domain": "dakine.com", "slug": "dakine-dakine-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Rails", "domain": "rails.com", "slug": "rails-rails-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Reiss", "domain": "reiss.com", "slug": "reiss-reiss-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
 ]
 
 # Map domain to canonical store definition
