@@ -129,6 +129,15 @@ def real_chrome_executable() -> Optional[str]:
     return None
 
 
+def edge_executable() -> Optional[str]:
+    """The user's own installed Microsoft Edge (a genuine, branded browser build), or None."""
+    for candidate in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                      "/usr/bin/microsoft-edge", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"):
+        if Path(candidate).exists():
+            return candidate
+    return None
+
+
 def display_available() -> bool:
     """A visible browser window needs a display: always on Windows and macOS, on Linux only with an X/Wayland display (or Xvfb)."""
     if sys.platform in ("win32", "darwin"):

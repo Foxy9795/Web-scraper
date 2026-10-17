@@ -398,6 +398,7 @@ def test_single_hyphen_product_slugs_form_one_address_shape(monkeypatch):
     ("https://www.mercadolibre.com.mx/gz/account-verification", "https://www.mercadolibre.com.mx"),
     ("https://torrid.com/todays-deals/", "https://torrid.com"),
     ("https://fanatical.com/en/best-games-of-2025", "https://www.fanatical.com"),
+    ("https://media.bergdorfgoodman.com/f_auto,q_auto/w_1200,h_1500/01/bg_5044816_100258_m", "https://www.bergdorfgoodman.com"),   # a product IMAGE
 ])
 def test_pages_that_are_not_products_are_not_picked(url, base):
     assert msc.non_product_url_reason(url, base)

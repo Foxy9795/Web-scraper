@@ -236,7 +236,10 @@ def main() -> int:
     ap.add_argument("--chunk", type=int, default=40)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-merge-pins", action="store_true")
+    ap.add_argument("--sequential", action="store_true", help="one store at a time in every phase (concurrency 1): the gentlest on the owner's address")
     args = ap.parse_args()
+    if args.sequential:
+        CONCURRENCY.update({1: 1, 2: 1, 3: 1})
     phases = [int(x) for x in args.phase.split(",") if x.strip()]
     if not args.no_merge_pins and not args.dry_run:
         log(f"agent-verified pins merged for {merge_agent_pins()} stores")

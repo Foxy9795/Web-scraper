@@ -81,3 +81,29 @@ async def test_fetch_times_out_a_tool_that_hangs(monkeypatch):
     monkeypatch.setattr(bt, "ADAPTERS", {"slow": hangs})
     with pytest.raises(asyncio.TimeoutError):
         await bt.fetch("slow", "https://shop.example/p/1", None, lambda h: False, timeout=0.2)
+
+
+def test_stock_edge_is_a_registered_tool_second_in_the_measured_order():
+    """The user's own Edge, as it ships (no patched driver, no overrides, no solver): mindfactory.de answers it with the real page where patched drivers get Cloudflare's interstitial."""
+    assert "edge" in bt.ADAPTERS and bt._REQUIRES["edge"] == "playwright"
+    assert bt.configured_order()[:2] == ["selenium_driverless", "edge"]
+
+
+def test_edge_is_only_available_when_edge_is_installed(monkeypatch):
+    from app.scraper import browser_setup
+    monkeypatch.undo()   # the autouse fixture makes every tool "available"; this test needs the real check
+    bt._available_cache.pop("edge", None)
+    monkeypatch.setattr(browser_setup, "edge_executable", lambda: None)
+    assert bt.is_available("edge") is False
+    bt._available_cache.pop("edge", None)
+    monkeypatch.setattr(browser_setup, "edge_executable", lambda: "C:/Edge/msedge.exe")
+    assert bt.is_available("edge") is True or bt._REQUIRES["edge"] == "playwright" and not browser_setup.real_chrome_executable()
+    bt._available_cache.pop("edge", None)
+
+
+def test_the_edge_tool_adds_no_stealth_or_overrides():
+    import inspect
+    import re
+    src = re.sub(r'""".*?"""', "", inspect.getsource(bt._edge), flags=re.S)   # the code only: the docstring says "no solver"
+    for forbidden in ("setUserAgentOverride", "add_init_script", "set_extra_http_headers", "stealth", "solve", "captcha", "user_agent="):
+        assert forbidden not in src

@@ -72,6 +72,7 @@ _NON_PRODUCT_SUBDOMAINS = frozenset({
     "promo", "promos", "promotion", "promotions", "topics", "stores", "blog", "news", "help", "support", "community", "forum", "events", "magazine",
     "press", "careers", "investors", "click", "links", "email", "mail", "track", "tracking", "go", "redirect",
     "helpdesk", "helpcenter", "customerservice", "selfservice", "corporate",
+    "media", "img", "images", "static", "assets", "cdn",   # image / asset hosts (media.bergdorfgoodman.com/...jpg was pinned as a product page)
 })
 # Classified-ad / property / jobs sub-sites that live under a marketplace's own domain (deals.zm.jumia.com, house.dz.jumia.com): never the store's products.
 _STORE_NON_PDP_SUBDOMAINS = {"jumia.com": frozenset({"deals", "house", "car", "cars", "jobs", "services", "travel", "food"})}

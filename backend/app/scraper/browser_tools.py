@@ -25,7 +25,7 @@ from app.scraper import browser_setup
 
 logger = logging.getLogger("pricehound.browser_tools")
 
-DEFAULT_ORDER = ("selenium_driverless,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,"
+DEFAULT_ORDER = ("selenium_driverless,edge,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,"
                  "brimp,scrapling_http,rebrowser,scrapling_stealth,wreq,drissionpage,pydoll,nodriver,playwright")
 _WAIT_ROUNDS = 7
 
@@ -146,6 +146,26 @@ async def _patchright_family(module: str, url, proxy, is_challenge) -> ToolResul
         await pw.stop()
 
 
+async def _edge(url, proxy, is_challenge) -> ToolResult:
+    """The user's own Microsoft Edge, headless, exactly as it ships: stock Playwright driving the installed browser, no patched driver, no injected scripts, no header or
+    client-hint overrides, no solver. Some stores (mindfactory.de: Cloudflare's non-interactive check) serve a normal page to this and an interstitial to patched drivers."""
+    from playwright.async_api import async_playwright
+    pw = await async_playwright().start()
+    try:
+        launch = {"channel": "msedge", "headless": True}
+        if proxy:
+            launch["proxy"] = {"server": proxy}
+        browser = await pw.chromium.launch(**launch)
+        ctx = await browser.new_context(viewport={"width": 1366, "height": 800}, locale="en-US")
+        page = await ctx.new_page()
+        await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        html = await _poll(page.content, is_challenge)
+        cookies = {c["name"]: c["value"] for c in await ctx.cookies()}
+        return ToolResult(html, page.url, cookies)
+    finally:
+        await pw.stop()
+
+
 async def _patchright(url, proxy, is_challenge) -> ToolResult:
     return await _patchright_family("patchright", url, proxy, is_challenge)
 
@@ -206,11 +226,11 @@ async def _nodriver(url, proxy, is_challenge) -> ToolResult:
 # ---- registry ---------------------------------------------------------------------------------------------------------------------------------
 _REQUIRES = {
     "selenium_driverless": "selenium_driverless", "scout": "websockets", "botasaurus": "botasaurus_driver", "patchright": "patchright",
-    "rebrowser": "rebrowser_playwright", "drissionpage": "DrissionPage", "pydoll": "pydoll", "nodriver": "nodriver",
+    "rebrowser": "rebrowser_playwright", "drissionpage": "DrissionPage", "pydoll": "pydoll", "nodriver": "nodriver", "edge": "playwright",
 }
 ADAPTERS: Dict[str, Callable[..., Awaitable[ToolResult]]] = {
     "selenium_driverless": _selenium_driverless, "scout": _scout, "botasaurus": _botasaurus, "patchright": _patchright,
-    "rebrowser": _rebrowser, "drissionpage": _drissionpage, "pydoll": _pydoll, "nodriver": _nodriver,
+    "rebrowser": _rebrowser, "drissionpage": _drissionpage, "pydoll": _pydoll, "nodriver": _nodriver, "edge": _edge,
 }
 from app.scraper import sidecar  # noqa: E402  (after ADAPTERS exists)
 
@@ -246,6 +266,8 @@ def is_available(name: str) -> bool:
             ok = False
         if ok and name != "scout" and name != "botasaurus" and not (browser_setup.real_chrome_executable() or browser_setup.chromium_executable()):
             ok = False   # every Chrome-driving tool needs a browser binary
+        if name == "edge":
+            ok = ok and browser_setup.edge_executable() is not None   # this tool drives Edge itself, whatever other browser is installed
         _available_cache[name] = ok
     return _available_cache[name]
 
