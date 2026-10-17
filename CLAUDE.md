@@ -122,7 +122,14 @@ cd frontend && npx tsc --noEmit && npm run build
 * Quality over speed (long timeouts), but never claim a coverage number the audit does not support. Report the strict number and the over-"stores that sell online" number, both.
 * Push to GitHub only when the owner says so (commits are local: `git log --oneline | head`).
 
-### Current numbers (full careful run 2026-10-14, all 850 stores, headless)
+### Latest run (2026-10-16/17, all 850 stores, headless) and the registry swap
+* Fresh full run: **673 / 850 clean = 79.2%** (own-market 658 = 77.4%; 82.5% of the 816 online stores; the offline audit covered 640 of the 673 priced stores and flagged only the 62 single-source ones). Phase 3 (71 stores labelled walled): 13 returned a price, 58 stayed blocked.
+* **Registry swap (owner's decision, 2026-10-17):** the 34 stores the advisors found closed / no online shop / redirected to another country (`docs/coverage/swap_applied_2026-10-17.json`, backup of the old registry `store_registry_before_swap_2026-10-17.py.txt`) were replaced one-for-one by 34 live stores measured in one pass (`swap_candidates_batch1.json`, `backend/coverage_swap_batch1.jsonl`; 25 matched the store's own feed, 9 structured/corroborated). **Quote both numbers**: on the new list 673 + 34 = **707 / 850 = 83.2%**; on the ORIGINAL 816 online stores it stays 673 = 82.5%. Real but hard-to-read stores were NOT swapped out (that would measure the list, not the scraper).
+* Extractor fix: a `data-cy`/`data-testid` add-to-cart control (even disabled) counts as purchase evidence (`page_type._CART_MECHANISM_RE`; Oura). Offline analysis of the 56 "real page, no price": `docs/coverage/PATH_TO_95.md`.
+* An internet outage during a run records false failures: if the owner reports one, move the rows written during it out of `overnight_phase*.jsonl` and re-run (as done 2026-10-16: 46 rows).
+* PowerShell gotcha: variables are case-insensitive (`$w` overwrote `$W` and produced wrong working counts); use `backend/_progress.ps1` for run progress.
+
+### Previous numbers (full careful run 2026-10-14, all 850 stores, headless)
 * **671 / 850 clean = 78.9%** (own-market pages only: 654 = 76.9%; 17 stores were read only on another market's page of the same store). **82.1% of the 817 stores that actually sell online** (33 are closed / merged / redirected to another country's shop / no online shop: `docs/coverage/store_status_from_advisors.json`).
 * 58 of the 671 are DOM_ONLY (a price read from visible markup only). Results: `docs/coverage/overnight_summary.md`, `targets_overnight.jsonl`, `audit_overnight.json`. The owner's target was 85-90%: NOT reached.
 * What is left (run `backend/scripts/analyze_overnight.py`): **66 walled** (Cloudflare managed challenge 43, Akamai ~11, DataDome ~10, PerimeterX/Imperva/other), **57 "real page read, no price"**, **17 "no product page found"**, 3 unreachable.

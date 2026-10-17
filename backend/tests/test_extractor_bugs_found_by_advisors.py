@@ -99,3 +99,21 @@ def test_dot_thousands_currencies_keep_their_thousands():
     from app.scraper.base_parser import parse_numeric_price
     assert parse_numeric_price("299.000", "IDR", "shop.co.id", "jsonld") == 299000.0
     assert parse_numeric_price("997.450", "USD", "shop.example", "jsonld") == 997.45
+
+
+def test_a_disabled_data_cy_add_to_cart_button_is_purchase_evidence_oura():
+    """Oura's store page (seen from India) ships the cart button DISABLED ("Available in India at ...") and no JSON-LD; the stated price is still the product's."""
+    body = ('<section data-cy="carousel-product-content"><h1>Oura Ring Gen3 Charger</h1>'
+            '<span data-cy="sormus-price"><span data-cy="product-detail-price">$59</span></span>'
+            '<button data-cy="add-to-cart-button" disabled="" type="button"><span>Add to Cart</span></button></section>')
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(body), "https://ouraring.com/store/accessories/oura-ring-3-charger")
+    assert data is not None and data.price == 59.0 and data.currency == "USD"
+
+
+def test_a_category_page_of_data_cy_cart_buttons_is_still_a_listing():
+    """The new cart-button pattern must not turn a tile grid into a product page: five or more controls with no product markup is a listing."""
+    from app.scraper.page_type import looks_like_listing
+    tiles = "".join(f'<div class="tile"><span class="price">${10 + i}</span><button data-cy="add-to-cart-button">Add to Cart</button></div>' for i in range(8))
+    assert looks_like_listing(page(tiles), "https://shop.example/store/accessories")
+    data, _tag = ScraperCascade().extract_from_rendered_html(page(tiles), "https://shop.example/store/accessories")
+    assert data is None or data.price is None

@@ -26,6 +26,7 @@ _CART_MECHANISM_RE = re.compile(
     r'(?:<form[^>]+action\s*=\s*["\'][^"\']*/cart/add'
     r'|<(?:button|input|a)\b[^>]*\bdata-(?:add-to-cart|addtocart)\b'
     r'|<(?:button|input)\b[^>]*\bname\s*=\s*["\']add-to-cart["\']'
+    r'|<(?:button|input|a)\b[^>]*\bdata-(?:cy|testid|test|test-id|qa|automation-id)\s*=\s*["\'][^"\']*add-?to-?(?:cart|bag|basket)[^"\']*["\']'
     r'|<(?:button|input|a)\b[^>]*\bid\s*=\s*["\'](?:add-to-cart|addtocart|add_to_cart|product-addtocart-button)["\']'
     r'|<(?:button|input|a)\b[^>]*\bclass\s*=\s*["\'][^"\']*(?:add-to-cart|addtocart|btn-add-to|buy-now)[^"\']*["\'])',
     re.I,

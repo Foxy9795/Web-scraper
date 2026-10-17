@@ -1,0 +1,406 @@
+{
+ "generated": "2026-10-17",
+ "rules": "stride sample (every ~13th) of the 670 Antigravity-pool domains that are not in the registry; measured with the same harness, one pass",
+ "stores": [
+  {
+   "name": "nomadgoods.com",
+   "domain": "nomadgoods.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "audioengine.com",
+   "domain": "audioengine.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "fifinemic.com",
+   "domain": "fifinemic.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "meletrix.com",
+   "domain": "meletrix.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "marinelayer.com",
+   "domain": "marinelayer.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "meundies.com",
+   "domain": "meundies.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "westernrise.com",
+   "domain": "westernrise.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "undefeated.com",
+   "domain": "undefeated.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "snipesusa.com",
+   "domain": "snipesusa.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "cariuma.com",
+   "domain": "cariuma.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "belenka.com",
+   "domain": "belenka.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "carawayhome.com",
+   "domain": "carawayhome.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "spinn.com",
+   "domain": "spinn.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "pelican.com",
+   "domain": "pelican.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "enlightenedequipment.com",
+   "domain": "enlightenedequipment.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "kuhl.com",
+   "domain": "kuhl.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "ekster.com",
+   "domain": "ekster.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "july.com",
+   "domain": "july.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "dagnedover.com",
+   "domain": "dagnedover.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "rejuvenation.com",
+   "domain": "rejuvenation.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "farmacybeauty.com",
+   "domain": "farmacybeauty.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "dollarshaveclub.com",
+   "domain": "dollarshaveclub.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "brickellmensproducts.com",
+   "domain": "brickellmensproducts.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "roka.com",
+   "domain": "roka.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "brewwatches.com",
+   "domain": "brewwatches.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "onyxcoffeelab.com",
+   "domain": "onyxcoffeelab.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "spindriftfresh.com",
+   "domain": "spindriftfresh.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "flybyjing.com",
+   "domain": "flybyjing.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "westpaw.com",
+   "domain": "westpaw.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "bellsofsteel.us",
+   "domain": "bellsofsteel.us",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "computerorbit.com",
+   "domain": "computerorbit.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "vitalydesign.com",
+   "domain": "vitalydesign.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "sightglasscoffee.com",
+   "domain": "sightglasscoffee.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "sonofatailor.com",
+   "domain": "sonofatailor.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "smithoptics.com",
+   "domain": "smithoptics.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "breville.com",
+   "domain": "breville.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "livelyroot.com",
+   "domain": "livelyroot.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "jarrow.com",
+   "domain": "jarrow.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "maap.cc",
+   "domain": "maap.cc",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "dakine.com",
+   "domain": "dakine.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "rails.com",
+   "domain": "rails.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "reiss.com",
+   "domain": "reiss.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "kinto-usa.com",
+   "domain": "kinto-usa.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "ipitaka.com",
+   "domain": "ipitaka.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "benchmade.com",
+   "domain": "benchmade.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "oneill.com",
+   "domain": "oneill.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "thomassabo.com",
+   "domain": "thomassabo.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "xerjoff.com",
+   "domain": "xerjoff.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "hermanmiller.com",
+   "domain": "hermanmiller.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  },
+  {
+   "name": "carlhansen.com",
+   "domain": "carlhansen.com",
+   "country": "GLOBAL",
+   "group": "SWAP",
+   "tier": "tier_b",
+   "source": "swap_candidate_antigravity_pool"
+  }
+ ]
+}
