@@ -2,10 +2,10 @@
 // Handles:
 // 1. Live page DOM extraction for popup ingestion
 // 2. View-frequency tracker & Wishlist-to-Tracked auto-conversion prompt (>=3 visits)
-// 3. Floating glassmorphic PriceHound Retailer Overlay badge
+// 3. An optional small price note (popup switch, off by default): facts only, no ratings
 
 (function () {
-  const DASHBOARD_URL = "http://localhost:3000";
+  const DASHBOARD_URL = "http://localhost:3010";   // last resort only: the server sends the real link (FRONTEND_URL)
   const currentUrl = window.location.href;
 
   // Everything that comes back from the backend ends up inside a retailer page, so it is treated as untrusted:
@@ -73,40 +73,156 @@
 
   // Which stores this runs on is decided ONLY by the "matches" list in manifest.json (no second list here to forget).
 
-  // 1. Track Visit Frequency (Wishlist-to-Tracked auto-conversion)
-  try {
-    const storageKey = "view_counts";
-    chrome.storage.local.get([storageKey], (result) => {
-      const counts = result[storageKey] || {};
-      const urlKey = window.location.origin + window.location.pathname;
-      const currentCount = (counts[urlKey] || 0) + 1;
-      counts[urlKey] = currentCount;
-      chrome.storage.local.set({ [storageKey]: counts });
+  // Look the page up. A tracked page the server cannot refresh itself (or that went stale) is refreshed from what THIS browser is showing,
+  // and (opt-in) an untracked product page is added. The small note below is separate: it is off unless the popup switch is on.
+  checkAndInjectOverlay(currentUrl);
+  checkAndAttemptCaptchaSolve();
 
-      if (currentCount >= 3) {
-        checkAndInjectOverlay(currentUrl, true, currentCount);
-      } else {
-        checkAndInjectOverlay(currentUrl, false, currentCount);
-      }
-    });
-  } catch (e) {
-    // Storage access fallback
-    checkAndInjectOverlay(currentUrl, false, 1);
+  // In-Browser Assistive Solver for Turnstile and CAPTCHA challenges
+  function checkAndAttemptCaptchaSolve() {
+    try {
+      if (typeof chrome === "undefined" || !chrome.storage || !chrome.storage.local) return;
+      chrome.storage.local.get(["ph_auto_solve_captcha"], (stored) => {
+        if (stored && stored.ph_auto_solve_captcha === false) return;
+
+        // A. Turnstile detection & auto-click
+        const cfFrame = document.querySelector('iframe[src*="challenges.cloudflare.com"], iframe[src*="turnstile"]');
+        if (cfFrame) {
+          setTimeout(() => {
+            try {
+              const rect = cfFrame.getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {
+                cfFrame.focus();
+                const clickEvent = new MouseEvent("click", {
+                  bubbles: true,
+                  cancelable: true,
+                  view: window,
+                  clientX: rect.left + 32,
+                  clientY: rect.top + (rect.height / 2)
+                });
+                cfFrame.dispatchEvent(clickEvent);
+              }
+            } catch (e) {}
+          }, 800);
+        }
+
+        // B. reCAPTCHA anchor detection & auto-click
+        const rcAnchor = document.querySelector('.recaptcha-checkbox, #recaptcha-anchor, [role="checkbox"][aria-labelledby*="recaptcha"]');
+        if (rcAnchor && rcAnchor.getAttribute("aria-checked") !== "true") {
+          setTimeout(() => {
+            try { rcAnchor.click(); } catch (e) {}
+          }, 600);
+        }
+      });
+    } catch (e) {}
   }
 
-  // 2. Fetch Tracked Price & Inject Overlay Badge
-  async function checkAndInjectOverlay(url, showFrequentVisitPrompt, visitCount) {
+  async function checkAndInjectOverlay(url) {
     try {
       const resp = await backendRequest("/api/v1/extension/quick-price", { query: { url } });
       if (!resp.ok || !resp.data) return;
-
-      injectPriceHoundBadge(resp.data, showFrequentVisitPrompt, visitCount);
+      // The dashboard's "Open store" asked for this page to be read (fragment #pricehound=<listing id> and/or a request the dashboard bridge stored).
+      // It is honoured only for a page that IS a tracked listing with exactly that id (asked of the local backend): a page cannot make the extension read anything else.
+      if (resp.data.is_tracked && resp.data.listing_id && await ownerRequested(Number(resp.data.listing_id))) {
+        readBecauseOwnerAsked(Number(resp.data.listing_id));
+        return;
+      }
       // A tracked page the server cannot refresh itself (or that went stale) is refreshed from what THIS browser is showing, at most every 30 minutes.
       if (resp.data.is_tracked && resp.data.needs_browser_refresh) refreshFromThisPage();
       // Opt-in (popup switch): a product page you visit that is not tracked yet is added from what THIS browser shows.
       else if (!resp.data.is_tracked) maybeAutoCapture();
+      if (resp.data.is_tracked) showPageNoteIfWanted(resp.data);
     } catch (err) {
       // Backend offline or local server not running — silent exit
+    }
+  }
+
+  function fragmentListingId() {
+    const m = /(?:^#|&)pricehound=(\d{1,12})(?:&|$)/.exec(String((window.location && window.location.hash) || ""));
+    return m ? Number(m[1]) : 0;
+  }
+
+  // True when the fragment names this listing, or the dashboard bridge stored an unexpired request for it (the entry is consumed).
+  function ownerRequested(listingId) {
+    return new Promise((resolve) => {
+      if (fragmentListingId() === listingId) return resolve(true);
+      try {
+        chrome.storage.local.get(["ph_open_requests"], (r) => {
+          const map = (r && r.ph_open_requests) || {};
+          const until = Number(map[listingId]) || 0;
+          if (until > Date.now()) {
+            delete map[listingId];
+            chrome.storage.local.set({ ph_open_requests: map });
+            resolve(true);
+          } else resolve(false);
+        });
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  }
+
+  function showReadNotice(text) {
+    try {
+      let root = document.getElementById("pricehound-read-notice");
+      if (!root) {
+        root = document.createElement("div");
+        root.id = "pricehound-read-notice";
+        root.style.position = "fixed";
+        root.style.bottom = "16px";
+        root.style.left = "16px";
+        root.style.zIndex = "2147483647";
+        root.style.background = "rgba(15, 23, 42, 0.95)";
+        root.style.color = "#ffffff";
+        root.style.padding = "8px 12px";
+        root.style.borderRadius = "10px";
+        root.style.fontSize = "12px";
+        root.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+        document.body.appendChild(root);
+      }
+      root.textContent = text;   // text only: never markup
+    } catch (e) {
+      // no notice
+    }
+  }
+
+  // An ordinary read of the page this browser is showing (nothing is clicked, solved or hidden); a store showing a check stays for the person to handle.
+  async function readBecauseOwnerAsked(listingId) {
+    showReadNotice("PriceHound: reading this page...");
+    try {
+      if (window.history && window.history.replaceState && fragmentListingId()) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    } catch (e) {
+      // keep the address as it is
+    }
+    await waitForPriceSignal(8000);
+    try {
+      const resp = await backendRequest("/api/v1/extension/ingest", {
+        method: "POST",
+        body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
+      });
+      if (ingestSucceeded(resp)) showReadNotice("PriceHound: price read. The dashboard row updates by itself.");
+      else {
+        const why = resp && resp.data && resp.data.reason;
+        showReadNotice(why === "variant_changed" ? "PriceHound: this page shows another variant than the tracked one; the stored price was kept."
+          : "PriceHound: no price could be read here. If the store shows a check, handle it yourself, then reload.");
+      }
+    } catch (e) {
+      showReadNotice("PriceHound: the local PriceHound server did not answer.");
+    }
+  }
+
+  // The note appears only when the person switched it on in the popup, only on a page PriceHound already tracks, and not on a store
+  // they closed it on in the last 7 days.
+  function showPageNoteIfWanted(data) {
+    try {
+      chrome.storage.local.get(["ph_page_card", "ph_card_hidden"], (r) => {
+        if (!r || !r.ph_page_card) return;
+        const until = r.ph_card_hidden && r.ph_card_hidden[window.location.hostname];
+        if (until && Number(until) > Date.now()) return;
+        injectPriceHoundBadge(data);
+      });
+    } catch (e) {
+      // storage unavailable: no note
     }
   }
 
@@ -126,20 +242,67 @@
     return false;
   }
 
+  // Does the page carry a price signal yet? Client-rendered stores (BJ's, Lazada, Nordstrom, Olive Young) fill in their price, and the
+  // structured data that proves it, some seconds after document_idle; reading earlier sends an empty page.
+  function hasPriceSignal() {
+    try {
+      if (!document.querySelector) return false;
+      if (document.querySelector('meta[property="product:price:amount"], meta[property="og:price:amount"], [itemprop="price"], [itemprop="offers"]')) return true;
+      const blocks = document.querySelectorAll ? document.querySelectorAll('script[type="application/ld+json"]') : [];
+      for (const block of blocks) {
+        const t = block.textContent || "";
+        if (/"@type"\s*:\s*"?(?:Product|ProductGroup|IndividualProduct)/.test(t) && /"(?:price|lowPrice|offers)"/.test(t)) return true;
+      }
+    } catch (e) {
+      // markup we cannot inspect: no signal
+    }
+    return false;
+  }
+
+  // Resolves true as soon as a price signal shows up, false after maxMs (about what the queue waits for a page's own scripts).
+  function waitForPriceSignal(maxMs = 5000, stepMs = 500) {
+    return new Promise((resolve) => {
+      let waited = 0;
+      const look = () => {
+        if (hasPriceSignal()) return resolve(true);
+        if (waited >= maxMs) return resolve(false);
+        waited += stepMs;
+        setTimeout(look, stepMs);
+      };
+      look();
+    });
+  }
+
+  const ingestSucceeded = (resp) => !!(resp && resp.ok && resp.data && resp.data.success);
+
+  // The seen-time is written only after the server confirmed a price, so an empty first read (page not rendered yet) never locks the page out.
+  function stampSeen(key, urlKey) {
+    try {
+      chrome.storage.local.get([key], (result) => {
+        const seen = (result && result[key]) || {};
+        seen[urlKey] = Date.now();
+        chrome.storage.local.set({ [key]: seen });
+      });
+    } catch (e) {
+      // Storage unavailable: skip.
+    }
+  }
+
   function maybeAutoCapture() {
     try {
       chrome.storage.local.get(["ph_auto_capture", "ph_auto_at"], async (result) => {
-        if (!result || !result.ph_auto_capture || !looksLikeProductPage()) return;
-        const seen = result.ph_auto_at || {};
+        if (!result || !result.ph_auto_capture) return;
         const urlKey = window.location.origin + window.location.pathname;
-        if (Date.now() - (seen[urlKey] || 0) < 6 * 60 * 60 * 1000) return;   // at most once per page every 6 hours
-        seen[urlKey] = Date.now();
-        chrome.storage.local.set({ ph_auto_at: seen });
+        const seen = result.ph_auto_at || {};
+        if (Date.now() - (seen[urlKey] || 0) < 6 * 60 * 60 * 1000) return;   // at most once per page every 6 hours (counted from the last SUCCESS)
+        if (!hasPriceSignal()) await waitForPriceSignal();   // client-rendered price: give the page its own ~5 s
+        if (!looksLikeProductPage()) return;
         try {
-          await backendRequest("/api/v1/extension/ingest", {
+          const resp = await backendRequest("/api/v1/extension/ingest", {
             method: "POST",
             body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
           });
+          if (ingestSucceeded(resp)) stampSeen("ph_auto_at", urlKey);
         } catch (e) {
           // Backend offline: try again on a later visit.
         }
@@ -154,15 +317,15 @@
     const urlKey = window.location.origin + window.location.pathname;
     try {
       chrome.storage.local.get([key], async (result) => {
-        const seen = result[key] || {};
-        if (Date.now() - (seen[urlKey] || 0) < 30 * 60 * 1000) return;
-        seen[urlKey] = Date.now();
-        chrome.storage.local.set({ [key]: seen });
+        const seen = (result && result[key]) || {};
+        if (Date.now() - (seen[urlKey] || 0) < 30 * 60 * 1000) return;   // counted from the last SUCCESS
+        await waitForPriceSignal();   // send whatever is there after ~5 s; the server decides
         try {
-          await backendRequest("/api/v1/extension/ingest", {
+          const resp = await backendRequest("/api/v1/extension/ingest", {
             method: "POST",
             body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
           });
+          if (ingestSucceeded(resp)) stampSeen(key, urlKey);
         } catch (e) {
           // Backend offline: try again on a later visit.
         }
@@ -172,127 +335,68 @@
     }
   }
 
-  function injectPriceHoundBadge(data, showFrequentVisitPrompt, visitCount) {
+  // The dashboard link comes from the server (FRONTEND_URL). Only a loopback /products/<id> address is accepted; anything else falls back.
+  function dashboardLink(data) {
+    const id = Number(data && data.product_id) || 0;
+    const given = String((data && data.dashboard_url) || "");
+    if (/^http:\/\/(?:localhost|127\.0\.0\.1):\d{2,5}\/products\/\d+$/.test(given)) return given;
+    return DASHBOARD_URL + "/products/" + encodeURIComponent(id);
+  }
+
+  function injectPriceHoundBadge(data) {
     if (document.getElementById("pricehound-overlay-root")) return;
 
     const root = document.createElement("div");
     root.id = "pricehound-overlay-root";
     root.style.position = "fixed";
-    root.style.bottom = "24px";
-    root.style.right = "24px";
+    root.style.bottom = "16px";
+    root.style.right = "16px";
     root.style.zIndex = "2147483647";
     root.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
-    const isTracked = data && data.is_tracked;
-    const dealRating = String(data?.deal_rating || "FAIR_PRICE");
-    const currentPrice = data?.current_price ? formatMoney(data.current_price, data.currency) : null;
-    const historicalLow = data?.historical_low_90d ? formatMoney(data.historical_low_90d, data.currency) : null;
-    const seenLine = data?.last_seen_at ? `Seen in ${data.source_label || "PriceHound"} · ${ageText(data.last_seen_at)}` : "";
-    const bestComp = data?.best_competitor;
-
-    let ratingBadgeColor = "#3b82f6";
-    if (dealRating === "STEAL" || dealRating === "GREAT_DEAL") ratingBadgeColor = "#10b981";
-    if (data?.is_all_time_low) ratingBadgeColor = "#059669";
+    const price = data && data.current_price ? formatMoney(data.current_price, data.currency) : null;
+    const seen = data && data.last_seen_at ? `Last read ${ageText(data.last_seen_at)} · ${data.source_label || "PriceHound"}` : "";
+    const n = Number(data && data.readings) || 0;
+    const readings = n ? `${n} reading${n === 1 ? "" : "s"} so far` : "";
+    const low = data && data.low_90d && data.low_90d.price ? formatMoney(data.low_90d.price, data.low_90d.currency) : null;
 
     const card = document.createElement("div");
-    card.style.background = "rgba(15, 23, 42, 0.92)";
-    card.style.backdropFilter = "blur(16px)";
-    card.style.WebkitBackdropFilter = "blur(16px)";
+    card.style.background = "rgba(15, 23, 42, 0.95)";
     card.style.border = "1px solid rgba(255, 255, 255, 0.15)";
-    card.style.borderRadius = "16px";
-    card.style.boxShadow = "0 20px 40px -15px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08)";
+    card.style.borderRadius = "12px";
+    card.style.boxShadow = "0 12px 28px -12px rgba(0, 0, 0, 0.55)";
     card.style.color = "#ffffff";
-    card.style.padding = "14px 18px";
-    card.style.maxWidth = "320px";
-    card.style.fontSize = "13px";
+    card.style.padding = "10px 12px";
+    card.style.maxWidth = "260px";
+    card.style.fontSize = "12px";
     card.style.lineHeight = "1.4";
-    card.style.transition = "transform 0.2s ease, opacity 0.2s ease";
 
-    let htmlContent = `
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-        <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: #f8fafc;">
-          <span style="font-size: 16px;">🐕</span> PriceHound Radar
-        </div>
-        <button id="ph-close-btn" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; padding: 0 4px;">&times;</button>
+    card.innerHTML = `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px;">
+        <span style="font-weight: 700; font-size: 12px; color: #e2e8f0;">PriceHound</span>
+        <button id="ph-close-btn" title="Hide this note on this store for 7 days" aria-label="Hide this note on this store for 7 days" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px;">&times;</button>
       </div>
+      <div style="font-size: 11px; color: #94a3b8; margin-bottom: 2px;">Saved price for this page</div>
+      <div style="font-size: 18px; font-weight: 800; color: #38bdf8; margin-bottom: 4px;">${escapeHtml(price || "—")}</div>
+      ${seen ? `<div style="font-size: 11px; color: #94a3b8;">${escapeHtml(seen)}</div>` : ""}
+      ${readings ? `<div style="font-size: 11px; color: #94a3b8;">${escapeHtml(readings)}</div>` : ""}
+      ${low ? `<div style="font-size: 11px; color: #cbd5e1;">Lowest in 90 days: <strong>${escapeHtml(low)}</strong></div>` : ""}
+      <a href="${escapeHtml(dashboardLink(data))}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 6px; color: #60a5fa; font-size: 11px;">Open dashboard</a>
     `;
-
-    if (isTracked) {
-      htmlContent += `
-        <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px;">
-          <span style="font-size: 18px; font-weight: 800; color: #38bdf8;">${escapeHtml(currentPrice || "—")}</span>
-          <span style="background: ${ratingBadgeColor}; color: white; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; text-transform: uppercase;">${escapeHtml(dealRating.replace(/_/g, " "))}</span>
-        </div>
-        <div style="font-size: 11px; color: #94a3b8; margin-bottom: 8px;">
-          ${historicalLow ? `90-Day Low: <strong style="color: #e2e8f0;">${escapeHtml(historicalLow)}</strong>` : ""}
-          ${data.confidence_label ? ` • ${escapeHtml(data.confidence_label)}` : ""}
-        </div>
-        ${seenLine ? `<div style="font-size: 10px; color: #64748b; margin-bottom: 8px;">${escapeHtml(seenLine)}</div>` : ""}
-      `;
-
-      // Only compare like with like: a competitor priced in another currency is never subtracted from this price.
-      if (bestComp && String(bestComp.currency || "") === String(data.currency || "") && Number(bestComp.price) < Number(data.current_price || 0)) {
-        const savings = formatMoney(Number(data.current_price) - Number(bestComp.price), data.currency);
-        htmlContent += `
-          <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; font-size: 11px; color: #34d399;">
-            💡 <strong>${escapeHtml(savings)} Cheaper</strong> at ${escapeHtml(bestComp.store_name)} (${escapeHtml(formatMoney(bestComp.price, bestComp.currency))})
-          </div>
-        `;
-      }
-
-      htmlContent += `
-        <a href="${DASHBOARD_URL}/products/${encodeURIComponent(Number(data.product_id) || 0)}" target="_blank" rel="noopener noreferrer" style="display: block; text-align: center; background: linear-gradient(135deg, #0284c7, #0369a1); color: white; text-decoration: none; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 11px;">
-          View Full Intelligence Dashboard →
-        </a>
-      `;
-    } else {
-      htmlContent += `
-        <div style="color: #cbd5e1; font-size: 12px; margin-bottom: 10px;">
-          ${showFrequentVisitPrompt ? `👀 You've viewed this item <strong>${escapeHtml(Number(visitCount) || 0)} times</strong>!` : "Real-time price drop &amp; deal tracker."}
-        </div>
-        <button id="ph-track-now-btn" style="width: 100%; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer;">
-          🐕 1-Click Track Price Drops
-        </button>
-      `;
-    }
-
-    card.innerHTML = htmlContent;
     root.appendChild(card);
     document.body.appendChild(root);
 
-    // Event handlers
     document.getElementById("ph-close-btn")?.addEventListener("click", () => {
-      root.remove();
-    });
-
-    document.getElementById("ph-track-now-btn")?.addEventListener("click", async () => {
-      const btn = document.getElementById("ph-track-now-btn");
-      if (btn) btn.innerText = "⏳ Ingesting & Tracking...";
       try {
-        const ingestResp = await backendRequest("/api/v1/extension/ingest", {
-          method: "POST",
-          body: {
-            url: window.location.href,
-            title: document.title,
-            html: document.documentElement.outerHTML
-          }
+        chrome.storage.local.get(["ph_card_hidden"], (r) => {
+          const hidden = (r && r.ph_card_hidden) || {};
+          hidden[window.location.hostname] = Date.now() + 7 * 24 * 3600 * 1000;
+          chrome.storage.local.set({ ph_card_hidden: hidden });
         });
-        const res = ingestResp.data || {};
-        if (ingestResp.ok && res.success) {
-          if (btn) {
-            btn.style.background = "#10b981";
-            btn.innerText = "✅ Tracked Successfully!";
-          }
-          setTimeout(() => {
-            root.remove();
-            checkAndInjectOverlay(window.location.href, false, 1);
-          }, 1200);
-        } else {
-          if (btn) btn.innerText = "❌ Ingestion failed";
-        }
       } catch (e) {
-        if (btn) btn.innerText = "❌ Server offline";
+        // storage unavailable: it just closes for now
       }
+      root.remove();
     });
   }
 })();

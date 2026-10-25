@@ -925,7 +925,12 @@ async def scrape_dedicated_store_pdp(
     # 1. JSON-LD Schema.org/Product
     for script in soup.find_all("script", type="application/ld+json"):
         try:
-            data = json.loads(script.string or script.text or "{}")
+            raw_ld = script.string or script.text or "{}"
+            try:
+                data = json.loads(raw_ld, strict=False)
+            except Exception:
+                sanitized_ld = re.sub(r'[\x00-\x1f]', lambda m: ' ' if m.group(0) not in ('\t', '\r', '\n') else m.group(0), raw_ld)
+                data = json.loads(sanitized_ld, strict=False)
             items = data if isinstance(data, list) else [data]
             for item in items:
                 item_type = item.get("@type", "")

@@ -10,8 +10,8 @@
     "alarms"
   ],
   "host_permissions": [
-    "http://127.0.0.1:8000/*",
-    "http://localhost:8000/*"
+    "http://127.0.0.1:8010/*",
+    "http://localhost:8010/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -921,12 +921,46 @@
         "*://*.undefeated.com/*",
         "*://*.vitalydesign.com/*",
         "*://*.westpaw.com/*",
-        "*://*.reiss.com/*"
+        "*://*.reiss.com/*",
+        "*://*.allbirds.com/*",
+        "*://*.chubbies.com/*",
+        "*://*.culturekings.com/*",
+        "*://*.deathwishcoffee.com/*",
+        "*://*.fashionnova.com/*",
+        "*://*.magicspoon.com/*",
+        "*://*.mvmt.com/*",
+        "*://*.nativeunion.com/*",
+        "*://*.nuzest.com/*",
+        "*://*.pipsnacks.com/*",
+        "*://*.puravidabracelets.com/*",
+        "*://*.rhodeskin.com/*",
+        "*://*.ritual.com/*",
+        "*://*.rothys.com/*",
+        "*://*.taylorstitch.com/*",
+        "*://*.theoodie.com/*",
+        "*://*.ugmonk.com/*",
+        "*://*.us.princesspolly.com/*",
+        "*://*.vessi.com/*",
+        "*://*.vollebak.com/*",
+        "*://*.asics.co.in/*",
+        "*://*.marshall.com/*"
       ],
       "js": [
         "content.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://localhost:3000/*",
+        "http://localhost:3010/*",
+        "http://127.0.0.1:3000/*",
+        "http://127.0.0.1:3010/*"
+      ],
+      "js": [
+        "dashboard_bridge.js"
+      ],
+      "run_at": "document_start"
     }
   ],
   "minimum_chrome_version": "110",

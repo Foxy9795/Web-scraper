@@ -76,7 +76,7 @@ export const WideCard: React.FC<{
               <span className="text-2xl font-black text-white tabular-nums tracking-tight">
                 {formatPrice(lowestPrice)}
               </span>
-              {product.originalPrice > lowestPrice && (
+              {product.in_stock !== false && product.originalPrice > lowestPrice && (
                 <span className="text-xs text-slate-400 line-through tabular-nums">
                   {formatPrice(product.originalPrice)}
                 </span>

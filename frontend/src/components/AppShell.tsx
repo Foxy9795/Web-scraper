@@ -8,11 +8,10 @@ import { AppleToast } from "./AppleToast";
 import { MobileFloatingDock } from "./MobileFloatingDock";
 import { ProductQuickViewModal } from "./ProductQuickViewModal";
 import { TrackProductModal } from "./TrackProductModal";
-import { MotionConfig } from "framer-motion";
 import { useSettings } from "@/context/SettingsContext";
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { navLayout, playClickSound, animationStyle } = useSettings();
+  const { navLayout, playClickSound } = useSettings();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isTrackOpen, setIsTrackOpen] = useState(false);
@@ -51,8 +50,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   }, [playClickSound]);
 
   return (
-    <MotionConfig reducedMotion={animationStyle === "reduced" ? "always" : "user"}>
-      <a href="#main-content" className="skip-link">Skip to content</a>
+    <>
       {navLayout === "sidebar" ? (
         <div className="min-h-screen flex w-full bg-transparent text-foreground">
           <Sidebar
@@ -60,7 +58,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             onOpenTrackModal={() => setIsTrackOpen(true)}
           />
           <div className="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
-            <div id="main-content" tabIndex={-1} className="p-4 sm:p-6 lg:p-8 flex-1 outline-none">
+            <div className="p-4 sm:p-6 lg:p-8 flex-1">
               {children}
             </div>
           </div>
@@ -70,7 +68,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <Navbar
             onOpenSearch={() => setIsSearchOpen(true)}
           />
-          <div id="main-content" tabIndex={-1} className="flex-1 flex flex-col outline-none">
+          <div className="flex-1 flex flex-col">
             {children}
           </div>
         </div>
@@ -106,7 +104,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         isOpen={isTrackOpen}
         onClose={() => setIsTrackOpen(false)}
       />
-    </MotionConfig>
+    </>
   );
 };
 

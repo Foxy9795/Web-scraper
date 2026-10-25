@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Optional, Dict
 
 from app.scraper.antibot_detector import interstitial_wall
+from app.scraper.page_type import has_priced_product_jsonld
 
 logger = logging.getLogger("pricehound.response_classifier")
 
@@ -105,6 +106,25 @@ TITLE_PATTERNS = [
 ]
 
 
+_EXPLICIT_CHALLENGE_TITLE = re.compile(r'<title>[^<]*(?:Just a moment|Attention Required|Access to this page has been denied|Robot or human|Robot Check|Security Check|Security Challenge)[^<]*</title>', re.I)
+_ACTIVE_TURNSTILE = re.compile(r"""cf-mitigated=['"]challenge['"]|id=['"]challenge-stage['"]""", re.I)
+RICH_PRODUCT_PAGE_MIN_CHARS = 25000
+
+
+def is_rich_priced_product_page(html: str) -> bool:
+    """
+    A large document whose own JSON-LD declares a Product with a priced offer, and which does not announce itself as a challenge, is a product page
+    whatever tokens it carries (reCAPTCHA field names in a form helper, an auth0 data attribute for the account menu) and whatever status the tool
+    reported. A real challenge or maintenance page is small and never carries priced Product JSON-LD. (BarkBox: 700 KB page, $29/$24, had been
+    classed CAPTCHA/LOGIN_WALL on those tokens.) Which product it is stays the trust gate's question.
+    """
+    if not html or len(html) <= RICH_PRODUCT_PAGE_MIN_CHARS:
+        return False
+    if _EXPLICIT_CHALLENGE_TITLE.search(html) or _ACTIVE_TURNSTILE.search(html):
+        return False
+    return has_priced_product_jsonld(html)
+
+
 class ResponseClassifier:
     """
     Intelligent response classification engine analyzing HTTP status, HTML content,
@@ -120,6 +140,7 @@ class ResponseClassifier:
         url: str = ""
     ) -> ClassificationResult:
         content_len = len(html) if html else content_length
+        rich_product = bool(html) and is_rich_priced_product_page(html)
         h_lower = {k.lower(): v for k, v in (headers or {}).items()}
 
         # 1. Check for Meta Refresh / Canonical Redirects
@@ -136,7 +157,7 @@ class ResponseClassifier:
 
         # 2. Network / Server Failure
         if status_code in (0, 502, 503, 504, 521, 522, 524):
-            if html and any(p[1].search(html) for p in CHALLENGE_PATTERNS):
+            if html and not rich_product and any(p[1].search(html) for p in CHALLENGE_PATTERNS):
                 return ClassificationResult(
                     category=ResponseCategory.CAPTCHA_CHALLENGE,
                     confidence=0.95,
@@ -201,6 +222,8 @@ class ResponseClassifier:
             for c_name, pattern in CHALLENGE_PATTERNS:
                 if pattern.search(html):
                     # Guard against false positives on rich HTTP 200 catalog pages with passive scripts
+                    if rich_product:
+                        continue   # a priced Product in the page's own JSON-LD: the token is ambient, at any status
                     if status_code in (200, 201, 202, 204) and content_len > 25000:
                         is_explicit_challenge_title = bool(re.search(r'<title>[^<]*(?:Just a moment|Attention Required|Access to this page has been denied|Robot or human|Robot Check|Security Check|Security Challenge)[^<]*</title>', html, re.I))
                         is_active_turnstile = bool(re.search(r'cf-mitigated=[\'"]challenge[\'"]|id=[\'"]challenge-stage[\'"]', html, re.I))
@@ -247,7 +270,7 @@ class ResponseClassifier:
                     )
 
             # D. Soft Blocks (HTTP 200/403 with access denied messages)
-            if status_code in (403, 401) or (status_code == 200 and content_len < 15000):
+            if not rich_product and (status_code in (403, 401) or (status_code == 200 and content_len < 15000)):
                 for p in SOFT_BLOCK_PATTERNS:
                     if p.search(html):
                         return ClassificationResult(
@@ -273,7 +296,7 @@ class ResponseClassifier:
                 )
 
             # F. Login Walls
-            if any(p.search(html) for p in LOGIN_WALL_PATTERNS):
+            if not rich_product and any(p.search(html) for p in LOGIN_WALL_PATTERNS):
                 return ClassificationResult(
                     category=ResponseCategory.LOGIN_WALL,
                     confidence=0.88,

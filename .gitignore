@@ -105,3 +105,19 @@ backend/coverage_run*.log
 backend/coverage.jsonl.html/
 backend/coverage_old_*.jsonl.html/
 backend/tools_sidecar/storage/
+
+# Local test scratch files and run samples
+backend/test_blocked_sample*
+backend/wall_retest.txt
+backend/walled_sample.json
+backend/validated_urls*.json
+frontend_backup_current_2026-10-19/
+backend/data_app/
+data_app/
+
+# Coverage run HTML dumps and backup archives
+backend/*.jsonl.html/
+backend/runs_*/
+backend/*.db.bak*
+backend/overnight_*.jsonl.html/
+backend/coverage_*.jsonl.html/

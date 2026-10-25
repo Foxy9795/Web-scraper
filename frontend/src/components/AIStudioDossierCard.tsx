@@ -1,26 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Sparkles, ShieldCheck, AlertTriangle, CheckCircle2, TrendingDown, Target, Bot, Loader2 } from "lucide-react";
 import { AIDossierData } from "@/lib/api";
 
 interface AIStudioDossierCardProps {
   data?: AIDossierData;
   currencySymbol?: string;
-  onAskGemini?: () => Promise<void>;
 }
 
 export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
   data,
   currencySymbol = "$",
-  onAskGemini,
 }) => {
-  const [asking, setAsking] = useState(false);
-  const [askError, setAskError] = useState<string | null>(null);
   if (!data) {
     return (
       <div className="p-8 text-center text-zinc-400 text-xs font-mono border border-dashed border-white/10 rounded-2xl">
-        AI Studio deal telemetry is being generated...
+        Checking the price history...
       </div>
     );
   }
@@ -47,46 +43,18 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
             <div className="flex items-center gap-2 mb-2">
               <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                 <Sparkles className="w-3 h-3 text-indigo-300" />
-                {data.ai_used ? "Google Gemini" : "Built-in analysis (no AI call)"}
+                Rule-based check
               </span>
               <span className="text-[10px] font-mono text-zinc-400 px-2 py-0.5 rounded bg-zinc-800/80 border border-zinc-700/60">
-                Model: {data.model_used}
+                Uses only your tracked prices
               </span>
             </div>
-            <h3 className="text-xl font-bold text-white tracking-tight">{data.ai_used ? "AI purchase recommendation" : "Deal check"}</h3>
-            {!data.ai_used && data.ai_available && onAskGemini && (
-              <div className="mt-3 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
-                  disabled={asking || data.ai_calls_left_today === 0}
-                  onClick={async () => {
-                    setAsking(true);
-                    setAskError(null);
-                    try {
-                      await onAskGemini();
-                    } catch (e) {
-                      setAskError(e instanceof Error ? e.message : "Could not reach Gemini.");
-                    } finally {
-                      setAsking(false);
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] disabled:opacity-50 transition"
-                >
-                  {asking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  {asking ? "Asking Gemini…" : "Ask Gemini"}
-                </button>
-                <span className="text-[11px] font-mono text-zinc-400">
-                  {data.ai_calls_left_today === 0 ? "Today's AI calls are used up" : `Sends this product's title and prices to Google · ${data.ai_calls_left_today ?? "?"} calls left today`}
-                </span>
-              </div>
-            )}
-            {askError && <p className="mt-2 text-xs text-rose-400">{askError}</p>}
-            {data.from_cache && <p className="mt-2 text-[11px] font-mono text-zinc-400">Saved answer from earlier today (no new call).</p>}
+            <h3 className="text-xl font-bold text-white tracking-tight">Deal check</h3>
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-400 block">{data.ai_used ? "AI confidence" : "Confidence"}</span>
+              <span className="text-[10px] uppercase font-mono tracking-wider text-zinc-400 block">Confidence</span>
               <span className="text-lg font-bold font-mono text-white">{data.confidence_score}%</span>
             </div>
             <div className={`px-4 py-2 rounded-xl text-sm font-black tracking-wide border shadow-lg ${recColor}`}>
@@ -147,14 +115,14 @@ export const AIStudioDossierCard: React.FC<AIStudioDossierCardProps> = ({
                   {currencySymbol}{data.optimal_target_price.toFixed(2)}
                 </div>
                 <p className="text-[11px] text-zinc-400 mt-2 leading-snug">
-                  Suggested by Gemini from the price history recorded for this product.
+                  Worked out from the price history recorded for this product.
                 </p>
               </div>
             ) : (
               <div>
                 <div className="text-sm font-bold text-zinc-300 mt-1">No target price suggested</div>
                 <p className="text-[11px] text-zinc-400 mt-2 leading-snug">
-                  {data.ai_used ? "Gemini did not suggest a price it could back up with the recorded history." : "A target needs more price history than is recorded so far."}
+                  {"A target needs more price history than is recorded so far."}
                 </p>
               </div>
             )}

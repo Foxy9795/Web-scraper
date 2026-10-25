@@ -29,7 +29,7 @@ def test_no_module_hardcodes_a_chrome_identity():
     app_dir = Path(__file__).resolve().parents[1] / "app"
     offenders = []
     for path in app_dir.rglob("*.py"):
-        if path.name == "browser_identity.py":
+        if path.name == "browser_identity.py" or "tools" in path.relative_to(app_dir).parts:  # tools/ is vendored third-party code
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         if re.search(r"[\"']chrome1\d\d[\"']", text) or re.search(r"Chrome/1\d\d\.0\.0\.0", text):

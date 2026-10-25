@@ -1,0 +1,1 @@
+{"name": "Chewy", "domain": "chewy.com", "country": "US", "group": null, "discovery": "pinned", "outcome": "NO_PRICE", "pages": [{"url": "https://www.chewy.com/mendota-products-large-slip-confetti/dp/144790", "price": null, "layer": "FAILED", "failure": "HTTP_NON_200", "seconds": 2.8, "domain": "chewy.com", "class": "NO_PRICE", "truth": null}]}

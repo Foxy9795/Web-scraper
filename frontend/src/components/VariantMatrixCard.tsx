@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Loader2, Layers, ExternalLink } from "lucide-react";
 import { fetchProductVariants, VariantsResponse } from "@/lib/api";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -15,6 +15,7 @@ export const VariantMatrixCard: React.FC<{ productId: number }> = ({ productId }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // On opening the product page, show the variants from a page read that already happened (price scrape or the extension). Never fetches the store.
   async function load() {
     setLoading(true);
     setError(null);
@@ -26,6 +27,21 @@ export const VariantMatrixCard: React.FC<{ productId: number }> = ({ productId }
       setLoading(false);
     }
   }
+
+  // On opening the product page, show the variants from a page read that already happened (price scrape or the extension). Never fetches the store.
+  useEffect(() => {
+    let cancelled = false;
+    fetchProductVariants(productId, currency, true)
+      .then((res) => {
+        if (!cancelled && !res.not_read_yet) setData(res);
+      })
+      .catch(() => {
+        if (!cancelled) setError("Could not check for stored variants. Try again with the button.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [productId, currency]);
 
   const money = (n: number | null | undefined) => (n === null || n === undefined ? "—" : `${currencySymbol}${n.toFixed(2)}`);
   const stockLabel = (v: boolean | null) => (v === null ? <span className="text-zinc-400">Not stated</span> : v ? <span className="text-emerald-400">In stock</span> : <span className="text-rose-400">Out of stock</span>);
@@ -40,7 +56,7 @@ export const VariantMatrixCard: React.FC<{ productId: number }> = ({ productId }
             <p className="text-xs text-zinc-400">Sizes, colours and options, with the price and stock each one shows on the store&apos;s page.</p>
           </div>
         </div>
-        {!data && (
+        {(!data || data.has_variants) && (
           <button
             type="button"
             onClick={load}
@@ -48,19 +64,16 @@ export const VariantMatrixCard: React.FC<{ productId: number }> = ({ productId }
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] disabled:opacity-50 transition"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-            {loading ? "Reading the store page…" : "Load variants"}
+            {loading ? "Reading the store page…" : data ? "Read again" : "Read variants from the store"}
           </button>
         )}
       </div>
 
       {error && <p className="text-xs text-rose-400">{error}</p>}
 
-      {data?.extras && (data.extras.volume_tiers.length > 0 || data.extras.min_order_quantity || data.extras.price_hidden_until_cart) && (
+      {data?.extras && (data.extras.volume_tiers.length > 0 || data.extras.min_order_quantity) && (
         <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
           <h3 className="text-sm font-bold text-white">Offer details on the store&apos;s page</h3>
-          {data.extras.price_hidden_until_cart && (
-            <p className="text-xs text-amber-400">The store hides its price until you add the item to the cart (&ldquo;{data.extras.price_hidden_until_cart}&rdquo;), so the price shown here may not be the real one.</p>
-          )}
           {data.extras.min_order_quantity && <p className="text-xs text-zinc-300">Minimum order: {data.extras.min_order_quantity} units.</p>}
           {data.extras.volume_tiers.length > 0 && (
             <div>
@@ -84,7 +97,11 @@ export const VariantMatrixCard: React.FC<{ productId: number }> = ({ productId }
         </div>
       )}
 
-      {data && data.has_variants && data.variants && (
+      {data && data.has_variants && (!data.variants || data.variants.length === 0) && (
+        <div className="rounded-2xl p-6 border border-white/10 bg-white/[0.02] text-sm text-zinc-300">The store says this product has options, but the page did not list them.</div>
+      )}
+
+      {data && data.has_variants && data.variants && data.variants.length > 0 && (
         <div className="rounded-2xl border border-white/10 overflow-hidden">
           <div className="px-5 py-3 border-b border-white/10 text-xs font-mono text-zinc-400 flex flex-wrap gap-x-5 gap-y-1">
             <span>{data.total_variants} variants</span>

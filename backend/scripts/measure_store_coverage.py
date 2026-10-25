@@ -48,6 +48,7 @@ from app.core.config import settings  # noqa: E402
 from app.scraper.cascade import ScraperCascade  # noqa: E402
 from app.scraper.page_type import declares_non_product_page, has_strong_product_evidence, looks_like_listing, url_declares_product  # noqa: E402
 from app.scraper.trust import is_listing_url  # noqa: E402
+from app.scraper.wall_pages import wall_page_reason  # noqa: E402
 from app.scraper.corroboration import CONFLICT as CORROBORATION_CONFLICT  # noqa: E402
 from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp_url  # noqa: E402
 
@@ -72,11 +73,12 @@ _NON_PRODUCT_SUBDOMAINS = frozenset({
     "promo", "promos", "promotion", "promotions", "topics", "stores", "blog", "news", "help", "support", "community", "forum", "events", "magazine",
     "press", "careers", "investors", "click", "links", "email", "mail", "track", "tracking", "go", "redirect",
     "helpdesk", "helpcenter", "customerservice", "selfservice", "corporate",
+    "local", "locations", "locator", "storelocator", "coop-ext",   # store-locator / vendor-form hosts (local.biglots.com/ok/yukon/<street> was pinned as a product page)
     "media", "img", "images", "static", "assets", "cdn",   # image / asset hosts (media.bergdorfgoodman.com/...jpg was pinned as a product page)
 })
 # Classified-ad / property / jobs sub-sites that live under a marketplace's own domain (deals.zm.jumia.com, house.dz.jumia.com): never the store's products.
 _STORE_NON_PDP_SUBDOMAINS = {"jumia.com": frozenset({"deals", "house", "car", "cars", "jobs", "services", "travel", "food"})}
-_NON_PRODUCT_SEGMENT_RE = re.compile(r"^(?:wiki|notices?|news[_-]events|newsroom|lp\d*|landing-?pages?|cid|scid|catid|category-?id)$")
+_NON_PRODUCT_SEGMENT_RE = re.compile(r"^(?:wiki|notices?|news[_-]events|newsroom|lp\d*|landing-?pages?|cid|scid|catid|category-?id|pedidos?|subpedido|orders?|my-?account|vendorcoopform|store-?locator)$")   # order / account / locator pages
 _VIDEO_TRANSCRIPT_RE = re.compile(r"^(?:video-)?transcripts?\d*$")
 _FACET_SLUG_RE = re.compile(r"-by-(?:product-)?(?:type|category|brand|price|size|colou?r|room|style|collection)$")
 _GUIDE_SLUG_RE = re.compile(r"(?:^|-)(?:guide|how-to)$")
@@ -217,6 +219,10 @@ def non_product_url_reason(url: str, base: str = "") -> Optional[str]:
     segments = [seg for seg in path.split("/") if seg]
     if not segments:
         return "no path"
+    if re.search(r"(?:^|[-_/])(?:do-?not-?buy|lswtest|test-?product|auto-produk-ujian)(?:[-_/.]|$)", path):
+        return "placeholder test listing"      # a store's own QA item (Lazada "lswtest-product-do-not-buy"), never what a shopper buys
+    if re.search(r",/(?:brand|category|shop),?/|/results\.html$", path):
+        return "listing / search results"      # Overstock "/Linon-Home-Decor,/brand,/results.html?cid=..."
     last = segments[-1]
     for seg in segments:
         if _NON_PRODUCT_SEGMENT_RE.match(seg):
@@ -617,6 +623,18 @@ async def discover(session, domain: str, cascade=None):
     return [], False, ("blocked" if blocked else "none")
 
 
+def wall_failure_for_page(failure: str, html: str):
+    """(failure, reason). A page the cascade read that is itself a wall (human check, bot block, Akamai sensor shell, maintenance notice) is a wall, not
+    "a real page with no price": its failure becomes a WALL_FAILURES value so the store is labelled BLOCKED instead of NO_PRICE. A failure the cascade already
+    reported as a wall is kept; a page with product evidence is never relabelled (see scraper/wall_pages.py)."""
+    if failure in WALL_FAILURES:
+        return failure, None
+    reason = wall_page_reason(html)
+    if not reason:
+        return failure, None
+    return ("CAPTCHA_TRIGGERED" if reason.startswith(("human check", "classifier: CAPTCHA")) else "WAF_CHALLENGE_BLOCKED"), reason
+
+
 def classify(result: dict, truth) -> str:
     price = result.get("price")
     if price is None:
@@ -654,6 +672,17 @@ def save_failed_html(url: str, html: str) -> None:
     (folder / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html")).write_text(html[:2_000_000], encoding="utf-8", errors="replace")   # whole page: a price near the end of the document must not be cut off
 
 
+def save_priced_html(url: str, html: str) -> None:
+    """The page a price was read from, gzip-compressed next to the failed pages, so scripts/audit_saved_pages.py can re-check every stored price offline."""
+    if HTML_DIR is None or not html:
+        return
+    import hashlib
+    folder = HTML_DIR / (urlparse(url).netloc.lower().removeprefix("www.") or "unknown")
+    folder.mkdir(parents=True, exist_ok=True)
+    with gzip.open(folder / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".html.gz"), "wt", encoding="utf-8", errors="replace") as fh:
+        fh.write(html[:2_000_000])
+
+
 async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
     started = time.time()
     async def scrape_and_capture():
@@ -667,17 +696,26 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
         (data, layer), (seen_html, failure) = await asyncio.wait_for(scrape_and_capture(), PER_URL_TIMEOUT)
     except Exception as exc:
         return {"url": product["url"], "price": None, "error": type(exc).__name__, "seconds": round(time.time() - started, 1)}
-    if data and not data.price and data.title and data.in_stock is False:
-        # the page was read and says the item is unavailable: the extractor worked, there is just no current price to record
+    from app.services.coverage_queue import oos_page_is_a_product
+    if data and not data.price and data.title and data.in_stock is False and oos_page_is_a_product(product["url"], data.title):
+        # the page was read, is a product page (not a landing / promo / error page: see oos_page_is_a_product) and says the item is unavailable:
+        # the extractor worked, there is just no current price to record
         return {"url": product["url"], "price": None, "out_of_stock": True, "title": data.title[:80], "layer": layer,
                 "seconds": round(time.time() - started, 1)}
     if not data or not data.price:
         save_failed_html(product["url"], seen_html)
+        failure, wall_reason = wall_failure_for_page(failure, seen_html)
         result = {"url": product["url"], "price": None, "layer": layer, "failure": failure or None, "seconds": round(time.time() - started, 1)}
+        if wall_reason:
+            result["wall_page"] = wall_reason   # the page the cascade read was a wall: labelled from the page itself
         not_product = None if failure in WALL_FAILURES else non_product_page_reason(product["url"], seen_html)
         if not_product:
             result["not_product_page"] = not_product   # positive evidence only (404 / article / collection): see non_product_page_reason
         return result
+    try:
+        save_priced_html(product["url"], seen_html)
+    except OSError:
+        pass   # evidence only: a full disk must not turn a priced page into a failure
     return {"url": product["url"], "price": data.price, "original_price": data.original_price, "currency": data.currency, "title": (data.title or "")[:80], "layer": layer,
             "source": getattr(data, "price_source", None), "corroboration": getattr(data, "price_corroboration", None),
             "identity_verified": bool(getattr(data, "identity_verified", False)),
@@ -697,6 +735,23 @@ PINS: dict = {}   # domain -> [product page URLs]; loaded from --pins so every r
 
 
 OTHER_MARKET_PINS: dict = {}   # domain -> product pages of ANOTHER market of the same store (a US store's UAE page): they prove the extractor works there, not that the US page works
+
+
+def archive_row(rec: dict, out_path: str, loop=None) -> None:
+    """Additive permanent-archive hook: file this store row under DATA_DIR/store_archive. Off with PRICEHOUND_ARCHIVE=0; never raises,
+    never changes the result, and runs in a worker thread so the measurement is not slowed."""
+    try:
+        if os.getenv("PRICEHOUND_ARCHIVE", "1").strip() in ("0", "false", "off", "no"):
+            return
+        from app.services.store_archive import record_store_result
+        run_id = f"{Path(out_path).name}@{RUN_STAMP}"
+        fn = lambda: record_store_result(rec, run_id, source_file=Path(out_path).name)
+        (loop or asyncio.get_running_loop()).run_in_executor(None, fn)
+    except Exception:
+        pass
+
+
+RUN_STAMP = time.strftime("%Y%m%dT%H%M%S")
 
 
 async def measure_store(store: dict, session, cascade: ScraperCascade, ignore_pin: bool = False, sink: Optional[list] = None) -> dict:
@@ -882,6 +937,7 @@ async def main() -> int:
             async with lock:
                 with open(args.out, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(rec) + "\n")
+                archive_row(rec, args.out)
                 priced_pages = [p["url"] for p in rec.get("pages", []) if p.get("url") and p.get("price")]
                 if args.pins and rec.get("discovery") != "pinned" and priced_pages:
                     # only pages that really returned a price are pinned: a failed or non-product page pinned once would be measured (and fail) forever

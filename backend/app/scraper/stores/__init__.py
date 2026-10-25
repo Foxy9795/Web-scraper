@@ -27,6 +27,8 @@ from app.scraper.stores.shopify_universal import ShopifyUniversalParser
 from app.scraper.stores.woocommerce_universal import WooCommerceUniversalParser as WooCommerceUniversalParser
 from app.scraper.stores.magento_universal import MagentoUniversalParser as MagentoUniversalParser
 from app.scraper.stores.generic import GenericStoreParser
+from app.scraper.stores.selector_table import SELECTOR_TABLE_PARSERS
+from app.scraper.stores.bjs import BjsParser
 
 PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
     # Top Tier Enterprise Stores (Rule 3 Compliance)
@@ -65,6 +67,10 @@ PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
     "myshopify.com": ShopifyUniversalParser,
     "shopify.com": ShopifyUniversalParser,
 }
+
+# per-domain price selectors for markup-only stores (stores/selector_table.py)
+PARSER_REGISTRY.update(SELECTOR_TABLE_PARSERS)
+PARSER_REGISTRY["bjs.com"] = BjsParser
 
 
 def get_parser_for_url(url: str) -> BaseStoreParser:

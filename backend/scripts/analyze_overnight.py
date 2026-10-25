@@ -27,8 +27,18 @@ def load(files):
             for line in path.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     rec = json.loads(line)
+                    rec["_file"] = f
                     rows[rec["domain"]] = rec
     return rows
+
+
+def walled_by_saved_page(file: str, record: dict) -> bool:
+    """True when a NO_PRICE store's saved pages (rows from before the harness labelled walls itself) were challenge / block / maintenance pages, not real pages."""
+    from diagnose_failures import saved_html
+    from app.scraper.wall_pages import wall_page_reason
+    html_dir = BACKEND / (file + ".html")
+    pages = [p for p in record.get("pages", []) if not p.get("price") and p.get("class") != "NOT_A_PRODUCT"]
+    return bool(pages) and all(wall_page_reason(saved_html(html_dir, record["domain"], p["url"]) or "") for p in pages)
 
 
 def main() -> int:
@@ -62,6 +72,8 @@ def main() -> int:
             groups[f"not applicable: {status.lower()}"].append(d)
         elif r["outcome"] == "BLOCKED" or any(k in failures for k in ("CAPTCHA_TRIGGERED", "WAF_CHALLENGE_BLOCKED")):
             groups["walled"].append(d)
+        elif r["outcome"] == "NO_PRICE" and walled_by_saved_page(r["_file"], r):
+            groups["walled"].append(d)   # filed NO_PRICE by an older harness, but every page it read was a challenge / block / maintenance page
         elif r["outcome"] == "UNREACHABLE":
             groups["unreachable"].append(d)
         elif r["outcome"] == "NO_PRODUCT_FOUND":

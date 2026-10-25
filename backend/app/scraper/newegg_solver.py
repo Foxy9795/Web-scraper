@@ -353,3 +353,8 @@ class NeweggSolver:
 
 # Global singleton instance
 newegg_solver = NeweggSolver()
+
+
+async def solve_newegg_pdp(url: str):
+    """Top-level convenience entry point for Newegg Realtime API resolution."""
+    return await newegg_solver.solve_via_realtime_api(url)

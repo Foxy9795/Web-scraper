@@ -51,7 +51,7 @@ def test_explicit_variant_is_honoured_and_sale_keeps_the_list_price():
         {"id": 2, "sku": "B", "price": 1900, "compare_at_price": 2500, "available": False},
     ]
     chosen = pa.parse_shopify_product_js(product, "USD", URL + "?variant=2")
-    assert (chosen.price, chosen.original_price, chosen.in_stock, chosen.in_stock_known) == (None, None, False, True)   # sold out: state, no price
+    assert (chosen.price, chosen.original_price, chosen.in_stock, chosen.in_stock_known) == (19.0, 25.0, False, True)   # sold out: the listed price is kept with the stock state
     product["variants"][1]["available"] = True
     on_sale = pa.parse_shopify_product_js(product, "USD", URL + "?variant=2")
     assert (on_sale.price, on_sale.original_price) == (19.0, 25.0)

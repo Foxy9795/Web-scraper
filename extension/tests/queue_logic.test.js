@@ -22,7 +22,7 @@ test("pages are opened one at a time with a longer pause before the same store",
 
 test("only ordinary web pages are opened", () => {
   assert.equal(q.isOpenable("https://www.example-store.com/p/1"), true);
-  for (const bad of ["javascript:alert(1)", "file:///etc/passwd", "chrome://settings", "http://127.0.0.1:8000/x", "http://localhost/x", "http://10.0.0.5/x", "not a url"]) {
+  for (const bad of ["javascript:alert(1)", "file:///etc/passwd", "chrome://settings", "http://localhost/x", "http://10.0.0.5/x", "not a url"]) {
     assert.equal(q.isOpenable(bad), false, bad);
   }
 });
@@ -31,8 +31,58 @@ test("an automatic run never starts while one is active, while a store's check w
   const now = 10_000_000_000;
   assert.equal(q.shouldAutoRun(false, {}, now), false);
   assert.equal(q.shouldAutoRun(true, undefined, now), true);
-  assert.equal(q.shouldAutoRun(true, { running: true }, now), false);
+  assert.equal(q.shouldAutoRun(true, { running: true, heartbeat: now - 1000 }, now), false);
   assert.equal(q.shouldAutoRun(true, { needsYou: { host: "kohls.com" } }, now), false);
   assert.equal(q.shouldAutoRun(true, { finishedAt: now - 60 * 60 * 1000 }, now), false);
   assert.equal(q.shouldAutoRun(true, { finishedAt: now - 6 * 60 * 60 * 1000 }, now), true);
+});
+
+test("the backend address is loopback http on a granted port, nothing else", () => {
+  assert.equal(q.DEFAULT_BACKEND_URL, "http://127.0.0.1:8010");
+  assert.equal(q.normalizeBackendUrl("http://127.0.0.1:8010"), "http://127.0.0.1:8010");
+  assert.equal(q.normalizeBackendUrl(" http://localhost:8010/ "), "http://localhost:8010");
+  for (const bad of ["https://127.0.0.1:8010", "http://evil.example:8010", "http://127.0.0.1.evil.com:8010", "http://127.0.0.1:9999", "http://127.0.0.1", "http://user:pw@127.0.0.1:8010",
+    "http://127.0.0.1:8010/api", "http://127.0.0.1:8010/?x=1", "http://192.168.1.5:8010", "http://[::1]:8010", "", null, "ftp://127.0.0.1:8010"]) {
+    assert.equal(q.normalizeBackendUrl(bad), null, String(bad));
+  }
+});
+
+test("a page that shows a check is left for the person; a readable page is sent; nothing readable is unreadable", () => {
+  assert.equal(q.decideRead(null), "unreadable");
+  assert.equal(q.decideRead({ html: "" }), "unreadable");
+  assert.equal(q.decideRead({ html: "<html><title>Just a moment...</title></html>" }), "challenge");
+  assert.equal(q.decideRead({ html: "<html><body>Shirt $49</body></html>" }), "send");
+});
+
+test("every ingest answer maps to one recorded reason", () => {
+  assert.equal(q.reasonFromIngest({ ok: true, data: { success: true } }), "ingested");
+  assert.equal(q.reasonFromIngest({ ok: true, data: { success: false, reason: "not_product_page" } }), "not_product_page");
+  assert.equal(q.reasonFromIngest({ ok: true, data: { success: false, reason: "no_price" } }), "no_price");
+  assert.equal(q.reasonFromIngest({ ok: true, data: { success: false } }), "no_price");
+  assert.equal(q.reasonFromIngest({ ok: false, status: 0, data: null }), "unreachable");
+  for (const r of ["ingested", "challenge", "challenge_skipped", "no_price", "not_product_page", "not_openable", "unreachable"]) assert.ok(q.REASON_LABELS[r], r);
+});
+
+test("the coverage queue opens one page per store before a second page of any store", () => {
+  const items = [{ url: "https://a.com/1" }, { url: "https://a.com/2" }, { url: "https://www.b.com/1" }, { url: "https://b.com/2" }, { url: "https://c.com/1" }];
+  assert.deepStrictEqual(q.interleaveByHost(items).map((i) => i.url), ["https://a.com/1", "https://www.b.com/1", "https://c.com/1", "https://a.com/2", "https://b.com/2"]);
+});
+
+test("a run whose heartbeat stopped is stale; a fresh one and a finished one are not", () => {
+  const now = 1_000_000_000;
+  assert.equal(q.isStaleRun({ running: true, heartbeat: now - 31000 }, now), true);
+  assert.equal(q.isStaleRun({ running: true, heartbeat: now - 5000 }, now), false);
+  assert.equal(q.isStaleRun({ running: false, heartbeat: now - 999999 }, now), false);
+  assert.equal(q.isStaleRun(null, now), false);
+  assert.equal(q.shouldAutoRun(true, { running: true, heartbeat: now - 5000 }, now), false);      // live run: no second one
+  assert.equal(q.shouldAutoRun(true, { running: true, heartbeat: now - 60000 }, now), true);       // stale run: the automatic start may take over
+});
+
+test("a product address that redirects to the store's home page or to another site is recognised as moved", () => {
+  assert.equal(q.redirectedAway("https://www.brooksbrothers.com/product/shirt-1", "https://brooksbrothers.com/"), true);
+  assert.equal(q.redirectedAway("https://www.shop.com/p/a", "https://www.other.com/p/a"), true);
+  assert.equal(q.redirectedAway("https://www.shop.com/p/a", "https://shop.com/p/a?x=1"), false);        // www and query changes are not a move
+  assert.equal(q.redirectedAway("https://www.shop.com/p/a", "https://shop.com/en/p/a-renamed"), false);   // a deeper page is still a page
+  assert.equal(q.redirectedAway("https://www.shop.com/", "https://shop.com/"), false);                    // the address itself was a home page
+  assert.equal(q.redirectedAway("not a url", "also not"), false);
 });

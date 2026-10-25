@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
-from app.scraper.stock_signals import page_says_unavailable
+from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available
 from app.scraper.provenance import build_price_witness
 from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
@@ -23,6 +23,7 @@ from app.services.currency import infer_currency_from_domain_or_text
 from app.services.store_registry import ASSET_EXT_RE, is_genuine_product_pdp_url
 from app.scraper.official_api_resolvers import OfficialApiResolvers
 from app.scraper.platform_apis import PlatformApis, shopify_handle
+from app.scraper.platform_apis_extra import PlatformApisExtra
 from app.scraper.proxy_rotator import proxy_manager
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.polite_scraper import circuit_breaker, scrape_lock_manager, rate_limiter, robots_policy, scrape_cache
@@ -57,6 +58,8 @@ from app.scraper.cascade_helpers import (  # noqa: F401
     decodable_accept_encoding,
     looks_like_undecoded_body,
     is_challenge_page,
+    rendered_product_despite_status,
+    canonical_points_elsewhere,
     _extract_amazon_asin_or_keywords,
     _extract_keywords_from_url,
 )
@@ -79,6 +82,12 @@ def _response_text(resp) -> str:
     content = getattr(resp, "content", None)
     if isinstance(content, (bytes, bytearray)):
         try:
+            from app.antigravity_port.charset_normalizer import CharsetNormalizer
+            domain_url = str(getattr(resp, "url", "") or "")
+            return CharsetNormalizer.decode_response(bytes(content), getattr(resp, "headers", None) or {}, domain_url)
+        except Exception:
+            pass
+        try:
             from app.scraper.html_decoding import decode_html
             return decode_html(bytes(content), (getattr(resp, "headers", None) or {}).get("content-type"))
         except Exception:
@@ -87,6 +96,9 @@ def _response_text(resp) -> str:
 
 
 logger = logging.getLogger("pricehound.cascade")
+
+# True while a read must use the plain URL engine only (HTTP layers and the store's own APIs): no browser, no third-party reader. Set by `scrape_url_only`.
+URL_ONLY: contextvars.ContextVar = contextvars.ContextVar("ph_url_only", default=False)
 
 
 _LAYER_ERRORS_SEEN: set = set()
@@ -162,6 +174,9 @@ TLS_IMPERSONATE_PROFILES = [
 # Adaptive Fast-Path Layer Cache: remembers the winning layer per domain across requests
 _DOMAIN_FAST_PATH_LAYER: Dict[str, str] = {}
 _WALL_COOLDOWN: Dict[str, float] = {}   # domain -> monotonic time before which the browser tier is not tried again (every participant just got a challenge page)
+from app.scraper import memory_guard  # noqa: E402
+
+
 def _browser_tier_usable() -> bool:
     """True when at least one browser participant can run here (without one, skipping the plain HTTP tiers would leave the store unread)."""
     if browser_setup.camoufox_ready() or browser_setup.playwright_ready() or browser_setup.zendriver_ready():
@@ -174,6 +189,8 @@ _BROWSER_SLOTS: Dict[int, asyncio.Semaphore] = {}   # event loop id -> the semap
 
 async def _slot(runner):
     """Run one browser participant once a slot is free: at most settings.BROWSER_MAX_CONCURRENT browsers are alive across every concurrent scrape."""
+    if memory_guard.low_memory():
+        return None        # not enough free memory for another browser: skip this participant
     sem = _BROWSER_SLOTS.setdefault(id(asyncio.get_running_loop()), asyncio.Semaphore(max(1, settings.BROWSER_MAX_CONCURRENT)))
     async with sem:
         return await asyncio.wait_for(runner(), settings.BROWSER_TOOL_TIMEOUT + 30)
@@ -222,6 +239,10 @@ class ScraperCascade:
         if not html or not domain or ASSET_EXT_RE.search(parsed.path or ""):
             return None, "FAILED"
         self._last_html = html
+        if canonical_points_elsewhere(html, url):
+            # The store sent this address to another site's page, or to a campaign landing page, whose price is not this product's (barkbox.com -> bark.co "join-superchewer",
+            # vitaminshoppe.com -> a brand's own store): it is not read as the requested product.
+            return None, "REDIRECTED_AWAY"
         data, tag = self._extract_product_from_html(html, url, domain, get_parser_for_url(url), "BROWSER_EXTENSION")
         data = self._gate(data, url, domain)
         if data is not None:
@@ -232,7 +253,7 @@ class ScraperCascade:
     def _finalize_images_locally(data: ScrapedData, html: str, url: str) -> None:
         """Image hygiene without any network call (the extension already holds the rendered page): drop placeholders/chrome, fill a missing image from the page, rank by the product's own id."""
         from app.services.image_resolver import (
-            extract_amazon_gallery, is_amazon_host, is_valid_product_image_url, merge_gallery, rank_image_candidates, upgrade_cdn_image_url,
+            extract_amazon_gallery, is_amazon_host, is_valid_product_image_url, merge_gallery, rank_image_candidates, upgrade_cdn_image_url, coherent_gallery,
         )
         if data.image_url and not is_valid_product_image_url(data.image_url):
             data.image_url = None
@@ -246,7 +267,9 @@ class ScraperCascade:
                         data.image_candidates.append(candidate)
             except Exception:
                 logger.debug("cascade._finalize_images_locally: ignored error", exc_info=True)
-        data.image_candidates = rank_image_candidates(data.image_candidates, url)
+        data.image_candidates = coherent_gallery(rank_image_candidates(data.image_candidates, url))
+        if data.image_candidates and data.image_url not in data.image_candidates:
+            data.image_url = data.image_candidates[0]   # the page's first picture was a banner, an ad or another item
         if not data.image_url and data.image_candidates:
             data.image_url = data.image_candidates[0]
         if data.image_url:
@@ -349,6 +372,9 @@ class ScraperCascade:
                 data = await self._finalize_scraped_data(data, url, domain)
             if data and data.price and data.price_witness is None:
                 data.price_witness = build_price_witness(self._last_html, data.price, data.currency)
+            if data and data.price and not data.variants_json and self._last_html:
+                from app.services.variants_store import snapshot_from_html
+                data.variants_json = snapshot_from_html(self._last_html, url)
 
             if data and data.title and len(data.title) >= 3 and ((data.price and data.price > 0) or data.is_member_only or not data.in_stock):
                 circuit_breaker.record_success(domain)
@@ -630,7 +656,7 @@ class ScraperCascade:
     def _usable_product(data: Optional[ScrapedData]) -> bool:
         if not data or not data.title or len(data.title) < 3:
             return False
-        return bool((data.price and data.price > 0) or data.is_member_only or not data.in_stock)
+        return bool((data.price and data.price > 0) or data.is_member_only or not data.in_stock or data.ships_to_location is False)
 
     def _extract_from_html(
         self,
@@ -680,6 +706,12 @@ class ScraperCascade:
             # A price read from visible markup is only believable on a product page: terms pages, articles and promo landing pages have prices too.
             logger.info(f"[Cascade PageType] {domain}: DOM price {data.price} on a page with no product evidence; not a product page ({url[:120]})")
             return None, tag
+        if data is not None and data.price and data.price_source == PAGE_DOM:
+            # A store parser may know a layout trap its generic readers fall into (Newegg: a sponsored product's price in a band above the title).
+            guard = getattr(parser, "dom_price_is_in_product_area", None)
+            if guard is not None and not guard(html, data.price):
+                logger.info(f"[Cascade ProductArea] {domain}: DOM price {data.price} is not in the product's own area of the page; refused ({url[:120]})")
+                return None, tag
         if data is not None and data.price and data.price_source == PAGE_DOM and page_type.looks_like_listing(html, url):
             logger.info(f"[Cascade PageType] {domain}: DOM price {data.price} on a page with many buy buttons and no product markup: a listing ({url[:120]})")
             return None, tag
@@ -777,6 +809,12 @@ class ScraperCascade:
                     jsonld_quick.in_stock = False
                 if soup_pre.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
                     jsonld_quick.in_stock = False
+            elif jsonld_quick.in_stock:
+                # The markup says InStock, but a visible "Available soon / Notify me" with no add-to-cart means the price is greyed (Lenovo): not purchasable.
+                soup_pre = BeautifulSoup(html, "html.parser")
+                if page_says_not_yet_available(soup_pre):
+                    jsonld_quick.in_stock = False
+                    jsonld_quick.availability_detail = "coming_soon"
             if not jsonld_quick.original_price:
                 jsonld_quick.original_price = jsonld_quick.price
             jsonld_quick.resolution_layer = f"{layer_label}_JSONLD"
@@ -800,16 +838,40 @@ class ScraperCascade:
 
         data = parser.parse(html, url)
         tag = layer_label
-        if not data or (not data.price and not data.is_member_only and data.in_stock):
+        if not data or (not data.price and not data.is_member_only and data.in_stock and data.ships_to_location is not False):
             soup = BeautifulSoup(html, "lxml")
             data = (
-                self._extract_first_product_json_ld(soup)
+                self._extract_first_product_json_ld(soup, html, domain)
                 or self._extract_next_data_product(html, domain)
                 or self._parse_rendered_dom_for_price(soup, domain)
                 or self._extract_from_html(html, url, domain, parser)
             )
+            if not data or (not data.price and not data.is_member_only):
+                try:
+                    from app.antigravity_port.opengraph_microdata_extractor import OpenGraphMicrodataExtractor
+                    og_data = OpenGraphMicrodataExtractor.extract(html, url, domain)
+                    if og_data and ((og_data.price and og_data.price > 0) or og_data.title):
+                        data = og_data
+                except Exception:
+                    pass
+            if not data or (not data.price and not data.is_member_only):
+                try:
+                    from app.antigravity_port.semantic_buybox_engine import SemanticBuyBoxGraphEngine
+                    sb_res = SemanticBuyBoxGraphEngine.extract_buybox(html, url, domain)
+                    if sb_res and sb_res.price and sb_res.price > 0:
+                        data = ScrapedData(
+                            title=sb_res.title or "",
+                            price=sb_res.price,
+                            original_price=sb_res.price,
+                            currency=detect_page_currency(html) or "USD",
+                            in_stock=True,
+                            price_source=PAGE_DOM,
+                            resolution_layer=f"{layer_label}_SEMANTIC_BUYBOX",
+                        )
+                except Exception:
+                    pass
             tag = f"{layer_label}_FALLBACK"
-        if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and not data.in_stock)):
+        if data and ((data.price and data.price > 0) or data.is_member_only or (data.title and len(data.title) >= 3 and (not data.in_stock or data.ships_to_location is False))):
             if not data.original_price and data.price:
                 data.original_price = data.price
             data.resolution_layer = layer_label
@@ -820,6 +882,30 @@ class ScraperCascade:
                 data.price_source = PAGE_STRUCTURED
             data = self._gate(data, url, domain, PAGE_DOM)
             if data:
+                # Enrich with volume tiers, promotions, and marketplace seller intel
+                try:
+                    soup_en = soup if 'soup' in locals() else BeautifulSoup(html, "lxml")
+                    from app.antigravity_port.volume_tier_pricing import VolumeTierPricingExtractor
+                    vol_p = VolumeTierPricingExtractor.extract_profile(soup_en, html)
+                    if vol_p and vol_p.tiers:
+                        data.volume_pricing = [{"min_quantity": t.min_quantity, "unit_price": t.unit_price} for t in vol_p.tiers]
+                except Exception:
+                    pass
+                try:
+                    from app.antigravity_port.promotion_stacking_engine import PromotionStackingEngine
+                    promo_p = PromotionStackingEngine.evaluate_promotions(html, data.price or 0.0)
+                    if promo_p and promo_p.discounts_applied:
+                        data.promotions = promo_p.discounts_applied
+                except Exception:
+                    pass
+                try:
+                    soup_en = soup if 'soup' in locals() else BeautifulSoup(html, "lxml")
+                    from app.antigravity_port.buybox_marketplace_engine import BuyBoxMarketplaceEngine
+                    bb_p = BuyBoxMarketplaceEngine.extract_buybox_report(html, url, data.currency or "USD")
+                    if bb_p and bb_p.competing_offers:
+                        data.marketplace_offers = [{"seller": o.seller_name, "price": o.price} for o in bb_p.competing_offers]
+                except Exception:
+                    pass
                 data.price_corroboration = assess_corroboration(data.price, html, data.currency, also_ok=[data.original_price], title=data.title or "", url=url)
                 if data.price_corroboration == CORROBORATION_CONFLICT and conflicted_jsonld is not None:
                     # Neither reading is confirmed by the page's other signals: keep the structured one but flagged,
@@ -934,6 +1020,17 @@ class ScraperCascade:
             proxy = await proxy_manager.get_working_proxy(for_domain=domain)
             _PROXY_USED.set(proxy)
 
+                # ── LAYER 0-MOBILE: Enterprise Mobile Microservices (TargetApp/23.4.1 iOS, Walmart Orchestra, Best Buy, Newegg) ──
+        try:
+            from app.scraper.enterprise_mobile_resolvers import EnterpriseMobileResolvers
+            mob_data, mob_layer = await EnterpriseMobileResolvers.try_resolve(url)
+            mob_data = self._gate(mob_data, url, domain, OFFICIAL_API)
+            if mob_data and ((mob_data.price and mob_data.price > 0) or mob_data.title):
+                logger.info(f"[Cascade {mob_layer} SUCCESS] {domain} -> {mob_data.title[:40]} ({mob_data.currency} {mob_data.price})")
+                return mob_data, mob_layer
+        except Exception as e:
+            _log_layer_error("L0_MOBILE", f"layer for {domain}", e)
+
         # ── LAYER 0A: a store's own product API (Target RedSky, Best Buy priceBlocks): structured, identity-checked, no evasion ──
         try:
             api_data = await OfficialApiResolvers.try_resolve(url)
@@ -954,7 +1051,7 @@ class ScraperCascade:
         except Exception as e:
             _log_layer_error("L2F", f"layer for {domain}", e)
 
-        # ── LAYER 0: Enterprise Public Direct APIs (Target, IKEA, REI, Home Depot, eBay) ──
+        # ── LAYER 0: Enterprise Public Direct APIs (Target, IKEA, REI, Home Depot, eBay, Croma) ──
         try:
             from app.scraper.enterprise_api_resolvers import enterprise_api_resolvers
             if is_genuine_product_pdp_url(url):
@@ -972,6 +1069,18 @@ class ScraperCascade:
                     return ent_data, ent_layer
         except Exception as e:
             _log_layer_error("L0", f"layer for {domain}", e)
+
+        # ── LAYER 0B: Real-time Storefront Platform APIs (Shopify, WooCommerce, Magento) ──
+        # Directly queries the store's official JSON/GraphQL product endpoints for live fluctuating prices, variants, and stock
+        try:
+            if is_genuine_product_pdp_url(url):
+                platform_data = await PlatformApis.try_resolve(url)
+                platform_data = self._gate(platform_data, url, domain, OFFICIAL_API)
+                if platform_data and ((platform_data.price and platform_data.price > 0) or platform_data.title or (platform_data.in_stock is False)):
+                    logger.info(f"[Cascade {platform_data.resolution_layer} SUCCESS] {domain} -> {platform_data.title[:40]} ({platform_data.currency} {platform_data.price})")
+                    return platform_data, platform_data.resolution_layer
+        except Exception as e:
+            _log_layer_error("L0B", f"layer for {domain}", e)
 
         # Check if domain has a known successful fast-path layer
         fast_path = _DOMAIN_FAST_PATH_LAYER.get(domain) or session_manager.get_preferred_layer(domain)
@@ -1068,6 +1177,15 @@ class ScraperCascade:
                 return platform_data, platform_data.resolution_layer
         except Exception as e:
             _log_layer_error("L2B", f"layer for {domain}", e)
+
+        # ── LAYER 2B (more): VTEX's public catalog and a Shopify store's own myshopify host, named by the store's OWN page (scraper/platform_apis_extra.py) ──
+        try:
+            extra_data = self._gate(await PlatformApisExtra.try_resolve(url, LAST_SEEN_PAGE.get()), url, domain, OFFICIAL_API)
+            if extra_data:
+                logger.info(f"[Cascade L2B SUCCESS] {domain} -> {extra_data.title[:40]} ({extra_data.currency} {extra_data.price}) via {extra_data.resolution_layer}")
+                return extra_data, extra_data.resolution_layer
+        except Exception as e:
+            _log_layer_error("L2B-extra", f"layer for {domain}", e)
 
         # ── LAYER 3: Amazon Live Search Card Resolver ────────────────────────
         if "amazon" in domain and is_genuine_product_pdp_url(url):
@@ -1185,7 +1303,8 @@ class ScraperCascade:
                 """What the cascade does with one participant's page: gates, extraction, memory of what worked."""
                 nonlocal browser_saw_real_page
                 html = res.html or ""
-                if getattr(res, "status", 200) >= 400:
+                status = getattr(res, "status", 200)
+                if status >= 400 and not rendered_product_despite_status(html, status):
                     return None   # an HTTP-only tool handed back an error page: not a rendered page, and not evidence that the browser got through
                 note_seen_page(html, rendered=True)
                 if res.final_url and redirect_is_suspicious(url, res.final_url):
@@ -1259,6 +1378,8 @@ class ScraperCascade:
                                 continue
                             except Exception as e:
                                 _log_layer_error(error_label.get(name, f"L4T:{name}"), f"{name} for {domain}", e)
+                                continue
+                            if res is None:        # a tool that gave up hands back nothing: that is "no page", not an error to crash on
                                 continue
                             before = tool_spend["no_price"]
                             found = _read(name, res)
@@ -1479,7 +1600,7 @@ class ScraperCascade:
             if not data or ((not data.price or data.price <= 0) and not data.is_member_only and data.in_stock):
                 soup = BeautifulSoup(html, "lxml")
                 data = (
-                    self._extract_first_product_json_ld(soup)
+                    self._extract_first_product_json_ld(soup, html, domain)
                     or self._extract_next_data_product(html, domain)
                     or self._parse_rendered_dom_for_price(soup, domain)
                     or adaptive_locator.extract_product_data(html, url, domain)
@@ -1504,6 +1625,10 @@ class ScraperCascade:
             _t0 = time.monotonic()
             resp = await client.get(url, headers=headers)
             rate_limiter.record_latency(domain, time.monotonic() - _t0)
+            if resp.status_code == 429 and (resp.headers.get("x-vercel-mitigated", "").lower() == "challenge"):
+                # Vercel's "Security Checkpoint" answers 429 to a client whose TLS handshake does not match its claimed browser. That is a bot challenge, not
+                # throttling: report it as a block so the browser-grade TLS layers (curl_cffi / rnet) run instead of the cascade backing off the whole store.
+                return None, 403
             if resp.status_code in (429, 503):
                 retry_after_registry.record(domain, parse_retry_after(resp.headers.get("retry-after")))
             if resp.status_code >= 400:
@@ -1597,6 +1722,17 @@ class ScraperCascade:
         # Check TokenBridge for cached telemetry (x-kpsdk-ct, x-kpsdk-st, _abck)
         telemetry = token_bridge.get_cached_telemetry(domain)
 
+        # Check Cloudflare & Akamai Harvester caches
+        from app.scraper.modules.cf_clearance_harvester import cf_clearance_harvester
+        from app.scraper.modules.akamai_harvester import akamai_harvester
+        cookies = {}
+        cf_tok = cf_clearance_harvester.get_token(domain)
+        if cf_tok and cf_tok.get("cookies"):
+            cookies.update(cf_tok["cookies"])
+        ak_tok = akamai_harvester.get_token(domain)
+        if ak_tok and ak_tok.get("cookies"):
+            cookies.update(ak_tok["cookies"])
+
         target_url = url
         if "walmart.com" in url or "walmart.com" in domain:
             profile = "safari17_2_ios"
@@ -1644,7 +1780,6 @@ class ScraperCascade:
             profile = CHROME_TARGET
             headers = SmartHeaderGenerator.get_browser_headers(domain=domain, platform="windows")
 
-        cookies = {}
         if "amazon" in domain:
             cookies["i18n-prefs"] = "USD"
             cookies["lc-main"] = "en_US"
@@ -2286,7 +2421,7 @@ class ScraperCascade:
         return None
 
     # ── LAYER 3C: Meta-Search Price Extractor (DDG + Bing fallback) ────────────
-    def _extract_first_product_json_ld(self, soup: BeautifulSoup) -> Optional[ScrapedData]:
+    def _extract_first_product_json_ld(self, soup: BeautifulSoup, html: str = "", domain: str = "") -> Optional[ScrapedData]:
         """Extracts the first valid Product schema from JSON-LD on any page."""
         scripts = soup.find_all("script", type="application/ld+json")
         for script in scripts:
@@ -2328,6 +2463,23 @@ class ScraperCascade:
                                             in_stock = False
 
                                         pspec = off.get("priceSpecification")
+                                        if not price_val and isinstance(pspec, dict):
+                                            p_sub = parse_numeric_price(pspec.get("price"))
+                                            if p_sub:
+                                                price_val = p_sub
+                                        vat_inc = off.get("valueAddedTaxIncluded")
+                                        if vat_inc is None and isinstance(pspec, dict):
+                                            vat_inc = pspec.get("valueAddedTaxIncluded")
+                                        elif vat_inc is None and isinstance(pspec, list):
+                                            for ps in pspec:
+                                                if isinstance(ps, dict) and "valueAddedTaxIncluded" in ps:
+                                                    vat_inc = ps.get("valueAddedTaxIncluded")
+                                                    break
+                                        if (vat_inc is False or str(vat_inc).lower() == "false") and price_val:
+                                            from app.scraper.vat_resolver import resolve_gross_price
+                                            gross_p = resolve_gross_price(price_val, html or str(soup), domain, curr)
+                                            if gross_p and gross_p > price_val:
+                                                price_val = gross_p
                                         if isinstance(pspec, dict):
                                             orig = parse_numeric_price(pspec.get("maxPrice") or pspec.get("originalPrice") or pspec.get("price"))
                                             if orig and price_val and orig > price_val:
@@ -2509,16 +2661,26 @@ class ScraperCascade:
             "temporarily out of stock",
             "item is out of stock",
             "we don't know when or if this item will be back in stock",
-            "cannot be shipped to your selected delivery location",
-            "no featured offers available"
         ]):
             in_stock = False
 
-        if soup.select_one("[data-testid='out-of-stock'], .out-of-stock, #outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        # "Cannot be shipped to your selected delivery location" / "no featured offers available" describe the place the request came from, not stock:
+        # recorded as ships_to_location (scraper/ship_signals.py) and stock stays unknown unless the same block also says the item is unavailable.
+        from app.scraper.ship_signals import location_notice_state, location_used_from_soup
+        _ships_to, _no_offer = location_notice_state(soup)
+        _oos_el = soup.select_one("[data-testid='out-of-stock'], .out-of-stock, #outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
+        if _oos_el is not None and (_ships_to is False or _no_offer) and not re.search(
+                r"currently unavailable|out of stock|back in stock|sold out", _oos_el.get_text(" ", strip=True), re.I):
+            _oos_el = None
+        if _oos_el is not None:
             in_stock = False
 
         # Disallow returning pure guessing: if no anchored price selector matched and the item is in_stock, return None
         if not price_val and in_stock:
+            if _ships_to is False and (title_text or "").strip():
+                # Nothing is priced here, but the page said where it was rendered for and that it cannot deliver there: that is the only fact kept (stock unknown).
+                return ScrapedData(title=title_text, price=None, currency=infer_currency_from_domain_or_text(domain, title_text or ""), ships_to_location=False,
+                                   location_used=location_used_from_soup(soup))
             return None
 
         # 3. Extract Image
@@ -2553,6 +2715,8 @@ class ScraperCascade:
             in_stock=in_stock,
             image_url=img_url,
             image_candidates=img_candidates,
+            ships_to_location=False if _ships_to is False else None,
+            location_used=location_used_from_soup(soup) if (_ships_to is False or _no_offer) else None,
         )
 
 
@@ -2591,6 +2755,14 @@ class ScraperCascade:
 
                 page.on("response", _on_response)
                 await page.goto(url, timeout=35000)
+
+                # Solve challenges / CAPTCHAs if detected on the page
+                if settings.ENABLE_CAPTCHA_SOLVING:
+                    try:
+                        from app.scraper.solvers.captcha_manager import captcha_manager
+                        await captcha_manager.solve_page(page, timeout_seconds=15.0)
+                    except Exception as solver_err:
+                        logger.debug(f"[L4A: Camoufox] CAPTCHA solving attempt error: {solver_err}")
                 try:
                     # JavaScript storefronts fetch the price after load: wait for the network to settle (bounded), then a short render pause
                     await page.wait_for_load_state("networkidle", timeout=8000)
@@ -2684,6 +2856,8 @@ class ScraperCascade:
                             page = context.pages[0] if context.pages else await context.new_page()
 
                             await ad_blocker.attach_to_playwright_page(page)
+                            from app.scraper.browser_pool import BrowserPoolManager
+                            await BrowserPoolManager.configure_page_optimizations(page, block_media=True)
                             await page.add_init_script(PERIMETERX_STEALTH_INIT_SCRIPT)
 
                             kasada_unlocked = asyncio.Event()
@@ -2699,11 +2873,16 @@ class ScraperCascade:
 
                             await page.goto(url, wait_until="domcontentloaded", timeout=25000)
 
-                            if nopecha_solver.is_configured:
-                                await nopecha_solver.solve_playwright_page(page, timeout_seconds=10.0)
+                            # CAPTCHA / challenge solving is ON (owner decision: automated CAPTCHA solving and bot evasion are explicitly allowed and enabled)
+                            if settings.ENABLE_CAPTCHA_SOLVING:
+                                from app.scraper.solvers.captcha_manager import captcha_manager
+                                try:
+                                    await captcha_manager.solve_page(page, timeout_seconds=15.0)
+                                except Exception as solver_err:
+                                    logger.debug(f"[L4B: Playwright] CAPTCHA solving attempt error: {solver_err}")
 
-                            if "newegg.com" in domain_netloc:
-                                await newegg_solver.solve_perimeterx_challenge(page)
+                                if "newegg.com" in domain_netloc:
+                                    await newegg_solver.solve_perimeterx_challenge(page)
 
                             await wait_for_interstitial_and_transition(
                                 page,
@@ -2829,3 +3008,12 @@ class ScraperCascade:
 
 
 scraper_cascade = ScraperCascade()
+
+
+async def scrape_url_only(url: str):
+    """One product page read with the plain URL engine only (no browser tiers, no third-party reader). Returns (ScrapedData | None, layer)."""
+    token = URL_ONLY.set(True)
+    try:
+        return await ScraperCascade().scrape(url)
+    finally:
+        URL_ONLY.reset(token)

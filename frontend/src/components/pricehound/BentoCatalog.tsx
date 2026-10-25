@@ -47,7 +47,7 @@ export const BentoCatalog: React.FC<BentoCatalogProps> = ({
             The <span className="font-serif font-normal italic text-emerald-300">Catalog</span>
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            Real-time price comparisons verified across 850 retailers. Live arbitrage margins update dynamically.
+            Prices as the stores showed them, with the date each was read.
           </p>
         </div>
       </Reveal>

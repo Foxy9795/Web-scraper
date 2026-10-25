@@ -1,0 +1,33 @@
+from typing import Any, Dict, List
+
+from fastapi import APIRouter, Depends, Query, Request
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.auth import get_current_user
+from app.core.database import get_db
+from app.core.rate_limit import limiter
+from app.models.store_product import StoreProduct
+from app.models.user import User
+from app.services.arrivals_sweep import sweep_status, top_feed
+
+router = APIRouter(prefix="/discover", tags=["Discover"])
+
+
+@router.get("/new-arrivals")
+@limiter.limit("30/minute")
+async def get_new_arrivals(
+    request: Request,
+    limit: int = Query(6, ge=1, le=6),
+    seen: List[str] = Query(default=[], description="Product links the caller already shows, so the next call returns different products"),
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """
+    The six best products that stores published or discounted and that are NOT tracked yet, from the always-on sweep of all registered stores' own catalogs
+    (`services/arrivals_sweep.py`): a real discount against the store's list price, a drop against the price seen before, scarcity (options already sold out)
+    and freshness decide the order. Prices are the store's own, in its own currency. Everything swept is saved, tracked or not.
+    """
+    tracked = {row[0] for row in (await db.execute(select(StoreProduct.url))).all() if row[0]}
+    items = top_feed(tracked, limit)
+    return {"items": items, "count": len(items), "sweep": sweep_status()}

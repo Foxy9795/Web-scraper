@@ -6,6 +6,7 @@ Zero new dependencies: uses httpx.AsyncClient to query the Gemini API directly.
 
 import os
 import re
+import time
 import json
 import logging
 from typing import Dict, Any, List, Optional
@@ -105,7 +106,7 @@ def ground_ai_result(parsed: Dict[str, Any], facts: Dict[str, Any], prompt_text:
         if parsed.get("recommendation") in ("BUY NOW", "DON'T BUY"):
             parsed["recommendation"] = "NEUTRAL"
         parsed["confidence_score"] = min(int(parsed.get("confidence_score", 40)), 40)
-        parsed["evidence_note"] = "Limited price history: Gemini's call was capped at NEUTRAL and no markup claim is allowed."
+        parsed["evidence_note"] = "Limited price history: the AI's call was capped at NEUTRAL and no markup claim is allowed."
     return parsed
 
 
@@ -122,6 +123,70 @@ class GoogleAIStudioService:
     def is_configured(self) -> bool:
         """Gemini is usable: not switched off (ENABLE_GEMINI) and a key is present."""
         return bool(settings.ENABLE_GEMINI and self.api_key and len(self.api_key.strip()) > 5)
+
+    def local_enabled(self) -> bool:
+        """A local small model is set up in the settings (whether Ollama is running is found out when it is asked)."""
+        return bool(settings.ENABLE_LOCAL_SLM and (settings.OLLAMA_MODEL or "").strip())
+
+    def ai_available(self) -> bool:
+        return self.local_enabled() or self.is_configured()
+
+    def local_model_running(self) -> Optional[str]:
+        """The local model's name when Ollama answers right now (checked at most every 30 s, 0.6 s timeout), else None."""
+        now = time.monotonic()
+        cached = getattr(self, "_local_probe", None)
+        if cached and now - cached[0] < 120:
+            return cached[1]
+        name = None
+        base = (settings.OLLAMA_URL or "").rstrip("/")
+        if self.local_enabled() and re.match(r"^https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$", base, re.I):
+            try:
+                if httpx.get(f"{base}/api/tags", timeout=0.25).status_code == 200:
+                    name = settings.OLLAMA_MODEL.strip()
+            except Exception:
+                name = None
+        self._local_probe = (now, name)
+        return name
+
+    async def _generate_local(self, prompt: str, temperature: float = 0.1, timeout: float = 90.0) -> tuple[Optional[str], str]:
+        """Asks the local Ollama model for JSON. Returns (raw_json_text, "ollama:<model>") or (None, reason). Never leaves the loopback address."""
+        base = (settings.OLLAMA_URL or "").rstrip("/")
+        if not re.match(r"^https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$", base, re.I):
+            return None, "local-url-not-loopback"
+        model = settings.OLLAMA_MODEL.strip()
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                resp = await client.post(f"{base}/api/generate", json={
+                    "model": model, "prompt": prompt, "stream": False, "format": "json",
+                    "options": {"temperature": temperature, "num_predict": 600},
+                })
+            if resp.status_code == 404:
+                # Dynamic local model fallback: auto-detect any installed generative model
+                try:
+                    tags_resp = await client.get(f"{base}/api/tags", timeout=1.0)
+                    if tags_resp.status_code == 200:
+                        models = [m.get("name") for m in tags_resp.json().get("models", []) if m.get("name")]
+                        gen_models = [m for m in models if "embed" not in m.lower()]
+                        if gen_models:
+                            alt_model = gen_models[0]
+                            logger.info("Ollama model %s not found; falling back to installed local model %s", model, alt_model)
+                            alt_resp = await client.post(f"{base}/api/generate", json={
+                                "model": alt_model, "prompt": prompt, "stream": False, "format": "json",
+                                "options": {"temperature": temperature, "num_predict": 600},
+                            })
+                            if alt_resp.status_code == 200:
+                                alt_text = (alt_resp.json().get("response") or "").strip()
+                                return (alt_text, f"ollama:{alt_model}") if alt_text else (None, "local-empty")
+                except Exception:
+                    pass
+                return None, "local-model-missing"
+            if resp.status_code != 200:
+                return None, "local-error"
+            text = (resp.json().get("response") or "").strip()
+            return (text, f"ollama:{model}") if text else (None, "local-empty")
+        except Exception as exc:
+            logger.info("Local model not reachable at %s: %s", base, exc)
+            return None, "local-unreachable"
 
     def calls_left_today(self) -> int:
         return self.budget.remaining() if self.is_configured() else 0
@@ -182,7 +247,11 @@ class GoogleAIStudioService:
         """Built-in rules, no network. Honest about thin history: without at least 3 readings spread over 7 days it makes no buy/wait call and flags no fake discount."""
         discount_pct = round(((original_price - current_price) / original_price) * 100, 1) if original_price and original_price > current_price else 0.0
         enough = history_points >= 3 and history_days >= 7
-        if enough:
+        no_price = not current_price or current_price <= 0
+        if no_price:
+            advice, confidence, fake = "NEUTRAL", 0, False
+            verdict = "No store has this item available right now, so there is no price to judge. It will be checked again when a store lists it."
+        elif enough:
             at_lowest = bool(lowest_price and current_price <= lowest_price * 1.02)
             advice = "BUY NOW" if (discount_pct >= 20 or at_lowest) else "WAIT"
             verdict = f"Priced {discount_pct}% below the store's list price, based on {history_points} price readings over {history_days:.0f} days across {store_count} store(s)."
@@ -192,18 +261,20 @@ class GoogleAIStudioService:
             advice, confidence, fake = "NEUTRAL", 30, False
             verdict = f"Only {history_points} price reading(s) over {history_days:.0f} day(s) so far: not enough history to say whether this is a good price or a real discount."
         return {
-            "configured": self.is_configured(),
+            "configured": self.ai_available(),
             "ai_used": False,
-            "ai_available": self.is_configured(),
+            "ai_available": self.ai_available(),
             "ai_calls_left_today": self.calls_left_today(),
+            "gemini_configured": self.is_configured(),
+            "local_model": self.local_model_running(),
             "recommendation": advice,
             "verdict": verdict,
             "confidence_score": confidence,
             "is_fake_discount": fake,
             "key_takeaways": [
-                f"Current price: {currency} {current_price:.2f}",
-                f"Lowest recorded: {currency} {lowest_price:.2f}" if lowest_price else "No price history yet",
-                f"Stores tracking it: {store_count}",
+                "Not available in any store right now" if no_price else f"Current price: {currency} {current_price:.2f}",
+                f"Lowest recorded: {currency} {lowest_price:.2f}" if (lowest_price and not no_price) else "No price history for the stores that have it" if not no_price else "No price is shown while a store cannot sell it",
+                f"Stores with a verified price: {store_count}",
             ],
             "model_used": "built-in rules",
         }
@@ -211,7 +282,8 @@ class GoogleAIStudioService:
     def cached_or_heuristic(self, rating: Optional[float] = None, review_count: Optional[int] = None, **facts: Any) -> Dict[str, Any]:
         """What the product page shows without calling Gemini: a cached AI answer for the same facts if one exists, else the built-in rules."""
         key_facts = {k: (round(v, 2) if isinstance(v, float) else v) for k, v in facts.items()}
-        hit = self.cache.get(ResultCache.key(model=self.model, rating=rating, review_count=review_count, **key_facts)) if self.is_configured() else None
+        model_name = f"ollama:{settings.OLLAMA_MODEL.strip()}" if self.local_enabled() else self.model
+        hit = self.cache.get(ResultCache.key(model=model_name, rating=rating, review_count=review_count, **key_facts)) if self.ai_available() else None
         if hit is not None:
             return {**hit, "from_cache": True, "ai_available": True, "ai_calls_left_today": self.calls_left_today()}
         return self.heuristic_deal(**facts)
@@ -237,9 +309,11 @@ class GoogleAIStudioService:
         """
         facts = dict(title=title, current_price=current_price, original_price=original_price, lowest_price=lowest_price, highest_price=highest_price,
                      store_count=store_count, currency=currency, history_points=history_points, history_days=history_days)
-        if not use_ai or not self.is_configured():
+        if not use_ai or not self.ai_available():
             return self.heuristic_deal(**facts)
-        cache_key = ResultCache.key(model=self.model, rating=rating, review_count=review_count, **{k: (round(v, 2) if isinstance(v, float) else v) for k, v in facts.items()})
+        use_local = self.local_enabled()
+        cache_model = f"ollama:{settings.OLLAMA_MODEL.strip()}" if use_local else self.model
+        cache_key = ResultCache.key(model=cache_model, rating=rating, review_count=review_count, **{k: (round(v, 2) if isinstance(v, float) else v) for k, v in facts.items()})
         hit = self.cache.get(cache_key)
         if hit is not None:
             return {**hit, "from_cache": True, "ai_calls_left_today": self.calls_left_today()}
@@ -268,14 +342,18 @@ Return ONLY valid JSON matching this schema:
   "key_takeaways": ["point 1", "point 2", "point 3"]
 }}"""
 
-        raw_text, winning_model = await self._generate_content(prompt, temperature=0.2, timeout=12.0)
+        if use_local:
+            raw_text, winning_model = await self._generate_local(prompt)
+        else:
+            raw_text, winning_model = await self._generate_content(prompt, temperature=0.2, timeout=12.0)
+        who = "The local model" if use_local else "Gemini"
         if raw_text:
             try:
                 parsed = ground_ai_result(_sanitize_analysis(json.loads(raw_text)), facts, prompt)
                 if parsed is None:
-                    logger.info("Gemini answer discarded as ungrounded: %s", raw_text[:400])
+                    logger.info("%s answer discarded as ungrounded: %s", who, raw_text[:400])
                     result = self.heuristic_deal(**facts)
-                    result["verdict"] += " (Gemini's answer quoted figures that are not in your data, so it was discarded.)"
+                    result["verdict"] += f" ({who}'s answer quoted figures that are not in your data, so it was discarded.)"
                     result["ai_rejected"] = True
                     return result
                 parsed["configured"] = True
@@ -289,7 +367,13 @@ Return ONLY valid JSON matching this schema:
 
         # Gemini was not reachable, or today's budget is spent: answer with the built-in rules and say so (never cache this)
         result = self.heuristic_deal(**facts)
-        result["verdict"] += " (Gemini could not be used just now: " + ("the daily call budget is spent." if winning_model == "budget-exhausted" else "it was unreachable.") + ")"
+        reasons = {
+            "budget-exhausted": "the daily call budget is spent.",
+            "local-unreachable": "Ollama is not running on this computer. Start it, or run `ollama serve`.",
+            "local-model-missing": f"the model is not installed. Run `ollama pull {settings.OLLAMA_MODEL}`.",
+            "local-url-not-loopback": "OLLAMA_URL must point to this computer.",
+        }
+        result["verdict"] += f" ({who} could not be used just now: " + reasons.get(winning_model, "it did not answer.") + ")"
         return result
 
     async def parse_smart_search(self, natural_query: str) -> Dict[str, Any]:

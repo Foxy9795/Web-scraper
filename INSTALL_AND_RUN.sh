@@ -62,7 +62,7 @@ echo "   Frontend verified!"
 
 # 5. Make sure an older copy is not still holding the ports (it would keep answering instead of this one)
 port_busy() { (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep -qE "[:.]$1[[:space:]]"; }
-for p in 8000 3000; do
+for p in 8010 3000; do
     if port_busy "$p"; then
         echo ""
         echo "[ERROR] Port $p is already in use, most likely by an older PriceHound that is still running."
@@ -75,12 +75,12 @@ done
 echo ""
 echo "=============================================================================="
 echo "  🚀 Starting Servers..."
-echo "  Backend: http://127.0.0.1:8000"
+echo "  Backend: http://127.0.0.1:8010"
 echo "  Frontend: http://localhost:3000"
 echo "=============================================================================="
 
 cd "$DIR/backend"
-.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload &
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8010 --reload &
 BACKEND_PID=$!
 
 cd "$DIR/frontend"

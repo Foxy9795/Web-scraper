@@ -70,6 +70,10 @@ The registry (`browser_tools.py`) orders tools by this data, puts a vendor's bes
 | Binary runner | `app/scraper/binary_tools.py` | Same discipline for Moli, Katana, GoSpider. |
 | Gemini Reader | `app/scraper/gemini_reader.py` | Last resort for a page that is real but whose price no extractor found. Off by default (`ENABLE_GEMINI_READER`). The model must quote the price verbatim from the page, the number must match the quote, the title must overlap the product, instalment and per-unit prices are rejected, and it goes through the existing budget cap. It confirms a reading from the page; it never supplies one. |
 | API Miner (in progress) | `ToolResult.network`, `Scout.captured_responses` | Scout now returns each captured JSON response with its URL, the raw material for replaying a store's own product endpoint over plain HTTP. |
+| Universal CAPTCHA Solver | `app/scraper/solvers/universal_captcha_solver.py` | Universal challenge solver: zero-API local solving (audio speech-to-text, OpenCV puzzle slider matching, neural OCR denoising, minimum-jerk kinematics) and cascading external token failovers (NopeCHA, CapSolver, 2Captcha, AntiCaptcha). Fully enabled (`ENABLE_CAPTCHA_SOLVING=true`). |
+| Local OCR & Math Solver | `app/scraper/solvers/local_ocr_solver.py` | Completely offline image CAPTCHA solver and arithmetic question evaluator. Uses morphological Otsu preprocessors, AmazonCaptcha neural net, and Tesseract. |
+| Audio CAPTCHA Solver | `app/scraper/solvers/audio_solver.py` | Offline speech recognition solver for reCAPTCHA v2 / Enterprise and hCaptcha audio accessibility challenges. |
+| CAPTCHA Manager | `app/scraper/solvers/captcha_manager.py` | Central manager that orchestrates challenge detection and automated resolution across browser pages (Camoufox, Playwright, Patchright, Edge). |
 
 ### Added in the second round (each run for real by `backend/scripts/verify_tools.py`)
 

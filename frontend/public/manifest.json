@@ -1,11 +1,11 @@
 {
-  "name": "PriceHound Gen 6 — Autonomous Price Intelligence",
+  "name": "PriceHound",
   "short_name": "PriceHound",
   "description": "Multi-store price tracking, comparison matrix, and deal intelligence platform.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#10b981",
+  "background_color": "#08080a",
+  "theme_color": "#a78bfa",
   "icons": [
     {
       "src": "/icon-192.png",

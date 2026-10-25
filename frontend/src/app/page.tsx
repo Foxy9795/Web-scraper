@@ -5,10 +5,11 @@ import HomeClient from "./HomeClient";
 export const metadata: Metadata = {
   title: "PriceHound | Your tracked prices",
   description:
-    "The products you follow, the lowest price right now, and the price history PriceHound has recorded.",
+    "The products you track, the price each store showed, and when it was read.",
   openGraph: {
     title: "PriceHound | Your tracked prices",
-    description: "Track the price of the things you want to buy and see how it has moved.",
+    description:
+      "Track prices live across Amazon, Walmart, Target, Newegg, Nike, Flipkart and 850+ retailers.",
     type: "website",
   },
 };

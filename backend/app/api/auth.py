@@ -102,11 +102,15 @@ async def _get_or_create_guest_user(db: AsyncSession) -> User:
         except Exception:
             await db.rollback()
             user = (await db.execute(stmt)).scalar_one_or_none()
-    elif verify_password(_LEGACY_DEFAULT_ADMIN_PASSWORD, user.hashed_password):
+    elif user.hashed_password not in _LEGACY_CHECKED_HASHES and verify_password(_LEGACY_DEFAULT_ADMIN_PASSWORD, user.hashed_password):
         user.hashed_password = get_password_hash(secrets.token_urlsafe(48))
         await db.commit()
+    else:
+        _LEGACY_CHECKED_HASHES.add(user.hashed_password)      # a bcrypt check costs ~230 ms: each stored hash is tested once per process, not on every request
     return user
 
+
+_LEGACY_CHECKED_HASHES: set = set()
 
 # Backwards-compatible alias for older imports.
 _get_or_create_root_admin = _get_or_create_guest_user
@@ -166,6 +170,17 @@ async def get_current_user_or_api_key(
             detail="Invalid or revoked API key."
         )
     return await get_current_user(token=token, db=db)
+
+
+async def get_explicit_user_or_api_key(
+    request: Request,
+    token: Optional[str] = Depends(optional_oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Like get_current_user_or_api_key but never falls back to the local guest: personal data (the developer API) needs an API key or a login."""
+    if not (request.headers.get("X-API-Key") or request.query_params.get("api_key") or token):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="This needs an API key (X-API-Key header) or a login.")
+    return await get_current_user_or_api_key(request=request, token=token, db=db)
 
 
 async def _user_from_api_key(api_key: str, db: AsyncSession) -> Optional[User]:

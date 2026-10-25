@@ -1,0 +1,120 @@
+"""
+puzzle_solver.py — Slide & Puzzle CAPTCHA Solver for PriceHound Gen 5.
+Inspired by vsmutok/PuzzleCaptchaSolver, Vinyzu/Botright, and techinz/playwright-captcha.
+
+Solves slider puzzles (DataDome, GeeTest, TikTok, Binance) via edge convolution
+and humanized Bezier mouse dragging in Playwright and Camoufox.
+"""
+
+import math
+import random
+import asyncio
+import logging
+from typing import Optional
+from PIL import Image, ImageFilter
+import io
+
+logger = logging.getLogger("pricehound.puzzle_solver")
+
+
+def compute_puzzle_offset(background_bytes: bytes, piece_bytes: Optional[bytes] = None) -> int:
+    """
+    Analyzes the background image using PIL edge detection and gradient variance
+    to find the x-coordinate of the puzzle notch.
+    """
+    try:
+        bg_img = Image.open(io.BytesIO(background_bytes)).convert("L")
+        width, height = bg_img.size
+
+        # Find edges in background
+        edges = bg_img.filter(ImageFilter.FIND_EDGES)
+        edge_data = edges.load()
+
+        # Vertical band scan (typically puzzle notches are in middle 60% of height and x > 60px)
+        min_y = int(height * 0.2)
+        max_y = int(height * 0.8)
+        min_x = 60
+        max_x = width - 40
+
+        x_edge_scores = [0] * width
+        for x in range(min_x, max_x):
+            score = 0
+            for y in range(min_y, max_y):
+                pixel = edge_data[x, y]
+                if pixel > 120:  # High contrast edge
+                    score += pixel
+            x_edge_scores[x] = score
+
+        # Find peak edge concentration with smoothing
+        smoothed = [0] * width
+        window = 5
+        for x in range(min_x + window, max_x - window):
+            smoothed[x] = sum(x_edge_scores[x - window:x + window])
+
+        best_x = max(range(min_x, max_x), key=lambda x: smoothed[x])
+        logger.info(f"[PuzzleSolver] Computed puzzle notch offset at X={best_x}")
+        return best_x
+    except Exception as e:
+        logger.debug(f"[PuzzleSolver] Image analysis error: {e}")
+        return int(width * 0.5) if "width" in locals() else 150
+
+
+async def humanized_drag_and_drop(page, handle_selector: str, target_offset_x: int):
+    """
+    Simulates human drag physics with acceleration, deceleration, subtle vertical wobble,
+    and slight overshoot/correction (inspired by Botright & SeleniumBase).
+    """
+    try:
+        handle = await page.query_selector(handle_selector)
+        if not handle:
+            return False
+
+        box = await handle.bounding_box()
+        if not box:
+            return False
+
+        start_x = box["x"] + box["width"] / 2
+        start_y = box["y"] + box["height"] / 2
+
+        # 1. Hover & Mouse Down
+        await page.mouse.move(start_x, start_y)
+        await asyncio.sleep(random.uniform(0.1, 0.25))
+        await page.mouse.down()
+        await asyncio.sleep(random.uniform(0.08, 0.15))
+
+        # 2. Compute motion trajectory with overshoot
+        overshoot = random.randint(3, 8)
+        total_distance = target_offset_x + overshoot
+        steps = random.randint(22, 35)
+
+        for i in range(steps):
+            t = (i + 1) / float(steps)
+            # Cubic ease-out
+            eased = 1 - (1 - t)**3
+            target_step_x = start_x + (total_distance * eased)
+            # Micro-wobble on Y axis (human hand instability)
+            wobble_y = start_y + math.sin(t * math.pi * 3) * random.uniform(0.5, 2.0)
+
+            await page.mouse.move(target_step_x, wobble_y)
+            await asyncio.sleep(random.uniform(0.01, 0.025))
+
+        # Brief hesitation at overshoot
+        await asyncio.sleep(random.uniform(0.1, 0.2))
+
+        # 3. Correction back to target offset
+        correction_steps = random.randint(4, 7)
+        for j in range(correction_steps):
+            c_t = (j + 1) / float(correction_steps)
+            back_x = (start_x + total_distance) - (overshoot * c_t)
+            await page.mouse.move(back_x, start_y)
+            await asyncio.sleep(random.uniform(0.015, 0.03))
+
+        # 4. Release mouse
+        await asyncio.sleep(random.uniform(0.1, 0.2))
+        await page.mouse.up()
+        await asyncio.sleep(random.uniform(0.5, 1.0))
+        logger.info(f"[PuzzleSolver] Successfully completed human drag to {target_offset_x}px")
+        return True
+    except Exception as e:
+        logger.debug(f"[PuzzleSolver] Drag error: {e}")
+        return False

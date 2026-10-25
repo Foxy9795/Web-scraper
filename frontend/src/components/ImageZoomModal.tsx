@@ -60,14 +60,10 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
   }, []);
 
   const handleZoomOut = useCallback(() => {
-    setScale((prev) => {
-      const next = Math.max(prev - 0.5, 1);
-      if (next === 1) {
-        setPosition({ x: 0, y: 0 });
-      }
-      return next;
-    });
-  }, []);
+    const next = Math.max(scale - 0.5, 1);
+    setScale(next);
+    if (next === 1) setPosition({ x: 0, y: 0 });
+  }, [scale]);
 
   const handleResetZoom = useCallback(() => {
     setScale(1);
@@ -96,15 +92,9 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (e.deltaY < 0) {
-      setScale((prev) => Math.min(prev + 0.25, 4));
-    } else {
-      setScale((prev) => {
-        const next = Math.max(prev - 0.25, 1);
-        if (next === 1) setPosition({ x: 0, y: 0 });
-        return next;
-      });
-    }
+    const next = e.deltaY < 0 ? Math.min(scale + 0.25, 4) : Math.max(scale - 0.25, 1);
+    setScale(next);
+    if (next === 1) setPosition({ x: 0, y: 0 });
   };
 
   // Drag to pan
@@ -117,23 +107,75 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
     });
   };
 
+  const panTo = (clientX: number, clientY: number, viewport: HTMLElement) => {
+    // The image can be dragged by the part of it that sticks out of the viewport, never further.
+    const maxX = (viewport.clientWidth * (scale - 1)) / 2;
+    const maxY = (viewport.clientHeight * (scale - 1)) / 2;
+    setPosition({
+      x: Math.max(Math.min(clientX - dragStart.x, maxX), -maxX),
+      y: Math.max(Math.min(clientY - dragStart.y, maxY), -maxY),
+    });
+  };
+
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDragging || scale <= 1) return;
-    const maxPan = (scale - 1) * 350;
-    const newX = Math.max(Math.min(e.clientX - dragStart.x, maxPan), -maxPan);
-    const newY = Math.max(Math.min(e.clientY - dragStart.y, maxPan), -maxPan);
-    setPosition({ x: newX, y: newY });
+    panTo(e.clientX, e.clientY, e.currentTarget as HTMLElement);
+  };
+
+  // One finger pans a zoomed image; the + / - buttons and a double tap zoom.
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (scale <= 1 || e.touches.length !== 1) return;
+    setIsDragging(true);
+    setDragStart({ x: e.touches[0].clientX - position.x, y: e.touches[0].clientY - position.y });
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging || scale <= 1 || e.touches.length !== 1) return;
+    panTo(e.touches[0].clientX, e.touches[0].clientY, e.currentTarget as HTMLElement);
   };
 
   const handleMouseUp = () => {
     setIsDragging(false);
   };
 
+  useEffect(() => {
+    if (!isDragging) return;
+    const stop = () => setIsDragging(false);
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("touchend", stop);
+    window.addEventListener("blur", stop);
+    return () => {
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("touchend", stop);
+      window.removeEventListener("blur", stop);
+    };
+  }, [isDragging]);
+
   // Keyboard navigation & zoom shortcuts
   useEffect(() => {
     if (!isOpen) return;
 
+    const trigger = document.activeElement as HTMLElement | null;
+    containerRef.current?.querySelector<HTMLElement>('button[aria-label="Close zoom viewer"]')?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Tab" && containerRef.current) {
+        const items = Array.from(containerRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])"));
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        } else if (!containerRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+        return;
+      }
       if (e.key === "Escape") {
         onClose();
       } else if (e.key === "ArrowLeft") {
@@ -150,7 +192,10 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      trigger?.focus?.();      // back to the button that opened the viewer
+    };
   }, [isOpen, onClose, handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleResetZoom]);
 
   // Lock body scroll while modal is open
@@ -184,17 +229,20 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-black/95 backdrop-blur-2xl text-white select-none animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Zoomed product image"
+      className="fixed inset-0 z-50 flex flex-col justify-between max-w-full overflow-hidden bg-black/95 backdrop-blur-2xl text-white select-none animate-in fade-in duration-200"
       onMouseUp={handleMouseUp}
     >
       {/* Top Header Controls Bar */}
       <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/10 bg-black/40 backdrop-blur-md z-30">
-        <div className="flex items-center gap-3 overflow-hidden pr-4">
-          <div className="flex flex-col">
-            <span className="text-xs text-zinc-400 font-mono uppercase tracking-wider">
+        <div className="flex items-center gap-3 overflow-hidden pr-4 min-w-0">
+          <div className="flex flex-col min-w-0">
+            <span className="hidden sm:block text-xs text-zinc-400 font-mono uppercase tracking-wider">
               High-Resolution Zoom &bull; {category || "Product Image"}
             </span>
-            <h2 className="text-sm sm:text-base font-bold text-white truncate max-w-md sm:max-w-xl">
+            <h2 className="text-sm sm:text-base font-bold text-white truncate max-w-[40vw] sm:max-w-xl">
               {productTitle}
             </h2>
           </div>
@@ -255,7 +303,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
             type="button"
             aria-label="Close zoom viewer"
             onClick={onClose}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 flex items-center justify-center transition-all hover:scale-105 active:scale-95 ml-2"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-full bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 border border-rose-500/30 flex items-center justify-center transition-all hover:scale-105 active:scale-95 ml-2"
           >
             <X className="w-4 h-4" />
           </button>
@@ -268,7 +316,11 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
         onWheel={handleWheel}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleMouseUp}
         style={{
+          touchAction: scale > 1 ? "none" : "pan-y",
           cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in",
         }}
       >

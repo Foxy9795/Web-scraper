@@ -20,6 +20,13 @@ from app.scraper.fetch_policy import get_with_retry
 from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.official_api")
+
+API_HEADERS = {
+    "Accept": "application/json",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
 OFFICIAL_API = "OFFICIAL_API"
 
 
@@ -61,7 +68,7 @@ def parse_bestbuy_ca_product(payload: Dict[str, Any], sku: str, url: str) -> Opt
         data.in_stock, data.in_stock_known = True, True
     elif availability in ("soldoutonline", "outofstock", "notavailable"):
         data.in_stock, data.in_stock_known = False, True
-        data.price, data.original_price = None, None
+        # Note: retain data.price so out-of-stock items still display their listed price with an (Out of stock) badge
     else:
         data.in_stock_known = False   # pre-order / coming soon / not stated
     return data

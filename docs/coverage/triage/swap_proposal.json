@@ -1,0 +1,413 @@
+{
+ "note": "34 live replacement stores, each priced through the scraper (trust gate) on 2026-10-18; none are in CANONICAL_STORES. Excluded after measuring: kyliecosmetics.com (localised to INR), outdoorvoices.com and peakdesign.com (page price differs from feed's first variant). NOTE: the 34 closed/no-online stores were already swapped on 2026-10-17 (swap_applied_2026-10-17.json); only akkogear.com and omsystem.com (NO_SHOP) remain in the registry, plus the swap candidates in discovery_report.md.",
+ "stores": [
+  {
+   "name": "Allbirds",
+   "domain": "allbirds.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://allbirds.com/products/womens-allbirds-flip-flop-dusty-pink"
+   ],
+   "measured_price": 25.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Fashion Nova",
+   "domain": "fashionnova.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://fashionnova.com/products/hot-holy-nun-2-piece-costume-set-fncolorname-black-white"
+   ],
+   "measured_price": 19.99,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Ritual",
+   "domain": "ritual.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://ritual.com/products/postpartum-support-starter-set"
+   ],
+   "measured_price": 128.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Death Wish Coffee",
+   "domain": "deathwishcoffee.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://deathwishcoffee.com/products/chaos-and-coffee-pet-tag-set"
+   ],
+   "measured_price": 10.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Magic Spoon",
+   "domain": "magicspoon.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://magicspoon.com/products/variety-6-all-the-treats-bowl-6-boxes-16-cereal-treats-4-boxes"
+   ],
+   "measured_price": 100.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Taylor Stitch",
+   "domain": "taylorstitch.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://taylorstitch.com/products/long-haul-jacket-in-faded-black-washed-moleskin-2610"
+   ],
+   "measured_price": 248.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Chubbies",
+   "domain": "chubbies.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://chubbies.com/products/the-party-starters-5-5-party-short"
+   ],
+   "measured_price": 35.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Vessi",
+   "domain": "vessi.com",
+   "country": "CA",
+   "pinned_urls": [
+    "https://vessi.com/products/mens-stormburst-high-top-light-grey-mid-grey"
+   ],
+   "measured_price": 190.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Rothys",
+   "domain": "rothys.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://rothys.com/products/womens-pointed-toe-flat-deep-sea-mesh"
+   ],
+   "measured_price": 109.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Pura Vida Bracelets",
+   "domain": "puravidabracelets.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://puravidabracelets.com/products/necklace-charm-set"
+   ],
+   "measured_price": 58.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Mvmt Watches",
+   "domain": "mvmt.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://mvmt.com/products/odyssey-ii-ceramic-fusion-grey-40mm-28000461"
+   ],
+   "measured_price": 144.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Native Union",
+   "domain": "nativeunion.com",
+   "country": "GB",
+   "pinned_urls": [
+    "https://nativeunion.com/products/pop-phone-mirror-limited-edition"
+   ],
+   "measured_price": 49.99,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Vollebak",
+   "domain": "vollebak.com",
+   "country": "GB",
+   "pinned_urls": [
+    "https://vollebak.com/products/planet-earth-hat-3-khaki-edition"
+   ],
+   "measured_price": 295.0,
+   "currency": "GBP",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Pipsnacks",
+   "domain": "pipsnacks.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://pipsnacks.com/products/sea-salt-corn-dippers-snack-size-1-75-oz-24-count"
+   ],
+   "measured_price": 40.0,
+   "currency": "USD",
+   "class": "DOM_CORROBORATED",
+   "source": "PAGE_DOM"
+  },
+  {
+   "name": "Ugmonk",
+   "domain": "ugmonk.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://ugmonk.com/products/analog-archive-silver-aluminum"
+   ],
+   "measured_price": 129.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Princess Polly",
+   "domain": "us.princesspolly.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://us.princesspolly.com/products/tynen-baggy-longline-sweatshorts-grey-marle"
+   ],
+   "measured_price": 55.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Rhode Skin",
+   "domain": "rhodeskin.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://rhodeskin.com/products/spotwear-strawberry"
+   ],
+   "measured_price": 16.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Nuzest",
+   "domain": "nuzest.com",
+   "country": "AU",
+   "pinned_urls": [
+    "https://nuzest.com/products/protein-greens-berries"
+   ],
+   "measured_price": 31.99,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Oodie",
+   "domain": "theoodie.com",
+   "country": "AU",
+   "pinned_urls": [
+    "https://theoodie.com/products/space-black-oodie"
+   ],
+   "measured_price": 59.0,
+   "currency": "AUD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Culture Kings",
+   "domain": "culturekings.com",
+   "country": "AU",
+   "pinned_urls": [
+    "https://culturekings.com/products/mnml-ultra-offset-button-denim-shorts-black"
+   ],
+   "measured_price": 78.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Frank And Oak",
+   "domain": "frankandoak.com",
+   "country": "CA",
+   "pinned_urls": [
+    "https://frankandoak.com/products/mens-woven-shirt-rum-raisin-2mwc0029fe-raisin"
+   ],
+   "measured_price": 109.0,
+   "currency": "CAD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Manitobah",
+   "domain": "manitobah.ca",
+   "country": "CA",
+   "pinned_urls": [
+    "https://manitobah.ca/products/diamond-witney-moccasins-tan-ladies-9"
+   ],
+   "measured_price": 575.0,
+   "currency": "CAD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Boody",
+   "domain": "boody.com",
+   "country": "AU",
+   "pinned_urls": [
+    "https://boody.com/products/ultralyte-g-string-shell"
+   ],
+   "measured_price": 18.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Knix",
+   "domain": "knix.com",
+   "country": "CA",
+   "pinned_urls": [
+    "https://knix.com/products/light-leakproof-ultrathin-no-show-thong-last-call-1"
+   ],
+   "measured_price": 15.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Birdy Grey",
+   "domain": "birdygrey.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://birdygrey.com/products/alex-matte-satin-dress-pale-yellow-rococo-floral"
+   ],
+   "measured_price": 139.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Supergoop",
+   "domain": "supergoop.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://supergoop.com/products/play-mist-spf-50-trio"
+   ],
+   "measured_price": 72.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Harney And Sons",
+   "domain": "harney.com",
+   "country": "US",
+   "pinned_urls": [
+    "https://harney.com/products/superior-ceremonial-matcha-1-lb-bag"
+   ],
+   "measured_price": 69.0,
+   "currency": "USD",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Teabox",
+   "domain": "teabox.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://teabox.com/products/chai-montage-special-edition"
+   ],
+   "measured_price": 5202.24,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Bluorng",
+   "domain": "bluorng.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://bluorng.com/products/black-basic-polo-t-shirt"
+   ],
+   "measured_price": 4700.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Nobero",
+   "domain": "nobero.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://nobero.com/products/wanderer"
+   ],
+   "measured_price": 2599.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Neeman's",
+   "domain": "neemans.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://neemans.com/products/purewhoosh-duo-glides-brown"
+   ],
+   "measured_price": 1499.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Rustorange",
+   "domain": "rustorange.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://rustorange.com/products/solitaire-kota-doria-cotton-dress-black"
+   ],
+   "measured_price": 5199.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Bonkers Corner",
+   "domain": "bonkerscorner.com",
+   "country": "IN",
+   "pinned_urls": [
+    "https://bonkerscorner.com/products/pink-wrinkle-free-shirt"
+   ],
+   "measured_price": 1699.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  },
+  {
+   "name": "Libas",
+   "domain": "libas.in",
+   "country": "IN",
+   "pinned_urls": [
+    "https://libas.in/products/libas-taupe-embellished-tissue-saree-1105076p"
+   ],
+   "measured_price": 2219.0,
+   "currency": "INR",
+   "class": "STRUCTURED_OK",
+   "source": "PAGE_STRUCTURED"
+  }
+ ]
+}

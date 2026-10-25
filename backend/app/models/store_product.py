@@ -59,6 +59,8 @@ class StoreProduct(Base, TimestampMixin):
     stock_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     # What the page stated besides the price (scraper/offer_details.py). NULL = not stated, never a default.
     condition: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    market_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)      # what the store showed for the person's country, by country (services/market_views.py)
+    condition_grade: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)      # "very good", "acceptable"... as the store words it (only for used / refurbished)
     seller_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     seller_type: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     shipping_cost: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -72,6 +74,22 @@ class StoreProduct(Base, TimestampMixin):
     unit_price_text: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
     subscription_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     availability_detail: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)
+    other_offer_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    return_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)            # the return window the store's structured data states
+    return_policy_text: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    delivery_min_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)     # handling + transit time the store states (not for a particular address)
+    delivery_max_days: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # What the store's page showed in the USER'S browser for the delivery location set there (extension only): text, the location shown, when, and
+    # whether the page said it cannot deliver there. Never computed, never copied from another location.
+    delivery_text: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    delivery_location_text: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    delivery_observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    ships_to_postal: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # Server-side reading (scraper/ship_signals.py): False = the page said it cannot be delivered to `location_used` (the place the request was rendered for);
+    # NULL = unknown. It is not a stock fact: a can't-ship notice leaves stock unknown instead of marking the item out of stock.
+    ships_to_location: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    location_used: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    variants_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)   # variants / volume tiers the page declared (services/variants_store.py)
 
     def __init__(self, **kwargs):
         if "price" in kwargs and "current_price" not in kwargs:

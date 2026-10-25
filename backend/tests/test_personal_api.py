@@ -89,3 +89,9 @@ async def test_personal_api_key_lifecycle(client, db_session):
     # 7. Verify revoked key is rejected
     rej_res = await client.get("/api/v1/data/history", headers={"X-API-Key": api_key})
     assert rej_res.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_personal_data_needs_an_explicit_key_or_login_even_in_guest_mode(client):
+    res = await client.get("/api/v1/data/history")
+    assert res.status_code == 401

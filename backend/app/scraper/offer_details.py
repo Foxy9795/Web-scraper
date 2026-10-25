@@ -29,6 +29,7 @@ from app.scraper.price_sanitizer import UniversalPriceSanitizer, strip_related_c
 # (field, SQL type) for the store_products migration and for copy_offer_details
 OFFER_DETAIL_COLUMNS: Tuple[Tuple[str, str], ...] = (
     ("condition", "VARCHAR(16)"),
+    ("condition_grade", "VARCHAR(24)"),
     ("seller_name", "VARCHAR(120)"),
     ("seller_type", "VARCHAR(16)"),
     ("shipping_cost", "FLOAT"),
@@ -42,10 +43,21 @@ OFFER_DETAIL_COLUMNS: Tuple[Tuple[str, str], ...] = (
     ("unit_price_text", "VARCHAR(60)"),
     ("subscription_price", "FLOAT"),
     ("availability_detail", "VARCHAR(24)"),
+    ("other_offer_price", "FLOAT"),
+    ("return_days", "INTEGER"),
+    ("return_policy_text", "VARCHAR(200)"),
+    ("delivery_min_days", "INTEGER"),
+    ("delivery_max_days", "INTEGER"),
 )
 OFFER_DETAIL_FIELDS = tuple(name for name, _ in OFFER_DETAIL_COLUMNS)
 
 _MAX_SHIPPING = 500.0
+_LOW_VALUE_CURRENCIES = {"INR", "JPY", "KRW", "IDR", "VND", "CLP", "HUF", "PKR", "BDT", "LKR", "NGN", "KES", "COP", "CRC", "TWD", "RUB", "PHP", "THB", "ARS"}
+
+
+def _max_shipping(currency: str) -> float:
+    """A shipping fee above this is read as a mistake, not a fee. Scaled up for currencies whose unit is worth a cent or less (INR 3,401 is normal freight)."""
+    return 100000.0 if (currency or "").upper() in _LOW_VALUE_CURRENCIES else _MAX_SHIPPING
 
 
 _SYMBOL_CURRENCIES = {"₹": {"INR"}, "£": {"GBP"}, "€": {"EUR"}, "$": {"USD", "CAD", "AUD", "NZD", "SGD", "MXN", "HKD"}}
@@ -91,12 +103,40 @@ def condition_from_text(text: Optional[str]) -> Optional[str]:
     return None
 
 
+_GRADE_RE = re.compile(r"(?:used|pre-?owned|refurbished|renewed|condition|open[\s-]?box)\s*[:\-–(]?\s*(like\s+new|as\s+new|excellent|very\s+good|good|acceptable|fair|fully\s+functional)\b", re.I)
+_BUY_USED_RE = re.compile(r"\bbuy\s+used\b|\bused\s*:\s*(?:like\s+new|very\s+good|good|acceptable)\b", re.I)
+
+
+_TITLE_USED_RE = re.compile(
+    r"^\s*(?:used|pre-?owned|refurbished|renewed)\b|[\(\[]\s*~?\s*(?:used|pre-?owned|refurbished|renewed|open[\s-]?box)\b|\b(?:refurbished|renewed|certified\s+pre-?owned)\b|\s-\s*(?:used|pre-?owned)\b",
+    re.I)
+
+
+def condition_from_title(text: Optional[str]) -> Optional[str]:
+    """A product TITLE's condition: only an explicit marker counts ("Refurbished ...", "(Used)", "[~Refurbished: As new]"). "Brand new", "feels like new"
+    and "open box deals" in running text say nothing, and a title that says it is new is new."""
+    t = (text or "").strip()
+    if not t or re.search(r"\bbrand[\s-]+new\b|\bnew\s+condition\b|\bsealed\b", t, re.I):
+        return None
+    if not _TITLE_USED_RE.search(t):
+        return None
+    return "refurbished" if re.search(r"refurbish|renewed|certified", t, re.I) else "used"
+
+
+def condition_grade_from_text(text: Optional[str]) -> Optional[str]:
+    """How used an item is, in the store's own words ("very good", "acceptable", "excellent"...). None when the page gives no grade."""
+    m = _GRADE_RE.search(text or "")
+    return re.sub(r"\s+", " ", m.group(1).lower()) if m else None
+
+
 def availability_detail_from(value: Any) -> Optional[str]:
     a = str(value or "").lower()
     if not a:
         return None
     if "preorder" in a or "presale" in a:
         return "preorder"
+    if "comingsoon" in a:
+        return "coming_soon"
     if "backorder" in a:
         return "backorder"
     if "limited" in a:
@@ -134,7 +174,7 @@ def _shipping_from_jsonld(offer: Dict[str, Any], currency: str) -> Dict[str, Any
         if isinstance(rate, dict):
             cur = str(rate.get("currency") or currency).upper()
             val = _num(rate.get("value"), cur)
-            if val is not None and val <= _MAX_SHIPPING and cur == currency.upper():
+            if val is not None and val <= _max_shipping(currency) and cur == currency.upper():
                 rates.append(val)
         thr = d.get("freeShippingThreshold") if isinstance(d.get("freeShippingThreshold"), dict) else None
         if thr:
@@ -144,6 +184,59 @@ def _shipping_from_jsonld(offer: Dict[str, Any], currency: str) -> Dict[str, Any
     if rates:
         out["shipping_cost"] = min(rates)          # the cheapest stated destination rate
         out["shipping_note"] = "stated in the product's structured data"
+    return out
+
+
+def _days(node: Any) -> Optional[tuple]:
+    """(min, max) whole days of a schema.org QuantitativeValue whose unit is days; None for another unit or no numbers."""
+    if not isinstance(node, dict):
+        return None
+    unit = str(node.get("unitCode") or "").upper()
+    if unit not in ("DAY", "D", "DAYS"):
+        return None
+    lo, hi = node.get("minValue"), node.get("maxValue")
+    if lo is None and hi is None:
+        lo = hi = node.get("value")
+    try:
+        lo_i = int(float(lo)) if lo is not None else int(float(hi))
+        hi_i = int(float(hi)) if hi is not None else lo_i
+    except (TypeError, ValueError):
+        return None
+    return (lo_i, hi_i) if 0 <= lo_i <= hi_i <= 365 else None
+
+
+def _policy_from_jsonld(offer: Dict[str, Any]) -> Dict[str, Any]:
+    """Return window / fees and the stated handling + transit time, exactly as the product's structured data gives them. Nothing is inferred."""
+    out: Dict[str, Any] = {}
+    pol = offer.get("hasMerchantReturnPolicy")
+    pol = pol[0] if isinstance(pol, list) and pol else pol
+    if isinstance(pol, dict):
+        category = str(pol.get("returnPolicyCategory") or "")
+        fees = str(pol.get("returnFees") or "")
+        try:
+            days = int(float(pol.get("merchantReturnDays"))) if pol.get("merchantReturnDays") is not None else None
+        except (TypeError, ValueError):
+            days = None
+        if "NotPermitted" in category:
+            out["return_policy_text"] = "Returns not accepted"
+        elif days and 0 < days <= 730:
+            out["return_days"] = days
+            out["return_policy_text"] = f"Returns accepted within {days} days" + (", free" if "FreeReturn" in fees else ", return fee applies" if ("Customer" in fees or "ReturnShippingFees" in fees) else "")
+        elif "FiniteReturnWindow" in category:
+            out["return_policy_text"] = "Returns accepted within a limited window"
+    details = offer.get("shippingDetails")
+    items = details if isinstance(details, list) else [details] if isinstance(details, dict) else []
+    windows = []
+    for d in items:
+        dt = d.get("deliveryTime") if isinstance(d, dict) else None
+        if not isinstance(dt, dict):
+            continue
+        handling, transit = _days(dt.get("handlingTime")), _days(dt.get("transitTime"))
+        if handling or transit:
+            windows.append(((handling or (0, 0))[0] + (transit or (0, 0))[0], (handling or (0, 0))[1] + (transit or (0, 0))[1]))
+    if windows:
+        out["delivery_min_days"] = min(w[0] for w in windows)
+        out["delivery_max_days"] = max(w[1] for w in windows)
     return out
 
 
@@ -165,11 +258,14 @@ def details_from_jsonld_offer(offer: Dict[str, Any], currency: str, domain: str)
     if avail:
         out["availability_detail"] = avail
     out.update(_shipping_from_jsonld(offer, currency))
+    out.update(_policy_from_jsonld(offer))
     return out
 
 
 # ── visible page text ─────────────────────────────────────────────────────────────────────────────
 _MONEY = r"(?:[$£€₹]|USD|GBP|EUR|INR|Rs\.?)\s?\d[\d,]*(?:\.\d{1,2})?"
+_RETURN_WINDOW_RE = re.compile(
+    r"(?:returnable|returns?|refund(?:able)?|replacement)\b[^.]{0,60}?(?:within|up to|in|for)\s+(?:the\s+)?(?:next\s+)?(\d{1,3})\s*(?:-|\s)?days?|(\d{1,3})[-\s]days?\s+(?:free\s+)?(?:returns?|refund|replacement|money[-\s]back)", re.I)
 _FREE_SHIP_RE = re.compile(r"\bfree\s+(?:standard\s+|express\s+)?(?:shipping|delivery)\b(?!\s+(?:on|over|above|for|when|with|if|to|at|via|from|\*|&|and|returns?|orders?|members?))", re.I)
 _FREE_SHIP_THRESHOLD_RE = re.compile(rf"\bfree\s+(?:shipping|delivery)\s+(?:on\s+(?:all\s+)?orders?\s+)?(?:over|above|of|from|\$?\s*)\s*({_MONEY})", re.I)
 _SHIP_COST_RE = re.compile(rf"(?:\bshipping|\bdelivery)\s*(?:cost|fee|charge)?\s*[:\-]?\s*({_MONEY})|({_MONEY})\s*(?:\+\s*)?(?:shipping|delivery)\b", re.I)
@@ -182,7 +278,7 @@ _UNIT_PRICE_RE = re.compile(rf"\(?\s*({_MONEY}\s*/\s*(?:fl\.?\s*oz|oz|ounce|coun
 _SUBSCRIBE_RE = re.compile(rf"subscribe\s*(?:&|and)\s*save[^$£€₹]{{0,60}}({_MONEY})", re.I)
 _SOLD_BY_RE = re.compile(r"\bsold\s+by\s*:?\s*([A-Za-z0-9][A-Za-z0-9 &.'\-]{1,58}?)(?=\s+(?:and|ships|fulfilled)\b|[.,|\n]|$)", re.I)
 _BUYBOX_SELECTORS = (
-    "#merchant-info", "#tabular-buybox", "#buybox", "[data-feature-name='merchantInfo']", "[data-testid='buybox']", ".buybox", ".buy-box",
+    "#merchant-info", "#tabular-buybox", "#buybox", "#desktop_buybox", "#mir-layout-DELIVERY_BLOCK", "#deliveryBlockMessage", "[data-feature-name='merchantInfo']", "[data-testid='buybox']", ".buybox", ".buy-box",
     ".product-info-main", ".product-details", ".pdp-main", ".product__info-container", "#product-info", ".product-info", ".product__info",
 )
 
@@ -214,9 +310,14 @@ def details_from_html(html: str, currency: str = "USD", domain: str = "", title:
     text = _buybox_text(soup)
 
     h1 = soup.find("h1")
-    cond = condition_from_text(title) or (condition_from_text(h1.get_text(" ", strip=True)) if h1 else None)
+    cond = condition_from_title(title) or (condition_from_title(h1.get_text(" ", strip=True)) if h1 else None)
+    if not cond and _BUY_USED_RE.search(text):
+        cond = "used"          # the buy box itself sells a used copy ("Buy Used : ...", "Used: Very Good")
     if cond and cond != "new":
         out["condition"] = cond
+        grade = condition_grade_from_text(text) or condition_grade_from_text(title)
+        if grade:
+            out["condition_grade"] = grade
 
     m = _SOLD_BY_RE.search(text)
     if m:
@@ -237,9 +338,16 @@ def details_from_html(html: str, currency: str = "USD", domain: str = "", title:
         m = _SHIP_COST_RE.search(text)
         if m:
             v = _num(m.group(1) or m.group(2), currency)
-            if v is not None and v <= _MAX_SHIPPING:
+            if v is not None and v <= _max_shipping(currency):
                 out["shipping_cost"] = v
                 out["shipping_note"] = text[max(0, m.start() - 10): m.end() + 10][:120]
+
+    rw = _RETURN_WINDOW_RE.search(text)
+    if rw:
+        days = int(rw.group(1) or rw.group(2))
+        if 1 <= days <= 365:
+            out["return_days"] = days
+            out["return_policy_text"] = f"Returns accepted within {days} days"
 
     if _COUPON_RE.search(text):
         c = _COUPON_RE.search(text)

@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData, extract_domain
 from app.services.image_resolver import normalize_product_image_url
 from app.scraper import offer_details
+from app.services.product_identity import normalize_mpn
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
 
@@ -50,7 +51,7 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
         product_nodes = _collect_all_product_nodes(data)
         listing_ids = {id(n) for n in _collect_listing_nodes(data)}
         for node in product_nodes:
-            parsed = _parse_product_node(node, url, domain)
+            parsed = _parse_product_node(node, url, domain, html)
             if parsed and ((parsed.price and parsed.price > 0) or (not parsed.in_stock)):
                 parsed._from_listing = id(node) in listing_ids  # type: ignore[attr-defined]
                 candidates.append(parsed)
@@ -106,6 +107,14 @@ def _loads_jsonld(raw_text: Optional[str]) -> Any:
     start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
     if not m and start < 0:
         return None
+    if start >= 0:
+        try:
+            clean_sub = re.sub(r",\s*([}\]])", r"\1", text[start:])
+            obj, _ = json.JSONDecoder(strict=False).raw_decode(clean_sub)
+            if isinstance(obj, (dict, list)) and obj:
+                return obj
+        except Exception:
+            pass
     blob = re.sub(r",\s*([}\]])", r"\1", m.group(1) if m else text[start:])   # no closing bracket at all: a cut-off block, left for the repair step
     try:
         return json.loads(blob, strict=False)
@@ -239,7 +248,7 @@ def _cheapest_offer(offers: List[Dict[str, Any]]) -> Dict[str, Any]:
     return offers[0]
 
 
-def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional[ScrapedData]:
+def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str = "") -> Optional[ScrapedData]:
     """Extracts and sanitizes ScrapedData from a schema.org Product node."""
     title = _as_plain_text(node.get("name") or node.get("headline"))
     if not title:
@@ -303,7 +312,7 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
             continue
         off_curr = str(off.get("priceCurrency") or off.get("currency") or currency).upper()
         avail = str(off.get("availability", "")).lower()
-        off_in_stock = not any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder"])
+        off_in_stock = not any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder", "preorder", "presale", "comingsoon"])
         off_stock_known = bool(avail.strip())  # no availability key => the markup says nothing about stock
 
         raw_p = off.get("price") or off.get("lowPrice")
@@ -339,6 +348,26 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
                 op = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=off_curr, domain=domain, source_type="jsonld")
                 if op and op > (p_parsed or 0):
                     op_parsed = op
+
+# VAT Resolution: Check if price excludes VAT (valueAddedTaxIncluded=false)
+        vat_inc = off.get("valueAddedTaxIncluded")
+        if vat_inc is None and isinstance(pspec, dict):
+            vat_inc = pspec.get("valueAddedTaxIncluded")
+        elif vat_inc is None and isinstance(pspec, list):
+            for ps in pspec:
+                if isinstance(ps, dict) and "valueAddedTaxIncluded" in ps:
+                    vat_inc = ps.get("valueAddedTaxIncluded")
+                    break
+
+        if (vat_inc is False or str(vat_inc).lower() == "false") and p_parsed and p_parsed > 0:
+            from app.scraper.vat_resolver import resolve_gross_price
+            gross_p = resolve_gross_price(p_parsed, html, domain, off_curr)
+            if gross_p and gross_p > p_parsed:
+                p_parsed = gross_p
+            if op_parsed and op_parsed > 0:
+                gross_op = resolve_gross_price(op_parsed, html, domain, off_curr)
+                if gross_op and gross_op > op_parsed:
+                    op_parsed = gross_op
 
         if p_parsed and p_parsed > 0:
             norm_usd = convert_currency(p_parsed, off_curr, "USD")
@@ -419,6 +448,7 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str) -> Optional
         review_count=review_count,
         brand=brand,
         sku=str(sku) if sku else None,
+        mpn=normalize_mpn(_as_plain_text(node.get("mpn"))) or normalize_mpn(_as_plain_text(node.get("model"))),
         gtin=str(gtin) if gtin else None,
         store_domain=domain,
         url=url,

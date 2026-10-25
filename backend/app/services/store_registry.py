@@ -72,7 +72,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Sennheiser US", "domain": "sennheiser-hearing.com", "slug": "sennheiser-us-sennheiser-hearing-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Audio-Technica US", "domain": "audio-technica.com", "slug": "audio-technica-us-audio-technica-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "JBL US", "domain": "jbl.com", "slug": "jbl-us-jbl-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
-    {"name": "Klipsch", "domain": "klipsch.com", "slug": "klipsch-klipsch-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "GameStop", "domain": "gamestop.com", "slug": "gamestop-gamestop-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "PlayStation Direct US", "domain": "direct.playstation.com", "slug": "playstation-direct-us-direct-playstation-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
     {"name": "Xbox Gear Shop", "domain": "gear.xbox.com", "slug": "xbox-gear-shop-gear-xbox-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
@@ -86,7 +85,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Riot Games Merch", "domain": "merch.riotgames.com", "slug": "riot-games-merch-merch-riotgames-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Secretlab US", "domain": "secretlab.co", "slug": "secretlab-us-secretlab-co", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Noblechairs US", "domain": "noblechairs.com", "slug": "noblechairs-us-noblechairs-com", "country": CountryCode.US, "tier": StoreTier.TIER_C},
-    {"name": "Drop (Massdrop)", "domain": "drop.com", "slug": "drop-massdrop-drop-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Fanatical", "domain": "fanatical.com", "slug": "fanatical-fanatical-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Green Man Gaming", "domain": "greenmangaming.com", "slug": "green-man-gaming-greenmangaming-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Humble Bundle", "domain": "humblebundle.com", "slug": "humble-bundle-humblebundle-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
@@ -231,7 +229,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Harbor Freight Tools", "domain": "harborfreight.com", "slug": "harbor-freight-tools-harborfreight-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
     {"name": "Fellow Products", "domain": "fellowproducts.com", "slug": "fellow-products-fellowproducts-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Grainger", "domain": "grainger.com", "slug": "grainger-grainger-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
-    {"name": "Fastenal", "domain": "fastenal.com", "slug": "fastenal-fastenal-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Tractor Supply Co.", "domain": "tractorsupply.com", "slug": "tractor-supply-co-tractorsupply-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
     {"name": "Casper Sleep", "domain": "casper.com", "slug": "casper-sleep-casper-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Purple Mattress", "domain": "purple.com", "slug": "purple-mattress-purple-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
@@ -299,17 +296,14 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Shopsy (Flipkart)", "domain": "shopsy.in", "slug": "shopsy-flipkart-shopsy-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Indiamart", "domain": "indiamart.com", "slug": "indiamart-indiamart-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "TradeIndia", "domain": "tradeindia.com", "slug": "tradeindia-tradeindia-com", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
-    {"name": "Udaan", "domain": "udaan.com", "slug": "udaan-udaan-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Moglix", "domain": "moglix.com", "slug": "moglix-moglix-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Industry Buying", "domain": "industrybuying.com", "slug": "industry-buying-industrybuying-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "SNDB Deals", "domain": "sndb.in", "slug": "sndb-deals-sndb-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "Croma", "domain": "croma.com", "slug": "croma-croma-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Reliance Digital", "domain": "reliancedigital.in", "slug": "reliance-digital-reliancedigital-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Vijay Sales", "domain": "vijaysales.com", "slug": "vijay-sales-vijaysales-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Poorvika Mobiles", "domain": "poorvika.com", "slug": "poorvika-mobiles-poorvika-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Pai International", "domain": "paiinternational.in", "slug": "pai-international-paiinternational-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Girias India", "domain": "giriasindia.com", "slug": "girias-india-giriasindia-com", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
-    {"name": "UGREEN", "domain": "ugreen.com", "slug": "ugreen-ugreen-com", "country": CountryCode.US, "tier": StoreTier.TIER_A},
     {"name": "boAt Lifestyle", "domain": "boat-lifestyle.com", "slug": "boat-lifestyle-boat-lifestyle-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Noise", "domain": "gonoise.com", "slug": "noise-gonoise-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Fire-Boltt", "domain": "fireboltt.com", "slug": "fire-boltt-fireboltt-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
@@ -317,7 +311,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Mivi India", "domain": "mivi.in", "slug": "mivi-india-mivi-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Zebronics", "domain": "zebronics.com", "slug": "zebronics-zebronics-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Portronics", "domain": "portronics.com", "slug": "portronics-portronics-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "Wings Lifestyle", "domain": "wingslifestyle.in", "slug": "wings-lifestyle-wingslifestyle-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "Crossbeats", "domain": "crossbeats.com", "slug": "crossbeats-crossbeats-com", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "Hammer India", "domain": "hammeronline.in", "slug": "hammer-india-hammeronline-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "PTron India", "domain": "ptron.in", "slug": "ptron-india-ptron-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
@@ -327,7 +320,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Xiaomi India (Mi)", "domain": "mi.com/in", "slug": "xiaomi-india-mi-mi-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
     {"name": "Realme India", "domain": "realme.com/in", "slug": "realme-india-realme-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Oppo India", "domain": "oppo.com/in", "slug": "oppo-india-oppo-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "Vivo India", "domain": "vivo.com/in", "slug": "vivo-india-vivo-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Asus India", "domain": "asus.com/in", "slug": "asus-india-asus-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Lenovo India", "domain": "lenovo.com/in", "slug": "lenovo-india-lenovo-com-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Dell India", "domain": "dell.com/en-in", "slug": "dell-india-dell-com-en-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
@@ -427,7 +419,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "MuscleBlaze", "domain": "muscleblaze.com", "slug": "muscleblaze-muscleblaze-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Fast&Up India", "domain": "fastandup.in", "slug": "fast-up-india-fastandup-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "MyProtein India", "domain": "myprotein.co.in", "slug": "myprotein-india-myprotein-co-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "Akko Gear", "domain": "akkogear.com", "slug": "akko-gear-akkogear-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Pepperfry", "domain": "pepperfry.com", "slug": "pepperfry-pepperfry-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Urban Ladder", "domain": "urbanladder.com", "slug": "urban-ladder-urbanladder-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Wakefit", "domain": "wakefit.co", "slug": "wakefit-wakefit-co", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
@@ -439,7 +430,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "HomeTown", "domain": "hometown.in", "slug": "hometown-hometown-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "IKEA India", "domain": "ikea.com/in/en", "slug": "ikea-india-ikea-com-in-en", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
     {"name": "D'Decor", "domain": "ddecor.com", "slug": "d-decor-ddecor-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
-    {"name": "Portico New York", "domain": "porticoindia.com", "slug": "portico-new-york-porticoindia-com", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "Spaces Home", "domain": "spaces.in", "slug": "spaces-home-spaces-in", "country": CountryCode.IN, "tier": StoreTier.TIER_C},
     {"name": "FirstCry", "domain": "firstcry.com", "slug": "firstcry-firstcry-com", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Hopscotch India", "domain": "hopscotch.in", "slug": "hopscotch-india-hopscotch-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
@@ -456,7 +446,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Zepto", "domain": "zeptonow.com", "slug": "zepto-zeptonow-com", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
     {"name": "Swiggy Instamart", "domain": "swiggy.com/instamart", "slug": "swiggy-instamart-swiggy-com-instamart", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
     {"name": "DMart Ready", "domain": "dmart.in", "slug": "dmart-ready-dmart-in", "country": CountryCode.IN, "tier": StoreTier.TIER_A},
-    {"name": "Nature's Basket", "domain": "naturesbasket.co.in", "slug": "nature-s-basket-naturesbasket-co-in", "country": CountryCode.IN, "tier": StoreTier.TIER_B},
     {"name": "Amazon UK", "domain": "amazon.co.uk", "slug": "amazon-uk-amazon-co-uk", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Argos UK", "domain": "argos.co.uk", "slug": "argos-uk-argos-co-uk", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Currys UK", "domain": "currys.co.uk", "slug": "currys-uk-currys-co-uk", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
@@ -535,7 +524,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Lidl Germany Online", "domain": "lidl.de", "slug": "lidl-germany-online-lidl-de", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Kaufland Germany", "domain": "kaufland.de", "slug": "kaufland-germany-kaufland-de", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "BAUR Germany", "domain": "baur.de", "slug": "baur-germany-baur-de", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
-    {"name": "be quiet!", "domain": "bequiet.com", "slug": "be-quiet-bequiet-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Mytheresa Germany", "domain": "mytheresa.com/de-de", "slug": "mytheresa-germany-mytheresa-com-de-de", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Breuninger Germany", "domain": "breuninger.com", "slug": "breuninger-germany-breuninger-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "About You Germany", "domain": "aboutyou.de", "slug": "about-you-germany-aboutyou-de", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
@@ -574,8 +562,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Materiel.net France", "domain": "materiel.net", "slug": "materiel-net-france-materiel-net", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Boulanger France", "domain": "boulanger.com", "slug": "boulanger-france-boulanger-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "La Redoute France", "domain": "laredoute.fr", "slug": "la-redoute-france-laredoute-fr", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
-    {"name": "Veepee France", "domain": "veepee.fr", "slug": "veepee-france-veepee-fr", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
-    {"name": "Showroomprive France", "domain": "showroomprive.com", "slug": "showroomprive-france-showroomprive-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "ManoMano France", "domain": "manomano.fr", "slug": "manomano-france-manomano-fr", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Fractal Design", "domain": "fractal-design.com", "slug": "fractal-design-fractal-design-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Castorama France", "domain": "castorama.fr", "slug": "castorama-france-castorama-fr", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
@@ -599,7 +585,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "MediaMarkt Spain", "domain": "mediamarkt.es", "slug": "mediamarkt-spain-mediamarkt-es", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Amazon Italy", "domain": "amazon.it", "slug": "amazon-italy-amazon-it", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Unieuro Italy", "domain": "unieuro.it", "slug": "unieuro-italy-unieuro-it", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
-    {"name": "Lian Li", "domain": "lian-li.com", "slug": "lian-li-lian-li-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "ePRICE Italy", "domain": "eprice.it", "slug": "eprice-italy-eprice-it", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Euronics Italy", "domain": "euronics.it", "slug": "euronics-italy-euronics-it", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Zalando Italy", "domain": "zalando.it", "slug": "zalando-italy-zalando-it", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
@@ -680,7 +665,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "GU Japan", "domain": "gu-global.com/jp", "slug": "gu-japan-gu-global-com-jp", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Muji Japan", "domain": "muji.com/jp", "slug": "muji-japan-muji-com-jp", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Nitori Japan", "domain": "nitori-net.jp", "slug": "nitori-japan-nitori-net-jp", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
-    {"name": "HIFIMAN", "domain": "hifiman.com", "slug": "hifiman-hifiman-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Loft Japan", "domain": "loft.co.jp", "slug": "loft-japan-loft-co-jp", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Coupang South Korea", "domain": "coupang.com", "slug": "coupang-south-korea-coupang-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
     {"name": "Gmarket South Korea", "domain": "gmarket.co.kr", "slug": "gmarket-south-korea-gmarket-co-kr", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_A},
@@ -748,10 +732,8 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Superbalist South Africa", "domain": "superbalist.com", "slug": "superbalist-south-africa-superbalist-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Microsoft", "domain": "microsoft.com", "slug": "microsoft-microsoft-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Google Store", "domain": "store.google.com", "slug": "google-store-store-google-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
-    {"name": "Meta Store", "domain": "meta.com", "slug": "meta-store-meta-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Tesla Shop", "domain": "shop.tesla.com", "slug": "tesla-shop-shop-tesla-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Panasonic Global", "domain": "panasonic.com", "slug": "panasonic-global-panasonic-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
-    {"name": "Olympus OM System", "domain": "omsystem.com", "slug": "olympus-om-system-omsystem-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Hasselblad", "domain": "hasselblad.com", "slug": "hasselblad-hasselblad-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "GoPro Official", "domain": "gopro.com", "slug": "gopro-official-gopro-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "DJI Store", "domain": "dji.com", "slug": "dji-store-dji-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
@@ -807,7 +789,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Master & Dynamic", "domain": "masterdynamic.com", "slug": "master-dynamic-masterdynamic-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Devialet", "domain": "devialet.com", "slug": "devialet-devialet-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "KEF Audio", "domain": "kef.com", "slug": "kef-audio-kef-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
-    {"name": "Klipsch Audio", "domain": "klipsch.com/shop", "slug": "klipsch-audio-klipsch-com-shop", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Polk Audio", "domain": "polkaudio.com", "slug": "polk-audio-polkaudio-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Definitive Technology", "domain": "definitivetechnology.com", "slug": "definitive-technology-definitivetechnology-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Denon", "domain": "denon.com", "slug": "denon-denon-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
@@ -816,7 +797,6 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "NAD Electronics", "domain": "nadelectronics.com", "slug": "nad-electronics-nadelectronics-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Cambridge Audio", "domain": "cambridgeaudio.com", "slug": "cambridge-audio-cambridgeaudio-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Shure", "domain": "shure.com", "slug": "shure-shure-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
-    {"name": "Rode Microphones", "domain": "rode.com", "slug": "rode-microphones-rode-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Audio-Technica Global", "domain": "audio-technica.com/en-us", "slug": "audio-technica-global-audio-technica-com-en-us", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Beyerdynamic", "domain": "beyerdynamic.com", "slug": "beyerdynamic-beyerdynamic-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
     {"name": "Grado Labs", "domain": "gradolabs.com", "slug": "grado-labs-gradolabs-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
@@ -856,6 +836,26 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Dakine", "domain": "dakine.com", "slug": "dakine-dakine-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Rails", "domain": "rails.com", "slug": "rails-rails-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
     {"name": "Reiss", "domain": "reiss.com", "slug": "reiss-reiss-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Allbirds", "domain": "allbirds.com", "slug": "allbirds-allbirds-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Fashion Nova", "domain": "fashionnova.com", "slug": "fashion-nova-fashionnova-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Ritual", "domain": "ritual.com", "slug": "ritual-ritual-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Death Wish Coffee", "domain": "deathwishcoffee.com", "slug": "death-wish-coffee-deathwishcoffee-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Magic Spoon", "domain": "magicspoon.com", "slug": "magic-spoon-magicspoon-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Taylor Stitch", "domain": "taylorstitch.com", "slug": "taylor-stitch-taylorstitch-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Chubbies", "domain": "chubbies.com", "slug": "chubbies-chubbies-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Vessi", "domain": "vessi.com", "slug": "vessi-vessi-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Rothys", "domain": "rothys.com", "slug": "rothys-rothys-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Pura Vida Bracelets", "domain": "puravidabracelets.com", "slug": "pura-vida-bracelets-puravidabracelets-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Mvmt Watches", "domain": "mvmt.com", "slug": "mvmt-watches-mvmt-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Native Union", "domain": "nativeunion.com", "slug": "native-union-nativeunion-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Vollebak", "domain": "vollebak.com", "slug": "vollebak-vollebak-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Pipsnacks", "domain": "pipsnacks.com", "slug": "pipsnacks-pipsnacks-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Ugmonk", "domain": "ugmonk.com", "slug": "ugmonk-ugmonk-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Princess Polly", "domain": "us.princesspolly.com", "slug": "princess-polly-us-princesspolly-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Rhode Skin", "domain": "rhodeskin.com", "slug": "rhode-skin-rhodeskin-com", "country": CountryCode.US, "tier": StoreTier.TIER_B},
+    {"name": "Nuzest", "domain": "nuzest.com", "slug": "nuzest-nuzest-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Oodie", "domain": "theoodie.com", "slug": "oodie-theoodie-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
+    {"name": "Culture Kings", "domain": "culturekings.com", "slug": "culture-kings-culturekings-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
 ]
 
 # Map domain to canonical store definition
@@ -1154,7 +1154,7 @@ _NON_PRODUCT_SEGMENTS = frozenset({
     "about", "about-us", "brands", "brand", "plp", "lp", "language", "api", "sitemap", "help", "support", "contact", "contact-us",
     "blog", "stories", "story", "stores", "store-locator", "gift-cards", "giftcards", "careers", "policies", "privacy", "terms",
     "returns", "shipping", "faq", "customer-care", "customer-service", "help-center", "helpcenter", "engagement", "news", "press", "wishlist", "sale", "deals", "new-arrivals", "login", "register", "stylist",
-    "cat", "category", "categories", "legal", "storelocator", "store-locator", "landing", "content", "discover", "features", "nxt_builder",
+    "cat", "category", "categories", "catalog", "legal", "storelocator", "store-locator", "landing", "content", "discover", "features", "nxt_builder",
     "pharmacy", "terms-of-use", "csr", "accessibility", "community", "locations", "careers",
     "c", "collection", "curated", "label-campaign", "promosi", "event", "events", "information", "pages", "static", "public", "customer", "session",
     "shared-board", "blogs", "article", "articles", "post", "posts", "campaign", "campaigns", "inspiration", "lookbook", "magazine", "journal", "ideas", "advice", "learn", "guides", "reviews",
@@ -1337,7 +1337,7 @@ def is_genuine_product_pdp_url(url: str) -> bool:
         return False
     if ASSET_EXT_RE.search(path):
         return False  # fonts, images, css/js, feeds and documents are never product pages
-    if any(seg in _NON_PRODUCT_SEGMENTS for seg in segments):
+    if any(seg in _NON_PRODUCT_SEGMENTS for seg in segments) and not (any(seg in _PRODUCT_MARKER_SEGMENTS for seg in segments) or bool(re.search(r"(?:product_id|item_id|sku|pid|art_no|prod_id|route=product/product|id=\d+)\b", query))):
         return False
     if "collections" in segments and "products" not in segments:
         return False  # a collection listing; /collections/x/products/y is a product
@@ -1351,8 +1351,9 @@ def is_genuine_product_pdp_url(url: str) -> bool:
     if not has_marker and _POLICY_SLUG_RE.search(last):
         return False
     has_id = bool(re.search(r"\d{4,}", last))
-    slug_like = last.count("-") >= 3 and not last.endswith(("/", ".xml"))
-    return has_marker or has_id or slug_like
+    has_query_id = bool(re.search(r"(?:product_id|item_id|sku|pid|art_no|prod_id|route=product/product|id=\d+)\b", query))
+    slug_like = last.count("-") >= 2 and not last.endswith(("/", ".xml"))
+    return has_marker or has_id or slug_like or has_query_id
 
 
 

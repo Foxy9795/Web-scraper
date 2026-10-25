@@ -19,6 +19,7 @@ export function cleanStoreUrl(url?: string | null): string {
 
   try {
     const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
 
     // Filter out tracking/session/search provenance keys
     const keysToDelete: string[] = [];
@@ -37,7 +38,7 @@ export function cleanStoreUrl(url?: string | null): string {
 
     return parsed.toString();
   } catch {
-    // If URL parsing fails (e.g. relative path), return as is
-    return trimmed;
+    // If URL parsing fails (e.g. relative path), return as is unless it names a non-http scheme
+    return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? "" : trimmed;
   }
 }

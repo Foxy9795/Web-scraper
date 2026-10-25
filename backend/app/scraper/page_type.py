@@ -274,3 +274,55 @@ def served_landing_page_for_product_url(html: str, url: str) -> bool:
     except Exception:
         return False
     return not (slug_words & _word_tokens(" ".join(names)))
+
+
+_JSONLD_BLOCK_RE = re.compile(r'<script[^>]+type\s*=\s*["\']application/ld\+json["\'][^>]*>(.*?)</script>', re.I | re.S)
+_PRICE_KEYS = ("price", "lowPrice", "highPrice")
+
+
+def _jsonld_nodes(value):
+    if isinstance(value, dict):
+        yield value
+        for v in value.values():
+            if isinstance(v, (dict, list)):
+                yield from _jsonld_nodes(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _jsonld_nodes(v)
+
+
+def _is_product_type(node: dict) -> bool:
+    t = node.get("@type")
+    types = t if isinstance(t, list) else [t]
+    return any(x in ("Product", "ProductGroup", "IndividualProduct") for x in types)
+
+
+def _positive_number(v) -> bool:
+    try:
+        return float(str(v).replace(",", "")) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def has_priced_product_jsonld(html: str) -> bool:
+    """
+    True when the page's own JSON-LD declares a Product with an offer that states a positive price. A bot-wall or maintenance document never
+    carries one, so a large page that does is a product page whatever else it mentions (reCAPTCHA field names, an auth0 data attribute, a 403 status).
+    This says nothing about WHICH product it is: identity stays the trust gate's job.
+    """
+    if not html or "ld+json" not in html[:2_000_000].lower():
+        return False
+    for block in _JSONLD_BLOCK_RE.findall(html[:2_000_000]):
+        if '"Product' not in block and '"IndividualProduct' not in block:
+            continue
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for node in _jsonld_nodes(data):
+            if not isinstance(node, dict) or not _is_product_type(node):
+                continue
+            for offer in _jsonld_nodes(node.get("offers")):
+                if isinstance(offer, dict) and any(_positive_number(offer.get(k)) for k in _PRICE_KEYS):
+                    return True
+    return False

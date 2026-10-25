@@ -5,7 +5,7 @@ What is already verified without a browser: JavaScript syntax; the overlay logic
 Do these in order and write down which step first fails; that is all I need to fix it.
 
 ## Before you start
-1. Start the backend: `cd backend && python run.py` (it listens on `127.0.0.1:8000`). Open <http://127.0.0.1:8000/docs>; it must load.
+1. Start the backend: `cd backend && python run.py` (the backend listens on `127.0.0.1:8010`; the extension uses it by default). Open <http://127.0.0.1:8010/docs>; it must load.
 2. In Chrome open `chrome://extensions` (Edge: `edge://extensions`), switch on **Developer mode**, click **Load unpacked**, choose the `extension` folder.
    Automated check already done for Chromium and Edge: `python extension/tests/e2e_browser.py chromium msedge`.
    Expected: a card "PriceHound — Real-Time Price Radar & Overlay 6.2.0" with **no red "Errors" button**. If an Errors button appears, click it and send me the text.
@@ -14,8 +14,8 @@ Do these in order and write down which step first fails; that is all I need to f
 ## A. Track a store that works for the server too (any Shopify store, e.g. a product on `fellowproducts.com`)
 1. Open a product page. Click the PriceHound icon. The popup shows the page title and URL.
 2. Click **Track In PriceHound**. Expected: green "Live Price: USD 25.00 | Saved to PriceHound!" (your number, the page's currency).
-3. Reload the page. Expected: a dark "PriceHound Radar" card bottom-right showing the price **in the page's currency symbol**, "Seen in your browser · just now", and a link to the dashboard.
-4. Click the link: the dashboard opens `http://localhost:3000/products/<id>`. (The frontend must be running: `cd frontend && npm run dev`.)
+3. In the popup's Settings switch on "Show a small price note on pages I track", then reload the page. Expected: a small corner note showing the price **in the page's currency symbol**, "Last read ... · your browser", the number of readings, and a link to the dashboard. No badges or ratings. The cross hides it for 7 days on that store.
+4. Click "Open dashboard": it opens `http://localhost:3010/products/<id>` (the address comes from the server's `FRONTEND_URL`). The frontend must be running.
 
 ## B. A store that blocks the server (this is the reason the extension exists): Target, Best Buy, New Balance, REI
 1. Open a **product** page (Target: a `/p/.../-/A-12345678` page; if Target asks "press and hold", complete it yourself like any shopper).
@@ -36,8 +36,8 @@ Do these in order and write down which step first fails; that is all I need to f
 2. Wait an hour (or ignore this step): revisit a product you tracked from the browser. Expected: it refreshes silently; the card's "Seen in your browser" time resets.
 
 ## E. Privacy check (30 seconds)
-1. `chrome://extensions` → PriceHound → **Details** → "Site access". Expected: it lists only the stores in `manifest.json`; the extension itself can contact only `127.0.0.1:8000` / `localhost:8000`.
-2. Open DevTools → Network on a store page. Expected: the page HTML is sent only to `127.0.0.1:8000`, and only after you click Track or when a product you already track needs a refresh.
+1. `chrome://extensions` → PriceHound → **Details** → "Site access". Expected: it lists only the stores in `manifest.json`; the extension itself can contact only `127.0.0.1` / `localhost` on port 8010.
+2. Open DevTools → Network on a store page. Expected: the page HTML is sent only to your own backend on loopback (`127.0.0.1:8010` by default), and only after you click Track or when a product you already track needs a refresh.
 
 ## What this does NOT do
 * It cannot refresh prices while you are not browsing. Stores that block the server are updated only when you visit them. The dashboard says "Seen in your browser · N ago" so the age is always visible.

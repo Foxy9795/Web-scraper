@@ -18,6 +18,7 @@ class Product(Base, TimestampMixin):
     images: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     gtin: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    mpn: Mapped[Optional[str]] = mapped_column(String(40), index=True, nullable=True)   # normalised manufacturer part number (services/product_identity)
 
     @property
     def canonical_name(self) -> str:
@@ -34,7 +35,8 @@ class Product(Base, TimestampMixin):
                 import json
                 parsed = json.loads(self.images)
                 if isinstance(parsed, list) and parsed:
-                    return [str(u) for u in parsed if u]
+                    from app.services.image_resolver import clean_gallery
+                    return clean_gallery([str(u) for u in parsed if u])    # stored galleries from older reads may hold logos, icons and other items' photos
             except Exception:
                 logger.debug("product.images_list: ignored error", exc_info=True)
         return [self.image_url] if self.image_url else []
@@ -43,12 +45,8 @@ class Product(Base, TimestampMixin):
     def images_list(self, urls: List[str]):
         import json
         if urls:
-            seen = set()
-            unique = []
-            for u in urls:
-                if u and u not in seen:
-                    seen.add(u)
-                    unique.append(u)
+            from app.services.image_resolver import dedupe_images
+            unique = dedupe_images(urls)        # one URL per picture: the same photo at two sizes/qualities is not two images
             self.images = json.dumps(unique)
             if not self.image_url and unique:
                 self.image_url = unique[0]

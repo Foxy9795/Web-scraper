@@ -174,6 +174,7 @@ async def proxy_product_image(
     url: str = Query(..., max_length=2048, description="Target image URL to proxy and optimize"),
     transparent: bool = Query(False, description="Whether to apply smart edge-preserving background transparency"),
     v: Optional[str] = Query(None, max_length=64, description="Cache buster version key"),
+    w: Optional[int] = Query(None, ge=64, le=2400, description="Longest side in pixels: a card needs ~600, not the 2500 px master"),
 ):
     """
     Proxies and optimizes an authentic product photo:
@@ -190,7 +191,7 @@ async def proxy_product_image(
         raise HTTPException(status_code=400, detail="Invalid, non-compliant, or non-routable product image URL")
 
     safe_v = re.sub(r"[^A-Za-z0-9._-]", "", v or "")[:32]
-    cache_key = f"{clean_url}__trans_{transparent}__v_{safe_v}"
+    cache_key = f"{clean_url}__trans_{transparent}__v_{safe_v}__w_{w or 0}"
     etag = f'"{hashlib.sha256(cache_key.encode("utf-8")).hexdigest()[:32]}"'
 
     if_none_match = request.headers.get("if-none-match")
@@ -217,6 +218,8 @@ async def proxy_product_image(
             )
         else:
             processed_bytes, out_type = raw_bytes, content_type
+        if w:
+            processed_bytes, out_type = await asyncio.to_thread(_shrink_to, processed_bytes, out_type, w)
 
         _remember(cache_key, processed_bytes, out_type)
         await asyncio.to_thread(_write_disk_cache, disk_path, processed_bytes, out_type)
@@ -228,6 +231,25 @@ async def proxy_product_image(
         # Details stay in the server log; never echo internal errors/hosts back to the caller.
         logger.error(f"Image proxy failure for {clean_url}: {type(e).__name__}: {e}", exc_info=True)
         raise HTTPException(status_code=502, detail="Image proxy failed")
+
+
+def _shrink_to(data: bytes, media_type: str, longest_side: int) -> Tuple[bytes, str]:
+    """The same picture scaled down so its longest side is `longest_side` px (never enlarged). Anything Pillow cannot read is returned unchanged."""
+    try:
+        import io
+
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as img:
+            if max(img.size) <= longest_side:
+                return data, media_type
+            img.thumbnail((longest_side, longest_side))
+            out = io.BytesIO()
+            keep_alpha = img.mode in ("RGBA", "LA", "P")
+            img.save(out, format="WEBP", quality=88) if keep_alpha else img.convert("RGB").save(out, format="WEBP", quality=88)
+            return out.getvalue(), "image/webp"
+    except Exception:
+        return data, media_type
 
 
 def _remember(cache_key: str, data: bytes, media_type: str) -> None:
@@ -326,6 +348,17 @@ async def _fetch_image(clean_url: str) -> Tuple[bytes, str]:
                 c_status, c_headers, c_body = await _curl_get_capped(current_target, fetch_headers)
                 if c_status is not None and (status is None or c_status == 200 or c_status in _REDIRECT_STATUSES):
                     status, headers, body = c_status, c_headers, c_body
+
+            # Some image hosts (s7.vitaminshoppe.com) only answer a request that comes from their store's own pages: retry once with the store's site as Referer.
+            if status in (401, 403):
+                labels = (parsed.hostname or "").split(".")
+                keep = 3 if len(labels) >= 3 and labels[-2] in ("co", "com", "org", "net", "ac") else 2
+                site = ".".join(labels[-keep:])
+                if site and site != parsed.hostname:
+                    retry_headers = {**fetch_headers, "Referer": f"{parsed.scheme}://www.{site}/"}
+                    r_status, r_headers, r_body = await _curl_get_capped(current_target, retry_headers)
+                    if r_status == 200 and len(r_body) >= 32:
+                        status, headers, body = r_status, r_headers, r_body
 
             if status in _REDIRECT_STATUSES:
                 redirect_count += 1

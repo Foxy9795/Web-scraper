@@ -128,7 +128,7 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
 
     urls = [
         "https://open.er-api.com/v6/latest/USD",
-        "https://api.frankfurter.app/latest?from=USD",
+        "https://api.frankfurter.dev/v1/latest?base=USD",
     ]
 
     async with httpx.AsyncClient(timeout=8.0) as client:
@@ -156,6 +156,45 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
     _FX_CACHE_TIMESTAMP = time.time()  # Prevent hammering on transient network fails
     _FX_IS_LIVE = False
     return EXCHANGE_RATES
+
+
+_FX_FILE = "fx_rates.json"
+
+
+def load_saved_exchange_rates() -> bool:
+    """Start from the last good live fetch (saved in the data dir) instead of the dated baseline table. True when a saved file was used."""
+    global _FX_CACHE_TIMESTAMP, _FX_IS_LIVE
+    import json
+    from app.core.config import settings
+    try:
+        with open(settings.data_path(_FX_FILE), encoding="utf-8") as fh:
+            saved = json.load(fh)
+        rates = saved.get("rates") or {}
+        if len(rates) < 10 or not isinstance(saved.get("fetched_at"), (int, float)):
+            return False
+        for curr, rate in rates.items():
+            if isinstance(rate, (int, float)) and rate > 0:
+                EXCHANGE_RATES[str(curr).upper()] = float(rate)
+        _FX_CACHE_TIMESTAMP = float(saved["fetched_at"])
+        _FX_IS_LIVE = True
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+async def refresh_exchange_rates() -> bool:
+    """Fetch live rates now and remember them for the next start. False when every endpoint was unreachable (the previous rates stay)."""
+    import json
+    from app.core.config import settings
+    await fetch_live_exchange_rates(force=True)
+    if not _FX_IS_LIVE:
+        return False
+    try:
+        with open(settings.data_path(_FX_FILE), "w", encoding="utf-8") as fh:
+            json.dump({"fetched_at": _FX_CACHE_TIMESTAMP, "rates": EXCHANGE_RATES}, fh)
+    except OSError:
+        logger.warning("Could not save the exchange rates", exc_info=True)
+    return True
 
 
 def get_current_exchange_rates() -> Dict[str, float]:

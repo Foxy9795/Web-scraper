@@ -1,0 +1,1 @@
+{"name": "BarkBox", "domain": "barkbox.com", "country": "US", "group": null, "discovery": "pinned", "outcome": "BLOCKED", "pages": [{"url": "https://www.barkbox.com/super-chewer", "price": null, "layer": "FAILED", "failure": "CAPTCHA_TRIGGERED", "seconds": 245.6, "domain": "barkbox.com", "class": "NO_PRICE", "truth": null}]}

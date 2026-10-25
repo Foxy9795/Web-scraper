@@ -78,7 +78,7 @@ def allow_only_origin(monkeypatch, origin):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("url", [
-    "http://127.0.0.1:8000/a.jpg",
+    "http://127.0.0.1:8010/a.jpg",
     "http://localhost/a.jpg",
     "http://169.254.169.254/latest/meta-data/a.jpg",
     "http://10.0.0.5/a.jpg",

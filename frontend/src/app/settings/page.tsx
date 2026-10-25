@@ -1,49 +1,42 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { AddressBook } from "@/components/settings/AddressBook";
+import { MatchingSetting } from "@/components/settings/MatchingSetting";
+import { ProbeLocations } from "@/components/settings/ProbeLocations";
+import { SchedulerSetting } from "@/components/settings/SchedulerSetting";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sliders,
-  Sparkles,
-  Zap,
-  Wind,
+  MapPin,
   Check,
   DollarSign,
-  Activity,
   ShieldCheck,
   RotateCcw,
   CheckCircle2,
   Server,
   Palette,
-  Eye,
-  LayoutGrid,
-  Navigation,
-  Compass,
   Bell,
   Cloud,
+  FileSpreadsheet,
+  Download,
   Send,
   RefreshCw,
+  Key,
   Mail,
-  Receipt,
-  Cpu,
-  Lock,
+  Copy,
   Trash2,
   ExternalLink,
   Bookmark,
   Store as StoreIcon,
   Flame,
   Users,
-  Plus
+  Link2,
 } from "lucide-react";
 import {
   useSettings,
-  AnimationStyle,
   ThemeId,
-  CardDensity,
-  ImageStagingStyle,
-  NavigationLayout,
-  THEME_CONFIGS,
   ACTIVE_THEMES,
   isColorLight
 } from "@/context/SettingsContext";
@@ -52,49 +45,36 @@ import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { downloadWithAuth,
   API_BASE,
   getAuthHeaders,
+  getPersonalApiKeyStatus,
+  generatePersonalApiKey,
+  revokePersonalApiKey,
+  PersonalApiKeyStatus,
   getPendingDigest,
   updateDigestPreferences,
   triggerSendDigestNow,
   DigestPendingResponse,
-  listUserPurchases,
-  recordUserPurchase,
-  deleteUserPurchase,
-  PurchaseRetrospectiveItem,
-  listSpecAlerts,
-  createSpecAlert,
-  deleteSpecAlert,
-  SpecAlertItem,
-  listVaultSessions,
-  saveVaultSession,
-  deleteVaultSession,
-  VaultSessionItem
+  invalidateCache
 } from "@/lib/api";
+import { useStoreCount } from "@/hooks/useStoreCount";
 
 type SettingsSection =
   | "themes"
+  | "addresses"
+  | "matching"
   | "digest"
-  | "purchases"
-  | "spec_alerts"
-  | "vault"
-  | "physics"
-  | "layout"
-  | "staging"
+  | "developer"
   | "currency"
   | "integrations"
   | "diagnostics";
 
 export default function SettingsPage() {
+  const storeCount = useStoreCount();
   const {
     animationStyle,
-    setAnimationStyle,
     theme,
     setTheme,
     themeConfig,
     backgroundColor,
-    navLayout,
-    setNavLayout,
-    cardDensity,
-    setCardDensity,
     imageStagingStyle,
     setImageStagingStyle,
     playClickSound,
@@ -103,7 +83,6 @@ export default function SettingsPage() {
   const isLightMode = isColorLight(backgroundColor);
   const { currency, setCurrency } = useCurrency();
   const [activeSection, setActiveSection] = useState<SettingsSection>("themes");
-  const [testBounces, setTestBounces] = useState(0);
   const [selectedThemeCategory, setSelectedThemeCategory] = useState<"all" | "dark" | "light" | "oled">("all");
   const [cacheResetMessage, setCacheResetMessage] = useState(false);
 
@@ -116,48 +95,21 @@ export default function SettingsPage() {
   const [telegramChatId, setTelegramChatId] = useState("");
   const [userSettingsStatus, setUserSettingsStatus] = useState("");
 
-  const [sheetsUrl, setSheetsUrl] = useState("");
   const [sheetsSyncing, setSheetsSyncing] = useState(false);
-  const [driveFolderId, setDriveFolderId] = useState("");
   const [driveBackupRunning, setDriveBackupRunning] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState("");
 
-  const [scrapeIntervalHours, setScrapeIntervalHours] = useState(6.0);
-  const [schedulerRunning, setSchedulerRunning] = useState(true);
-  const [activeJobsCount, setActiveJobsCount] = useState(0);
-  const [scrapeTriggerFeedback, setScrapeTriggerFeedback] = useState("");
+  // ── 1. Developer API Key State ──
+  const [apiKeyStatus, setApiKeyStatus] = useState<PersonalApiKeyStatus | null>(null);
+  const [rawGeneratedKey, setRawGeneratedKey] = useState<string | null>(null);
+  const [apiKeyLoading, setApiKeyLoading] = useState(false);
+  const [apiKeyFeedback, setApiKeyFeedback] = useState("");
+  const [copiedKey, setCopiedKey] = useState(false);
 
   // ── 2. Alert Digest Cadence State ──
   const [digestData, setDigestData] = useState<DigestPendingResponse | null>(null);
   const [digestLoading, setDigestLoading] = useState(false);
   const [digestFeedback, setDigestFeedback] = useState("");
-
-  // ── 3. Post-Purchase Retrospective State ──
-  const [purchasesList, setPurchasesList] = useState<PurchaseRetrospectiveItem[]>([]);
-  const [purchasesLoading, setPurchasesLoading] = useState(false);
-  const [purchaseProductId, setPurchaseProductId] = useState<string>("");
-  const [purchasePrice, setPurchasePrice] = useState<string>("");
-  const [purchaseStore, setPurchaseStore] = useState<string>("Amazon");
-  const [purchaseNotes, setPurchaseNotes] = useState<string>("");
-  const [purchaseFeedback, setPurchaseFeedback] = useState("");
-
-  // ── 4. Hardware Spec Radar State ──
-  const [specAlertsList, setSpecAlertsList] = useState<SpecAlertItem[]>([]);
-  const [specAlertsLoading, setSpecAlertsLoading] = useState(false);
-  const [specTitle, setSpecTitle] = useState("");
-  const [specTargetPrice, setSpecTargetPrice] = useState("");
-  const [specCategory, setSpecCategory] = useState("Laptops");
-  const [specRam, setSpecRam] = useState("32GB");
-  const [specGpu, setSpecGpu] = useState("RTX 4070");
-  const [specFeedback, setSpecFeedback] = useState("");
-
-  // ── 5. Wholesale Vault State ──
-  const [vaultSessions, setVaultSessions] = useState<VaultSessionItem[]>([]);
-  const [vaultLoading, setVaultLoading] = useState(false);
-  const [vaultDomain, setVaultDomain] = useState("costco.com");
-  const [vaultCookies, setVaultCookies] = useState("");
-  const [vaultNote, setVaultNote] = useState("Membership Session");
-  const [vaultFeedback, setVaultFeedback] = useState("");
 
   // Hydrate settings from backend on mount
   useEffect(() => {
@@ -194,42 +146,9 @@ export default function SettingsPage() {
           }
         }
 
-        // 2. Sheets status
-        const sheetsRes = await fetch(`${API_BASE}/integrations/sheets/status`, {
-          headers: getAuthHeaders(),
-        });
-        if (sheetsRes.ok) {
-          const sheetsData = await sheetsRes.json();
-          if (isMounted && sheetsData.spreadsheet_url) setSheetsUrl(sheetsData.spreadsheet_url);
-        }
-
-        // 3. Drive status
-        const driveRes = await fetch(`${API_BASE}/integrations/drive/status`, {
-          headers: getAuthHeaders(),
-        });
-        if (driveRes.ok) {
-          const driveData = await driveRes.json();
-          if (isMounted && driveData.folder_id) setDriveFolderId(driveData.folder_id);
-        }
-
-        // 4. Scheduler status (6 Hours)
-        const schedRes = await fetch(`${API_BASE}/integrations/scheduler/status`, {
-          headers: getAuthHeaders(),
-        });
-        if (schedRes.ok) {
-          const schedData = await schedRes.json();
-          if (isMounted) {
-            setSchedulerRunning(schedData.running);
-            setActiveJobsCount(schedData.active_jobs_count || 0);
-            if (schedData.global_interval_hours) setScrapeIntervalHours(schedData.global_interval_hours);
-          }
-        }
-
-        // 5. Hydrate Digest, Purchases, Spec Alerts, Vault
+        // Developer API key and digest
+        getPersonalApiKeyStatus().then((s) => isMounted && setApiKeyStatus(s)).catch(() => {});
         getPendingDigest().then((d) => isMounted && setDigestData(d)).catch(() => {});
-        listUserPurchases().then((p) => isMounted && setPurchasesList(p)).catch(() => {});
-        listSpecAlerts().then((sa) => isMounted && setSpecAlertsList(sa)).catch(() => {});
-        listVaultSessions().then((v) => isMounted && setVaultSessions(v)).catch(() => {});
       } catch (err) {
         console.warn("Backend settings hydration skipped (offline/standalone mode)", err);
       }
@@ -243,6 +162,40 @@ export default function SettingsPage() {
   }, []);
 
   // ── Handler Methods for New Settings Options ──
+  const handleGenerateKey = async () => {
+    setApiKeyLoading(true);
+    setApiKeyFeedback("");
+    try {
+      const res = await generatePersonalApiKey();
+      setRawGeneratedKey(res.api_key);
+      setApiKeyStatus({
+        has_key: true,
+        masked_key: res.api_key.slice(0, 8) + "..." + res.api_key.slice(-4),
+        created_at: res.created_at,
+      });
+      setApiKeyFeedback("New API key generated! Copy it now before navigating away.");
+    } catch (err: any) {
+      setApiKeyFeedback(err.message || "Failed to generate API key");
+    } finally {
+      setApiKeyLoading(false);
+    }
+  };
+
+  const handleRevokeKey = async () => {
+    setApiKeyLoading(true);
+    setApiKeyFeedback("");
+    try {
+      await revokePersonalApiKey();
+      setRawGeneratedKey(null);
+      setApiKeyStatus({ has_key: false });
+      setApiKeyFeedback("Personal API key revoked successfully.");
+    } catch (err: any) {
+      setApiKeyFeedback(err.message || "Failed to revoke API key");
+    } finally {
+      setApiKeyLoading(false);
+    }
+  };
+
   const handleUpdateDigestFreq = async (freq: "instant" | "daily" | "weekly") => {
     setDigestLoading(true);
     setDigestFeedback("");
@@ -272,197 +225,15 @@ export default function SettingsPage() {
     }
   };
 
-  const handleRecordPurchase = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!purchaseProductId || !purchasePrice) return;
-    setPurchasesLoading(true);
-    setPurchaseFeedback("");
-    try {
-      await recordUserPurchase({
-        product_id: parseInt(purchaseProductId, 10),
-        purchase_price: parseFloat(purchasePrice),
-        currency,
-        store_name: purchaseStore,
-        notes: purchaseNotes,
-      });
-      setPurchaseFeedback("Purchase logged! Trajectory is now monitored.");
-      setPurchaseProductId("");
-      setPurchasePrice("");
-      setPurchaseNotes("");
-      const updated = await listUserPurchases();
-      setPurchasesList(updated);
-    } catch (err: any) {
-      setPurchaseFeedback(err.message || "Failed to record purchase");
-    } finally {
-      setPurchasesLoading(false);
-    }
-  };
-
-  const handleDeletePurchase = async (id: number) => {
-    try {
-      await deleteUserPurchase(id);
-      setPurchasesList((prev) => prev.filter((p) => p.id !== id));
-    } catch (err: any) {
-      setPurchaseFeedback(err.message || "Failed to delete purchase");
-    }
-  };
-
-  const handleCreateSpecAlert = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!specTitle || !specTargetPrice) return;
-    setSpecAlertsLoading(true);
-    setSpecFeedback("");
-    try {
-      await createSpecAlert({
-        title: specTitle,
-        target_price: parseFloat(specTargetPrice),
-        currency,
-        category: specCategory,
-        spec_criteria: { ram: specRam, gpu: specGpu },
-      });
-      setSpecFeedback("Hardware spec radar alert created!");
-      setSpecTitle("");
-      setSpecTargetPrice("");
-      const updated = await listSpecAlerts();
-      setSpecAlertsList(updated);
-    } catch (err: any) {
-      setSpecFeedback(err.message || "Failed to create spec alert");
-    } finally {
-      setSpecAlertsLoading(false);
-    }
-  };
-
-  const handleDeleteSpecAlert = async (id: number) => {
-    try {
-      await deleteSpecAlert(id);
-      setSpecAlertsList((prev) => prev.filter((a) => a.id !== id));
-    } catch (err: any) {
-      setSpecFeedback(err.message || "Failed to delete spec alert");
-    }
-  };
-
-  const handleSaveVaultSession = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!vaultDomain || !vaultCookies) return;
-    setVaultLoading(true);
-    setVaultFeedback("");
-    try {
-      let parsedCookies: Record<string, string> = {};
-      try {
-        parsedCookies = JSON.parse(vaultCookies);
-      } catch {
-        vaultCookies.split(";").forEach((pair) => {
-          const [k, v] = pair.trim().split("=");
-          if (k && v) parsedCookies[k] = v;
-        });
-      }
-      await saveVaultSession({
-        domain: vaultDomain,
-        cookies: parsedCookies,
-        note: vaultNote,
-      });
-      setVaultFeedback("Wholesale credentials secured in vault!");
-      setVaultCookies("");
-      const updated = await listVaultSessions();
-      setVaultSessions(updated);
-    } catch (err: any) {
-      setVaultFeedback(err.message || "Failed to save vault session");
-    } finally {
-      setVaultLoading(false);
-    }
-  };
-
-  const handleDeleteVaultSession = async (domain: string) => {
-    try {
-      await deleteVaultSession(domain);
-      setVaultSessions((prev) => prev.filter((v) => v.domain !== domain));
-    } catch (err: any) {
-      setVaultFeedback(err.message || "Failed to delete vault session");
-    }
-  };
-
   const settingsSidebarTabs: { id: SettingsSection; label: string; icon: any; badge?: string }[] = [
-    { id: "themes", label: "Visual Color Themes", icon: Palette, badge: String(ACTIVE_THEMES.length) },
-    { id: "digest", label: "Alert Cadence & Digest", icon: Mail, badge: "NEW" },
-    { id: "purchases", label: "Purchase Retrospective", icon: Receipt, badge: "REFUND" },
-    { id: "spec_alerts", label: "Hardware Spec Radar", icon: Cpu, badge: "RADAR" },
-    { id: "vault", label: "Wholesale Club Vault", icon: Lock },
-    { id: "integrations", label: "Price Alerts & Webhooks", icon: Bell, badge: "LIVE" },
-    { id: "physics", label: "Motion & Physics", icon: Activity },
-    { id: "layout", label: "Navigation & Layout", icon: Compass },
-    { id: "staging", label: "Image Staging", icon: Eye },
+    { id: "themes", label: "Visual Color Themes", icon: Palette },
+    { id: "addresses", label: "Addresses & Shipping", icon: MapPin },
+    { id: "matching", label: "Product matching", icon: Link2 },
+    { id: "digest", label: "Alert Cadence & Digest", icon: Mail },
+    { id: "developer", label: "Developer API & Exports", icon: Key },
+    { id: "integrations", label: "Price Alerts & Webhooks", icon: Bell },
     { id: "currency", label: "Currency & FX", icon: DollarSign },
     { id: "diagnostics", label: "Diagnostics & Storage", icon: ShieldCheck },
-  ];
-
-  const motionOptions: { id: AnimationStyle; title: string; subtitle: string; icon: any }[] = [
-    {
-      id: "playful",
-      title: "Playful Jelly",
-      subtitle: "Elastic spring recoil, playful jelly pops, spring overshoot & tactile feedback",
-      icon: Sparkles,
-    },
-    {
-      id: "silky",
-      title: "Silky ProMotion",
-      subtitle: "Apple fluid ease curve [0.16, 1, 0.3, 1], velvety smooth 120Hz gliding transitions",
-      icon: Wind,
-    },
-    {
-      id: "reduced",
-      title: "Instant / Reduced Motion",
-      subtitle: "Minimal, instant opacity crossfades without vertical displacement",
-      icon: Zap,
-    },
-  ];
-
-  const navLayoutOptions: { id: NavigationLayout; title: string; subtitle: string; icon: any }[] = [
-    {
-      id: "top",
-      title: "Top Floating Island Bar (Default)",
-      subtitle: "Apple-style centered floating pill dock with full-width content",
-      icon: Navigation,
-    },
-    {
-      id: "sidebar",
-      title: "Collapsible Left Sidebar Dock",
-      subtitle: "Persistent vertical frosted glass bar with expandable dock",
-      icon: LayoutGrid,
-    },
-  ];
-
-  const densityOptions: { id: CardDensity; title: string; subtitle: string }[] = [
-    { id: "comfortable", title: "Comfortable (Default)", subtitle: "Spacious studio cards with high-res product staging" },
-    { id: "compact", title: "Compact Grid", subtitle: "Dense multi-column matrix optimized for power browsing" },
-  ];
-
-  const stagingOptions: { id: ImageStagingStyle; title: string; subtitle: string; badge?: string }[] = [
-    {
-      id: "scraped-white",
-      title: "Studio Clean White (Authentic Scraped)",
-      subtitle: "Pure white canvas (#ffffff) that matches natural retailer scraping (Amazon, Walmart, Best Buy) with zero cutout artifacts",
-      badge: "AUTHENTIC SCRAPED",
-    },
-    {
-      id: "spotlight",
-      title: "Ambient Spotlight Halo",
-      subtitle: "Theme-tinted radial glow halo centered behind transparent product cutout",
-    },
-    {
-      id: "pedestal",
-      title: "Studio Gradient Pedestal",
-      subtitle: "3D directional lighting pedestal with luminous reflective base line",
-    },
-    {
-      id: "minimal",
-      title: "Clean Subtle Glass",
-      subtitle: "Refined frosted glass card with soft borders and neutral elevation",
-    },
-    {
-      id: "none",
-      title: "Pure Transparent Cutout",
-      subtitle: "Zero backdrop styling — raw cutout floating directly over card glass",
-    },
   ];
 
   const allThemes = ACTIVE_THEMES;
@@ -473,7 +244,10 @@ export default function SettingsPage() {
 
   const handleClearCache = () => {
     try {
-      localStorage.clear();
+      // Only cached data: sign-in, theme and the other preferences stay.
+      localStorage.removeItem("pricehound_fx_v1");
+      try { sessionStorage.removeItem("pricehound_catalog_scroll"); } catch { /* ignore */ }
+      invalidateCache();
       setCacheResetMessage(true);
       setTimeout(() => {
         setCacheResetMessage(false);
@@ -504,18 +278,17 @@ export default function SettingsPage() {
           <div>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} ${themeConfig.accentBorder} mb-3 shadow-sm`}>
               <Sliders className="w-3.5 h-3.5" />
-              <span>Settings</span>
+              <span>Control Center & Settings</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
               Settings & Preferences
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-              Themes, currency, alert delivery, exports and the other options for how PriceHound looks and notifies you.
+              Themes, saved addresses, product matching, how often prices are re-checked, alerts and digests, API access and exports.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400">Active Theme:</span>
             <span className={`text-xs font-bold font-mono px-3 py-1 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} ${themeConfig.accentBorder}`}>
               {themeConfig.name}
             </span>
@@ -524,6 +297,27 @@ export default function SettingsPage() {
 
         {/* Quick Navigation Hub */}
         <div className="mb-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <Link
+            href="/new-arrivals"
+            onClick={() => playClickSound()}
+            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
+                <Flame className="w-4 h-4" />
+              </div>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                New
+              </span>
+            </div>
+            <div>
+              <div className="text-xs font-bold text-[var(--foreground)] group-hover:text-[var(--accent)] transition-colors flex items-center gap-1">
+                <span>New arrivals</span>
+                <ExternalLink className="w-3 h-3 opacity-50" />
+              </div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Products stores just published</div>
+            </div>
+          </Link>
 
           <Link
             href="/stores"
@@ -535,15 +329,15 @@ export default function SettingsPage() {
                 <StoreIcon className="w-4 h-4" />
               </div>
               <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                Stores
+                {storeCount !== null ? `${storeCount.toLocaleString()} Feeds` : "Feeds"}
               </span>
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors flex items-center gap-1">
-                <span>Stores</span>
+                <span>Store Directory</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">The stores PriceHound reads</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Retailer health & DOM status</div>
             </div>
           </Link>
 
@@ -562,7 +356,7 @@ export default function SettingsPage() {
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1">
-                <span>Wishlist</span>
+                <span>Saved Watchlist</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
               <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Tracked target prices</div>
@@ -584,10 +378,10 @@ export default function SettingsPage() {
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-purple-400 transition-colors flex items-center gap-1">
-                <span>Bundles</span>
+                <span>Buying Groups</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Group products, see the basket</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Cart budgets & pooling</div>
             </div>
           </Link>
 
@@ -600,13 +394,16 @@ export default function SettingsPage() {
               <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
                 <ShieldCheck className="w-4 h-4" />
               </div>
+              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                100%
+              </span>
             </div>
             <div>
               <div className="text-xs font-bold text-white group-hover:text-rose-400 transition-colors flex items-center gap-1">
-                <span>Data checks</span>
+                <span>Forensic Audit</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Is the stored data consistent</div>
+              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Telemetry & health checks</div>
             </div>
           </Link>
         </div>
@@ -703,9 +500,6 @@ export default function SettingsPage() {
               {/* Sidebar Footer Info Card */}
               <div className="pt-3 mt-3 border-t border-white/5 px-2 space-y-1">
                 <div className="text-[10px] text-zinc-500">
-                  App: <span className="text-zinc-300 font-mono">PriceHound</span>
-                </div>
-                <div className="text-[10px] text-zinc-500">
                   Currency: <span className="text-cyan-400 font-mono font-bold">{currency}</span>
                 </div>
               </div>
@@ -742,7 +536,7 @@ export default function SettingsPage() {
                     <div className={`flex items-center gap-1 p-1 rounded-full border self-start sm:self-auto ${
                       isLightMode ? "bg-zinc-100/90 border-zinc-200" : "bg-black/40 border-white/10"
                     }`}>
-                      {(["all", "dark", "light", "oled"] as const).map((cat) => (
+                      {(["all", "dark", "light"] as const).map((cat) => (
                         <button
                           key={cat}
                           type="button"
@@ -750,9 +544,10 @@ export default function SettingsPage() {
                             playClickSound();
                             setSelectedThemeCategory(cat);
                           }}
+                          style={selectedThemeCategory === cat ? { color: isLightMode ? "#ffffff" : "#000000", backgroundColor: isLightMode ? "#18181b" : "#ffffff" } : undefined}
                           className={`px-3 py-1 rounded-full text-xs font-semibold capitalize transition-all ${
                             selectedThemeCategory === cat
-                              ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm"
+                              ? (isLightMode ? "bg-zinc-950 text-white shadow-sm" : "bg-white text-black shadow-sm")
                               : (isLightMode ? "text-zinc-600 hover:text-zinc-900" : "text-zinc-400 hover:text-white")
                           }`}
                         >
@@ -923,6 +718,8 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
+                  <SchedulerSetting />
+
                   {/* Webhook & Notification Settings */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="bg-black/30 p-5 rounded-2xl border border-white/5 space-y-3">
@@ -1067,394 +864,36 @@ export default function SettingsPage() {
                       )}
                     </div>
                   </div>
-                </motion.div>
-              )}
 
-              {/* 3. MOTION & PHYSICS SECTION */}
-              {activeSection === "physics" && (
-                <motion.div
-                  key="physics-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <Activity className={`w-5 h-5 ${themeConfig.accentText}`} />
-                    <h2 className="text-lg font-bold text-white tracking-tight">
-                      Route & Micro-Interaction Physics
-                    </h2>
-                  </div>
-                  <p className="text-xs text-zinc-400 leading-relaxed">
-                    Choose your preferred transition dynamic. Selections take effect immediately across all navigation tabs and buttons.
-                  </p>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                    {motionOptions.map((opt) => {
-                      const Icon = opt.icon;
-                      const isSelected = animationStyle === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            playClickSound();
-                            setAnimationStyle(opt.id);
-                          }}
-                          className={`p-5 rounded-2xl border text-left transition-all flex flex-col justify-between group ${
-                            isSelected
-                              ? `${themeConfig.accentBg} ${themeConfig.accentBorder} shadow-lg`
-                              : "bg-white/[0.02] border-white/5 hover:bg-white/[0.05] hover:border-white/10"
-                          }`}
-                        >
-                          <div>
-                            <div
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center mb-3 transition-transform group-hover:scale-110 ${
-                                isSelected
-                                  ? themeConfig.pillActiveBg
-                                  : "bg-white/5 text-zinc-400"
-                              }`}
-                            >
-                              <Icon className="w-5 h-5" />
-                            </div>
-                            <div className="text-sm font-bold text-white mb-1">
-                              {opt.title}
-                            </div>
-                            <div className="text-[11px] text-zinc-400 leading-relaxed">
-                              {opt.subtitle}
-                            </div>
-                          </div>
-
-                          {isSelected ? (
-                            <div className={`mt-4 flex items-center gap-1.5 text-xs font-bold ${themeConfig.accentText}`}>
-                              <Check className="w-4 h-4 stroke-[3]" />
-                              <span>Active Dynamic</span>
-                            </div>
-                          ) : (
-                            <div className="mt-4 text-[11px] text-zinc-500 group-hover:text-zinc-300">
-                              Click to activate
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Interactive Sandbox */}
-                  <div className="mt-6 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-black/30 p-5 rounded-2xl">
+                  {/* Data Export Center */}
+                  <div className="bg-black/20 p-5 rounded-2xl border border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div>
-                      <div className="text-xs font-bold text-white">Live Theme & Physics Sandbox</div>
-                      <div className="text-[11px] text-zinc-400">
-                        Theme: <span className={`font-mono font-bold uppercase ${themeConfig.accentText}`}>{themeConfig.name}</span> • Dynamic: <span className="text-white font-mono uppercase">{animationStyle}</span>
+                      <div className="text-xs font-bold text-white flex items-center gap-2">
+                        <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+                        <span>Data Export Center</span>
+                      </div>
+                      <div className="text-[11px] text-zinc-400 mt-0.5">
+                        Download full product catalog spreadsheets with live prices, MRPs, discounts, and store URLs.
                       </div>
                     </div>
 
-                    <motion.button
-                      key={testBounces}
-                      type="button"
-                      initial={
-                        animationStyle === "playful"
-                          ? { scale: 0.82, rotate: -6 }
-                          : animationStyle === "silky"
-                          ? { scale: 0.95 }
-                          : { scale: 1 }
-                      }
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{
-                        type: "spring" as const,
-                        stiffness: themeConfig.springConfig.stiffness,
-                        damping: themeConfig.springConfig.damping,
-                      }}
-                      onClick={() => {
-                        playClickSound();
-                        setTestBounces((prev) => prev + 1);
-                      }}
-                      className={`apple-button px-6 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary} shadow-lg transition-all`}
-                    >
-                      Test Theme Bounce! 🎈
-                    </motion.button>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* 4. NAVIGATION & LAYOUT SECTION */}
-              {activeSection === "layout" && (
-                <motion.div
-                  key="layout-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="grid grid-cols-1 md:grid-cols-2 gap-6"
-                >
-                  {/* Navigation Layout Mode */}
-                  <div className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-4">
                     <div className="flex items-center gap-2">
-                      <Navigation className={`w-5 h-5 ${themeConfig.accentText}`} />
-                      <h2 className="text-base font-bold text-white tracking-tight">
-                        Navigation Bar Layout
-                      </h2>
-                    </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                      Choose between the top floating island navbar and the full-height left sidebar dock.
-                    </p>
-
-                    <div className="space-y-2.5 pt-2">
-                      {navLayoutOptions.map((nl) => {
-                        const Icon = nl.icon;
-                        const isSelected = navLayout === nl.id;
-                        return (
-                          <button
-                            key={nl.id}
-                            type="button"
-                            data-active={isSelected ? "true" : "false"}
-                            onClick={() => {
-                              if (isSelected) return;
-                              playClickSound();
-                              setNavLayout(nl.id);
-                            }}
-                            className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between ${
-                              isSelected
-                                ? `${themeConfig.accentBg} ${themeConfig.accentBorder} shadow-sm`
-                                : "bg-white/[0.02] border-white/5 text-zinc-300 hover:bg-white/[0.05]"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isSelected ? themeConfig.pillActiveBg : "bg-white/5 text-zinc-400"}`}>
-                                <Icon className="w-4 h-4" />
-                              </div>
-                              <div>
-                                <div className={`text-xs font-bold ${isSelected ? "text-white" : "text-zinc-200"}`}>
-                                  {nl.title}
-                                </div>
-                                <div className="text-[10px] text-zinc-400 mt-0.5">
-                                  {nl.subtitle}
-                                </div>
-                              </div>
-                            </div>
-                            {isSelected && (
-                              <Check className={`w-4 h-4 ${themeConfig.accentText} stroke-[3] flex-shrink-0`} />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Card Density */}
-                  <div className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-4">
-                    <div className="flex items-center gap-2">
-                      <LayoutGrid className={`w-5 h-5 ${themeConfig.accentText}`} />
-                      <h2 className="text-base font-bold text-white tracking-tight">
-                        Product Card Density
-                      </h2>
-                    </div>
-                    <p className="text-xs text-zinc-400 leading-relaxed">
-                      Adjust catalog card dimensions and multi-column grid layout.
-                    </p>
-
-                    <div className="space-y-2.5 pt-2">
-                      {densityOptions.map((d) => {
-                        const isSelected = cardDensity === d.id;
-                        return (
-                          <button
-                            key={d.id}
-                            type="button"
-                            data-active={isSelected ? "true" : "false"}
-                            onClick={() => {
-                              if (isSelected) return;
-                              playClickSound();
-                              setCardDensity(d.id);
-                            }}
-                            className={`w-full text-left p-3.5 rounded-2xl border transition-all flex items-center justify-between ${
-                              isSelected
-                                ? `${themeConfig.accentBg} ${themeConfig.accentBorder} shadow-sm`
-                                : "bg-white/[0.02] border-white/5 text-zinc-300 hover:bg-white/[0.05]"
-                            }`}
-                          >
-                            <div>
-                              <div className={`text-xs font-bold ${isSelected ? "text-white" : "text-zinc-200"}`}>
-                                {d.title}
-                              </div>
-                              <div className="text-[10px] text-zinc-400 mt-0.5">
-                                {d.subtitle}
-                              </div>
-                            </div>
-                            {isSelected && (
-                              <Check className={`w-4 h-4 ${themeConfig.accentText} stroke-[3]`} />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {/* 5. IMAGE STAGING & LIGHTING SECTION */}
-              {activeSection === "staging" && (
-                <motion.div
-                  key="staging-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Eye className={`w-5 h-5 ${themeConfig.accentText}`} />
-                      <h2 className="text-base font-bold text-white tracking-tight">
-                        Scraped Product Image Staging & Canvas
-                      </h2>
-                    </div>
-                    <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                      Choose how scraped retailer product photos are presented across the catalog and product detail pages. Select <strong className="text-white">Studio Clean White</strong> to match authentic retailer backgrounds (Amazon, Walmart, Best Buy) with zero cutout artifacts.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-1">
-                    {/* Staging Options List */}
-                    <div className="lg:col-span-7 space-y-2.5">
-                      {stagingOptions.map((s) => {
-                        const isSelected = imageStagingStyle === s.id;
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            data-active={isSelected ? "true" : "false"}
-                            onClick={() => {
-                              if (isSelected) return;
-                              playClickSound();
-                              setImageStagingStyle(s.id);
-                            }}
-                            className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between group ${
-                              isSelected
-                                ? `${themeConfig.accentBg} ${themeConfig.accentBorder} shadow-sm ring-1 ${themeConfig.accentRing || "ring-emerald-500/40"}`
-                                : "bg-white/[0.02] border-white/5 text-zinc-300 hover:bg-white/[0.05]"
-                            }`}
-                          >
-                            <div className="min-w-0 pr-3">
-                              <div className="flex items-center gap-2 mb-1">
-                                <span className={`text-xs font-bold ${isSelected ? "text-white" : "text-zinc-200 group-hover:text-white"}`}>
-                                  {s.title}
-                                </span>
-                                {s.badge && (
-                                  <span className={`text-[9px] font-mono font-black px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
-                                    {s.badge}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="text-[10px] text-zinc-400 leading-relaxed">
-                                {s.subtitle}
-                              </div>
-                            </div>
-                            {isSelected && (
-                              <Check className={`w-4 h-4 ${themeConfig.accentText} stroke-[3] flex-shrink-0`} />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Live Interactive Staging Preview */}
-                    <div className="lg:col-span-5 bg-black/40 rounded-2xl p-5 border border-white/10 flex flex-col items-center justify-between">
-                      <div className="w-full flex items-center justify-between pb-3 border-b border-white/5 mb-4">
-                        <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400">
-                          Live Staging Preview
-                        </span>
-                        <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
-                          {imageStagingStyle}
-                        </span>
-                      </div>
-
-                      {/* The Preview Card */}
-                      <div className="w-full max-w-[280px] apple-glass rounded-3xl p-5 border shadow-xl">
-                        <div
-                          className={`relative w-full h-44 rounded-2xl border overflow-hidden flex items-center justify-center transition-all duration-300 p-4 ${
-                            imageStagingStyle === "scraped-white"
-                              ? "border-black/10 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.06),0_4px_16px_rgba(0,0,0,0.08)] bg-white"
-                              : imageStagingStyle === "none"
-                              ? "border-transparent bg-transparent"
-                              : `${themeConfig.imageBorderAccent}`
-                          }`}
-                          style={{
-                            background:
-                              imageStagingStyle === "scraped-white"
-                                ? "#ffffff"
-                                : isLightMode
-                                ? imageStagingStyle === "spotlight"
-                                  ? `radial-gradient(circle at 50% 50%, ${themeConfig.glowColor} 0%, rgba(241, 245, 249, 0.85) 60%, rgba(255, 255, 255, 0.98) 100%)`
-                                  : imageStagingStyle === "pedestal"
-                                  ? "linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(241, 245, 249, 0.75) 65%, rgba(203, 213, 225, 0.9) 100%)"
-                                  : "rgba(0, 0, 0, 0.03)"
-                                : imageStagingStyle === "spotlight"
-                                ? `radial-gradient(circle at 50% 50%, ${themeConfig.imageGlowColor} 0%, rgba(20, 24, 33, 0.4) 55%, rgba(0, 0, 0, 0.75) 100%)`
-                                : imageStagingStyle === "pedestal"
-                                ? "linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(20, 24, 33, 0.5) 60%, rgba(0, 0, 0, 0.88) 100%)"
-                                : imageStagingStyle === "minimal"
-                                ? "rgba(255, 255, 255, 0.03)"
-                                : "transparent",
-                          }}
-                        >
-                          {imageStagingStyle === "pedestal" && (
-                            <div
-                              className={`absolute bottom-2 left-4 right-4 h-1 rounded-full pointer-events-none ${
-                                isLightMode
-                                  ? "bg-gradient-to-r from-transparent via-slate-400/40 to-transparent blur-[1px]"
-                                  : "bg-gradient-to-r from-transparent via-white/30 to-transparent blur-[1px]"
-                              }`}
-                            />
-                          )}
-
-                          {imageStagingStyle === "spotlight" && (
-                            <div
-                              className="absolute inset-0 pointer-events-none rounded-2xl opacity-75"
-                              style={{
-                                background: `radial-gradient(circle at 50% 50%, ${themeConfig.imageGlowColor} 0%, transparent 68%)`,
-                              }}
-                            />
-                          )}
-
-                          <img
-                            src={
-                              imageStagingStyle === "scraped-white"
-                                ? `${API_BASE}/images/proxy?transparent=false&v=gen6_v10&url=${encodeURIComponent("https://m.media-amazon.com/images/I/61b6w5eOvjL.jpg")}`
-                                : `${API_BASE}/images/proxy?transparent=false&v=gen6_v10&url=${encodeURIComponent("https://m.media-amazon.com/images/I/61b6w5eOvjL.jpg")}`
-                            }
-                            alt="Preview Product"
-                            className={`max-h-full max-w-full object-contain relative z-10 ${
-                              imageStagingStyle === "scraped-white" ? "filter-none" : "filter drop-shadow-xl"
-                            }`}
-                          />
-
-                          <div className="absolute top-2 right-2 z-20">
-                            <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-black/70 text-zinc-300 border border-white/10">
-                              Amazon US
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 text-center">
-                          <div className="text-xs font-bold text-white truncate">Amazon Basics Tilt Wall Mount</div>
-                          <div className={`text-[10px] mt-0.5 font-mono ${themeConfig.accentText}`}>
-                            {imageStagingStyle === "scraped-white"
-                              ? "Authentic Scraped White"
-                              : imageStagingStyle === "spotlight"
-                              ? "Ambient Spotlight Halo"
-                              : imageStagingStyle === "pedestal"
-                              ? "Directional Studio Lighting"
-                              : imageStagingStyle === "minimal"
-                              ? "Clean Subtle Glass"
-                              : "Pure Transparent Cutout"}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-[10px] text-zinc-500 text-center mt-4 leading-tight">
-                        Applies instantly across catalog cards, product hero details, and quick glance modals.
-                      </div>
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export Catalog (CSV)</span>
+                      </a>
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); playClickSound(); downloadWithAuth("/export/backup/json", "pricehound_backup.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="apple-button px-4 py-2 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-all inline-flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>JSON Dump</span>
+                      </a>
                     </div>
                   </div>
                 </motion.div>
@@ -1537,6 +976,178 @@ export default function SettingsPage() {
 
               )}
 
+              {/* DEVELOPER API & DIRECT DATA EXPORTS */}
+              {activeSection === "developer" && (
+                <motion.div
+                  key="developer-panel"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.15 }}
+                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <Key className={`w-5 h-5 ${themeConfig.accentText}`} />
+                        <h2 className="text-base font-bold text-white tracking-tight">
+                          Personal Developer API & Live Data Feeds
+                        </h2>
+                      </div>
+                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
+                        Access your tracked catalog, historical pricing points, and arbitrage data programmatically in scripts, dashboards, and Jupyter notebooks.
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                        apiKeyStatus?.has_key ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-zinc-500/10 text-zinc-400 border border-zinc-500/20"
+                      }`}>
+                        {apiKeyStatus?.has_key ? "API KEY ACTIVE" : "NO ACTIVE KEY"}
+                      </span>
+                    </div>
+                  </div>
+
+                  {apiKeyFeedback && (
+                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
+                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                      <span>{apiKeyFeedback}</span>
+                    </div>
+                  )}
+
+                  {/* API Key Management Box */}
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-bold text-white">Cryptographic Personal API Key</div>
+                        <div className="text-[10px] text-zinc-400 mt-0.5">
+                          {apiKeyStatus?.has_key
+                            ? `Active Key: ${apiKeyStatus.masked_key || "ph_live_..."} (Created: ${apiKeyStatus.created_at ? new Date(apiKeyStatus.created_at).toLocaleDateString() : "Active"})`
+                            : "Generate a read-only live token to access endpoints without session cookies."}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {apiKeyStatus?.has_key ? (
+                          <button
+                            type="button"
+                            onClick={handleRevokeKey}
+                            disabled={apiKeyLoading}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Revoke Key</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={handleGenerateKey}
+                            disabled={apiKeyLoading}
+                            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all flex items-center gap-1.5 cursor-pointer shadow-lg shadow-emerald-500/20"
+                          >
+                            <Key className="w-3.5 h-3.5" />
+                            <span>Generate API Key</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Freshly Generated Key Display */}
+                    {rawGeneratedKey && (
+                      <div className="p-3.5 rounded-xl bg-black/60 border border-emerald-500/30 space-y-2">
+                        <div className="flex items-center justify-between text-[11px] font-mono text-emerald-400">
+                          <span>ph_live_********************************</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(rawGeneratedKey);
+                              setCopiedKey(true);
+                              setTimeout(() => setCopiedKey(false), 2000);
+                            }}
+                            className="flex items-center gap-1 text-xs text-white bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                          >
+                            {copiedKey ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                            <span>{copiedKey ? "Copied!" : "Copy Secret Key"}</span>
+                          </button>
+                        </div>
+                        <input
+                          readOnly
+                          value={rawGeneratedKey}
+                          className="w-full bg-transparent text-xs font-mono text-white select-all outline-none"
+                        />
+                        <div className="text-[10px] text-amber-400/90 font-sans">
+                          ⚠️ Copy this secret key immediately. It is never displayed in plaintext again.
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Example cURL Usage */}
+                    <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1.5 font-mono text-[11px]">
+                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-sans font-bold">
+                        REST API Curl Example
+                      </div>
+                      <div className="text-zinc-300 break-all select-all">
+                        curl -H &quot;X-API-Key: {rawGeneratedKey || apiKeyStatus?.masked_key || "ph_live_YOUR_KEY"}&quot; {API_BASE}/data/history?format=json
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Direct One-Click Downloads */}
+                  <div>
+                    <div className="text-xs font-bold text-white mb-2">Direct Bulk Data Exports</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=csv", "pricehound_history.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Download className="w-4 h-4 text-emerald-400" />
+                          <span>Tracked (CSV)</span>
+                        </div>
+                        <ExternalLink className="w-3 h-3 opacity-40" />
+                      </a>
+
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/data/history?format=json", "pricehound_history.json").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Download className="w-4 h-4 text-cyan-400" />
+                          <span>Tracked (JSON)</span>
+                        </div>
+                        <ExternalLink className="w-3 h-3 opacity-40" />
+                      </a>
+
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/products/csv", "pricehound_catalog.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Download className="w-4 h-4 text-amber-400" />
+                          <span>Catalog (CSV)</span>
+                        </div>
+                        <ExternalLink className="w-3 h-3 opacity-40" />
+                      </a>
+
+                      <a
+                        href="#"
+                        onClick={(e) => { e.preventDefault(); downloadWithAuth("/export/deals/csv", "pricehound_deals.csv").catch((err) => window.alert(err instanceof Error ? err.message : String(err))); }}
+                        className="p-3 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.05] transition-all flex items-center justify-between text-xs text-zinc-300 hover:text-white"
+                      >
+                        <div className="flex items-center gap-2">
+                          <Download className="w-4 h-4 text-purple-400" />
+                          <span>All Deals (CSV)</span>
+                        </div>
+                        <ExternalLink className="w-3 h-3 opacity-40" />
+                      </a>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
               {/* ALERT CADENCE & CONSOLIDATED DIGEST */}
               {activeSection === "digest" && (
                 <motion.div
@@ -1556,7 +1167,7 @@ export default function SettingsPage() {
                         </h2>
                       </div>
                       <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Control how frequently PriceHound alerts you about price movements. Prevent email inbox fatigue by batching alerts into daily or weekly digests.
+                        Control how frequently PriceHound alerts you about price movements. Daily and weekly digests are delivered to the webhook set under Price Alerts & Webhooks.
                       </p>
                     </div>
 
@@ -1586,13 +1197,13 @@ export default function SettingsPage() {
                         },
                         {
                           id: "daily",
-                          title: "Daily Morning Brief",
-                          desc: "Consolidated morning digest summarizing all 24h movements.",
+                          title: "Daily digest",
+                          desc: "Alerts are held and sent together once the oldest is a day old.",
                         },
                         {
                           id: "weekly",
-                          title: "Weekly Deal Digest",
-                          desc: "Weekly summary of highest percentage price crashes.",
+                          title: "Weekly digest",
+                          desc: "Alerts are held and sent together once the oldest is a week old.",
                         },
                       ].map((freq) => {
                         const isSelected = (digestData?.digest_frequency || "instant") === freq.id;
@@ -1610,7 +1221,7 @@ export default function SettingsPage() {
                           >
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <span className={`text-xs font-bold ${isSelected ? "text-white" : "text-zinc-200"}`}>
+                                <span className="text-xs font-bold text-zinc-200">
                                   {freq.title}
                                 </span>
                                 {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
@@ -1684,390 +1295,24 @@ export default function SettingsPage() {
                 </motion.div>
               )}
 
-              {/* PURCHASE RETROSPECTIVE & PRICE PROTECTION */}
-              {activeSection === "purchases" && (
-                <motion.div
-                  key="purchases-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Receipt className={`w-5 h-5 ${themeConfig.accentText}`} />
-                        <h2 className="text-base font-bold text-white tracking-tight">
-                          Post-Purchase Retrospective & Price Protection
-                        </h2>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Log items you have already bought. PriceHound tracks subsequent price trajectories to uncover price-protection refund opportunities from credit cards and retailers.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {purchasesList.length} Logged Purchases
-                      </span>
-                    </div>
-                  </div>
-
-                  {purchaseFeedback && (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>{purchaseFeedback}</span>
-                    </div>
-                  )}
-
-                  {/* Log Purchase Form */}
-                  <form onSubmit={handleRecordPurchase} className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
-                    <div className="text-xs font-bold text-white">Log a Recent Purchase</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Product ID</label>
-                        <input
-                          type="number"
-                          required
-                          placeholder="e.g. 1"
-                          value={purchaseProductId}
-                          onChange={(e) => setPurchaseProductId(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Paid Price ({currency})</label>
-                        <input
-                          type="number"
-                          step="0.01"
-                          required
-                          placeholder="e.g. 199.99"
-                          value={purchasePrice}
-                          onChange={(e) => setPurchasePrice(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Store / Retailer</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Best Buy, Amazon"
-                          value={purchaseStore}
-                          onChange={(e) => setPurchaseStore(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div className="flex items-end">
-                        <button
-                          type="submit"
-                          disabled={purchasesLoading}
-                          className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg"
-                        >
-                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                          <span>Track Trajectory</span>
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-
-                  {/* Purchases Table / List */}
-                  <div className="space-y-3">
-                    <div className="text-xs font-bold text-white">Tracked Purchases & Price Movements</div>
-                    {purchasesList.length === 0 ? (
-                      <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-xs text-zinc-500">
-                        No purchases logged yet. Enter a product ID and purchase price above to monitor future price trajectories.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {purchasesList.map((p) => (
-                          <div
-                            key={p.id}
-                            className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-white">{p.product_title}</div>
-                              <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-1">
-                                <span>Store: {p.store_name}</span>
-                                <span>•</span>
-                                <span>Paid: {p.currency} {p.purchase_price}</span>
-                                <span>•</span>
-                                <span className="font-mono text-cyan-400">Current Market: {p.currency} {p.current_lowest_price}</span>
-                              </div>
-                              {p.price_protection_eligible && (
-                                <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold">
-                                  <span>🛡️ Price Match Refund Potential: {p.currency} {p.price_protection_refund_potential}</span>
-                                </div>
-                              )}
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeletePurchase(p.id)}
-                              className="p-2 text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                              title="Delete record"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-
-              {/* HARDWARE SPEC RADAR ALERTS */}
-              {activeSection === "spec_alerts" && (
-                <motion.div
-                  key="spec-alerts-panel"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Cpu className={`w-5 h-5 ${themeConfig.accentText}`} />
-                        <h2 className="text-base font-bold text-white tracking-tight">
-                          Hardware Spec Radar Alerts
-                        </h2>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Track hardware criteria across the catalog (e.g., &quot;Any RTX 4070 laptop under $1,100&quot;). PriceHound checks the products in your catalog for matching specifications.
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {specAlertsList.length} Active Radars
-                      </span>
-                    </div>
-                  </div>
-
-                  {specFeedback && (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>{specFeedback}</span>
-                    </div>
-                  )}
-
-                  {/* Create Spec Radar Form */}
-                  <form onSubmit={handleCreateSpecAlert} className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
-                    <div className="text-xs font-bold text-white">Create Hardware Radar Monitor</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                      <div className="sm:col-span-2">
-                        <label className="block text-[10px] text-zinc-400 mb-1">Radar Title</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. RTX 4070 32GB Creator Laptop"
-                          value={specTitle}
-                          onChange={(e) => setSpecTitle(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Max Price ({currency})</label>
-                        <input
-                          type="number"
-                          step="10"
-                          required
-                          placeholder="e.g. 1100"
-                          value={specTargetPrice}
-                          onChange={(e) => setSpecTargetPrice(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Target RAM</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. 32GB"
-                          value={specRam}
-                          onChange={(e) => setSpecRam(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-
-                      <div className="flex items-end">
-                        <button
-                          type="submit"
-                          disabled={specAlertsLoading}
-                          className="w-full py-2 px-3 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-lg"
-                        >
-                          <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                          <span>Arm Radar</span>
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-
-                  {/* Active Radar Monitors */}
-                  <div className="space-y-3">
-                    <div className="text-xs font-bold text-white">Active Radar Saved Searches</div>
-                    {specAlertsList.length === 0 ? (
-                      <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-xs text-zinc-500">
-                        No hardware spec monitors active yet. Create one above to alert on matching specs across all retailers.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {specAlertsList.map((a) => (
-                          <div
-                            key={a.id}
-                            className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all flex items-center justify-between gap-3"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-white">{a.title}</div>
-                              <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-1">
-                                <span className="font-mono text-emerald-400">Target: {a.currency} {a.target_price}</span>
-                                <span>•</span>
-                                <span>Category: {a.category || "General"}</span>
-                                {a.spec_criteria && (
-                                  <>
-                                    <span>•</span>
-                                    <span className="font-mono text-cyan-400">{JSON.stringify(a.spec_criteria)}</span>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteSpecAlert(a.id)}
-                              className="p-2 text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                              title="Delete radar"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-
               {/* WHOLESALE SESSION & COOKIE VAULT */}
-              {activeSection === "vault" && (
+              {activeSection === "addresses" && (
                 <motion.div
-                  key="vault-panel"
+                  key="addresses"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.15 }}
                   className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Lock className={`w-5 h-5 ${themeConfig.accentText}`} />
-                        <h2 className="text-base font-bold text-white tracking-tight">
-                          Wholesale Member Club Session Vault
-                        </h2>
-                      </div>
-                      <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Store authorized session credentials for wholesale clubs requiring memberships (Costco, Sam&apos;s Club, BJ&apos;s). Allows PriceHound&apos;s scrapers to unlock authenticated member-only pricing.
-                      </p>
-                    </div>
+                  <AddressBook />
+                  <ProbeLocations />
+                </motion.div>
+              )}
 
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        {vaultSessions.length} Vaulted Domains
-                      </span>
-                    </div>
-                  </div>
-
-                  {vaultFeedback && (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>{vaultFeedback}</span>
-                    </div>
-                  )}
-
-                  {/* Add Session Form */}
-                  <form onSubmit={handleSaveVaultSession} className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
-                    <div className="text-xs font-bold text-white">Add / Update Wholesale Session</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-[10px] text-zinc-400 mb-1">Wholesale Domain</label>
-                        <select
-                          value={vaultDomain}
-                          onChange={(e) => setVaultDomain(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-emerald-500"
-                        >
-                          <option value="costco.com">Costco (costco.com)</option>
-                          <option value="samsclub.com">Sam&apos;s Club (samsclub.com)</option>
-                          <option value="bjs.com">BJ&apos;s Wholesale (bjs.com)</option>
-                        </select>
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="block text-[10px] text-zinc-400 mb-1">Session Cookie String or JSON</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. token=abc123xyz; session_id=456..."
-                          value={vaultCookies}
-                          onChange={(e) => setVaultCookies(e.target.value)}
-                          className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 font-mono"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-end pt-1">
-                      <button
-                        type="submit"
-                        disabled={vaultLoading}
-                        className="py-2 px-4 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-black transition-all flex items-center gap-1.5 cursor-pointer shadow-lg"
-                      >
-                        <Lock className="w-3.5 h-3.5" />
-                        <span>Secure in Vault</span>
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* Vault Sessions List */}
-                  <div className="space-y-3">
-                    <div className="text-xs font-bold text-white">Stored Member Credentials</div>
-                    {vaultSessions.length === 0 ? (
-                      <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-xs text-zinc-500">
-                        No wholesale credentials stored. Add your Costco or Sam&apos;s Club cookies above to scrape member-only pricing.
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {vaultSessions.map((v) => (
-                          <div
-                            key={v.domain}
-                            className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-white/10 transition-all flex items-center justify-between gap-3"
-                          >
-                            <div>
-                              <div className="text-xs font-bold text-white">{v.domain}</div>
-                              <div className="text-[10px] text-zinc-400 mt-0.5">
-                                Last Updated: {new Date(v.updated_at).toLocaleString()} • Note: {v.note || "Active"}
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteVaultSession(v.domain)}
-                              className="p-2 text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                              title="Delete vaulted credentials"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+              {activeSection === "matching" && (
+                <motion.div key="matching" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                  <MatchingSetting />
                 </motion.div>
               )}
 
@@ -2088,7 +1333,7 @@ export default function SettingsPage() {
                     </h2>
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Your theme, currency, layout and sign-in are remembered in this browser. Resetting clears them (you are signed out); tracked products stay saved.
+                    Preferences such as theme and layout are stored in this browser. Resetting clears them and returns the defaults.
                   </p>
 
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
@@ -2106,7 +1351,7 @@ export default function SettingsPage() {
                       {cacheResetMessage && (
                         <span className={`text-xs ${themeConfig.accentText} font-mono flex items-center gap-1`}>
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Cleared. Reload the page to see the defaults.
+                          All settings reset to defaults!
                         </span>
                       )}
                       <button

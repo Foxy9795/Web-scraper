@@ -47,18 +47,91 @@
 
   const AUTO_EVERY_MINUTES = 360;
 
+  // A product page that no longer exists often redirects to the store's home page or to another site. After the tab loaded, if it ended up
+  // on the home page (or another host) while the address asked for was deeper, it is not the product: record that, do not read the home page.
+  function redirectedAway(itemUrl, finalUrl) {
+    try {
+      const a = new URL(itemUrl), b = new URL(finalUrl);
+      const strip = (h) => h.toLowerCase().replace(/^www\./, "");
+      if (strip(a.hostname) !== strip(b.hostname)) return true;
+      const deep = a.pathname.replace(/\/+$/, "").length > 1;
+      const home = b.pathname.replace(/\/+$/, "").length === 0;
+      return deep && home;
+    } catch (e) {
+      return false;
+    }
+  }
+  // A run saves a heartbeat time at least every few seconds. A run marked "running" whose heartbeat is older than this is not alive any more
+  // (the browser stopped the extension's worker): the extension picks it up again, and the popup offers Reset.
+  const HEARTBEAT_STALE_MS = 30000;
+  function isStaleRun(state, now) {
+    const st = state || {};
+    return !!st.running && now - (Number(st.heartbeat) || 0) > HEARTBEAT_STALE_MS;
+  }
+
   // Should an automatic (alarm-driven) run start now? Never while a run is active, never while a store's check is waiting for the person,
   // and not again within ~5 hours of the last finished run. `state` is the saved ph_queue record.
   function shouldAutoRun(enabled, state, now) {
     if (!enabled) return false;
     const st = state || {};
-    if (st.running) return false;
+    if (st.running && !isStaleRun(st, now)) return false;
     if (st.needsYou) return false;
     if (st.finishedAt && now - st.finishedAt < 5 * 60 * 60 * 1000) return false;
     return true;
   }
 
-  const api = { AUTO_EVERY_MINUTES, shouldAutoRun, GAP_BETWEEN_PAGES_MS, GAP_SAME_STORE_MS, MAX_PAGES_PER_RUN, looksLikeChallenge, hostOf, waitBefore, isOpenable };
+  // ── backend address (a stored popup setting) ──────────────────────────────────────────────────────────────────
+  // The extension may only ever talk to the person's own PriceHound on this computer: http, loopback host, a port manifest.json grants.
+  const DEFAULT_BACKEND_URL = "http://127.0.0.1:8010";
+  const ALLOWED_BACKEND_PORTS = ["8010"];
+  const ALLOWED_BACKEND_HOSTS = ["127.0.0.1", "localhost"];
+
+  // Returns the clean origin ("http://127.0.0.1:8010") or null when the text is not an acceptable backend address.
+  function normalizeBackendUrl(raw) {
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    let u;
+    try { u = new URL(raw.trim()); } catch (e) { return null; }
+    if (u.protocol !== "http:" || u.username || u.password) return null;
+    if (!ALLOWED_BACKEND_HOSTS.includes(u.hostname)) return null;
+    if (!ALLOWED_BACKEND_PORTS.includes(u.port)) return null;
+    if ((u.pathname && u.pathname !== "/") || u.search || u.hash) return null;
+    return u.origin;
+  }
+
+  // ── per-URL outcome of a queue run ───────────────────────────────────────────────────────────────────────────
+  const REASON_LABELS = {
+    ingested: "read and saved",
+    challenge: "shows a check: waiting for you in the open tab",
+    challenge_skipped: "skipped: this store showed a check on an earlier page",
+    no_price: "page read, no price found",
+    not_product_page: "not a product page",
+    not_openable: "not an openable web page",
+    unreachable: "could not be loaded or read",
+    moved: "the page has moved or is gone (it opened the store's home page)",
+  };
+
+  // What to do with a tab once it loaded: "challenge" (leave it for the person), "unreadable", or "send" (to the ingest endpoint).
+  function decideRead(page) {
+    if (!page || !page.html) return "unreadable";
+    return looksLikeChallenge(page.html) ? "challenge" : "send";
+  }
+
+  // The reason to record for an ingest response ({ok, status, data}); the backend's `reason` wins, else a coarse fallback.
+  function reasonFromIngest(res) {
+    if (res && res.ok && res.data && res.data.success) return "ingested";
+    const r = res && res.data && res.data.reason;
+    if (r === "not_product_page" || r === "no_price") return r;
+    return res && res.ok ? "no_price" : "unreachable";
+  }
+
+  // The coverage queue: one page per host first, then the rest, so a host that walls us costs one tab, not the run.
+  function interleaveByHost(items) {
+    const seen = new Set(), first = [], rest = [];
+    for (const it of items) { const h = hostOf(it.url); if (seen.has(h)) rest.push(it); else { seen.add(h); first.push(it); } }
+    return first.concat(rest);
+  }
+
+  const api = { redirectedAway, HEARTBEAT_STALE_MS, isStaleRun, DEFAULT_BACKEND_URL, ALLOWED_BACKEND_PORTS, normalizeBackendUrl, REASON_LABELS, decideRead, reasonFromIngest, interleaveByHost, AUTO_EVERY_MINUTES, shouldAutoRun, GAP_BETWEEN_PAGES_MS, GAP_SAME_STORE_MS, MAX_PAGES_PER_RUN, looksLikeChallenge, hostOf, waitBefore, isOpenable };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.PHQueue = api;
 })(typeof self !== "undefined" ? self : this);

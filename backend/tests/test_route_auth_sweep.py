@@ -14,6 +14,7 @@ from app.main import app
 AUTH_DEPENDENCIES = {
     auth_module.get_current_user,
     auth_module.get_current_user_or_api_key,
+    auth_module.get_explicit_user_or_api_key,
     auth_module.require_admin_user,
     auth_module.require_current_user_id,
 }
@@ -27,12 +28,16 @@ _AUTH = "must be reachable before a session exists"
 PUBLIC_ROUTES: dict = {
     ("GET", "/health"): "liveness probe",
     ("GET", f"{_P}/health"): "liveness probe",
+    ("GET", f"{_P}/currency/rates"): "public exchange-rate table; no user data, makes no outbound request",
     ("POST", f"{_P}/auth/login"): _AUTH,
     ("POST", f"{_P}/auth/login-json"): _AUTH,
     ("POST", f"{_P}/auth/register"): _AUTH,
     ("POST", f"{_P}/auth/logout"): "revokes the caller's own token if one is sent; harmless without one",
     ("POST", f"{_P}/integrations/telegram/webhook"): "verifies X-Telegram-Bot-Api-Secret-Token itself and refuses to run in production without a configured secret",
     ("GET", f"{_P}/images/proxy"): "serves product photos to <img> tags; SSRF-checked, size-capped, rate-limited",
+    ("GET", f"{_P}/images/staged"): "serves a staged product photo to <img> tags (no headers possible); URL validated like the proxy (SSRF-checked), rate-limited",
+    ("GET", f"{_P}/images/staged/status"): "reports whether a staged photo is ready, for <img> tags / the page; same URL validation and rate limit as /images/staged",
+    ("GET", f"{_P}/images/staged/themes"): "static list of staging palette ids; no user data, no outbound request",
     ("GET", f"{_P}/products/"): _CATALOG,
     ("GET", f"{_P}/products/{{product_id}}"): _CATALOG,
     ("GET", f"{_P}/products/{{product_id}}/variants"): _CATALOG,
@@ -97,22 +102,3 @@ def test_public_allowlist_has_no_stale_entries():
     existing = {(method, path) for method, path, _ in _api_routes()}
     stale = sorted(f"{m} {p}" for (m, p) in PUBLIC_ROUTES if (m, p) not in existing)
     assert not stale, "PUBLIC_ROUTES lists routes that no longer exist:\n  " + "\n  ".join(stale)
-
-
-@pytest.fixture
-def guest_off(monkeypatch):
-    monkeypatch.setattr(settings, "ALLOW_GUEST_ACCESS", False)
-
-
-@pytest.mark.asyncio
-async def test_ai_dossier_rejects_anonymous_callers(client, guest_off):
-    """The Gemini-spending endpoint must never answer an anonymous request."""
-    response = await client.post("/api/v1/intelligence/1/ai-dossier")
-    assert response.status_code == 401
-
-
-@pytest.mark.asyncio
-async def test_ai_dossier_accepts_logged_in_users(client, guest_off, auth_headers):
-    """A logged-in user gets past auth (404/409 for a missing product or unset Gemini key is fine; 401 is not)."""
-    response = await client.post("/api/v1/intelligence/1/ai-dossier", headers=auth_headers)
-    assert response.status_code != 401

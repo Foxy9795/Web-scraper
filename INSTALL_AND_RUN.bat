@@ -65,7 +65,7 @@ echo    Frontend ready.
 
 :: ---------------------------------------------------------------- 5. Ports free?
 rem An older copy still running on these ports makes the new backend exit at once while the browser keeps talking to the OLD one.
-netstat -ano | findstr /R /C:":8000 .*LISTENING" >nul
+netstat -ano | findstr /R /C:":8010 .*LISTENING" >nul
 if not errorlevel 1 goto :port_8000_busy
 netstat -ano | findstr /R /C:":3000 .*LISTENING" >nul
 if not errorlevel 1 goto :port_3000_busy
@@ -76,8 +76,8 @@ echo ===========================================================================
 echo   Launching PriceHound ...
 echo ==============================================================================
 cd /d "%~dp0"
-echo Starting the backend on http://127.0.0.1:8000 ...
-start "PriceHound Backend" /D "%~dp0backend" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+echo Starting the backend on http://127.0.0.1:8010 ...
+start "PriceHound Backend" /D "%~dp0backend" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010"
 echo Starting the frontend on http://localhost:3000 ...
 start "PriceHound Frontend" /D "%~dp0frontend" cmd /k "npm run dev"
 echo.
@@ -91,10 +91,10 @@ exit /b 0
 :: ---------------------------------------------------------------- errors
 :port_8000_busy
 echo.
-echo [ERROR] Port 8000 is already in use, most likely by an older PriceHound window that is still running.
+echo [ERROR] Port 8010 is already in use, most likely by an older PriceHound window that is still running.
 echo Starting now would leave the old version answering, not this one.
 echo Close the old server windows, or stop whatever uses the port:
-echo     netstat -ano ^| findstr :8000
+echo     netstat -ano ^| findstr :8010
 echo     taskkill /PID the-number-in-the-last-column /F
 echo Then run this file again.
 pause

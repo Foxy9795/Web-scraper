@@ -20,7 +20,7 @@ def _sql_type(spec: str) -> sa.types.TypeEngine:
     length = re.search(r"\((\d+)\)", spec)
     if spec.startswith("VARCHAR"):
         return sa.String(int(length.group(1))) if length else sa.String()
-    return {"FLOAT": sa.Float(), "TEXT": sa.Text(), "DATETIME": sa.DateTime(), "BOOLEAN": sa.Boolean()}[spec]
+    return {"FLOAT": sa.Float(), "TEXT": sa.Text(), "DATETIME": sa.DateTime(), "BOOLEAN": sa.Boolean(), "INTEGER": sa.Integer()}[spec]
 
 
 _S = sa.String

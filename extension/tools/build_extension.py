@@ -19,7 +19,7 @@ EXT = Path(__file__).resolve().parents[1]
 ROOT = EXT.parent
 MANIFEST = EXT / "manifest.json"
 TARGETS = ROOT / "docs" / "TARGET_STORES.json"
-FILES = ["manifest.json", "background.js", "queue_logic.js", "content.js", "popup.html", "popup.js", "README.md"]
+FILES = ["manifest.json", "background.js", "queue_logic.js", "content.js", "dashboard_bridge.js", "popup.html", "popup.js", "README.md"]
 
 
 def pattern_for(domain: str) -> str:
@@ -42,6 +42,15 @@ def build_manifest() -> int:
     for domain in ALL_850_STORE_REGISTRY:
         pat = pattern_for(domain)
         if pat not in seen:
+            seen.add(pat)
+            added.append(pat)
+    # Registry stores that really serve from another host (marshall.com for marshallheadphones.com, asics.co.in for asics.com/in): the same alias table
+    # the owner-browser queue uses, so a page the person opens there is covered. A host under an already listed domain (shop.mango.com) needs nothing.
+    from app.services.coverage_queue import ALIASES
+    listed = {m[len("*://*."):-len("/*")] for m in seen}
+    for host in sorted(ALIASES):
+        if not any(host == base or host.endswith("." + base) for base in listed):
+            pat = pattern_for(host)
             seen.add(pat)
             added.append(pat)
     manifest["content_scripts"][0]["matches"] = existing + sorted(added)

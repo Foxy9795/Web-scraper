@@ -13,7 +13,7 @@ const TREND_COPY: Record<string, { label: string; tone: string }> = {
 };
 
 /** Every figure is shown only when the recorded history supports it; otherwise the card says what is missing. */
-export const PriceMovementCard: React.FC<{ data?: PriceMovement; currencySymbol?: string }> = ({ data, currencySymbol = "$" }) => {
+export const PriceMovementCard: React.FC<{ data?: PriceMovement; currencySymbol?: string; historyLabel?: string | null }> = ({ data, currencySymbol = "$", historyLabel }) => {
   if (!data) {
     return <div className="p-8 text-center text-zinc-400 text-xs font-mono border border-dashed border-white/10 rounded-2xl">Price movement is not available yet.</div>;
   }
@@ -46,8 +46,8 @@ export const PriceMovementCard: React.FC<{ data?: PriceMovement; currencySymbol?
     {
       icon: ScanSearch,
       label: "Unusually low today?",
-      value: data.unusually_low === null ? "Not enough history" : data.unusually_low ? "Yes, unusual" : "No",
-      note: data.unusually_low === null ? data.reasons.unusually_low : data.unusually_low ? `${Math.abs(data.z_score ?? 0).toFixed(1)}× its usual spread below the average. Could be a deal or a pricing error: check the store.` : "Within its normal range",
+      value: data.unusually_low === null ? "Not enough history" : data.unusually_low ? "Yes, unusual" : data.lowest !== null && data.lowest === data.highest ? "No change seen" : "No",
+      note: data.unusually_low === null ? data.reasons.unusually_low : data.unusually_low ? `${Math.abs(data.z_score ?? 0).toFixed(1)}× its usual spread below the average. Could be a deal or a pricing error: check the store.` : data.lowest !== null && data.lowest === data.highest ? "The price has not changed in the recorded readings, so there is no range to compare with" : "Within its normal range",
       tone: data.unusually_low ? "text-amber-400" : data.unusually_low === null ? "text-zinc-400" : "text-zinc-100",
     },
   ];
@@ -66,8 +66,9 @@ export const PriceMovementCard: React.FC<{ data?: PriceMovement; currencySymbol?
         ))}
       </div>
       <p className="text-[11px] font-mono text-zinc-400">
-        Based on {data.readings} recorded reading{data.readings === 1 ? "" : "s"} over {data.span_days.toFixed(1)} day{data.span_days === 1 ? "" : "s"}
+        Based on {data.readings} verified reading{data.readings === 1 ? "" : "s"} over {data.span_days.toFixed(1)} day{data.span_days === 1 ? "" : "s"}
         {data.lowest !== null && data.highest !== null ? ` · lowest ${money(data.lowest)}, highest ${money(data.highest)}` : ""}.
+        {historyLabel ? ` ${historyLabel}.` : ""}
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ End-to-end check of the extension in REAL Chromium-family browsers (Chrome-engin
     python extension/tests/e2e_browser.py [chromium|msedge|chrome ...]     (default: chromium msedge)
 
 It loads the unpacked extension into a fresh browser profile, serves two pages from a local server that the browser believes are www.bestbuy.com
-(--host-resolver-rules), and stands up a STUB of the PriceHound backend on 127.0.0.1:8000 (so nothing touches the real database), then checks:
+(--host-resolver-rules), and stands up a STUB of the PriceHound backend on 127.0.0.1:8010, the extension default (so nothing touches the real database), then checks:
   1. the extension loads with no errors (service worker starts, manifest accepted),
   2. the content script asks the backend about the page (quick-price) and shows the overlay,
   3. auto-capture is OFF by default (a product page is NOT sent),
@@ -156,7 +156,7 @@ def run(browser_name: str) -> list:
 
 if __name__ == "__main__":
     serve(Pages, PAGE_PORT)
-    serve(StubBackend, 8000)
+    serve(StubBackend, 8010)
     names = sys.argv[1:] or ["chromium", "msedge"]
     failed = False
     for name in names:

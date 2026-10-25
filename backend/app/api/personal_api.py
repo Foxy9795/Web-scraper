@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.rate_limit import limiter
 from app.services.exporter import safe_cell
-from app.api.auth import get_current_user, get_current_user_or_api_key
+from app.api.auth import get_current_user, get_explicit_user_or_api_key
 from app.core.security import hash_api_key
 from app.models.user import User
 from app.models.product import Product
@@ -107,7 +107,7 @@ async def revoke_personal_api_key(
 async def get_personal_tracked_history(
     request: Request,
     format: str = "json",
-    current_user: User = Depends(get_current_user_or_api_key),
+    current_user: User = Depends(get_explicit_user_or_api_key),
     db: AsyncSession = Depends(get_db)
 ):
     """

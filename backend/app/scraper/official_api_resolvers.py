@@ -13,6 +13,7 @@ Rules every resolver here follows (checked by tests/test_official_api_resolvers.
 """
 import logging
 import re
+import time
 from typing import Any, Dict, Optional
 from urllib.parse import urlparse
 
@@ -24,6 +25,13 @@ from app.scraper.fetch_policy import get_with_retry
 from app.scraper.browser_identity import CHROME_TARGET
 
 logger = logging.getLogger("pricehound.official_api")
+
+API_HEADERS = {
+    "Accept": "application/json",
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
 
 OFFICIAL_API = "OFFICIAL_API"
 
@@ -196,6 +204,9 @@ class OfficialApiResolvers:
             if host in ("bestbuy.ca", "uniqlo.com", "gu-global.com", "asos.com", "bws.com.au", "takealot.com"):
                 from app.scraper.official_api_resolvers_intl import try_resolve_intl
                 return await try_resolve_intl(url)
+            if host in ("schiit.com", "goat.com", "store.google.com", "gmarket.co.kr", "global.gmarket.co.kr"):   # the NO_PRICE bucket: scraper/resolvers_noprice.py
+                from app.scraper.resolvers_noprice import try_resolve_noprice
+                return await try_resolve_noprice(url)
         except Exception as exc:  # a resolver must never break the cascade
             logger.debug(f"[OfficialApi] {host}: {type(exc).__name__}: {exc}")
         return None
@@ -207,7 +218,7 @@ class OfficialApiResolvers:
             return None
         params = f"?key={settings.TARGET_REDSKY_KEY}&pricing_store_id={_TARGET_STORE_ID}&tcin={tcin}&has_financing_options=false"
         async with AsyncSession(impersonate=CHROME_TARGET) as session:
-            resp = await get_with_retry(session, _TARGET_ENDPOINT + params, headers={"Accept": "application/json"}, timeout=12)
+            resp = await get_with_retry(session, _TARGET_ENDPOINT + params, headers=API_HEADERS, timeout=12)
             if resp.status_code != 200 or not resp.text:
                 return None
             return parse_target_redsky(resp.json(), tcin, url)
@@ -218,7 +229,7 @@ class OfficialApiResolvers:
         if not sku:
             return None  # Best Buy's current /product/<slug>/<code> URLs carry no numeric sku: this resolver cannot name the item, so it stays silent
         async with AsyncSession(impersonate=CHROME_TARGET) as session:
-            resp = await get_with_retry(session, f"{_BESTBUY_ENDPOINT}?skus={sku}", headers={"Accept": "application/json"}, timeout=12)
+            resp = await get_with_retry(session, f"{_BESTBUY_ENDPOINT}?skus={sku}", headers=API_HEADERS, timeout=12)
             if resp.status_code != 200 or not resp.text:
                 return None
             return parse_bestbuy_price_blocks(resp.json(), sku, url)
@@ -232,7 +243,7 @@ class OfficialApiResolvers:
         query = (f"?filter=marketplace({marketplace})&filter=language({language})&filter=channelId({_NIKE_WEB_CHANNEL})"
                  f"&filter=productInfo.merchProduct.styleColor({style_color})")
         async with AsyncSession(impersonate=CHROME_TARGET) as session:
-            resp = await get_with_retry(session, _NIKE_ENDPOINT + query, headers={"Accept": "application/json"}, timeout=12)
+            resp = await get_with_retry(session, _NIKE_ENDPOINT + query, headers=API_HEADERS, timeout=12)
             if resp.status_code != 200 or not resp.text.lstrip().startswith("{"):
                 return None
             return parse_nike_product_feed(resp.json(), style_color, url)

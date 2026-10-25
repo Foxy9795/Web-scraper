@@ -2,211 +2,130 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>PriceHound Ingest</title>
+  <title>PriceHound</title>
   <style>
     :root {
-      --bg: #090d16;
-      --card-bg: #121827;
-      --border: #1e293b;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #10b981;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --danger: #ef4444;
+      --bg: #0b1020; --card: #131a2b; --card2: #0f1524; --border: #243047;
+      --primary: #3b82f6; --primary-hover: #2563eb; --ok: #34d399; --warn: #fbbf24; --bad: #f87171;
+      --text: #f1f5f9; --muted: #9aa8bd;
     }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    }
-    body {
-      width: 320px;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .logo-badge {
-      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
-      color: white;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      letter-spacing: 0.5px;
-    }
-    .header h1 {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .product-box {
-      background: var(--card-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 14px;
-    }
-    .page-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text);
-      line-height: 1.4;
-      max-height: 38px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      margin-bottom: 6px;
-    }
-    .page-url {
-      font-size: 10px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .input-group {
-      margin-bottom: 12px;
-    }
-    .input-group label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .input-group input {
-      width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
-      color: var(--text);
-      font-size: 12px;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .input-group input:focus {
-      border-color: var(--primary);
-    }
-    .btn {
-      width: 100%;
-      background: var(--primary);
-      color: white;
-      border: none;
-      border-radius: 6px;
-      padding: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.2s, transform 0.1s;
-    }
-    .btn:hover {
-      background: var(--primary-hover);
-    }
-    .btn:active {
-      transform: scale(0.98);
-    }
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-    .switch {
-      display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; font-size: 12px; color: var(--text, #e2e8f0); cursor: pointer;
-    }
-    .switch input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
-    .hint { font-size: 10px; color: #94a3b8; margin: 0 0 10px; line-height: 1.35; }
-    .status {
-      margin-top: 10px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      display: none;
-      text-align: center;
-      line-height: 1.3;
-    }
-    .status.success {
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid var(--success);
-      color: #34d399;
-      display: block;
-    }
-    .status.error {
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid var(--danger);
-      color: #f87171;
-      display: block;
-    }
-    .status.loading {
-      background: rgba(59, 130, 246, 0.15);
-      border: 1px solid var(--primary);
-      color: #60a5fa;
-      display: block;
-    }
+    [hidden] { display: none !important; }   /* an author display rule (e.g. .link) must never override the hidden attribute */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { width: 360px; background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; line-height: 1.45; }
+    .header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .logo-badge { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+    .header h1 { font-size: 15px; font-weight: 700; flex: 1; }
+    .dash-link { font-size: 12px; color: #60a5fa; text-decoration: none; border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+    .dash-link:hover { background: #1e293b; }
+    .pill { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+    .pill.ok { color: var(--ok); border-color: rgba(52,211,153,.5); } .pill.ok i { background: var(--ok); }
+    .pill.bad { color: var(--bad); border-color: rgba(248,113,113,.5); } .pill.bad i { background: var(--bad); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .card h2 { font-size: 14px; margin-bottom: 4px; }
+    .card p { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+    .btn { width: 100%; background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 11px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .2s; }
+    .btn:hover { background: var(--primary-hover); }
+    .btn.secondary { background: #1e293b; font-size: 12px; font-weight: 600; padding: 8px; }
+    .btn.secondary:hover { background: #28364d; }
+    .btn.stop { background: #b45309; margin-top: 6px; } .btn.stop:hover { background: #92400e; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    progress { width: 100%; height: 8px; margin: 10px 0 4px; accent-color: var(--primary); }
+    .line { font-size: 12px; color: var(--muted); }
+    .page-title { font-size: 12px; font-weight: 600; max-height: 36px; overflow: hidden; margin-bottom: 2px; }
+    .page-url { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+    .input-group { margin-bottom: 10px; }
+    .input-group label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .input-group input { width: 100%; background: #0f172a; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; color: var(--text); font-size: 12px; outline: none; }
+    .input-group input:focus { border-color: var(--primary); }
+    .link { color: #60a5fa; font-size: 12px; display: inline-block; margin: 2px 0 8px; }
+    #elsewhereList { list-style: none; padding: 0; margin-top: 6px; font-size: 12px; }
+    #elsewhereList li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid var(--border); }
+    #elsewhereList .when { color: var(--muted); font-size: 11px; }
+    .hint { font-size: 11px; color: var(--muted); margin: 4px 0 8px; }
+    .switch { display: flex; align-items: flex-start; gap: 8px; margin: 6px 0; font-size: 12px; cursor: pointer; }
+    .switch input { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--primary); }
+    details { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 4px; }
+    summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--muted); }
+    details[open] summary { margin-bottom: 10px; }
+    .status { margin-top: 8px; padding: 8px 10px; border-radius: 6px; font-size: 12px; display: none; text-align: center; }
+    .status.success { background: rgba(16,185,129,.15); border: 1px solid #10b981; color: var(--ok); display: block; }
+    .status.error { background: rgba(239,68,68,.15); border: 1px solid #ef4444; color: var(--bad); display: block; }
+    .status.loading { background: rgba(59,130,246,.15); border: 1px solid var(--primary); color: #60a5fa; display: block; }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="logo-badge">PH</div>
-    <h1>PriceHound Ingest</h1>
+    <h1>PriceHound</h1>
+    <a class="dash-link" id="openDash" href="http://localhost:3010" target="_blank" rel="noopener noreferrer" title="Open your PriceHound dashboard (this computer)">Open dashboard</a>
+    <div class="pill" id="connPill"><i></i><span id="connText">Checking...</span></div>
   </div>
 
-  <div class="product-box">
+  <div class="card">
+    <h2>This page</h2>
     <div class="page-title" id="pageTitle">Loading active tab...</div>
     <div class="page-url" id="pageUrl">--</div>
+    <div class="line" id="pageStatus">Checking this page...</div>
+    <a class="link" id="dashLink" target="_blank" rel="noopener noreferrer" hidden>Open this product in the dashboard</a>
+    <div class="input-group">
+      <label for="targetPrice">Alert me below this price (optional)</label>
+      <input type="number" step="any" id="targetPrice" placeholder="e.g. 49.99">
+    </div>
+    <button class="btn secondary" id="trackBtn">Track this page in PriceHound</button>
+    <div class="status" id="statusBox"></div>
   </div>
 
-  <div class="input-group">
-    <label for="targetPrice">Target Price Alert (Optional)</label>
-    <input type="number" step="any" id="targetPrice" placeholder="e.g. 49.99">
+  <div class="card" id="elsewhereCard" hidden>
+    <h2>This product elsewhere</h2>
+    <div class="line" id="elsewhereNote"></div>
+    <ul id="elsewhereList"></ul>
+    <a class="link" id="findMoreLink" target="_blank" rel="noopener noreferrer" hidden>Find it at more stores (opens the dashboard, runs in the background)</a>
   </div>
 
-  <div class="input-group">
-    <label for="apiKey">API Key (only needed if the server requires login)</label>
-    <input type="password" id="apiKey" placeholder="ph_live_..." autocomplete="off">
-  </div>
+  <details>
+    <summary>Settings</summary>
+    <div class="input-group">
+      <label for="backendUrl">PriceHound address (this computer only)</label>
+      <input type="text" id="backendUrl" placeholder="http://127.0.0.1:8010" autocomplete="off" spellcheck="false">
+      <div class="hint" id="backendHint">Default http://127.0.0.1:8010. Only this computer, port 8010 or 8000.</div>
+    </div>
+    <div class="input-group">
+      <label for="dashboardUrl">Dashboard address (this computer only)</label>
+      <input type="text" id="dashboardUrl" placeholder="http://localhost:3010" autocomplete="off" spellcheck="false">
+      <div class="hint" id="dashboardHint">Default http://localhost:3010. Used by the Open dashboard links.</div>
+    </div>
+    <div class="input-group">
+      <label for="apiKey">API key (only if your PriceHound asks you to log in)</label>
+      <input type="password" id="apiKey" placeholder="ph_live_..." autocomplete="off">
+    </div>
+    <label class="switch" for="autoSolveCaptcha" title="Auto-solves Turnstile and CAPTCHA challenge checkboxes in background and active store tabs. Enabled by default.">
+      <input type="checkbox" id="autoSolveCaptcha" checked>
+      <span>Auto-solve CAPTCHAs & Turnstile</span>
+    </label>
+    <div class="hint">Uses local zero-API organic clicking & kinematics to bypass bot checks automatically.</div>
+    <label class="switch" for="autoCapture" title="Product pages you open on a supported store are added by reading the page in your browser. Off by default.">
+      <input type="checkbox" id="autoCapture">
+      <span>Add product pages I visit automatically</span>
+    </label>
+    <div class="hint" id="autoHint">Only pages that declare a single product are sent, to your own PriceHound.</div>
+    <label class="switch" for="pageCard" title="A small note in the corner of pages PriceHound already tracks: the saved price, when it was read and how many readings exist. No ratings. Off by default.">
+      <input type="checkbox" id="pageCard">
+      <span>Show a small price note on pages I track</span>
+    </label>
+    <div class="hint">Only on pages PriceHound already tracks. You can close it with the cross; it then stays hidden on that store for 7 days.</div>
+    <button class="btn secondary" id="queueBtn">Refresh my tracked products here</button>
+    <div class="hint">Re-reads products you already track, one page at a time, when the server was refused. If a store shows a check, solve it in that tab; the others carry on.</div>
+    <progress id="queueProgress" value="0" max="1" hidden></progress>
+    <div class="line" id="queueStatus"></div>
+    <button class="btn secondary stop" id="queueStopBtn" hidden>Stop</button>
+    <label class="switch" for="autoQueue" title="While your browser is open, reads the tracked products the server could not refresh, every 6 hours. Off by default.">
+      <input type="checkbox" id="autoQueue">
+      <span>Refresh them automatically every 6 hours</span>
+    </label>
+  </details>
 
-  <label class="switch" for="autoCapture" title="Product pages you open on a supported store are added by reading the page in your browser. Off by default.">
-    <input type="checkbox" id="autoCapture">
-    <span>Add product pages I visit automatically</span>
-  </label>
-  <div class="hint" id="autoHint">Works for stores that refuse the PriceHound server. Only pages that declare a single product are sent, to your own PriceHound at 127.0.0.1.</div>
-
-  <div class="input-group">
-    <button class="btn" id="queueBtn" title="Opens the tracked products the server could not refresh, one at a time, in your own browser.">
-      <span>🔄 Refresh my tracked products here</span>
-    </button>
-    <div class="hint" id="queueStatus">Reads products the PriceHound server was refused, one page at a time, in your own browser. Stops by itself if a store shows a check, so you can handle it.</div>
-  </div>
-
-  <label class="switch" for="autoQueue" title="While your browser is open, reads the tracked products the server could not refresh, every 6 hours, one page at a time. Off by default.">
-    <input type="checkbox" id="autoQueue">
-    <span>Refresh them automatically every 6 hours</span>
-  </label>
-
-  <button class="btn" id="trackBtn">
-    <span>⚡ Track In PriceHound</span>
-  </button>
-
-  <div class="status" id="statusBox"></div>
-
+  <script src="queue_logic.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

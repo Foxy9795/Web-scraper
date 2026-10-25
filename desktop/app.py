@@ -17,7 +17,7 @@ import logging
 
 logger = logging.getLogger("pricehound.desktop")
 
-BACKEND_URL = "http://127.0.0.1:8000"
+BACKEND_URL = "http://127.0.0.1:8010"
 FRONTEND_URL = "http://127.0.0.1:3000"
 
 

@@ -15,7 +15,10 @@ from app.scraper.cascade import ScraperCascade
 from app.services.matching import resolve_or_create_product
 from app.services.store_registry import find_store_by_domain, extract_domain_from_url
 from app.services.image_resolver import resolve_best_product_image, is_safe_url_host_async
-from app.services.price_sanity import is_price_anomalous
+from app.services.product_identity import infer_category_and_brand
+from app.services.price_sanity import is_price_anomalous, recent_trusted_prices
+from app.services.stock_events import note_stock
+from app.services import variant_pin
 
 logger = logging.getLogger("pricehound.service.ingestion")
 
@@ -46,35 +49,7 @@ class ProductIngestionService:
 
     @staticmethod
     def infer_category_and_brand(title: str, domain: str = "") -> Tuple[str, Optional[str]]:
-        t_lower = (title or "").lower()
-        d_lower = (domain or "").lower()
-
-        category = "General"
-        if any(k in t_lower for k in ["shoe", "shoes", "sneaker", "sneakers", "vomero", "air max", "runner", "running", "slides", "cleats", "boots"]):
-            category = "Footwear"
-        elif any(k in t_lower for k in ["shirt", "t-shirt", "hoodie", "jacket", "pants", "shorts", "dress", "trousers", "jeans", "apparel", "bra", "leggings"]):
-            category = "Apparel"
-        elif any(k in t_lower for k in ["headphone", "headphones", "earbuds", "earphone", "soundbar", "speaker", "audio", "microphone"]):
-            category = "Audio"
-        elif any(k in t_lower for k in ["laptop", "macbook", "desktop", "gpu", "cpu", "processor", "ram", "ssd", "motherboard", "keyboard", "mouse", "monitor"]):
-            category = "Computers"
-        elif any(k in t_lower for k in ["phone", "smartphone", "iphone", "galaxy", "tv", "television", "camera", "smartwatch", "watch", "tablet", "ipad"]):
-            category = "Electronics"
-        elif any(k in t_lower for k in ["refrigerator", "microwave", "oven", "vacuum", "air conditioner", "ac", "purifier", "blender", "washer"]):
-            category = "Appliances"
-
-        KNOWN_BRANDS = [
-            "Nike", "Adidas", "Puma", "Apple", "Samsung", "Sony", "Dell", "HP", "Lenovo",
-            "Asus", "Acer", "boAt", "Noise", "Logitech", "Razer", "Bose", "Sennheiser",
-            "JBL", "OnePlus", "Xiaomi", "Realme", "Canon", "Nikon", "Microsoft", "LG", "V-Color"
-        ]
-        brand = None
-        for b in KNOWN_BRANDS:
-            if b.lower() in t_lower or b.lower() in d_lower:
-                brand = b
-                break
-
-        return category, brand
+        return infer_category_and_brand(title, domain)
 
     @classmethod
     async def ingest_url(cls, db: AsyncSession, url: str) -> Tuple[Product, StoreProduct, str]:
@@ -90,10 +65,23 @@ class ProductIngestionService:
 
         cascade = ScraperCascade()
         scraped_data, layer_used = await cascade.scrape(url)
+        page_html = ""
+        try:      # additive archive hook: the page the price was read from (task-local, so read here)
+            from app.services import archive_hooks
+            if archive_hooks.enabled() and scraped_data is not None and getattr(scraped_data, "price", None):
+                page_html = archive_hooks.current_scrape_page(scraped_data)
+        except Exception:
+            logger.debug("archive page capture failed", exc_info=True)
         if scraped_data:
             from app.scraper.progress import report
             report("saving", "Saving the first reading")
-        return await cls.persist_scraped(db, url, domain, scraped_data, layer_used)
+        result = await cls.persist_scraped(db, url, domain, scraped_data, layer_used)
+        try:
+            from app.services import archive_hooks
+            archive_hooks.note_page(result[0].id, result[1].url or url, page_html, layer=layer_used, kind="ingest", domain=domain)
+        except Exception:
+            logger.debug("archive page hook failed", exc_info=True)
+        return result
 
     @classmethod
     async def persist_scraped(cls, db: AsyncSession, url: str, domain: str, scraped_data, layer_used: str) -> Tuple[Product, StoreProduct, str]:
@@ -109,18 +97,53 @@ class ProductIngestionService:
                 or (scraped_data.original_price and scraped_data.original_price > 0)
             )
         )
+        # A page that states the item cannot be bought ("No featured offers", "Available soon") has no price to store, but a tracked listing must learn that
+        # (keeping its old price as in stock was the Amazon.in bug). Only an existing listing is updated; nothing new is created without a price.
+        if (scraped_data and scraped_data.title and len(scraped_data.title) >= 3 and not has_valid_price
+                and getattr(scraped_data, "in_stock_known", False) and scraped_data.in_stock is False):
+            canonical = scraped_data.resolved_url or url
+            existing = (await db.execute(select(StoreProduct).where(or_(StoreProduct.url == url, StoreProduct.url == canonical)))).scalars().first()
+            if existing is not None:
+                existing.in_stock = False
+                existing.stock_status = scraped_data.stock_status
+                await note_stock(db, existing.id, False, getattr(scraped_data, "availability_detail", None))
+                existing.availability_detail = getattr(scraped_data, "availability_detail", None)
+                existing.other_offer_price = getattr(scraped_data, "other_offer_price", None)
+                existing.scrape_layer_used = layer_used
+                existing.scrape_error = None
+                existing.last_scraped_at = datetime.now(timezone.utc)
+                await db.commit()
+                await db.refresh(existing)
+                product = (await db.execute(select(Product).where(Product.id == existing.product_id))).scalars().one()
+                return product, existing, layer_used
+        # "Cannot be shipped to your selected delivery location" is a fact about the place the page was rendered for, not stock: an existing listing learns it
+        # (ships_to_location / location_used) and its stock and price are left exactly as they were.
+        if (scraped_data and scraped_data.title and len(scraped_data.title) >= 3 and not has_valid_price
+                and getattr(scraped_data, "ships_to_location", None) is False):
+            canonical = scraped_data.resolved_url or url
+            existing = (await db.execute(select(StoreProduct).where(or_(StoreProduct.url == url, StoreProduct.url == canonical)))).scalars().first()
+            if existing is not None:
+                existing.ships_to_location = False
+                existing.location_used = getattr(scraped_data, "location_used", None)
+                await db.commit()
+                await db.refresh(existing)
+                product = (await db.execute(select(Product).where(Product.id == existing.product_id))).scalars().one()
+                return product, existing, layer_used
         if not scraped_data or not scraped_data.title or len(scraped_data.title) < 3 or not has_valid_price:
             raise ValueError(f"Scraper was blocked or unable to extract authentic price/title from {domain}.")
 
         # Only create the Store row once we hold real data (a blocked scrape must not leave an orphan store).
         store = await cls.get_or_create_store(db, domain)
 
+        cat_inferred, brand_inferred = cls.infer_category_and_brand(scraped_data.title, domain)
         # Resolve authentic image
         image_url = await resolve_best_product_image(
             scraped_data.image_candidates or ([scraped_data.image_url] if scraped_data.image_url else [])
         )
+        if not image_url:
+            from app.services.image_resolver import resolve_fallback_product_image
+            image_url = await resolve_fallback_product_image(scraped_data.title, brand_inferred)
 
-        cat_inferred, brand_inferred = cls.infer_category_and_brand(scraped_data.title, domain)
 
         # Entity resolution with O(k) candidate pre-filtering
         product, confidence = await resolve_or_create_product(
@@ -128,12 +151,27 @@ class ProductIngestionService:
             scraped_title=scraped_data.title,
             category=cat_inferred,
             brand=brand_inferred,
+            gtin=getattr(scraped_data, "gtin", None),
+            mpn=getattr(scraped_data, "mpn", None),
             image_url=image_url or scraped_data.image_url,
             image_candidates=scraped_data.image_candidates
         )
 
+        try:      # additive archive hook: every image this store showed for the product, in its order (images/index.json: url, store, rank, hash)
+            from app.services import archive_hooks
+            archive_hooks.note_images(product.id, scraped_data.image_candidates or ([scraped_data.image_url] if scraped_data.image_url else []),
+                                      store=domain, source="ingest", primary=image_url or scraped_data.image_url)
+        except Exception:
+            logger.debug("archive image hook failed", exc_info=True)
+
         # Check for existing StoreProduct listing (by URL or store_id + product_id pair)
         canonical_url = scraped_data.resolved_url or url
+        # The address the person tracked may select a colour / capacity (?variant=, ?color=, an Amazon child ASIN); a page's own canonical link usually drops it.
+        # Keep the tracked address in that case, so every later read opens the same variant.
+        if scraped_data.resolved_url and scraped_data.resolved_url != url:
+            tracked_id, canonical_id = variant_pin.identity(None, url), variant_pin.identity(None, scraped_data.resolved_url)
+            if (tracked_id["params"] and tracked_id["params"] != canonical_id["params"]) or (tracked_id["asin"] and tracked_id["asin"] != canonical_id["asin"]):
+                canonical_url = url
         stmt_sp = select(StoreProduct).where(
             or_(
                 StoreProduct.url == url,
@@ -147,9 +185,18 @@ class ProductIngestionService:
 
         # Evaluate price anomaly vs historic listing price
         is_anomalous = False
-        if listing and is_price_anomalous(listing.current_price, effective_price):
+        if listing and is_price_anomalous(listing.current_price, effective_price, await recent_trusted_prices(db, listing.id)):
             is_anomalous = True
             logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} flagged as FLAGGED_ANOMALY.")
+
+        # A page that now shows another variant than the one this listing was tracked with is held exactly like an implausible jump: flagged, never stored as its price.
+        v_state, v_why = ("confirmed", "")
+        if listing:
+            v_state, v_why = variant_pin.verdict(variant_pin.read_pin(listing.variants_json), scraped_data.title, canonical_url)
+            if v_state == "mismatch":
+                is_anomalous = True
+                listing.variants_json = variant_pin.set_status(listing.variants_json, "mismatch", v_why)
+                listing.scrape_error = f"Variant changed: {v_why}. The price of the tracked variant is kept."
 
         item_data_source = DataSource.FLAGGED_ANOMALY if is_anomalous else DataSource.SCRAPED_LIVE
 
@@ -169,6 +216,9 @@ class ProductIngestionService:
                 **{k: getattr(scraped_data, k, None) for k in offer_details.OFFER_DETAIL_FIELDS},
                 price_corroboration=getattr(scraped_data, "price_corroboration", None),
                 price_witness=witness_to_json(getattr(scraped_data, "price_witness", None)),
+                variants_json=variant_pin.with_pin(getattr(scraped_data, "variants_json", None), scraped_data.title, canonical_url),
+                ships_to_location=getattr(scraped_data, "ships_to_location", None),
+                location_used=getattr(scraped_data, "location_used", None),
                 last_scraped_at=datetime.now(timezone.utc),
                 rating=scraped_data.rating,
                 review_count=scraped_data.review_count
@@ -176,33 +226,58 @@ class ProductIngestionService:
             db.add(listing)
             await db.commit()
             await db.refresh(listing)
+            if getattr(scraped_data, "in_stock_known", True) and not scraped_data.in_stock:
+                await note_stock(db, listing.id, False, getattr(scraped_data, "availability_detail", None))
+                await db.commit()
         else:
             # An implausible jump is recorded (flagged) in the history but never replaces the listing's price.
             if effective_price and effective_price > 0 and not is_anomalous:
                 listing.current_price = effective_price
-            if scraped_data.original_price:
+            variant_held = v_state == "mismatch"      # stock / list price of ANOTHER variant must not be applied either
+            if scraped_data.original_price and not variant_held:
                 listing.original_price = scraped_data.original_price
-            if getattr(scraped_data, "in_stock_known", True):
+            if getattr(scraped_data, "in_stock_known", True) and not variant_held:
                 listing.in_stock = scraped_data.in_stock
-            listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
+                await note_stock(db, listing.id, scraped_data.in_stock, getattr(scraped_data, "availability_detail", None) if not scraped_data.in_stock else None)
+            if not variant_held:
+                listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
             if not is_anomalous:
                 listing.data_source = item_data_source
-            listing.scrape_layer_used = layer_used
+            if not variant_held:
+                listing.scrape_layer_used = layer_used
             if not is_anomalous:
                 offer_details.copy_to_listing(listing, scraped_data)
+                listing.scrape_error = None      # a good reading (e.g. from the owner's browser) ends an earlier failure of the server's read
                 listing.price_source = getattr(scraped_data, "price_source", None)
                 listing.price_corroboration = getattr(scraped_data, "price_corroboration", None)
                 listing.price_witness = witness_to_json(getattr(scraped_data, "price_witness", None))
+                pin = variant_pin.read_pin(listing.variants_json)
+                listing.variants_json = variant_pin.carry_pin(getattr(scraped_data, "variants_json", None) or listing.variants_json, listing.variants_json, v_state)
+                if pin is None:
+                    listing.variants_json = variant_pin.with_pin(listing.variants_json, scraped_data.title, canonical_url)
+                elif v_state != "confirmed":
+                    listing.variants_json = variant_pin.set_status(listing.variants_json, v_state, v_why)
             listing.last_scraped_at = datetime.now(timezone.utc)
+            if not is_anomalous:
+                listing.ships_to_location = getattr(scraped_data, "ships_to_location", None)       # a priced reading with no can't-ship notice clears an older one
+                listing.location_used = getattr(scraped_data, "location_used", None) or listing.location_used
             if scraped_data.rating:
                 listing.rating = scraped_data.rating
-            if scraped_data.review_count:
+            if scraped_data.review_count is not None:     # 0 = the store shows no reviews; None = not read
                 listing.review_count = scraped_data.review_count
             await db.commit()
             await db.refresh(listing)
 
-        # Record Price History
-        if effective_price and effective_price > 0:
+        # Record Price History (a repeat of the same price within 30 minutes is the same reading, not a new one: the evidence rule counts readings)
+        latest = (await db.execute(
+            select(PriceHistory).where(PriceHistory.store_product_id == listing.id).order_by(PriceHistory.recorded_at.desc()).limit(1)
+        )).scalars().first()
+        is_repeat = bool(
+            latest and latest.price == effective_price and latest.currency == (scraped_data.currency or "USD") and latest.data_source == item_data_source
+            and latest.recorded_at is not None
+            and (datetime.now(timezone.utc) - (latest.recorded_at if latest.recorded_at.tzinfo else latest.recorded_at.replace(tzinfo=timezone.utc))).total_seconds() < 1800
+        )
+        if effective_price and effective_price > 0 and not is_repeat:
             history = PriceHistory(
                 store_product_id=listing.id,
                 price=effective_price,

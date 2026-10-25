@@ -120,7 +120,11 @@ async def test_compare_api_multi_store(client: AsyncClient, test_db):
 
 
 @pytest.mark.asyncio
-async def test_compare_discover_endpoint(client: AsyncClient):
+async def test_compare_discover_endpoint(client: AsyncClient, monkeypatch):
+    async def fake_discover(query, min_similarity=0.35):
+        return [{"title": "Nike Air Vomero", "price": 120.0, "currency": "USD", "domain": "nike.com"}]
+    from app.api import compare
+    monkeypatch.setattr(compare, "discover_cross_store_listings", fake_discover)
     resp = await client.get("/api/v1/compare/discover?q=Nike+Vomero&currency=USD")
     assert resp.status_code == 200
     data = resp.json()

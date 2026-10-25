@@ -18,6 +18,8 @@ export interface BentoProduct {
   discountPercent?: number;
   store: string;
   stock?: number;
+  /** false = out of stock; undefined = the store did not say */
+  in_stock?: boolean;
   stores?: { store: string; name: string; price: number }[];
   history?: number[];
   low90?: number;
@@ -35,8 +37,8 @@ export const FlashCard: React.FC<{
     product.discountPercent ||
     Math.round(((product.originalPrice - product.price) / (product.originalPrice || 1)) * 100);
 
-  const stockLeft = product.stock || 2;
-  const stockPct = Math.min(100, Math.max(15, (stockLeft / 10) * 100));
+  const stockLeft = typeof product.stock === "number" && product.stock > 0 ? product.stock : null;
+  const stockPct = stockLeft === null ? 0 : Math.min(100, Math.max(15, (stockLeft / 10) * 100));
 
   const handleTrackClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -53,10 +55,12 @@ export const FlashCard: React.FC<{
       <div onClick={() => typeof product.id === "number" && onOpenQuickView?.(product.id)}>
         {/* Top Header Row (NO countdown timer, replaced with clean status pill) */}
         <div className="flex items-center justify-between mb-4">
-          <span className="flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
-            <Zap className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
-            <span>PRICE DROP</span>
-          </span>
+          {(isTracked || (product.stores?.length ?? 0) > 0) && (
+            <span className="flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
+              <Zap className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+              <span>{isTracked ? "TRACKING" : `${product.stores!.length} ${product.stores!.length === 1 ? "STORE" : "STORES"}`}</span>
+            </span>
+          )}
         </div>
 
         {/* Studio-Clean Product Showcase Container */}
@@ -89,7 +93,7 @@ export const FlashCard: React.FC<{
           <span className="text-2xl font-black text-white tabular-nums tracking-tight">
             {formatPrice(product.price)}
           </span>
-          {product.originalPrice > product.price && (
+          {product.in_stock !== false && product.originalPrice > product.price && (
             <span className="text-xs text-slate-400 line-through tabular-nums mt-0.5">
               {formatPrice(product.originalPrice)}
             </span>
@@ -99,17 +103,21 @@ export const FlashCard: React.FC<{
         {/* Bottom Actions Row: Stock Indicator + Discount Badge & Track Button */}
         <div className="mt-5 flex items-end justify-between pt-2">
           {/* Stock Bar */}
-          <div className="flex flex-col gap-1.5 min-w-[100px]">
-            <span className="text-xs font-bold text-amber-400">
-              Only {stockLeft} left
-            </span>
-            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-amber-400 transition-all duration-500"
-                style={{ width: `${stockPct}%` }}
-              />
+          {stockLeft !== null ? (
+            <div className="flex flex-col gap-1.5 w-28 shrink-0">
+              <span className="text-xs font-bold text-amber-400">
+                Only {stockLeft} left
+              </span>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-amber-400 transition-all duration-500"
+                  style={{ width: `${stockPct}%` }}
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div aria-hidden="true" />
+          )}
 
           {/* Discount Pill + Track Action */}
           <div className="flex items-center gap-2">

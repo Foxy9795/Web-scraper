@@ -115,7 +115,7 @@ export const AuthModal: React.FC = () => {
           <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
             {isLogin
               ? "Sign in to sync your custom bundles, wishlists, and price alerts across devices."
-              : "Create an account to keep your tracked products, wishlist and price alerts."}
+              : "Join PriceHound to track 850+ stores with automated price alerts and custom scrapers."}
           </p>
 
           {/* Tab Switcher */}

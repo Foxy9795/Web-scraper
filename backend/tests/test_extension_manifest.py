@@ -12,7 +12,7 @@ MANIFEST = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
 def test_manifest_v3_with_minimal_permissions():
     assert MANIFEST["manifest_version"] == 3
     assert set(MANIFEST["permissions"]) == {"activeTab", "scripting", "storage", "alarms"}   # alarms: the opt-in 6-hourly refresh
-    assert set(MANIFEST["host_permissions"]) == {"http://127.0.0.1:8000/*", "http://localhost:8000/*"}   # the extension itself talks only to the local backend
+    assert set(MANIFEST["host_permissions"]) == {f"http://{h}:{p}/*" for h in ("127.0.0.1", "localhost") for p in (8010,)}   # the extension itself talks only to the local backend
     assert MANIFEST["background"]["service_worker"] == "background.js"
     assert (EXT / "background.js").exists() and (EXT / "content.js").exists() and (EXT / MANIFEST["action"]["default_popup"]).exists()
 
@@ -69,3 +69,12 @@ def test_every_major_store_is_covered_by_the_extension():
     major = json.loads((ROOT / "docs" / "MAJOR_50.json").read_text(encoding="utf-8"))["stores"]
     assert len(major) == 50
     assert [d for d in major if f"*://*.{d}/*" not in matches] == []
+
+
+def test_stores_that_serve_from_another_host_than_their_registry_domain_are_covered():
+    """marshall.com (registry: marshallheadphones.com) and asics.co.in (registry: asics.com/in) are where the owner's browser really opens those stores."""
+    from app.services.coverage_queue import ALIASES
+    matches = set(MANIFEST["content_scripts"][0]["matches"])
+    assert "*://*.marshall.com/*" in matches and "*://*.asics.co.in/*" in matches
+    covered = lambda host: any(m[len("*://*."):-len("/*")] in (host, *[host.split(".", i)[-1] for i in range(1, host.count(".") + 1)]) for m in matches)   # noqa: E731
+    assert [h for h in ALIASES if not covered(h)] == []

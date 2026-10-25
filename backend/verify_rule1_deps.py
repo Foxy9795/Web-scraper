@@ -33,6 +33,13 @@ DIST_TO_IMPORTS = {
     "pydoll-python": {"pydoll"},
     "ultimate-sitemap-parser": {"usp"},
     "selenium-driverless": {"selenium_driverless"},
+    "opencv-python": {"cv2"},
+    "speechrecognition": {"speech_recognition"},
+    "pyyaml": {"yaml"},
+    "cdx-toolkit": {"cdx_toolkit"},
+    "shopify-spy": {"shopify_spy"},
+    "browser-use": {"browser_use"},
+    "importlib-metadata": {"importlib_metadata"},
 }
 
 
@@ -71,7 +78,7 @@ def imported_top_level_modules() -> dict:
 def main() -> int:
     declared = {d.lower() for d in declared_imports()}
     stdlib = set(sys.stdlib_module_names) | {"__future__"}
-    first_party = {"app"}
+    first_party = {"app", "engines", "modules", "parsers", "solvers", "unified_scraper", "tests", "cdx_toolkit", "shopify_spy"}
     missing = {}
     for module, where in sorted(imported_top_level_modules().items()):
         if module in stdlib or module in first_party:

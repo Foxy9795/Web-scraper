@@ -66,7 +66,7 @@ def test_a_slow_store_search_is_abandoned(monkeypatch):
 def test_walled_store_links_only_for_relevant_stores(monkeypatch, title, expect_newegg):
     async def none(*a, **k):
         return []
-    for name in ("search_amazon_live", "search_walmart_live", "search_flipkart_live", "search_meta_stores_live", "search_bhphoto_live", "search_nike_live", "search_newegg_live"):
+    for name in ("search_amazon_live", "search_walmart_live", "search_flipkart_live", "search_meta_stores_live", "search_bhphoto_live", "search_nike_live", "search_newegg_live", "search_platform_stores_live"):
         monkeypatch.setattr(ss, name, none)
     _, tel = asyncio.run(ss.discover_cross_store_listings(query=title, target_title=title, brand=title.split()[0], return_telemetry=True))
     stores = {l["store"] for l in tel["check_in_your_browser"]}

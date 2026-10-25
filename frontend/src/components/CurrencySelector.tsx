@@ -27,7 +27,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
   currentCurrency,
   onCurrencyChange,
 }) => {
-  const { currency: contextCurrency, setCurrency: setContextCurrency } = useCurrency();
+  const { currency: contextCurrency, setCurrency: setContextCurrency, ratesAsOf, ratesAreLive } = useCurrency();
   const { animationStyle } = useSettings();
   const activeCurrency = currentCurrency || contextCurrency;
   const handleChange = onCurrencyChange || setContextCurrency;
@@ -115,7 +115,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                 Display Currency
               </span>
               <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Live FX
+                {ratesAreLive && ratesAsOf ? `Rates ${new Date(ratesAsOf).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "Approximate rates"}
               </span>
             </div>
 

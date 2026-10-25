@@ -1,0 +1,13 @@
+{
+  "_README": "EXAMPLE ONLY: these numbers are placeholders, not a real forwarder's prices. Copy the real figures from the forwarder's published rate page into this file, put the page address in source_url and today's date in captured_at. Until captured_at is set, the page shows this card as an unverified example and never presents its prices as real quotes.",
+  "name": "Example US forwarder (EDIT ME)",
+  "source_url": null,
+  "captured_at": null,
+  "currency": "USD",
+  "warehouses": [{"country": "US", "postcode": "97201"}],
+  "fees": {"handling": 3.0, "consolidation": 5.0, "storage_free_days": 30, "membership": 0},
+  "services": [
+    {"name": "Economy air", "to_countries": ["IN"], "from_countries": ["US"], "weight_breaks_kg": [0.5, 1, 2, 5, 10], "prices": [20, 28, 42, 85, 150],
+     "currency": "USD", "dim_divisor": 5000, "fuel_pct": 0, "min_days": 10, "max_days": 20}
+  ]
+}

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rapidfuzz import fuzz
 from app.models.product import Product
 from app.services.gtin import gtin_variants, valid_gtin
+from app.services.product_identity import normalize_mpn, mpn_in_title
 from app.scraper.entity_matcher import is_exact_entity_match
 
 logger = logging.getLogger("pricehound.matching")
@@ -79,7 +80,8 @@ async def resolve_or_create_product(
     brand: Optional[str] = None,
     image_url: Optional[str] = None,
     image_candidates: Optional[List[str]] = None,
-    threshold: float = 0.80
+    threshold: float = 0.80,
+    mpn: Optional[str] = None,
 ) -> Tuple[Product, float]:
     """
     Resolves a scraped store listing to an existing canonical Product entity or creates a new one.
@@ -102,6 +104,26 @@ async def resolve_or_create_product(
             _update_product_imagery(matched_gtin_prod, image_url, image_candidates)
             await db.commit()
             return matched_gtin_prod, 1.0
+
+    # 1b. Manufacturer part number: the same brand AND the same MPN (given by the page's own mpn/model field, or spelled in the title of a product already
+    #     carrying that MPN) is the same product on another store, whatever the marketing titles say (spec noise like "28Gbps / HDMI 2.1" must not veto it).
+    #     Never across different brands. Barcode-less pages are the common case, so this is what links a page read in the extension to the tracked product.
+    clean_mpn = normalize_mpn(mpn)
+    mpn_candidates = []
+    if clean_mpn:
+        mpn_candidates = list((await db.execute(select(Product).where(Product.mpn == clean_mpn))).scalars().all())
+    else:
+        with_mpn = (await db.execute(select(Product).where(Product.mpn.is_not(None)).limit(5000))).scalars().all()
+        mpn_candidates = [p for p in with_mpn if mpn_in_title(p.mpn, clean_title)]
+    for cand in mpn_candidates:
+        if brand and cand.brand and brand.strip().lower() != cand.brand.strip().lower():
+            continue
+        logger.info(f"[Entity Match] MPN match: '{clean_title}' -> '{cand.canonical_name}' (MPN: {cand.mpn})")
+        _update_product_imagery(cand, image_url, image_candidates)
+        if clean_gtin and not cand.gtin:
+            cand.gtin = clean_gtin
+        await db.commit()
+        return cand, 0.97
 
     # 2. Fuzzy Title Resolution with SQL Candidate Pre-Filtering (O(k) instead of O(N))
     normalized = normalize_title(clean_title)
@@ -135,6 +157,8 @@ async def resolve_or_create_product(
     best_score: float = 0.0
 
     for cand in candidates:
+        if clean_mpn and cand.mpn and clean_mpn != cand.mpn:
+            continue        # two known, different part numbers: never the same product, however alike the titles
         cand_title = cand.title or cand.canonical_name
         # 1. Exact Invariant Validation (Storage, RAM, Model Code, Size, Condition, Chip Tier, Accessory Exclusion)
         match_score, is_match = is_exact_entity_match(
@@ -157,6 +181,10 @@ async def resolve_or_create_product(
             f"[Entity Match] Invariant-verified match: '{clean_title}' -> '{best_candidate.canonical_name}' (Score: {best_score})"
         )
         _update_product_imagery(best_candidate, image_url, image_candidates)
+        if clean_mpn and not best_candidate.mpn:
+            best_candidate.mpn = clean_mpn
+        if clean_gtin and not best_candidate.gtin:
+            best_candidate.gtin = clean_gtin
         await db.commit()
         return best_candidate, best_score
 
@@ -166,6 +194,7 @@ async def resolve_or_create_product(
         category=category,
         brand=brand,
         gtin=clean_gtin,
+        mpn=clean_mpn,
         image_url=image_url,
         description=f"Auto-resolved catalog entity for {clean_title}"
     )
@@ -192,10 +221,7 @@ def _update_product_imagery(product: Product, new_image_url: Optional[str], new_
             product.image_url = new_image_url
 
     if new_candidates:
-        existing = product.images_list
-        merged = list(existing)
-        for c in new_candidates:
-            if c and is_valid_product_image_url(c) and c not in merged:
-                merged.append(c)
+        merged = list(product.images_list)
+        merged.extend(c for c in new_candidates if c and is_valid_product_image_url(c))
         if merged:
-            product.images_list = merged
+            product.images_list = merged       # the setter keeps one URL per picture

@@ -1,0 +1,34 @@
+# Antigravity Scraper Toolkit Dependencies
+botright>=0.5.1
+seleniumbase>=4.56.0
+nodriver>=0.50.0
+scrapling>=0.5.0
+patchright>=1.61.0
+playwright-stealth>=2.0.0
+DrissionPage>=4.1.0
+camoufox>=0.5.4
+curl_cffi>=0.15.0
+cloudscraper>=1.2.70
+crawlee>=1.11.0
+autoscraper>=1.1.14
+trafilatura>=2.0.0
+selectolax>=0.3.21
+beautifulsoup4>=4.14.0
+browserforge>=1.2.4
+playwright>=1.40.0
+lxml>=6.1.0
+cssselect>=1.5.0
+orjson>=3.11.0
+msgspec>=0.22.0
+
+# Automated Captcha & Solver Dependencies
+httpx>=0.27.0
+amazoncaptcha>=0.5.11
+SpeechRecognition>=3.10.0
+pydub>=0.25.1
+Pillow>=11.0.0
+opencv-python>=4.10.0
+
+# Free AI Crawling & Agent Frameworks
+crawl4ai>=0.9.5
+browser-use>=0.13.0

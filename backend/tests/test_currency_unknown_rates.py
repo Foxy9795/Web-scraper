@@ -124,11 +124,11 @@ def _hist(price, days_ago, currency="RUB"):
 def test_deal_metrics_for_a_listing_without_a_rate_are_in_its_own_currency():
     from app.services.deal_metrics import compute_listing_deal_metrics
 
-    histories = [_hist(1300, 30), _hist(1200, 15), _hist(1100, 9), _hist(5, 12, currency="USD")]   # the USD reading cannot be compared
+    histories = [_hist(1300, 30), _hist(1200, 15), _hist(1100, 9), _hist(1100, 0.04), _hist(5, 12, currency="USD")]   # the USD reading cannot be compared
     metrics = compute_listing_deal_metrics(current_price=1000.0, original_price=1500.0, currency="RUB", price_histories=histories, target_currency="USD")
     assert metrics["target_currency_price"] is None            # no converted figure is implied
     assert metrics["metrics_currency"] == "RUB"
-    assert metrics["history_readings"] == 3 and metrics["has_enough_history"] is True
+    assert metrics["history_readings"] == 4 and metrics["has_enough_history"] is True
     assert metrics["historical_low_90d"] == 1000.0 and metrics["is_all_time_low"] is True
     assert metrics["discount_percent"] == pytest.approx(33.3, abs=0.05)
 

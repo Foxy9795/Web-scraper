@@ -78,7 +78,7 @@ def test_image_resolver_cdn_stripping():
     assert is_valid_product_image_url("https://m.media-amazon.com/images/I/71kX1b-4rPL.jpg") is True
 
     # SSRF & private IP / cloud metadata rejection
-    assert is_valid_product_image_url("http://127.0.0.1:8000/secret.jpg") is False
+    assert is_valid_product_image_url("http://127.0.0.1:8010/secret.jpg") is False
     assert is_valid_product_image_url("http://localhost/image.png") is False
     assert is_valid_product_image_url("http://169.254.169.254/latest/meta-data/") is False
     assert is_valid_product_image_url("http://10.0.0.1/internal.jpg") is False
@@ -90,7 +90,7 @@ def test_image_resolver_cdn_stripping():
 @pytest.mark.asyncio
 async def test_image_proxy_endpoint_ssrf_rejection(client):
     # Public request (no Authorization header) targeting internal loopback must be rejected with 400
-    resp = await client.get("/api/v1/images/proxy", params={"url": "http://127.0.0.1:8000/internal_secret.jpg"})
+    resp = await client.get("/api/v1/images/proxy", params={"url": "http://127.0.0.1:8010/internal_secret.jpg"})
     assert resp.status_code == 400
 
     # Public request targeting cloud metadata service must be rejected with 400
@@ -136,7 +136,7 @@ async def test_image_proxy_curl_fallback_redirect_is_revalidated(client, monkeyp
     async def fake_curl_get(url, _headers):
         seen_urls.append(url)
         if "evil-cdn.com" in url:
-            return 302, {"location": "http://127.0.0.1:8000/admin/secrets.jpg"}, b""
+            return 302, {"location": "http://127.0.0.1:8010/admin/secrets.jpg"}, b""
         raise AssertionError(f"internal URL must never be requested: {url}")
 
     monkeypatch.setattr(image_proxy, "_httpx_get_capped", fake_httpx_get)
@@ -164,7 +164,7 @@ async def test_image_proxy_rejects_oversized_download(client, monkeypatch):
 async def test_validate_image_head_ssrf_and_redirect_block():
     """Verify validate_image_head blocks direct and redirected private/metadata targets."""
     from app.services.image_resolver import validate_image_head
-    assert await validate_image_head("http://127.0.0.1:8000/private.jpg") is False
+    assert await validate_image_head("http://127.0.0.1:8010/private.jpg") is False
     assert await validate_image_head("http://169.254.169.254/latest/meta-data/") is False
     assert await validate_image_head("http://localhost:3000/test.png") is False
 

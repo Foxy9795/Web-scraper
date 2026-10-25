@@ -7,12 +7,6 @@ import type { Config } from "tailwindcss";
 const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
-  safelist: [
-    {
-      pattern: /(bg|text|border|shadow|ring|from|to|via)-(emerald|blue|sky|purple|violet|fuchsia|amber|orange|rose|pink|cyan|slate|zinc|white|black)(-\d+)?(\/\d+)?/,
-      variants: ["hover", "group-hover", "focus", "focus-within", "dark"],
-    },
-  ],
   theme: {
     extend: {
       colors: {

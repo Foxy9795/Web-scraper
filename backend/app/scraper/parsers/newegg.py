@@ -11,6 +11,30 @@ class NeweggParser(StoreParser):
     def matches_domain(self, domain_or_url: str) -> bool:
         return extract_domain(domain_or_url) == "newegg.com"
 
+    @staticmethod
+    def _checked_pane_price(soup):
+        """(price, was-price, selector) of the buy-box pane whose condition radio is checked; (None, None, None) when the page has no such pane."""
+        for pane in soup.select("div.product-buy-box div.product-pane"):
+            radio = pane.select_one("input[name='product-buy-condition']")
+            # A pane with a condition radio is the offer shown only when its radio is checked; a single-condition item has no radio at all.
+            if radio is not None and not radio.has_attr("checked"):
+                continue
+            # An empty <span class="price-current"> sits in the same pane as a decoy: take the first node that spells out digits.
+            el = next((c for c in pane.select("div[class^='price-current_'], li.price-current") if re.search(r"\d", c.get_text())), None)
+            if el is None:
+                if radio is None:
+                    continue
+                return None, None, None
+            strong, sup = el.select_one("strong"), el.select_one("sup")
+            if strong is not None:
+                price = parse_numeric_price(f"${strong.get_text(strip=True)}{sup.get_text(strip=True) if sup else '.00'}")
+            else:
+                price = parse_numeric_price(el.get_text(strip=True))
+            was_el = pane.select_one(".price-was-data")
+            was = parse_numeric_price(was_el.get_text(strip=True)) if was_el else None
+            return (price, was, "newegg_dom:buybox-checked-pane") if price else (None, None, None)
+        return None, None, None
+
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
         soup = BeautifulSoup(html, "html.parser")
 
@@ -59,6 +83,17 @@ class NeweggParser(StoreParser):
         for ad in soup.select("div[class*='sponsored'], div[class*='recommend'], .header-banner, .footer-banner, #sponsored-products, .product-carousel, .item-sponsor, div[data-component='sponsored']"):
             ad.decompose()
 
+
+        # 3b. The 2026 layout: the buy box has one pane per condition ("Buy Used" / "Buy New"), each with its own price in
+        #     div.price-current_2026; the pane whose radio is checked is the offer being shown. (The old selectors below never match that class, and a
+        #     page-wide reader then took "17 New from $344.99" or "available for $344.99 from a Top Rated seller", which are other sellers' offers.)
+        pane_price, pane_was, pane_selector = self._checked_pane_price(soup)
+        if pane_price:
+            price_, original_ = UniversalPriceSanitizer.validate_price_mrp_pair(pane_price, pane_was)
+            return ScrapedData(
+                title=page_title, price=price_, original_price=original_, currency="USD", in_stock=True, url=url, store_domain="newegg.com",
+                resolution_layer="layer2_newegg_dom", winning_selector=pane_selector, html_snapshot=None,
+            )
 
         # 4. Target the Main Buy-Box Container strictly
         buybox_price_el = (

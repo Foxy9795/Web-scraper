@@ -1,6 +1,6 @@
 import httpx
 
-res = httpx.get("http://127.0.0.1:8000/api/v1/products/")
+res = httpx.get("http://127.0.0.1:8010/api/v1/products/")
 data = res.json()
 print("PRODUCTS COUNT:", data.get("count"))
 for p in data.get("products", []):
@@ -10,7 +10,7 @@ for p in data.get("products", []):
     print(f"   -> Real Price History Points: {len(p.get('price_history_preview', []))}")
 
 print("\n--- DEALS FEED ---")
-dres = httpx.get("http://127.0.0.1:8000/api/v1/deals/feed")
+dres = httpx.get("http://127.0.0.1:8010/api/v1/deals/feed")
 ddata = dres.json()
 print("TOTAL DEALS FOUND:", ddata.get("total_deals_found"))
 for d in ddata.get("deals", []):

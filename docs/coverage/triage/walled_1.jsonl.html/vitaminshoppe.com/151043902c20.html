@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" class="windows desktop fonts-loaded footer--remove-space landscape">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, minimum-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="fragment" content="!" />
+  <meta name="apple-itunes-app" content="app-id=1164196896" />
+  <title>Vitamin Shoppe</title>
+  <base href="/" />
+
+  <!-- Scene7 serves the PDP hero/product image (the page's LCP element) via
+       either the s7media (smart-imaging) or s7d2 subdomain (see
+       VshoppePDPInitService.js's s7subDomainName) - preconnect both so the
+       DNS+TCP+TLS handshake isn't paid for on top of the JS chain that has
+       to run before that image request can even start. -->
+  <link rel="preconnect" href="https://s7media.scene7.com" crossorigin />
+  <link rel="preconnect" href="https://s7d2.scene7.com" crossorigin />
+
+  <!-- These trackers have no load-order dependency on jQuery/tvs-common/each other,
+       so they're async: they no longer block the parser from reaching main.jsx. -->
+  <script async src="https://cdn.c1.amplience.net/c/vitaminshoppe/tvs-api-performance"></script>
+
+  <!-- Osano integration -->
+  <script async id="tvsOsano" src="/microfe/common/scripts/tvs-osano-integration.js"></script>
+
+
+
+  <!-- Insider SDK Integration -->
+  <script async src="/microfe/common/scripts/tvs-vsi-insider.js"></script>
+
+  <!-- Start VWO Async SmartCode -->
+  <link rel="preconnect" href="https://dev.visualwebsiteoptimizer.com" />
+  <script type='text/javascript' id="vwoCode">
+    window._vwo_code ||
+      (function () {
+        var w = window,
+          d = document;
+        var vwoAccountIds = {
+          /* Production */
+          'www.vitaminshoppe.com': 1279369,
+          /* UAT / QA */
+          'qa1.vitaminshoppe.com': 1227619,
+          'uat.vitaminshoppe.com': 1227619,
+          'qa3.vitaminshoppe.com': 1227619,
+          'qa4.vitaminshoppe.com': 1227619,
+          'qa5.vitaminshoppe.com': 1227619
+        },
+          /* Unknown hosts (localhost, etc.) fall back to UAT so prod data is never polluted */
+          account_id = vwoAccountIds[w.location.hostname] || 1227619,
+          version = 2.2,
+          settings_tolerance = 2000,
+          hide_element = 'body',
+          hide_element_style = 'opacity:0 !important;filter:alpha(opacity=0) !important;background:none !important;transition:none !important;';
+        /* DO NOT EDIT BELOW THIS LINE */
+        var f = 0, v;
+        if (f = !1, v = d.querySelector('#vwoCode'), cc = {}, -1 < d.URL.indexOf('__vwo_disable__') || w._vwo_code) return; try { var e = JSON.parse(localStorage.getItem('_vwo_' + account_id + '_config')); cc = e && 'object' == typeof e ? e : {} } catch (e) { } function r(t) { try { return decodeURIComponent(t) } catch (e) { return t } } var s = function () { var e = { combination: [], combinationChoose: [], split: [], exclude: [], uuid: null, consent: null, optOut: null }, t = d.cookie || ''; if (!t) return e; for (var n, i, o = /(?:^|;\s*)(?:(_vis_opt_exp_(\d+)_combi=([^;]*))|(_vis_opt_exp_(\d+)_combi_choose=([^;]*))|(_vis_opt_exp_(\d+)_split=([^:;]*))|(_vis_opt_exp_(\d+)_exclude=[^;]*)|(_vis_opt_out=([^;]*))|(_vwo_global_opt_out=[^;]*)|(_vwo_uuid=([^;]*))|(_vwo_consent=([^;]*)))/g; null !== (n = o.exec(t));)try { n[1] ? e.combination.push({ id: n[2], value: r(n[3]) }) : n[4] ? e.combinationChoose.push({ id: n[5], value: r(n[6]) }) : n[7] ? e.split.push({ id: n[8], value: r(n[9]) }) : n[10] ? e.exclude.push({ id: n[11] }) : n[12] ? e.optOut = r(n[13]) : n[14] ? e.optOut = !0 : n[15] ? e.uuid = r(n[16]) : n[17] && (i = r(n[18]), e.consent = i && 3 <= i.length ? i.substring(0, 3) : null) } catch (e) { } return e }(); function i() { var e = function () { if (w.VWO && Array.isArray(w.VWO)) for (var e = 0; e < w.VWO.length; e++) { var t = w.VWO[e]; if (Array.isArray(t) && ('setVisitorId' === t[0] || 'setSessionId' === t[0])) return !0 } return !1 }(), t = 'a=' + account_id + '&u=' + encodeURIComponent(w._vis_opt_url || d.URL) + '&vn=' + version + '&ph=1' + ('undefined' != typeof platform ? '&p=' + platform : '') + '&st=' + w.performance.now(); e || ((n = function () { var e, t = [], n = {}, i = w.VWO && w.VWO.appliedCampaigns || {}; for (e in i) { var o = i[e] && i[e].v; o && (t.push(e + '-' + o + '-1'), n[e] = !0) } if (s && s.combination) for (var r = 0; r < s.combination.length; r++) { var a = s.combination[r]; n[a.id] || t.push(a.id + '-' + a.value) } return t.join('|') }()) && (t += '&c=' + n), (n = function () { var e = [], t = {}; if (s && s.combinationChoose) for (var n = 0; n < s.combinationChoose.length; n++) { var i = s.combinationChoose[n]; e.push(i.id + '-' + i.value), t[i.id] = !0 } if (s && s.split) for (var o = 0; o < s.split.length; o++)t[(i = s.split[o]).id] || e.push(i.id + '-' + i.value); return e.join('|') }()) && (t += '&cc=' + n), (n = function () { var e = {}, t = []; if (w.VWO && Array.isArray(w.VWO)) for (var n = 0; n < w.VWO.length; n++) { var i = w.VWO[n]; if (Array.isArray(i) && 'setVariation' === i[0] && i[1] && Array.isArray(i[1])) for (var o = 0; o < i[1].length; o++) { var r, a = i[1][o]; a && 'object' == typeof a && (r = a.e, a = a.v, r && a && (e[r] = a)) } } for (r in e) t.push(r + '-' + e[r]); return t.join('|') }()) && (t += '&sv=' + n)), s && s.optOut && (t += '&o=' + s.optOut); var n = function () { var e = [], t = {}; if (s && s.exclude) for (var n = 0; n < s.exclude.length; n++) { var i = s.exclude[n]; t[i.id] || (e.push(i.id), t[i.id] = !0) } return e.join('|') }(); return n && (t += '&e=' + n), s && s.uuid && (t += '&id=' + s.uuid), s && s.consent && (t += '&consent=' + s.consent), w.name && -1 < w.name.indexOf('_vis_preview') && (t += '&pM=true'), w.VWO && w.VWO.ed && (t += '&ed=' + w.VWO.ed), t } code = { script: v, nonce: v && v.nonce, library_tolerance: function () { return 'undefined' != typeof library_tolerance ? library_tolerance : void 0 }, settings_tolerance: function () { return cc.sT || settings_tolerance }, hide_element_style: function () { return '{' + (cc.hES || hide_element_style) + '}' }, hide_element: function () { return performance.getEntriesByName('first-contentful-paint')[0] ? '' : 'string' == typeof cc.hE ? cc.hE : hide_element }, getVersion: function () { return version }, finish: function (e) { var t; f || (f = !0, (t = d.getElementById('_vis_opt_path_hides')) && t.parentNode.removeChild(t), e && ((new Image).src = 'https://dev.visualwebsiteoptimizer.com/ee.gif?a=' + account_id + e)) }, finished: function () { return f }, addScript: function (e) { var t = d.createElement('script'); t.type = 'text/javascript', e.src ? t.src = e.src : t.text = e.text, v && t.setAttribute('nonce', v.nonce), d.getElementsByTagName('head')[0].appendChild(t) }, load: function (e, t) { t = t || {}; var n = new XMLHttpRequest; n.open('GET', e, !0), n.withCredentials = !t.dSC, n.responseType = t.responseType || 'text', n.onload = function () { if (t.onloadCb) return t.onloadCb(n, e); 200 === n.status ? _vwo_code.addScript({ text: n.responseText }) : _vwo_code.finish('&e=loading_failure:' + e) }, n.onerror = function () { if (t.onerrorCb) return t.onerrorCb(e); _vwo_code.finish('&e=loading_failure:' + e) }, n.send() }, init: function () { var e, t = this.settings_tolerance(); w._vwo_settings_timer = setTimeout(function () { _vwo_code.finish() }, t), 'body' !== this.hide_element() ? (n = d.createElement('style'), e = (t = this.hide_element()) ? t + this.hide_element_style() : '', t = d.getElementsByTagName('head')[0], n.setAttribute('id', '_vis_opt_path_hides'), v && n.setAttribute('nonce', v.nonce), n.setAttribute('type', 'text/css'), n.styleSheet ? n.styleSheet.cssText = e : n.appendChild(d.createTextNode(e)), t.appendChild(n)) : (n = d.getElementsByTagName('head')[0], (e = d.createElement('div')).style.cssText = 'z-index: 2147483647 !important;position: fixed !important;left: 0 !important;top: 0 !important;width: 100% !important;height: 100% !important;background: white !important;', e.setAttribute('id', '_vis_opt_path_hides'), e.classList.add('_vis_hide_layer'), n.parentNode.insertBefore(e, n.nextSibling)); var n = 'https://dev.visualwebsiteoptimizer.com/j.php?' + i(); -1 !== w.location.search.indexOf('_vwo_xhr') ? this.addScript({ src: n }) : this.load(n + '&x=true', { l: 1 }) } }; w._vwo_code = code; code.init();
+      })();
+  </script>
+  <!-- End VWO Async SmartCode -->
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" http-equiv="X-UA-Compatible" />
+  <link rel="icon" type="image/x-icon" href="/microfe/common/icons/favicon.ico" />
+
+  <!-- TVS Performance Reporting Framework -->
+  <script async src="/microfe/common/scripts/vsiPR.js"></script>
+
+  <!-- TVS Microsite Framework -->
+  <link rel="stylesheet" href="/microfe/common/styles/tvs-common.css" as="style" />
+  <script src="/microfe/common/scripts/tvs-common.js" id="tvs-common-library"></script>
+
+  <!-- MicroFE Components : CSS -->
+  <link rel="stylesheet" href="/microfe/header/tvs-header.css" as="style" />
+  <link rel="stylesheet" href="/microfe/footer/tvs-footer.css" as="style" />
+  <link rel="stylesheet" href="/microfe/cmscomponent/tvs-cms-component.css" as="style" />
+  <link rel="stylesheet" href="/microfe/tvs-ui-components/tvs-ui-components.css" as="style" />
+
+  <!-- Header Redesign : CSS + JS -->
+  <link rel="preload" href="/microfe/tvs-web-header-redesign/tvs-web-header-redesign.js" as="script" />
+  <link rel="preload" href="/microfe/tvs-web-header-redesign/tvs-web-header-redesign.css" as="style" />
+  <script src="/microfe/tvs-web-header-redesign/tvs-web-header-redesign.js"></script>
+  <link rel="stylesheet" href="/microfe/tvs-web-header-redesign/tvs-web-header-redesign.css" as="style" />
+
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css?family=Lato:300,400,700%7CLora:400,700&display=swap" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:300,400,700|Lora:400,700&display=swap"
+    media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="/microfe/common/styles/customFonts.css" />
+  <noscript>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:300,400,700|Lora:400,700&display=swap" />
+  </noscript>
+
+  <!-- MicroFE Components : JS -->
+  <script src="/microfe/header/tvs-header.js"></script>
+  <script src="/microfe/footer/tvs-footer.js"></script>
+  <script src="/microfe/cmscomponent/tvs-cms-component.js"></script>
+  <script src="/microfe/tvs-ui-components/tvs-ui-components.js"></script>
+
+  <link rel="preload" href="/microfe/telehealth_glp1_weightloss/tvs-glp1-weight-loss.css" as="style" />
+  <link rel="preload" href="/microfe/telehealth_testosterone/tvs-telehealth-testosterone.css" as="style" />
+  <link rel="preload" href="https://use.typekit.net/wxh8srg.css" as="style" />
+  <link rel="preload"
+    href="https://widgets.turnto.com/v5/widgets/8bC31URhUQgMgBAsite/css/pdp-page.db7f5a10d49643557ea1.css" as="style" />
+  <link rel="preload"
+    href="https://widgets.turnto.com/v5/widgets/8bC31URhUQgMgBAsite/css/turnto-custom.a2c30be11ea5c40d9108f25642b3def3.css"
+    as="style" />
+  <link rel="preload" href="https://x.klarnacdn.net/onsite-messaging/fonts/v1.2/fonts.css" as="style" />
+
+  <!-- SEO MetaData -->
+  <script type="application/ld+json">
+      {
+        "@context": "http://schema.org",
+        "@type": "WebSite",
+        "name": "The Vitamin Shoppe",
+        "url": "https://www.vitaminshoppe.com/",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://www.vitaminshoppe.com/search/?search={search_term}",
+          "query-input": "required name=search_term"
+        }
+      }
+    </script>
+
+  <script id="datadomeXhrTagJS" src="/datadome/datadome-xhr-tag.js"></script>
+  <script type="module" crossorigin src="/microsite/product-microsite/assets/index-ByC8_2xV.js"></script>
+  <link rel="stylesheet" crossorigin href="/microsite/product-microsite/assets/index-CQnedtA0.css">
+</head>
+
+<body class="disclaimer-links-below-the-fold">
+  <!-- JQuery -->
+  <script src="/microfe/common/scripts/jquery-1.10.2.min.js"></script>
+
+  <!-- elevateZoom: not hosted on the shared microfe CDN (404s there), so it
+       ships as a same-origin static asset. It's a plain jQuery-global IIFE
+       ((function(d,h,l,m){...})(jQuery, window, document)) that attaches
+       $.fn.elevateZoom, so it only needs to load after the jQuery script
+       above and before anything calls .elevateZoom(). -->
+  <script src="/js/jquery.elevateZoom-3.0.8.min.js"></script>
+  <script src="/js/bootstrap.min.js"></script>
+
+  <!-- Slick -->
+  <script>
+    $(document).ready(() => {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/slick-carousel/1.9.0/slick.min.js';
+      script.onload = () => {
+        console.log('Custom script loaded after jQuery is ready!');
+      };
+      document.body.appendChild(script);
+
+      $(document).on('shown.bs.modal', function () {
+        // Check if there are two .modal-backdrop elements
+        const backdrops = $('.modal-backdrop');
+        if (backdrops.length === 2) {
+          // If two backdrops exist, hide the first one
+          backdrops.first().css('display', 'none');
+        }
+      });
+      // when change store modal is closed, remove padding-right from body
+      $(document).on('hidden.bs.modal', '#headerChangeStoreOverlay', function () {
+        $("body").removeClass("modal-open").css({
+          "padding-right": "",
+        });
+      });
+
+    });
+  </script>
+
+  <script>
+    window.vsiGlobals || (window.vsiGlobals = {});
+  </script>
+
+  <!-- Google Tag Manager -->
+  <script>
+    document.addEventListener('dataLayerLoaded', function () {
+      console.log('TVS-PDP: GTM Event Fired'); (function (w, d, s, l, i) {
+        w[l] = w[l] || []; w[l].push({
+          'gtm.start':
+            new Date().getTime(), event: 'gtm.js'
+        }); var f = d.getElementsByTagName(s)[0],
+          j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+            '/p391/?id=' + i + dl + ((['vitaminshoppe.com', 'www.vitaminshoppe.com'].indexOf(w.location.hostname) > -1) ? '' : '&gtm_auth=O1PLBAwZSWwPOGdulCKybg&gtm_preview=env-409&gtm_cookies_win=x'); f.parentNode.insertBefore(j, f);
+      })(window, document, 'script', 'dataLayer', '');
+    });
+  </script>
+  <div id="root"></div>
+</body>
+
+</html>

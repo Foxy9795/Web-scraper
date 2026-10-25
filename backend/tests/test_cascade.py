@@ -41,6 +41,7 @@ def test_deal_metrics_calculation():
         PriceHistory(price=100.0, currency="USD", recorded_at=now - timedelta(days=60)),
         PriceHistory(price=95.0, currency="USD", recorded_at=now - timedelta(days=30)),
         PriceHistory(price=90.0, currency="USD", recorded_at=now - timedelta(days=10)),
+        PriceHistory(price=90.0, currency="USD", recorded_at=now - timedelta(hours=1)),   # the fresh reading the "lowest" claim requires
     ]
 
     # Case 1: Current price is $80 (All-time low and Lowest in 90 days)

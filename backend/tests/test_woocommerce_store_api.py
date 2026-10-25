@@ -35,9 +35,9 @@ def test_zero_decimal_currency():
     assert parse_woocommerce_product(it, URL).price == 12000.0
 
 
-def test_out_of_stock_has_no_selling_price():
+def test_out_of_stock_keeps_the_listed_price_with_its_state():
     d = parse_woocommerce_product(_item(is_in_stock=False), URL)
-    assert d.price is None and d.in_stock is False and d.in_stock_known
+    assert d.price == 79.99 and d.in_stock is False and d.in_stock_known
 
 
 def test_stock_unknown_when_not_stated():

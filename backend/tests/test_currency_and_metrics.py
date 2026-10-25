@@ -30,6 +30,7 @@ def test_deal_metrics_scenarios():
         PriceHistory(price=100.0, recorded_at=now - timedelta(days=60)),
         PriceHistory(price=95.0, recorded_at=now - timedelta(days=30)),
         PriceHistory(price=90.0, recorded_at=now - timedelta(days=5)),
+        PriceHistory(price=90.0, recorded_at=now - timedelta(hours=1)),   # fresh reading (a low needs one < 48 h old)
     ]
 
     # 1. Steal deal (50% off)
@@ -62,3 +63,16 @@ def test_deal_metrics_scenarios():
     )
     assert fair["deal_rating"] == "FAIR_PRICE"
     assert fair["is_all_time_low"] is False
+
+
+def test_a_single_reading_never_earns_a_verdict_or_a_confidence_label():
+    """The store's own crossed-out price is a claim, not evidence: with fewer than 3 readings over 7 days there is no STEAL, no rating and no 'Verified'."""
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    one = compute_listing_deal_metrics(current_price=50.0, original_price=100.0, currency="USD", price_histories=[PriceHistory(price=50.0, recorded_at=now)])
+    assert one["deal_rating"] == "NOT_ENOUGH_HISTORY"
+    assert one["is_all_time_low"] is False and one["is_lowest_in_90_days"] is False
+    assert "Verified" not in one["confidence_label"] and "Confidence" not in one["confidence_label"]
+    assert one["confidence_label"].startswith("Not enough history")
+    three_same_day = [PriceHistory(price=50.0, recorded_at=now - timedelta(hours=h)) for h in (1, 2, 3)]
+    assert compute_listing_deal_metrics(current_price=50.0, original_price=100.0, currency="USD", price_histories=three_same_day)["deal_rating"] == "NOT_ENOUGH_HISTORY"

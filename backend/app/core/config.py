@@ -100,6 +100,11 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
     )
+    ENABLE_FREE_PROXIES: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("PRICEHOUND_ENABLE_FREE_PROXIES", "ENABLE_FREE_PROXIES"),
+        description="Enables automated free rotating public proxy pool fallback for geo-restricted/walled stores."
+    )
     # Walled stores answer a headless browser with a challenge page but often serve a real, windowed Chrome: with this on, the zendriver tier launches the
     # installed Google Chrome with a visible window placed off-screen (needs a display: Windows, macOS, or Linux with DISPLAY/Xvfb). Turn it off on a server without one.
     # Headless browser/fetch tools tried on walled stores, in this order (comma list; empty = scraper/browser_tools.DEFAULT_ORDER, the measured order).
@@ -121,7 +126,7 @@ class Settings(BaseSettings):
     BROWSER_TOOL_STAGGER_SECONDS: float = 8.0
     # After a tier in which every participant got a challenge page, the same store is not tried again for this long (seconds).
     BROWSER_WALL_COOLDOWN_SECONDS: int = 1200
-    BROWSER_MAX_CONCURRENT: int = 6       # browsers alive at once across ALL concurrent scrapes (each runs headless)
+    BROWSER_MAX_CONCURRENT: int = 2       # browsers alive at once across ALL concurrent scrapes (each runs headless, 300-500 MB each; was 6 and filled a 16 GB machine)
     BROWSER_TOOL_MAX_NO_PRICE: int = 2
     # http://host:port (or ws://) of an already-running Chromium-compatible browser with remote debugging (Rayobrowse, Lightpanda, Browserless, CloakBrowser...).
     # Scout attaches to it instead of launching Chrome. Empty = launch the local Chrome.
@@ -131,12 +136,19 @@ class Settings(BaseSettings):
     # Folder holding the standalone binaries (moli, katana, gospider), see scraper/binary_tools.py. Empty = ~/phtools_bin.
     TOOLS_BIN_DIR: str = Field(default="", validation_alias=AliasChoices("PRICEHOUND_TOOLS_BIN", "TOOLS_BIN_DIR"))
     BROWSER_HEADED: bool = False   # off by default: headless only, so a scrape does not open windows or cost extra compute
+    MIN_FREE_MEMORY_MB: int = 500   # no new headless browser is started below this much free memory (0 = never block); see scraper/memory_guard.py
     ENABLE_BROWSER_FALLBACK: bool = True   # browser layers L4A/L4B; each is skipped (one warning) if its browser is not installed, see scraper/browser_setup.py
     # Live feed of scrape outcomes to the local Terminal "Scraper Warfare Monitor" (services/telemetry_stream.py). 0 = off.
     # Loopback only: the monitor listens on 127.0.0.1:9876 by default.
     WARFARE_MONITOR_PORT: int = 0
     # Google Gemini (AI dossier, smart search, price verifier). Available whenever a key is set, but it is only ever CALLED on an explicit user action
     # (the "Ask Gemini" button, a smart-search query): nothing is sent to Google while a page is merely viewed. Calls are cached and capped per day.
+    # A small language model running on THIS computer through Ollama (https://ollama.com). The deal check prefers it over Gemini: free, private (nothing leaves the PC), no daily cap.
+    # Like Gemini it only writes words around the verified figures it is handed, is only called when the person asks, and its answer is thrown away if it quotes a figure that is not in
+    # the data (ai_studio.ground_ai_result). Install: `ollama pull qwen2.5:3b`. Off when ENABLE_LOCAL_SLM is false or Ollama is not running (the built-in rules answer).
+    ENABLE_LOCAL_SLM: bool = True
+    OLLAMA_URL: str = "http://127.0.0.1:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
     ENABLE_GEMINI: bool = True
     GEMINI_API_KEY: str = ""
     # A cheap flash-lite model (low cost per call; the lite tier has the most generous daily allowance). Verified to answer for the owner's key; gemini-2.5-flash-lite is listed but returns 404.
@@ -154,11 +166,20 @@ class Settings(BaseSettings):
     # Off by default: it sends an excerpt of the product page to Google, and spends from the same capped daily Gemini budget.
     ENABLE_GEMINI_READER: bool = False
     ENABLE_LLM_PRICE_VERIFY: bool = False
-    ALLOW_THIRD_PARTY_READERS: bool = False  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us
+    ALLOW_THIRD_PARTY_READERS: bool = True  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us
     MAX_SCRAPE_TIMEOUT_SECONDS: float = 35.0
     # Honour robots.txt (Disallow rules and Crawl-delay) before scraping a URL. Off by default: it is a policy choice, and Python's
     # robots parser does not understand the '*' / '$' wildcard extensions, so enabling it can over- or under-block some stores.
     ENFORCE_ROBOTS_TXT: bool = False
+    # Optional discovery source (services/search_discovery.py), OFF by default: candidate store URLs from a public search results page fetched with an ordinary
+    # HTTP client, robots.txt obeyed, rate limited. Candidates are only leads: each must pass the usual identity verification before it is stored.
+    ENABLE_SEARCH_DISCOVERY: bool = False
+    SEARCH_DISCOVERY_URL_TEMPLATE: str = "https://html.duckduckgo.com/html/?q={q}"
+    SEARCH_DISCOVERY_MIN_INTERVAL_SECONDS: float = 8.0
+    # Scheduled backup of the product archive (DATA_DIR/products) to DATA_DIR/backups/*.zip, newest N kept (services/archive_backup.py).
+    ENABLE_ARCHIVE_BACKUP: bool = True
+    ARCHIVE_BACKUP_KEEP: int = 7
+    ARCHIVE_BACKUP_INTERVAL_HOURS: int = 24
     # Identical scrapes within this window (extension + gateway + discovery hitting the same URL) reuse one result. The scheduler and the
     # rescrape button bypass it. 0 disables the cache.
     CACHE_TTL_SECONDS: int = 120
@@ -168,6 +189,11 @@ class Settings(BaseSettings):
     NOPECHA_API_KEY: str = ""
     NOPECHA_EXTENSION_PATH: str = ""
     CAPTCHA_SOLVER_SIDECAR_URL: str = ""
+    ENABLE_CAPTCHA_SOLVING: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("ENABLE_CAPTCHA_SOLVING", "PRICEHOUND_ENABLE_CAPTCHA_SOLVING"),
+        description="Master switch for in-browser automated CAPTCHA and challenge solving"
+    )
     REMOTE_BROWSER_WS_URL: str = ""
 
     # Email / Alerting
@@ -181,6 +207,12 @@ class Settings(BaseSettings):
     # X-Telegram-Bot-Api-Secret-Token header, which is how we know a request really came from Telegram.
     TELEGRAM_WEBHOOK_SECRET: str = ""
 
+    # Where the owner's web app (dashboard) runs; the extension's "Open dashboard" link is built from this on the server.
+    FRONTEND_URL: str = Field(
+        default="http://localhost:3010",
+        validation_alias=AliasChoices("PRICEHOUND_FRONTEND_URL", "FRONTEND_URL"),
+    )
+
     # CORS Config
     ALLOWED_ORIGINS: list[str] | str = [
         "http://localhost:2000",
@@ -189,10 +221,12 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
         "http://localhost:3001",
         "http://127.0.0.1:3001",
+        "http://localhost:3010",
+        "http://127.0.0.1:3010",
         "http://localhost:7000",
         "http://127.0.0.1:7000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
+        "http://localhost:8010",
+        "http://127.0.0.1:8010",
     ]
 
     @field_validator("ENVIRONMENT", mode="after")
@@ -216,12 +250,14 @@ class Settings(BaseSettings):
         elif isinstance(v, (list, tuple)):
             return [str(origin).strip() for origin in v if str(origin).strip()]
         return [
+            "http://localhost:3010",
+            "http://127.0.0.1:3010",
             "http://localhost:3000",
             "http://127.0.0.1:3000",
             "http://localhost:3001",
             "http://127.0.0.1:3001",
-            "http://localhost:8000",
-            "http://127.0.0.1:8000",
+            "http://localhost:8010",
+            "http://127.0.0.1:8010",
         ]
 
     @property

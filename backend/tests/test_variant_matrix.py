@@ -146,6 +146,9 @@ async def test_variants_endpoint_single_variant_page_and_unreadable_page(client,
     plain = (await client.get(f"/api/v1/products/{product_id}/variants?currency=USD")).json()
     assert plain["has_variants"] is False
     products_api._VARIANT_CACHE.clear()
+    from sqlalchemy import text
+    await db_session.execute(text("update store_products set variants_json = NULL"))   # the first read is now kept on the listing; forget it to test an unreadable page
+    await db_session.commit()
     failed = await client.get(f"/api/v1/products/{product_id}/variants?currency=USD")
     assert failed.status_code == 502
     assert (await client.get("/api/v1/products/99999/variants")).status_code == 404

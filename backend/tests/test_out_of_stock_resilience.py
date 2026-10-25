@@ -77,7 +77,7 @@ def test_amazon_germany_store_parser_oos():
 
 
 def test_amazon_international_unshippable_no_buybox_detected_as_oos():
-    """Verify that Amazon showing international delivery restriction without buybox is marked out of stock."""
+    """Amazon showing an international delivery restriction without a buybox records ships_to_location=False and leaves stock unknown (not out of stock)."""
     html = """
     <html>
     <head><title>Echo Dot (3rd Gen) - Smart speaker with Alexa</title></head>
@@ -96,7 +96,8 @@ def test_amazon_international_unshippable_no_buybox_detected_as_oos():
     parser = AmazonUSParser()
     data = parser.parse(html, "https://www.amazon.com/dp/B07FZ8S74R")
     assert data is not None
-    assert data.in_stock is False
+    # "cannot be shipped to your selected delivery location" is about the place the page was rendered for: stock stays unknown, the location fact is recorded
+    assert data.in_stock_known is False and data.ships_to_location is False
     assert data.price is None
 
 

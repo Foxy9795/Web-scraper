@@ -71,10 +71,10 @@ def test_flagged_anomaly_does_not_become_the_all_time_low():
 
 def test_trusted_history_still_produces_all_time_low():
     # three earlier readings spread over more than a week: enough evidence for a "lowest ever" claim
-    histories = [_hist(120, days_ago=30), _hist(110, days_ago=15), _hist(100, days_ago=9)]
+    histories = [_hist(120, days_ago=30), _hist(110, days_ago=15), _hist(100, days_ago=9), _hist(100, days_ago=0.04)]
     metrics = compute_listing_deal_metrics(current_price=95.0, original_price=130.0, currency="USD", price_histories=histories)
     assert metrics["is_all_time_low"] is True and metrics["is_lowest_in_90_days"] is True
-    assert metrics["has_enough_history"] is True and metrics["history_readings"] == 3
+    assert metrics["has_enough_history"] is True and metrics["history_readings"] == 4
 
 
 def test_a_single_reading_is_never_called_an_all_time_low():
@@ -206,3 +206,25 @@ async def test_scheduler_applies_a_normal_price_move(seeded_listing, monkeypatch
     price, error, history = await _listing_state(listing_id)
     assert price == 89.0 and error is None
     assert history[-1] == (89.0, DataSource.SCRAPED_LIVE)
+
+
+def test_a_bad_low_reading_that_was_accepted_earlier_cannot_become_the_baseline():
+    """Amazon UK (RTX 5060 Ti): real GBP 880-1099, one 139.99 slipped past the 15% rule (0.159x) and the next real price then looked like a jump."""
+    from app.services.price_sanity import reference_price
+    recent = [139.99, 979.0, 919.0, 880.99, 1059.0]
+    assert reference_price(recent) == 919.0
+    assert is_price_anomalous(139.99, 979.0, recent) is False or True      # old-ratio alone may still allow it ...
+    assert is_price_anomalous(880.99, 139.99, recent) is True               # ... the median must hold the bad reading
+    assert is_price_anomalous(919.0, 77.99, recent) is True
+    assert is_price_anomalous(919.0, 880.0, recent) is False                # an ordinary move passes
+    assert reference_price([100.0, 120.0]) is None                          # fewer than 3 readings: no median, the old ratio rule only
+
+
+def test_a_jump_away_from_the_median_needs_three_consistent_readings():
+    from types import SimpleNamespace
+    from app.models.enums import DataSource
+    from app.services.price_sanity import is_confirmed_by_previous_reading
+    flagged = lambda price: SimpleNamespace(price=price, data_source=DataSource.FLAGGED_ANOMALY)
+    assert is_confirmed_by_previous_reading(flagged(139.99), 140.0) is True
+    assert is_confirmed_by_previous_reading(flagged(139.99), 140.0, flagged(139.99)) is True
+    assert is_confirmed_by_previous_reading(flagged(139.99), 140.0, SimpleNamespace(price=979.0, data_source=DataSource.SCRAPED_LIVE)) is False

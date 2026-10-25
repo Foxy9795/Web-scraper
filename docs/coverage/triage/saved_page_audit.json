@@ -1,0 +1,23 @@
+[
+ {
+  "source": "run",
+  "domain": "jbl.com",
+  "url": "https://www.jbl.com/1046.html",
+  "price": null,
+  "flag": "MISSED_PRICE"
+ },
+ {
+  "source": "run",
+  "domain": "barkbox.com",
+  "url": "https://www.barkbox.com/products/1-month-super-chewer",
+  "price": null,
+  "flag": "MISSED_PRICE"
+ },
+ {
+  "source": "extension",
+  "domain": "rh.com",
+  "url": "https://rh.com/us/en/catalog/product/product.jsp/prod32202183",
+  "price": 3805.0,
+  "flag": "FROM_PRICE_ONLY"
+ }
+]

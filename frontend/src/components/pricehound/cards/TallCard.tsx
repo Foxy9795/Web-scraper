@@ -69,7 +69,7 @@ export const TallCard: React.FC<{
             <span className="text-2xl font-black text-white tabular-nums tracking-tight">
               {formatPrice(product.price)}
             </span>
-            {product.originalPrice > product.price && (
+            {product.in_stock !== false && product.originalPrice > product.price && (
               <span className="text-xs text-slate-400 line-through tabular-nums">
                 {formatPrice(product.originalPrice)}
               </span>

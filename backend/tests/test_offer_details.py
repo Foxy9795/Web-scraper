@@ -318,3 +318,50 @@ def test_site_wide_text_outside_a_buybox_is_ignored():
 def test_unit_price_ends_at_a_word_boundary():
     d = _extract(_ld_html(OFFER, "<p>₹146.98/serving</p><p>$2.00/Lip balm</p>"))
     assert d.unit_price_text == "₹146.98/serving"
+
+
+def test_amazon_delivery_block_outside_merchant_info_gives_shipping():
+    from app.scraper.offer_details import details_from_html
+    html = ('<html><body><h1>x</h1><div id="desktop_buybox"><div id="mir-layout-DELIVERY_BLOCK-slot-PRIMARY"><span>EUR 33.00 delivery <b>Thursday, 29 October</b>.'
+            ' Order within 7 hrs</span></div><div id="merchant-info">Shipper / Seller Amazon</div></div></body></html>')
+    out = details_from_html(html, "EUR", "amazon.de")
+    assert out["shipping_cost"] == 33.0
+
+
+def test_return_window_is_read_from_the_buy_box_text_only_when_a_number_of_days_is_stated():
+    from app.scraper.offer_details import details_from_html
+    page = '<html><body><h1>x</h1><div id="buybox"><span>{}</span></div></body></html>'
+    assert details_from_html(page.format("Returns Returnable if requested within 14 days of receipt"), "USD", "s.com")["return_days"] == 14
+    assert details_from_html(page.format("30-day free returns on this item"), "USD", "s.com")["return_days"] == 30
+    assert "return_days" not in details_from_html(page.format("Returns: see our policy"), "USD", "s.com")
+
+
+def test_inr_shipping_above_five_hundred_is_a_normal_fee():
+    from app.scraper.offer_details import details_from_html
+    html = '<html><body><h1>x</h1><div id="desktop_buybox"><span>INR 3,401.11 delivery Thursday</span></div></body></html>'
+    assert details_from_html(html, "INR", "amazon.in")["shipping_cost"] == 3401.11
+
+
+def test_used_offer_states_how_used_it_is():
+    from app.scraper.offer_details import condition_grade_from_text, details_from_html
+    page = '<html><body><h1>Apple iPhone 17 Pro</h1><div id="buybox">Buy Used : EUR 1,104.83 Used: Very Good | Sold by Amazon RetourDeals</div></body></html>'
+    out = details_from_html(page, "EUR", "amazon.nl")
+    assert out["condition"] == "used" and out["condition_grade"] == "very good"
+    assert condition_grade_from_text("Apple iPhone 14 Pro [~Refurbished: As new]") == "as new"
+    new_page = '<html><body><h1>Apple iPhone 17 Pro</h1><div id="buybox">Sold by Amazon</div></body></html>'
+    assert "condition" not in details_from_html(new_page, "EUR", "amazon.nl")           # new items say nothing
+
+
+def test_title_condition_needs_an_explicit_marker():
+    from app.scraper.offer_details import condition_from_title as c
+    assert c("Brand new, feels like new skin care") is None and c("New - Open box deals on accessories") is None
+    assert c("Compatible with Pixel 9 cases used by many") is None
+    assert c("Apple iPhone 14 Pro (Space Black) [~Refurbished: As new]") == "refurbished" and c("Used - Apple iPhone") == "used"
+
+
+def test_real_product_photos_are_not_rejected_by_look_alike_names():
+    from app.services.image_resolver import is_valid_product_image_url as ok
+    for u in ("https://x.com/closet-organizer-white.jpg", "https://x.com/sprite-zero-12-pack.jpg", "https://store.google.com/pixel_8a/hero.jpg",
+              "https://x.com/xbox-icon-controller-edition.jpg", "https://x.com/cartridge-black.jpg"):
+        assert ok(u)
+    assert not ok("https://walmart.com/akam/13/pixel_3a2cf1e1") and not ok("https://x.com/close.png")

@@ -9,8 +9,9 @@ const vm = require("node:vm");
 
 const SOURCE = fs.readFileSync(path.join(__dirname, "..", "content.js"), "utf8");
 
-function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickPrice, ingestOk = true, storage = {}, productMarkup = false }) {
+function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickPrice, ingestOk = true, storage = {}, productMarkup = false, hash = "" }) {
   const sent = [];
+  let lookups = 0;
   const nodes = {};
   const body = { children: [], appendChild(el) { this.children.push(el); if (el.id) nodes[el.id] = el; for (const c of el.children || []) if (c.id) nodes[c.id] = c; } };
   const mk = (tag) => ({ tag, style: {}, children: [], id: "", innerHTML: "", innerText: "", appendChild(el) { this.children.push(el); if (el.id) nodes[el.id] = el; }, remove() { delete nodes[this.id]; }, addEventListener() {}, listeners: {} });
@@ -18,13 +19,15 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
     title: "Test page",
     documentElement: { outerHTML: "<html><body>rendered page</body></html>" },
     // only present when the simulated page carries product markup (JSON-LD Product / og:type product)
-    ...(productMarkup ? { querySelector: () => ({}), querySelectorAll: () => [] } : {}),
+    // productMarkup may be a number N: the markup only appears after N lookups (a client-rendered page filling itself in)
+    ...(productMarkup ? { querySelector: () => (typeof productMarkup === "number" && ++lookups <= productMarkup ? null : {}), querySelectorAll: () => [] } : {}),
     body,
     createElement: mk,
     getElementById(id) {
       if (nodes[id]) return nodes[id];
       // buttons live inside the card's innerHTML; expose the ones the script wires up
-      const card = Object.values(nodes).find((n) => typeof n.innerHTML === "string");
+      const root = nodes["pricehound-overlay-root"];
+      const card = root && root.children[0] ? root.children[0] : Object.values(nodes).find((n) => typeof n.innerHTML === "string");
       const html = card ? card.innerHTML : "";
       if (id && html.includes(`id="${id}"`)) {
         const el = mk("button");
@@ -46,7 +49,7 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
       sendMessage(msg, cb) {
         sent.push(msg);
         if (msg.path.endsWith("quick-price")) cb({ ok: true, status: 200, data: quickPrice });
-        else cb({ ok: ingestOk, status: ingestOk ? 200 : 500, data: { success: ingestOk } });
+        else { const ok = typeof ingestOk === "function" ? ingestOk() : ingestOk; cb({ ok, status: ok ? 200 : 500, data: { success: ok } }); }
       },
     },
     storage: {
@@ -56,7 +59,7 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
       },
     },
   };
-  const window = { location: { href: `https://${hostname}${pathname}?utm_source=x`, hostname, origin: `https://${hostname}`, pathname } };
+  const window = { location: { href: `https://${hostname}${pathname}?utm_source=x`, hostname, origin: `https://${hostname}`, pathname, hash } };
   const sandbox = { window, document, chrome, console, setTimeout: (fn) => fn(), Number, String, Date, Intl, Math, encodeURIComponent, isFinite: Number.isFinite, Promise, JSON, Object };
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox);
@@ -70,44 +73,81 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
 const tick = () => new Promise((r) => setImmediate(r));
 
 const TRACKED_INR = {
-  is_tracked: true, product_id: 7, current_price: 1999, currency: "INR", deal_rating: "FAIR_PRICE", historical_low_90d: 1799,
+  is_tracked: true, product_id: 7, current_price: 1999, currency: "INR", readings: 2, first_seen_at: null, low_90d: null,
   source_label: "your browser", last_seen_at: new Date(Date.now() - 5 * 60000).toISOString(), needs_browser_refresh: false,
-  best_competitor: null,
+  dashboard_url: "http://localhost:3010/products/7",
 };
+const CARD_ON = () => ({ ph_page_card: true });
+const VERDICT_WORDS = /STEAL|FAIR|Confidence|Cheaper|Scrapes|Radar|1-Click/i;
 
-test("an INR price is shown as INR, never with a made-up dollar sign", async () => {
+test("the page note is off by default: a tracked page shows nothing until the popup switch is on", async () => {
   const env = makeEnv({ quickPrice: TRACKED_INR });
+  await tick(); await tick();
+  assert.strictEqual(env.overlayHtml(), "");
+  assert.deepStrictEqual(env.sent.map((m) => m.path), ["/api/v1/extension/quick-price"]);   // the lookup still happens; nothing else is sent
+});
+
+test("with the switch on, an INR price is shown as INR with facts only: no verdicts, badges or confidence words", async () => {
+  const env = makeEnv({ quickPrice: TRACKED_INR, storage: CARD_ON() });
   await tick(); await tick();
   const html = env.overlayHtml();
   assert.ok(html.includes("₹"), html);
   assert.ok(!html.includes("$"), "no dollar sign for an INR listing");
-  assert.ok(html.includes("Seen in your browser"), html);
+  assert.ok(html.includes("Last read") && html.includes("your browser") && html.includes("2 readings so far"), html);
+  assert.ok(!VERDICT_WORDS.test(html), html);
+  assert.ok(!html.includes("Lowest in 90 days"), "no 90-day line without real history");
+});
+
+test("the 90-day low is shown only when the server sends one, in its own currency", async () => {
+  const env = makeEnv({ quickPrice: { ...TRACKED_INR, low_90d: { price: 1799, currency: "INR" } }, storage: CARD_ON() });
+  await tick(); await tick();
+  const html = env.overlayHtml();
+  assert.ok(html.includes("Lowest in 90 days") && html.includes("₹"), html);
 });
 
 test("an unknown currency shows the bare number, not a currency symbol", async () => {
-  const env = makeEnv({ quickPrice: { ...TRACKED_INR, currency: null, historical_low_90d: null } });
+  const env = makeEnv({ quickPrice: { ...TRACKED_INR, currency: null }, storage: CARD_ON() });
   await tick(); await tick();
   const html = env.overlayHtml();
   assert.ok(html.includes("1999.00") && !html.includes("$") && !html.includes("₹"), html);
 });
 
-test("hostile backend strings are escaped before they reach the page", async () => {
-  const evil = { ...TRACKED_INR, currency: "USD", deal_rating: "<img src=x onerror=alert(1)>", source_label: "<script>alert(2)</script>",
-    best_competitor: { price: 10, currency: "USD", store_name: "<b onmouseover=alert(3)>Shop</b>" } };
-  const env = makeEnv({ quickPrice: evil });
+test("hostile backend strings are escaped, and a dashboard link that is not a loopback products address is replaced", async () => {
+  const evil = { ...TRACKED_INR, currency: "USD", source_label: "<script>alert(2)</script>", dashboard_url: "https://evil.example/steal?x=<img src=x onerror=alert(1)>" };
+  const env = makeEnv({ quickPrice: evil, storage: CARD_ON() });
   await tick(); await tick();
   const html = env.overlayHtml();
-  assert.ok(!/<img src=x/.test(html) && !/<script>alert/.test(html) && !/<b onmouseover/.test(html), html);
+  assert.ok(!/<script>alert/.test(html) && !/<img src=x/.test(html) && !html.includes("evil.example"), html);
   assert.ok(html.includes("&lt;"), html);
+  assert.ok(html.includes('href="http://localhost:3010/products/7"'), html);
 });
 
-test("a competitor priced in another currency is never subtracted as a saving", async () => {
-  const env = makeEnv({ quickPrice: { ...TRACKED_INR, best_competitor: { price: 10, currency: "USD", store_name: "OtherShop" } } });
+test("the server's loopback dashboard address is used as given", async () => {
+  const env = makeEnv({ quickPrice: { ...TRACKED_INR, dashboard_url: "http://127.0.0.1:3010/products/7" }, storage: CARD_ON() });
   await tick(); await tick();
-  assert.ok(!env.overlayHtml().includes("Cheaper"), env.overlayHtml());
-  const same = makeEnv({ quickPrice: { ...TRACKED_INR, best_competitor: { price: 1500, currency: "INR", store_name: "OtherShop" } } });
+  assert.ok(env.overlayHtml().includes('href="http://127.0.0.1:3010/products/7"'), env.overlayHtml());
+});
+
+test("closing the note hides it on that store for 7 days; other stores are not affected", async () => {
+  const storage = CARD_ON();
+  const env = makeEnv({ quickPrice: TRACKED_INR, storage });
   await tick(); await tick();
-  assert.ok(same.overlayHtml().includes("Cheaper"), same.overlayHtml());
+  assert.ok(env.overlayHtml().includes("PriceHound"));
+  env.nodes["ph-close-btn"].listeners.click();
+  const until = storage.ph_card_hidden["www.bestbuy.com"];
+  assert.ok(until > Date.now() + 6 * 24 * 3600 * 1000 && until < Date.now() + 8 * 24 * 3600 * 1000);
+  const again = makeEnv({ quickPrice: TRACKED_INR, storage });
+  await tick(); await tick();
+  assert.strictEqual(again.overlayHtml(), "");
+  const other = makeEnv({ hostname: "www.target.com", quickPrice: TRACKED_INR, storage });
+  await tick(); await tick();
+  assert.ok(other.overlayHtml().includes("PriceHound"));
+});
+
+test("an untracked page never shows a note, even with the switch on", async () => {
+  const env = makeEnv({ quickPrice: { is_tracked: false, url: "x", message: "not tracked" }, storage: CARD_ON() });
+  await tick(); await tick();
+  assert.strictEqual(env.overlayHtml(), "");
 });
 
 test("a tracked page that needs a browser refresh silently sends this page's HTML once, then waits 30 minutes", async () => {
@@ -137,7 +177,7 @@ test("the manifest is the single store list: no second hardcoded list in content
     assert.ok(matches.includes(store), `${store} must be covered by the manifest`);
   }
   // only the local backend may be contacted by the extension itself
-  assert.deepStrictEqual(manifest.host_permissions.sort(), ["http://127.0.0.1:8000/*", "http://localhost:8000/*"]);
+  assert.deepStrictEqual(manifest.host_permissions.sort(), ["http://127.0.0.1:8010/*", "http://localhost:8010/*"]);
 });
 
 
@@ -163,4 +203,68 @@ test("with the switch on, a page without product markup (category, article) is n
   const env = makeEnv({ quickPrice: { is_tracked: false }, productMarkup: false, storage: { ph_auto_capture: true } });
   await tick(); await tick(); await tick();
   assert.strictEqual(env.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
+});
+
+test("a client-rendered page whose price appears after the first read is still captured (it waits for a price signal)", async () => {
+  const storage = { ph_auto_capture: true };
+  const env = makeEnv({ quickPrice: { is_tracked: false }, productMarkup: 4, storage });   // markup shows up on the 5th lookup, i.e. after document_idle
+  await tick(); await tick(); await tick();
+  assert.strictEqual(env.sent.filter((m) => m.path.endsWith("/ingest")).length, 1);
+  assert.ok(storage.ph_auto_at, "success is stamped");
+});
+
+test("a page that never gets a price signal is not sent and is not locked out", async () => {
+  const storage = { ph_auto_capture: true };
+  const env = makeEnv({ quickPrice: { is_tracked: false }, productMarkup: 1000, storage });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(env.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
+  assert.ok(!storage.ph_auto_at, "nothing stamped");
+});
+
+test("an empty first read (the server found no price) does not start the six-hour lock-out", async () => {
+  const storage = { ph_auto_capture: true };
+  const first = makeEnv({ quickPrice: { is_tracked: false }, productMarkup: true, ingestOk: false, storage });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(first.sent.filter((m) => m.path.endsWith("/ingest")).length, 1);
+  assert.ok(!storage.ph_auto_at, "a failed ingest must not stamp the page");
+  const second = makeEnv({ quickPrice: { is_tracked: false }, productMarkup: true, ingestOk: true, storage });   // visited again a moment later
+  await tick(); await tick(); await tick();
+  assert.strictEqual(second.sent.filter((m) => m.path.endsWith("/ingest")).length, 1);
+  assert.ok(storage.ph_auto_at, "the success is stamped");
+});
+
+test("a failed refresh of a tracked page does not start the 30-minute lock-out; a success does", async () => {
+  const stale = { ...TRACKED_INR, needs_browser_refresh: true };
+  const storage = {};
+  makeEnv({ quickPrice: stale, ingestOk: false, storage, productMarkup: true });
+  await tick(); await tick(); await tick();
+  assert.ok(!storage.ph_refresh_at, "failed ingest leaves no stamp");
+  makeEnv({ quickPrice: stale, ingestOk: true, storage, productMarkup: true });
+  await tick(); await tick(); await tick();
+  assert.ok(storage.ph_refresh_at, "successful ingest is stamped");
+});
+
+test("Open store from the dashboard: the marker fragment makes the extension read a tracked page even when it is fresh, and only for that listing id", async () => {
+  const fresh = { ...TRACKED_INR, listing_id: 41, needs_browser_refresh: false };
+  const env = makeEnv({ quickPrice: fresh, hash: "#pricehound=41" });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(env.sent.filter((m) => m.path.endsWith("/ingest")).length, 1);
+  const other = makeEnv({ quickPrice: fresh, hash: "#pricehound=42" });   // another listing's id on this page: ignored
+  await tick(); await tick(); await tick();
+  assert.strictEqual(other.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
+  const none = makeEnv({ quickPrice: { is_tracked: false, url: "x" }, hash: "#pricehound=41" });   // an untracked page is never read on request
+  await tick(); await tick(); await tick();
+  assert.strictEqual(none.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
+});
+
+test("Open store: a request stored by the dashboard bridge is honoured once, and an expired one never", async () => {
+  const fresh = { ...TRACKED_INR, listing_id: 41, needs_browser_refresh: false };
+  const storage = { ph_open_requests: { 41: Date.now() + 60000 } };
+  const env = makeEnv({ quickPrice: fresh, storage });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(env.sent.filter((m) => m.path.endsWith("/ingest")).length, 1);
+  assert.ok(!storage.ph_open_requests[41], "consumed");
+  const expired = makeEnv({ quickPrice: fresh, storage: { ph_open_requests: { 41: Date.now() - 1 } } });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(expired.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
 });

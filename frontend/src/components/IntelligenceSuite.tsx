@@ -8,7 +8,7 @@ import {
   Activity,
   Percent,
 } from "lucide-react";
-import { IntelligenceSuiteData, fetchProductIntelligence, askGeminiForDossier } from "@/lib/api";
+import { IntelligenceSuiteData, fetchProductIntelligence } from "@/lib/api";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import DiscountAuthenticityRadar from "./DiscountAuthenticityRadar";
@@ -171,15 +171,11 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
                 <AIStudioDossierCard
                   data={data.ai_dossier}
                   currencySymbol={currencySymbol}
-                  onAskGemini={async () => {
-                    const dossier = await askGeminiForDossier(productId, currency);
-                    setData((prev) => (prev ? { ...prev, ai_dossier: dossier } : prev));
-                  }}
                 />
               )}
-              {activeTab === "movement" && <PriceMovementCard data={data.price_movement} currencySymbol={currencySymbol} />}
+              {activeTab === "movement" && <PriceMovementCard data={data.price_movement} currencySymbol={currencySymbol} historyLabel={data.history_summary?.label} />}
               {activeTab === "discount_auth" && (
-                <DiscountAuthenticityRadar data={data.discount_authenticity} />
+                <DiscountAuthenticityRadar data={data.discount_authenticity ? { ...data.discount_authenticity, history_summary: data.discount_authenticity.history_summary ?? data.history_summary } : undefined} />
               )}
             </motion.div>
           </AnimatePresence>

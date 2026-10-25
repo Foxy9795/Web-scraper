@@ -2,6 +2,7 @@ import re
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.services.currency import explicit_currency
+from app.scraper.parsers.amazon_us import third_party_offer_price
 
 
 class AmazonUSParser(BaseStoreParser):
@@ -31,6 +32,19 @@ class AmazonUSParser(BaseStoreParser):
             if title_el:
                 data.title = title_el.get_text(strip=True)
 
+        # The location notice ("cannot be shipped to your selected delivery location", "no featured offers available") is a fact about the place the request came
+        # from, not about stock (scraper/ship_signals.py): it is recorded apart and never turns into in_stock=False on its own.
+        from app.scraper.ship_signals import location_notice_state, location_used_from_soup, third_party_only
+        ships_to, no_offer = location_notice_state(soup)
+        location_notice = ships_to is False or no_offer
+        if ships_to is False:
+            data.ships_to_location = False
+        if location_notice:
+            data.location_used = location_used_from_soup(soup)
+
+        def _real_oos(el) -> bool:
+            return not location_notice or bool(re.search(r"currently unavailable|out of stock|back in stock|derzeit nicht|actuellement indisponible", el.get_text(" ", strip=True), re.I))
+
         # 1b. Stock Status Pre-Check: Do NOT extract prices if item is already unavailable
         avail_el = soup.select_one("#availability span, #availability, #availability_feature_div, div[id*='availability']")
         is_unavailable = False
@@ -40,8 +54,6 @@ class AmazonUSParser(BaseStoreParser):
             "temporarily out of stock",
             "available from these sellers",
             "we don't know when or if this item will be back in stock",
-            "cannot be shipped to your selected delivery location",
-            "no featured offers available",
             "derzeit nicht verfügbar",
             "nicht auf lager",
             "momentan nicht verfügbar",
@@ -69,8 +81,11 @@ class AmazonUSParser(BaseStoreParser):
             if any(k in avail_text for k in oos_keywords):
                 is_unavailable = True
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
+        if oos_box is not None and _real_oos(oos_box):
             is_unavailable = True
+        if third_party_only(soup):
+            is_unavailable = True          # no featured offer, other sellers' options only: the store's own statement about the item
 
         body_sample = soup.get_text(separator=" ").lower()
         if "we don't know when or if this item will be back in stock" in body_sample or "currently unavailable." in body_sample:
@@ -199,8 +214,6 @@ class AmazonUSParser(BaseStoreParser):
                 "temporarily out of stock",
                 "available from these sellers",
                 "we don't know when or if this item will be back in stock",
-                "cannot be shipped to your selected delivery location",
-                "no featured offers available",
                 # German (Amazon.de)
                 "derzeit nicht verfügbar",
                 "nicht auf lager",
@@ -230,16 +243,21 @@ class AmazonUSParser(BaseStoreParser):
             ]):
                 data.in_stock = False
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
+        if oos_box is not None and _real_oos(oos_box):
             data.in_stock = False
 
         # If there is no buybox price AND no Add to Cart / Buy Now button, item is unpurchasable
         has_cart_button = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
-        if not data.price and not has_cart_button:
+        if not data.price and not has_cart_button and not location_notice:
             data.in_stock = False
 
         # Out-of-stock items must never carry phantom or promotional prices
         if not data.in_stock:
             data.price = None
             data.original_price = None
+            offer = third_party_offer_price(soup)     # "1 option New X" from another seller: kept apart, never the listing's price
+            if offer:
+                data.other_offer_price = offer
+                data.availability_detail = "third_party_only"
 

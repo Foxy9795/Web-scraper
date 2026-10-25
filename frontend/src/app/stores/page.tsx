@@ -70,15 +70,17 @@ export default function StoresPage() {
   }, [filteredStores, currentPage]);
 
   const countryRegions = [
-    { code: "ALL", label: "All countries" },
+    { code: "ALL", label: "Global (All 850)" },
     { code: "US", label: "United States" },
     { code: "IN", label: "India" },
     { code: "UK", label: "United Kingdom" },
-    { code: "DE", label: "Germany / EU" },
+    { code: "EU", label: "Europe" },
     { code: "JP", label: "Japan" },
     { code: "CA", label: "Canada" },
     { code: "AU", label: "Australia" },
+    { code: "OTHER", label: "Rest of world" },
   ];
+  const totalActive = stores.reduce((n, s) => n + (s.active_listings || 0), 0);
 
   return (
     <IOSPageTransition>
@@ -89,13 +91,13 @@ export default function StoresPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 mb-3">
               <Globe2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Stores</span>
+              <span>850 stores on the list</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Stores
+              Global Retailer Radar
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
-              The stores PriceHound reads prices from, and whether the last test read one.
+              The stores PriceHound knows about, across the US, UK, EU, India, Japan, Canada and Australia. Whether each can be read is shown below.
             </p>
           </div>
 
@@ -128,8 +130,8 @@ export default function StoresPage() {
               <Globe2 className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Stores listed</p>
-              <p className="text-lg font-bold text-white font-mono">{summary ? summary.total : "-"}</p>
+              <p className="text-[11px] font-mono text-zinc-400">Audited Stores</p>
+              <p className="text-lg font-bold text-white font-mono">{summary?.total ?? stores.length}</p>
             </div>
           </div>
 
@@ -138,9 +140,9 @@ export default function StoresPage() {
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-emerald-300">Last test read a price</p>
+              <p className="text-[11px] font-mono text-emerald-300">Passing, of the stores tested</p>
               <p className="text-lg font-bold text-emerald-400 font-mono">
-                {summary ? summary.passed : "-"} {summary ? <span className="text-xs text-emerald-500/80">({summary.pass_rate_pct}%)</span> : null}
+                {summary?.passed ?? 0} <span className="text-xs text-emerald-500/80">of {(summary?.passed ?? 0) + (summary?.failed ?? 0)} tested ({summary?.pass_rate_pct ?? 0}%)</span>
               </p>
             </div>
           </div>
@@ -150,8 +152,8 @@ export default function StoresPage() {
               <Layers className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Not tested yet</p>
-              <p className="text-lg font-bold text-white font-mono">{summary ? summary.untested : "-"}</p>
+              <p className="text-[11px] font-mono text-zinc-400">Tracked listings in stock</p>
+              <p className="text-lg font-bold text-white font-mono">{totalActive} in stock</p>
             </div>
           </div>
 
@@ -160,8 +162,8 @@ export default function StoresPage() {
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Last test failed</p>
-              <p className="text-lg font-bold text-white font-mono">{summary ? summary.failed : "-"}</p>
+              <p className="text-[11px] font-mono text-zinc-400">Not tested yet</p>
+              <p className="text-lg font-bold text-indigo-300 font-mono">{summary?.untested ?? 0}</p>
             </div>
           </div>
         </div>
@@ -172,7 +174,7 @@ export default function StoresPage() {
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search stores or domains"
+              placeholder="Search 850+ stores, domains, or layers..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -220,15 +222,21 @@ export default function StoresPage() {
                       </a>
                     </div>
 
-                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      LIVE
+                    <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold border whitespace-nowrap ${
+                      store.last_test_success === true
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                        : store.last_test_success === false
+                          ? "bg-red-500/10 text-red-400 border-red-500/20"
+                          : "bg-zinc-500/10 text-zinc-400 border-zinc-500/20"
+                    }`}>
+                      {store.last_test_success === true ? "READS OK" : store.last_test_success === false ? "FAILED" : "NOT TESTED"}
                     </span>
                   </div>
                 </div>
 
                 <div className="pt-3 border-t border-white/[0.04] flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                  <span>{store.country || "Global"}</span>
-                  <span className="text-emerald-400 font-semibold">{store.active_listings || 1} active item{(store.active_listings || 1) > 1 ? "s" : ""}</span>
+                  <span>{store.region || store.country || "Global"}</span>
+                  <span className={store.active_listings > 0 ? "text-emerald-400 font-semibold" : "text-zinc-500"}>{store.active_listings > 0 ? `${store.active_listings} active item${store.active_listings > 1 ? "s" : ""}` : "none tracked"}</span>
                 </div>
               </div>
             ))}

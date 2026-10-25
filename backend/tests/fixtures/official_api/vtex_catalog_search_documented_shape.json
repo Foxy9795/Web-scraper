@@ -1,0 +1,26 @@
+[
+  {
+    "productId": "4482",
+    "productName": "Fritadeira Air Fryer 4L Preta",
+    "brand": "Exemplo",
+    "linkText": "fritadeira-air-fryer-4l-preta",
+    "items": [
+      {
+        "itemId": "4490",
+        "name": "Fritadeira Air Fryer 4L Preta 110V",
+        "images": [{"imageUrl": "https://exemplo.vteximg.com.br/arquivos/ids/1001/air-fryer-110.jpg"}],
+        "sellers": [
+          {"sellerId": "1", "sellerDefault": true, "commertialOffer": {"Price": 349.9, "ListPrice": 449.9, "AvailableQuantity": 12, "IsAvailable": true}}
+        ]
+      },
+      {
+        "itemId": "4491",
+        "name": "Fritadeira Air Fryer 4L Preta 220V",
+        "images": [{"imageUrl": "https://exemplo.vteximg.com.br/arquivos/ids/1002/air-fryer-220.jpg"}],
+        "sellers": [
+          {"sellerId": "1", "sellerDefault": true, "commertialOffer": {"Price": 359.9, "ListPrice": 359.9, "AvailableQuantity": 0, "IsAvailable": false}}
+        ]
+      }
+    ]
+  }
+]

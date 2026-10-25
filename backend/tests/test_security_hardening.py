@@ -169,7 +169,7 @@ async def test_legacy_plaintext_api_key_is_upgraded_on_first_use(client, db_sess
     "url",
     [
         "http://127.0.0.1/admin",
-        "http://localhost:8000/x",
+        "http://localhost:8010/x",
         "http://169.254.169.254/latest/meta-data/",
         "http://10.0.0.5/",
         "http://192.168.1.1/",
@@ -195,7 +195,7 @@ def test_ssrf_guard_allows_public_ip_literal():
 
 @pytest.mark.asyncio
 async def test_scrape_endpoint_rejects_internal_addresses(client):
-    for url in ("http://127.0.0.1:8000/api/v1/health", "http://169.254.169.254/latest/meta-data/", "http://10.1.2.3/p"):
+    for url in ("http://127.0.0.1:8010/api/v1/health", "http://169.254.169.254/latest/meta-data/", "http://10.1.2.3/p"):
         resp = await client.post("/api/v1/products/scrape", json={"url": url})
         assert resp.status_code == 422, url
         assert "public" in resp.json()["detail"].lower()
@@ -210,7 +210,7 @@ async def test_cascade_refuses_internal_urls_without_any_network_io(monkeypatch)
 
     cascade = ScraperCascade()
     monkeypatch.setattr(cascade, "_execute_cascade", boom)
-    assert await cascade.scrape("http://127.0.0.1:8000/secret") == (None, "FAILED")
+    assert await cascade.scrape("http://127.0.0.1:8010/secret") == (None, "FAILED")
     assert await cascade.fetch_html("http://10.0.0.1/") == (None, "FAILED")
 
 
@@ -234,7 +234,7 @@ async def test_extension_ingest_requires_auth_when_guests_are_off(client, monkey
     "bad_url",
     [
         "https://<img src=x onerror=alert(1)>.com/p",   # markup in the hostname -> stored XSS via Store.name
-        "http://127.0.0.1:8000/p",
+        "http://127.0.0.1:8010/p",
         "javascript:alert(1)",
         "https://localhost/p",
     ],

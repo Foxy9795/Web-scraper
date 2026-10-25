@@ -5,6 +5,7 @@ import time
 from typing import Optional, List, Set, Dict, Any
 from dataclasses import dataclass
 from app.core.config import settings
+from app.scraper.modules.free_proxy_pool import free_proxy_pool
 
 logger = logging.getLogger("pricehound.proxy_rotator")
 
@@ -133,8 +134,8 @@ class VettedProxyManager:
     """
     Enterprise Vetted Proxy Gateway for PriceHound Gen 6.
     By default, operates in Direct Connection mode (safest and fastest with TLS impersonation & Camoufox).
-    Supports commercial upstream gateways (Bright Data, Oxylabs, Smartproxy, Webshare, IPRoyal)
-    and custom rotating lists with automatic country routing, health scoring, and auto-quarantine.
+    Supports commercial upstream gateways (Bright Data, Oxylabs, Smartproxy, Webshare, IPRoyal),
+    custom rotating lists, and zero-cost automated FreeProxyPool fallback with automatic country routing.
     """
 
     def __init__(self):
@@ -196,9 +197,14 @@ class VettedProxyManager:
         self._load_system_proxies()
 
     def requires_us_proxy(self, domain: str) -> bool:
-        """Checks if a domain strictly requires a US IP and a proxy is configured."""
+        """Checks if a domain strictly requires a US IP and a proxy is configured or available."""
         clean_d = domain.lower().replace("www.", "").strip()
-        return clean_d in US_ONLY_DOMAINS and len(self._pool) > 0
+        if clean_d in US_ONLY_DOMAINS:
+            if len(self._pool) > 0:
+                return True
+            if getattr(settings, "ENABLE_FREE_PROXIES", True):
+                return True
+        return False
 
     async def get_working_proxy(self, for_domain: str = "") -> Optional[str]:
         return self.get_proxy(for_domain)
@@ -206,20 +212,26 @@ class VettedProxyManager:
     def get_proxy(self, domain: str = "") -> Optional[str]:
         """
         Returns a vetted, non-quarantined proxy URL with country-specific parameter injection,
-        or None if in direct mode.
+        or falling back to verified free public proxies if custom proxies are absent or quarantined.
+        Returns None if in direct mode and no proxies are required.
         """
+        target_country = infer_target_country(domain) if domain else "US"
         now = time.time()
         active = [p for p in self._pool if p.is_alive and p.quarantine_until < now]
-        if not active:
-            return None
 
-        target_country = infer_target_country(domain) if domain else "US"
-        
-        # Try country-matched proxy first
-        matched = [p for p in active if p.country.upper() == target_country.upper() or p.provider in ["brightdata", "oxylabs", "smartproxy", "iproyal"]]
-        chosen = random.choice(matched) if matched else random.choice(active)
+        # 1. Custom / Commercial configured proxies take precedence
+        if active:
+            matched = [p for p in active if p.country.upper() == target_country.upper() or p.provider in ["brightdata", "oxylabs", "smartproxy", "iproyal"]]
+            chosen = random.choice(matched) if matched else random.choice(active)
+            return parse_commercial_provider_proxy(chosen.url, target_country=target_country)
 
-        return parse_commercial_provider_proxy(chosen.url, target_country=target_country)
+        # 2. Automated Free Proxy Pool Fallback
+        if getattr(settings, "ENABLE_FREE_PROXIES", True):
+            free_proxy = free_proxy_pool.get_proxy(target_country=target_country)
+            if free_proxy:
+                return free_proxy
+
+        return None
 
     def report_failure(self, proxy_url: str, domain: str = ""):
         """Quarantines failing proxies for 5 minutes."""
@@ -231,6 +243,8 @@ class VettedProxyManager:
                     p.is_alive = False
                     logger.warning(f"[ProxyManager] Quarantined failing proxy {p.url} for 300s.")
                 break
+        if getattr(settings, "ENABLE_FREE_PROXIES", True):
+            free_proxy_pool.report_failure(proxy_url)
 
     def record_proxy_failure(self, proxy_url: str):
         self.report_failure(proxy_url)
@@ -243,6 +257,8 @@ class VettedProxyManager:
                 p.quarantine_until = 0.0
                 p.is_alive = True
                 break
+        if getattr(settings, "ENABLE_FREE_PROXIES", True):
+            free_proxy_pool.report_success(proxy_url)
 
     def record_proxy_success(self, proxy_url: str):
         self.report_success(proxy_url)
@@ -257,11 +273,16 @@ class VettedProxyManager:
     def get_pool_status(self) -> Dict[str, Any]:
         """Returns comprehensive diagnostic telemetry for the proxy gateway."""
         now = time.time()
+        active_custom = [p for p in self._pool if p.is_alive and p.quarantine_until < now]
         return {
             "total_proxies": len(self._pool),
-            "active_proxies": len([p for p in self._pool if p.is_alive and p.quarantine_until < now]),
+            "active_proxies": len(active_custom),
+            "total_custom_proxies": len(self._pool),
+            "active_custom_proxies": len(active_custom),
             "quarantined_proxies": len([p for p in self._pool if not p.is_alive or p.quarantine_until >= now]),
-            "operating_mode": "DIRECT_CONNECTION_TLS" if len(self._pool) == 0 else "ROTATING_GATEWAY",
+            "free_proxy_pool_size": free_proxy_pool.pool_size,
+            "free_proxy_pool_active": free_proxy_pool.has_proxies,
+            "operating_mode": "DIRECT_CONNECTION_TLS" if (len(self._pool) == 0 and not free_proxy_pool.has_proxies) else "ROTATING_GATEWAY",
             "proxies": [
                 {
                     "url": p.url.split("@")[-1] if "@" in p.url else p.url,
@@ -277,9 +298,8 @@ class VettedProxyManager:
 
     @property
     def pool_size(self) -> int:
-        return len(self._pool)
+        return len(self._pool) + (free_proxy_pool.pool_size if getattr(settings, "ENABLE_FREE_PROXIES", True) else 0)
 
 
 # Global singleton instance
 proxy_manager = VettedProxyManager()
-

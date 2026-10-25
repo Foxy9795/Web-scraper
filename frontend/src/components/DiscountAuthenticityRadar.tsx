@@ -21,6 +21,7 @@ interface DiscountAuthenticityRadarProps {
     explanation?: string;
     stacking_tips?: string[];
     data_points_analyzed?: number;
+    history_summary?: { label?: string | null };
   };
 }
 
@@ -57,7 +58,7 @@ export default function DiscountAuthenticityRadar({ data }: DiscountAuthenticity
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm text-white">{data.verdict_label}</span>
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-zinc-950/80 font-bold uppercase tracking-wider">
-              {data.data_points_analyzed} Recorded Scrapes
+              {data.history_summary?.label ?? `${data.data_points_analyzed ?? 0} recorded readings`}
             </span>
           </div>
           <p className="text-xs text-zinc-300 leading-relaxed">
@@ -84,7 +85,7 @@ export default function DiscountAuthenticityRadar({ data }: DiscountAuthenticity
             {data.historical_max_price ? formatPrice(data.historical_max_price) : "N/A"}
           </div>
           <span className={`text-[10px] ${isFake ? 'text-rose-400 font-bold' : 'text-zinc-400'}`}>
-            {isFake ? `+${formatPrice(data.inflation_gap || 0)} Inflated` : 'Verified Peak'}
+            {isFake ? `+${formatPrice(data.inflation_gap || 0)} Inflated` : 'Highest recorded'}
           </span>
         </div>
 

@@ -166,72 +166,6 @@
     --selection-text: #ffffff;
   }
 
-  [data-theme="receipt-navy"] {
-    --background: #1B2740;
-    --surface: #223052;
-    --surface-elevated: #2B3C66;
-    --surface-glass: rgba(34, 48, 82, 0.86);
-    --surface-glass-border: rgba(46, 196, 182, 0.18);
-    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
-    --foreground: #F7F5EE;
-    --foreground-muted: #9FB0D0;
-    --border: rgba(255, 255, 255, 0.10);
-    --border-hover: rgba(46, 196, 182, 0.5);
-    --accent: #2EC4B6;
-    --accent-rgb: 46 196 182;
-    --accent-glow: rgba(46, 196, 182, 0.28);
-    --pill-bg: rgba(46, 196, 182, 0.1);
-    --pill-active-bg: #2EC4B6;
-    --pill-active-text: #0B1530;
-    --card-glow: rgba(46, 196, 182, 0.16);
-    --selection-bg: #2EC4B6;
-    --selection-text: #0B1530;
-  }
-
-  [data-theme="dusk-trail"] {
-    --background: #1B1B3A;
-    --surface: #262250;
-    --surface-elevated: #322B63;
-    --surface-glass: rgba(38, 34, 80, 0.86);
-    --surface-glass-border: rgba(232, 132, 92, 0.2);
-    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
-    --foreground: #F4F1EC;
-    --foreground-muted: #C3B8DC;
-    --border: rgba(255, 255, 255, 0.10);
-    --border-hover: rgba(232, 132, 92, 0.5);
-    --accent: #E8845C;
-    --accent-rgb: 232 132 92;
-    --accent-glow: rgba(232, 132, 92, 0.28);
-    --pill-bg: rgba(232, 132, 92, 0.1);
-    --pill-active-bg: #E8845C;
-    --pill-active-text: #2A120A;
-    --card-glow: rgba(232, 132, 92, 0.16);
-    --selection-bg: #E8845C;
-    --selection-text: #2A120A;
-  }
-
-  [data-theme="indigo-lanes"] {
-    --background: #F4F6FA;
-    --surface: #ffffff;
-    --surface-elevated: #eef1f8;
-    --surface-glass: rgba(255, 255, 255, 0.92);
-    --surface-glass-border: rgba(15, 23, 42, 0.10);
-    --surface-glass-highlight: rgba(255, 255, 255, 0.12);
-    --foreground: #0f172a;
-    --foreground-muted: #5b6478;
-    --border: rgba(15, 23, 42, 0.10);
-    --border-hover: rgba(79, 91, 213, 0.5);
-    --accent: #4F5BD5;
-    --accent-rgb: 79 91 213;
-    --accent-glow: rgba(79, 91, 213, 0.28);
-    --pill-bg: rgba(79, 91, 213, 0.1);
-    --pill-active-bg: #4F5BD5;
-    --pill-active-text: #ffffff;
-    --card-glow: rgba(79, 91, 213, 0.16);
-    --selection-bg: #4F5BD5;
-    --selection-text: #ffffff;
-  }
-
   /* Universal Selection Color */
   ::selection {
     background-color: var(--selection-bg);
@@ -239,7 +173,7 @@
   }
 
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
     background-color: var(--background);
     color: var(--foreground);
     min-height: 100%;
@@ -415,29 +349,6 @@
   letter-spacing: -0.02em;
 }
 
-/* Receipt, Trailhead and Lanes: each has its own display face for headings (from the approved designs) */
-[data-theme="receipt-navy"] h1,
-[data-theme="receipt-navy"] h2,
-[data-theme="receipt-navy"] h3 {
-  font-family: "Bricolage Grotesque", "IBM Plex Sans", sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-[data-theme="dusk-trail"] h1,
-[data-theme="dusk-trail"] h2,
-[data-theme="dusk-trail"] h3 {
-  font-family: "Unbounded", "IBM Plex Sans", sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-[data-theme="indigo-lanes"] h1,
-[data-theme="indigo-lanes"] h2,
-[data-theme="indigo-lanes"] h3 {
-  font-family: "Sora", "IBM Plex Sans", sans-serif;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
 /* === light-theme overrides (generated) === */
 
 [data-theme-mode="light"] .bg-zinc-900,
@@ -567,7 +478,8 @@
 
 [data-theme-mode="light"] .text-emerald-300,
 [data-theme-mode="light"] .text-emerald-400,
-[data-theme-mode="light"] .text-emerald-200 {
+[data-theme-mode="light"] .text-emerald-200,
+[data-theme-mode="light"] .text-emerald-500 {
   color: #047857 !important;
 }
 
@@ -611,7 +523,7 @@
   color: #1d4ed8 !important;
 }
 
-[data-theme-mode="light"] .text-white:is(.bg-accent, .bg-black, .bg-zinc-900, .bg-zinc-950, [class*="bg-[#145cf0]"], [class*="bg-[#3e6c4e]"], [class*="bg-emerald-5"], [class*="bg-emerald-6"], [class*="bg-blue-5"], [class*="bg-blue-6"], [class*="bg-rose-5"], [class*="bg-rose-6"], [class*="bg-purple-5"], [class*="bg-purple-6"], [class*="bg-violet-"], [class*="bg-gradient-to"]),
+[data-theme-mode="light"] .text-white:not(option):is(.bg-accent, .bg-black, .bg-zinc-900, .bg-zinc-950, [class*="bg-[#145cf0]"], [class*="bg-[#3e6c4e]"], [class*="bg-emerald-5"], [class*="bg-emerald-6"], [class*="bg-blue-5"], [class*="bg-blue-6"], [class*="bg-rose-5"], [class*="bg-rose-6"], [class*="bg-purple-5"], [class*="bg-purple-6"], [class*="bg-violet-"], [class*="bg-gradient-to"]),
 [data-theme-mode="light"] :is(.bg-accent, [class*="bg-[#145cf0]"], [class*="bg-[#3e6c4e]"], [class*="bg-gradient-to"]) .text-white {
   color: #ffffff !important;
 }
@@ -673,3 +585,73 @@
 }
 
 /* === end light-theme overrides === */
+
+
+/* Indeterminate progress sweep for background jobs (JobProgress) */
+@keyframes ph-job-sweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(340%); }
+}
+.ph-job-sweep { animation: ph-job-sweep 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ph-job-sweep { animation: none; width: 60%; } }
+
+
+/* Native dropdowns (the popup list of every <select>) follow the theme: the browser draws its own chrome from color-scheme, and each option takes the
+   theme's surface and text colour. Without this the sort list was white text on a cream background in the light themes. */
+html { color-scheme: dark; }
+html[data-theme-mode="light"] { color-scheme: light; }
+select,
+select option,
+select optgroup {
+  background-color: var(--surface-elevated, #18181b);
+  color: var(--foreground, #fafafa);
+}
+[data-theme-mode="light"] select option,
+[data-theme-mode="light"] select optgroup {
+  background-color: var(--surface-elevated, #ffffff) !important;
+  color: var(--foreground, #09090b) !important;
+}
+
+/* Progress spinner (JobProgress): a thin conic ring that turns */
+@keyframes ph-spin { to { transform: rotate(360deg); } }
+.ph-spin {
+  border-radius: 9999px;
+  background: conic-gradient(from 0deg, transparent 0 25%, currentColor 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: ph-spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .ph-spin { animation-duration: 2.4s; } }
+
+
+/* Yellow / amber / orange text of every shade and opacity ("text-amber-400/90", "text-yellow-500"): the light themes need a dark amber, the pale ones vanish on cream. */
+[data-theme-mode="light"] :is([class^="text-amber-2"], [class*=" text-amber-2"], [class^="text-amber-3"], [class*=" text-amber-3"], [class^="text-amber-4"], [class*=" text-amber-4"], [class^="text-amber-5"], [class*=" text-amber-5"], [class^="text-amber-6"], [class*=" text-amber-6"], [class^="text-amber-7"], [class*=" text-amber-7"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-orange-3"], [class*=" text-orange-3"], [class^="text-orange-4"], [class*=" text-orange-4"]) {
+  color: #92400e !important;
+}
+
+
+/* Smooth scrolling only for in-page anchor jumps: route changes and back/forward must not animate the scroll position. */
+html:has(:target) { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html:has(:target) { scroll-behavior: auto; } }
+
+/* Shared themed native select (components/ThemedSelect.tsx) */
+.ph-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  background-color: var(--surface-elevated, #18181b);
+  color: var(--foreground, #fafafa);
+  border: 1px solid var(--border-subtle, rgba(128,128,128,0.3));
+  border-radius: 0.75rem;
+  padding: 0.5rem 2rem 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' stroke='%23888' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ph-select:hover { border-color: var(--accent, #3e6c4e); }
+.ph-select:focus-visible { outline: none; border-color: var(--accent, #3e6c4e); box-shadow: 0 0 0 3px var(--accent-glow, rgba(62,108,78,0.25)); }
+.ph-select:disabled { opacity: 0.55; cursor: not-allowed; }

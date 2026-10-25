@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Search,
-  Bell,
   Plus,
   Flame,
   Store as StoreIcon,
@@ -15,6 +14,7 @@ import {
   Sliders,
   Layers,
   Heart,
+  Sparkles,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -32,7 +32,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
 
   const links = [
     { href: "/", label: "Catalog", icon: Search },
-    { href: "/alerts", label: "Alerts", icon: Bell },
+    { href: "/new-arrivals", label: "New", icon: Sparkles },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -49,7 +49,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
       : { duration: 0.05 };
 
   return (
-    <nav aria-label="Quick navigation" className="md:hidden fixed bottom-4 inset-x-0 z-40 px-3 pointer-events-none flex items-center justify-center">
+    <div className="md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none flex items-center justify-center">
       <div className="pointer-events-auto apple-glass rounded-full px-3 py-2 shadow-2xl border border-white/15 flex items-center justify-between gap-1 max-w-sm w-full">
         {/* Navigation links */}
         {links.map((link) => {
@@ -61,8 +61,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
               key={link.href}
               href={link.href}
               onClick={() => playClickSound()}
-              aria-current={isActive ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center px-2 py-1.5 rounded-full text-[11px] font-medium transition-colors select-none ${
+              className={`relative flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition-colors select-none ${
                 isActive ? "text-white font-bold" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -74,7 +73,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
                   transition={springTransition}
                 />
               )}
-              <Icon className={`w-4 h-4 mb-0.5 ${isActive ? themeConfig.accentText : "text-zinc-400"}`} aria-hidden="true" />
+              <Icon className={`w-4 h-4 mb-0.5 ${isActive ? themeConfig.accentText : "text-zinc-400"}`} />
               <span>{link.label}</span>
             </Link>
           );
@@ -83,33 +82,33 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
         {/* Spotlight Trigger */}
         <button
           type="button"
-          aria-label="Search (Ctrl+K)"
+          aria-label="Open Spotlight Search (Cmd+K)"
           onClick={() => {
             playClickSound();
             onOpenSearch();
           }}
-          title="Search (Ctrl+K)"
+          title="Open Spotlight Search (Cmd+K)"
           className="flex flex-col items-center justify-center p-2 rounded-full text-zinc-400 hover:text-white transition-colors"
         >
-          <Command className="w-4 h-4 text-zinc-300" aria-hidden="true" />
+          <Command className="w-4 h-4 text-zinc-300" />
         </button>
 
         {/* Track button */}
         {onOpenTrackModal && (
           <button
             type="button"
-            aria-label="Track a product"
+            aria-label="Track a new product URL"
             onClick={() => {
               playClickSound();
               onOpenTrackModal();
             }}
-            title="Track a product"
+            title="Track Any Store URL"
             className={`w-8 h-8 rounded-full flex items-center justify-center ${themeConfig.buttonPrimary} shadow-md flex-shrink-0 ml-1`}
           >
-            <Plus className="w-4 h-4 stroke-[3]" aria-hidden="true" />
+            <Plus className="w-4 h-4 stroke-[3]" />
           </button>
         )}
       </div>
-    </nav>
+    </div>
   );
 };

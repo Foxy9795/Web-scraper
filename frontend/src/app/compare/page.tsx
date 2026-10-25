@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
-import { Loader2, Scale, ExternalLink, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
-import { compareStoreLinks, CompareResponse } from "@/lib/api";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { Loader2, Scale, ExternalLink, CheckCircle2, AlertTriangle, XCircle, Search, RefreshCw, Zap } from "lucide-react";
+import { compareStoreLinks, CompareResponse, fetchProducts, fetchProductDetail, ProductItem, ProductDetail } from "@/lib/api";
+import { JobProgress } from "@/components/JobProgress";
+import { useScrapeJob } from "@/hooks/useScrapeJob";
+import { useSettings } from "@/context/SettingsContext";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
+import { ProductVsProductCompare } from "@/components/ProductVsProduct";
 
-export default function ComparePage() {
+function PasteLinksCompare() {
   const { currency, currencySymbol } = useCurrency();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,13 +37,9 @@ export default function ComparePage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-center gap-3 mb-2">
-        <Scale className="w-6 h-6 text-accent" />
-        <h1 className="text-3xl font-bold tracking-tight text-white">Compare store links</h1>
-      </div>
+    <div>
       <p className="text-sm text-zinc-400 max-w-2xl mb-6">
-        Paste the links of what should be the same product at two to six stores. Each page is read the same verified way as a tracked product, the matcher checks that they really are
+        Paste the links of what should be the same product at two to six stores. A link you already track uses its stored reading; any other page is read the same verified way as a tracked product. The matcher checks that they really are
         the same product, and the cheapest is shown. Nothing is saved.
       </p>
 
@@ -86,7 +87,7 @@ export default function ComparePage() {
               </>
             ) : (
               <p className="text-zinc-300">
-                {result.summary.note || `${result.summary.read} page(s) read, ${result.summary.comparable} comparable. At least two readable pages of the same product are needed to name a cheapest.`}
+                {result.summary.read} page(s) read, {result.summary.comparable} comparable. At least two readable pages of the same product are needed to name a cheapest.
               </p>
             )}
           </div>
@@ -107,10 +108,11 @@ export default function ComparePage() {
                   <tr key={r.url} className={`border-t border-white/5 ${r.url === result.summary.cheapest_url ? "bg-emerald-500/5" : ""}`}>
                     <td className="px-5 py-3">
                       <div className="text-white font-medium">{r.store_domain}</div>
-                      <div className="text-xs text-zinc-400 max-w-sm">{r.ok ? r.title : r.error}</div>
+                      <div className="text-xs text-zinc-400 max-w-xs truncate">{r.ok ? r.title : r.error}</div>
                       <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">
                         Open <ExternalLink className="w-3 h-3" />
                       </a>
+                      {r.from_stored && <div className="text-[11px] text-zinc-500">Stored on {r.stored_at ? new Date(r.stored_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "an earlier check"}, not read now</div>}
                     </td>
                     <td className="px-3 py-3 text-right font-mono text-white">{r.ok ? (r.price_converted != null ? money(r.price_converted) : money(r.price, r.currency)) : "—"}</td>
                     <td className="px-3 py-3 text-right font-mono text-zinc-300">{r.ok ? (r.shipping_stated ? (r.shipping_converted != null ? money(r.shipping_converted) : money(r.shipping, r.currency)) : <span className="text-zinc-400">not stated</span>) : "—"}</td>
@@ -121,7 +123,7 @@ export default function ComparePage() {
                       ) : r.same_product ? (
                         <span className="inline-flex items-center gap-1 text-emerald-400"><CheckCircle2 className="w-3.5 h-3.5" /> Yes</span>
                       ) : (
-                        <span className="inline-flex items-start gap-1 text-amber-400"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> {r.difference}</span>
+                        <span className="inline-flex items-start gap-1 text-amber-400"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" /> Different: {r.difference}</span>
                       )}
                     </td>
                   </tr>
@@ -131,6 +133,215 @@ export default function ComparePage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+
+const STOCK_LABELS: Record<string, string> = {
+  third_party_only: "Not sold by this store",
+  coming_soon: "Available soon",
+  preorder: "Pre-order",
+  backorder: "Back-order",
+};
+
+const ago = (iso?: string | null) => {
+  if (!iso) return "date unknown";
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "date unknown";
+  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (min < 2) return "just now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.round(min / 60)} h ago`;
+  return `${Math.round(min / 1440)} days ago`;
+};
+
+/** The stores PriceHound already tracks for one product, side by side: what it holds, with the date each price was read. No waiting, no scraping. */
+function TrackedCompare() {
+  const { currency, currencySymbol } = useCurrency();
+  const { themeConfig } = useSettings();
+  const [products, setProducts] = useState<ProductItem[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<number | null>(null);
+  const [detail, setDetail] = useState<ProductDetail | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchProducts(currency)
+      .then((r) => {
+        if (cancelled) return;
+        // products tracked at more than one store are the useful ones to compare; list them first
+        setProducts([...r.products].sort((a, b) => (b.store_count || 0) - (a.store_count || 0)));
+      })
+      .catch((e) => !cancelled && setLoadError(e instanceof Error ? e.message : "Could not load your products."));
+    return () => {
+      cancelled = true;
+    };
+  }, [currency]);
+
+  const reload = React.useCallback(() => {
+    if (selected !== null) fetchProductDetail(selected, currency, true).then(setDetail).catch(() => {});
+  }, [selected, currency]);
+
+  useEffect(() => {
+    if (selected === null) return;
+    let cancelled = false;
+    fetchProductDetail(selected, currency)
+      .then((d) => !cancelled && setDetail(d))
+      .catch(() => !cancelled && setDetail(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, currency]);
+
+  const refreshWhileRunning = (event: { type: string }) => {
+    if (["store_done", "store_found", "finished"].includes(event.type)) reload();
+  };
+  const rescrape = useScrapeJob(selected ?? 0, "rescrape", refreshWhileRunning);
+  const discover = useScrapeJob(selected ?? 0, "discover", refreshWhileRunning);
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = products ?? [];
+    return (q ? list.filter((p) => `${p.title} ${p.brand ?? ""}`.toLowerCase().includes(q)) : list).slice(0, 40);
+  }, [products, query]);
+
+  const rows = useMemo(() => {
+    if (!detail) return [];
+    const withPrice = detail.listings.filter((l) => (l.converted_price ?? 0) > 0);
+    const best = Math.min(...withPrice.filter((l) => l.in_stock).map((l) => l.converted_price as number), Infinity);
+    return [...detail.listings]
+      .sort((a, b) => Number(b.in_stock) - Number(a.in_stock) || (a.converted_price ?? Infinity) - (b.converted_price ?? Infinity))
+      .map((l) => ({ l, best, gap: l.in_stock && l.converted_price && Number.isFinite(best) ? ((l.converted_price - best) / best) * 100 : null }));
+  }, [detail]);
+
+  return (
+    <div>
+      <p className="text-sm text-zinc-400 max-w-2xl mb-5">
+        Pick a product you track to see every store PriceHound holds for it, side by side, with the date each price was read. Nothing is fetched until you ask for a refresh.
+      </p>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[18rem_1fr] gap-5">
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3 h-fit">
+          <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2 mb-2">
+            <Search className="w-4 h-4 text-zinc-500" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your products" aria-label="Search your tracked products" className="bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none w-full" />
+          </div>
+          {loadError && <p className="text-xs text-rose-400 px-1 py-2">{loadError}</p>}
+          {!products && !loadError && <p className="text-xs text-zinc-500 px-1 py-2">Loading your products...</p>}
+          <ul className="max-h-[28rem] overflow-y-auto space-y-1">
+            {shown.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelected(p.id)}
+                  className={`w-full text-left rounded-lg px-3 py-2 text-xs transition ${selected === p.id ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5"}`}
+                >
+                  <span className="block truncate font-medium">{p.title}</span>
+                  <span className="text-[11px] text-zinc-500">{p.store_count || 1} store{(p.store_count || 1) === 1 ? "" : "s"}</span>
+                </button>
+              </li>
+            ))}
+            {products && shown.length === 0 && <li className="text-xs text-zinc-500 px-3 py-2">No product matches.</li>}
+          </ul>
+        </div>
+
+        <div>
+          {selected === null && <div className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-zinc-400">Choose a product on the left.</div>}
+          {selected !== null && detail && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg font-bold text-white truncate">{detail.title}</h2>
+                  <Link href={`/products/${detail.id}`} className="text-xs text-accent hover:underline">Open the full product page</Link>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => void rescrape.start()} disabled={rescrape.running} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${themeConfig.accentBorder} ${themeConfig.accentText} disabled:opacity-50`}>
+                    <RefreshCw className={`w-3.5 h-3.5 ${rescrape.running ? "animate-spin" : ""}`} /> Refresh these prices
+                  </button>
+                  <button type="button" onClick={() => void discover.start()} disabled={discover.running} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${themeConfig.accentBorder} ${themeConfig.accentText} disabled:opacity-50`}>
+                    <Zap className="w-3.5 h-3.5" /> Find more stores
+                  </button>
+                </div>
+              </div>
+
+              <JobProgress kind="rescrape" job={rescrape.job} events={rescrape.events} running={rescrape.running} finishedWhileAway={rescrape.finishedWhileAway} error={rescrape.error} accentText={themeConfig.accentText} accentBorder={themeConfig.accentBorder} onCancel={() => void rescrape.cancel()} onDismiss={rescrape.dismiss} />
+              <JobProgress kind="discover" job={discover.job} events={discover.events} running={discover.running} finishedWhileAway={discover.finishedWhileAway} error={discover.error} accentText={themeConfig.accentText} accentBorder={themeConfig.accentBorder} onCancel={() => void discover.cancel()} onDismiss={discover.dismiss} />
+
+              {rows.length < 2 && (
+                <p className="text-sm text-amber-300">Only {rows.length} store is tracked for this product, so there is nothing to compare yet. &ldquo;Find more stores&rdquo; searches for the same product elsewhere.</p>
+              )}
+
+              <div className="rounded-2xl border border-white/10 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                      <th className="px-5 py-2.5">Store</th>
+                      <th className="px-3 py-2.5 text-right">Price ({currency})</th>
+                      <th className="px-3 py-2.5 text-right">Shipping</th>
+                      <th className="px-3 py-2.5">Status</th>
+                      <th className="px-5 py-2.5">Price read</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map(({ l, gap }) => (
+                      <tr key={l.id} className={`border-t border-white/5 ${gap === 0 ? "bg-emerald-500/5" : ""}`}>
+                        <td className="px-5 py-3">
+                          <div className="text-white font-medium">{l.store_name}</div>
+                          <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent hover:underline">Open <ExternalLink className="w-3 h-3" /></a>
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono">
+                          {l.converted_price ? (
+                            <>
+                              <div className={l.in_stock === false ? "text-zinc-500 line-through" : "text-white"}>{currencySymbol}{l.converted_price.toFixed(2)}</div>
+                              {l.native_currency && l.native_currency !== currency && l.native_price ? <div className="text-[11px] text-zinc-500">{l.native_currency} {l.native_price.toFixed(2)}</div> : null}
+                              {gap === 0 ? <div className="text-[11px] text-emerald-400">Lowest in stock</div> : gap !== null ? <div className="text-[11px] text-amber-400">+{gap.toFixed(0)}%</div> : null}
+                            </>
+                          ) : (
+                            <span className="text-zinc-500">—</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono text-zinc-300">
+                          {l.shipping_cost === null || l.shipping_cost === undefined ? <span className="text-zinc-500 text-xs">not stated</span> : l.shipping_cost === 0 ? "Free" : `${l.native_currency || ""} ${l.shipping_cost.toFixed(2)}`}
+                        </td>
+                        <td className="px-3 py-3 text-xs">
+                          {l.in_stock ? <span className="text-emerald-400">In stock</span> : l.in_stock === false ? <span className="text-amber-400">{STOCK_LABELS[l.availability_detail ?? ""] ?? "Not available"}</span> : <span className="text-zinc-400">Stock not stated</span>}
+                          {l.in_stock === false && l.availability_detail === "third_party_only" && l.other_offer_price ? <div className="text-zinc-400">Third-party from {l.native_currency || ""} {l.other_offer_price.toLocaleString()}</div> : null}
+                        </td>
+                        <td className="px-5 py-3 text-xs text-zinc-400">
+                          {ago(l.last_scraped_at)}
+                          {l.scrape_error ? <div className="text-amber-400">last attempt failed</div> : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function ComparePage() {
+  const [tab, setTab] = useState<"products" | "tracked" | "links">("products");
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="flex items-center gap-3 mb-4">
+        <Scale className="w-6 h-6 text-accent" />
+        <h1 className="text-3xl font-bold tracking-tight text-white">Compare</h1>
+      </div>
+      <div className="inline-flex rounded-full border border-white/10 bg-black/30 p-1 mb-6" role="tablist">
+        {([["products", "Product vs product"], ["tracked", "Stores of one product"], ["links", "Paste store links"]] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${tab === id ? "bg-white text-black" : "text-zinc-400 hover:text-white"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "products" ? <ProductVsProductCompare /> : tab === "tracked" ? <TrackedCompare /> : <PasteLinksCompare />}
     </div>
   );
 }

@@ -153,7 +153,23 @@ async def test_dispatcher_runs_due_products_only(seeded_listing, monkeypatch):  
     await _age(listing_id, 0.1)                     # scraped 6 min ago: nothing is due
     await scheduler.dispatch_due_listings()
     assert seen == []
-    await _age(listing_id, 2)
+    # The default interval is 6 h and nothing runs more often than every 2 h: 5 h old is not due at 6 h, 7 h old is.
+    monkeypatch.setattr(scheduler, "_global_interval", scheduler.DEFAULT_INTERVAL_SECONDS)
+    monkeypatch.setattr(scheduler, "_auto_enabled", True)
+    await _age(listing_id, 5)
+    await scheduler.dispatch_due_listings()
+    assert seen == []
+    await _age(listing_id, 7)
+    await scheduler.dispatch_due_listings()
+    assert seen == [product_id]
+    # Selecting the 2 h option makes a 3 h old listing due; a value below the floor is clamped to 2 h, never lower.
+    seen.clear()
+    monkeypatch.setattr(scheduler, "_global_interval", 3600)
+    assert scheduler.effective_interval_floor() == scheduler.MIN_INTERVAL_SECONDS == 7200
+    await _age(listing_id, 1.5)
+    await scheduler.dispatch_due_listings()
+    assert seen == []
+    await _age(listing_id, 3)
     await scheduler.dispatch_due_listings()
     assert seen == [product_id]
 

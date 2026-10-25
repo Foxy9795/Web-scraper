@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { API_BASE } from "@/lib/api";
 
 export interface CurrencyInfo {
   code: string;
@@ -107,6 +108,9 @@ interface CurrencyContextType {
   /** The amount in `toCurrency` when a rate exists, otherwise the unconverted amount in its own currency; `currency` always names the currency of `value`. */
   convertOrNative: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => ShownAmount;
   formatPrice: (amount?: number | null, fromCurrency?: string, toCurrency?: string) => string;
+  /** When the exchange rates were fetched by the server (ISO), null while only the built-in approximate table is in use. */
+  ratesAsOf: string | null;
+  ratesAreLive: boolean;
 }
 
 const CurrencyContext = createContext<CurrencyContextType>({
@@ -116,6 +120,8 @@ const CurrencyContext = createContext<CurrencyContextType>({
   convertPrice: () => 0,
   convertOrNative: () => ({ value: 0, currency: "USD", converted: true }),
   formatPrice: () => "$0.00",
+  ratesAsOf: null,
+  ratesAreLive: false,
 });
 
 export const getCurrencySymbol = (c: string): string => {
@@ -131,6 +137,39 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Children's effects run before this one. Without the gate every page fetched its data in USD first and, depending on which reply
   // arrived last, could show USD figures after the saved currency had loaded.
   const [ready, setReady] = useState(false);
+  const [rates, setRates] = useState<{ asOf: string | null; live: boolean; version: number }>({ asOf: null, live: false, version: 0 });
+
+  // The exchange rates come from the server (it refreshes them every few hours). The built-in table above is only the offline fallback and is
+  // labelled approximate. The last server answer is kept in localStorage so a reload does not start from the old table.
+  useEffect(() => {
+    const apply = (data: { rates?: Record<string, number>; as_of?: string | null; is_live?: boolean }) => {
+      if (!data.rates || Object.keys(data.rates).length < 10) return;
+      for (const [code, rate] of Object.entries(data.rates)) {
+        if (typeof rate === "number" && rate > 0) EXCHANGE_RATES[code.toUpperCase()] = rate;
+      }
+      setRates((r) => ({ asOf: data.as_of ?? null, live: !!data.is_live, version: r.version + 1 }));
+    };
+    try {
+      const cached = localStorage.getItem("pricehound_fx_v1");
+      if (cached) apply(JSON.parse(cached));
+    } catch (e) {
+      console.warn("Could not read cached exchange rates", e);
+    }
+    const controller = new AbortController();
+    fetch(`${API_BASE}/currency/rates`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        apply(data);
+        try {
+          if (data.is_live) localStorage.setItem("pricehound_fx_v1", JSON.stringify(data));
+        } catch (e) {
+          console.warn("Could not cache exchange rates", e);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     // Read persisted currency preference from localStorage on mount
@@ -154,7 +193,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const convertPrice = (amount?: number | null, fromCurrency?: string, toCurrency?: string): number | null => {
+  const convertPrice = useCallback((amount?: number | null, fromCurrency?: string, toCurrency?: string): number | null => {
     if (amount === undefined || amount === null || isNaN(amount) || amount <= 0) {
       return 0;
     }
@@ -172,9 +211,10 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const usdAmount = amount / EXCHANGE_RATES[fromCurr];
     return usdAmount * EXCHANGE_RATES[toCurr];
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rates.version marks a change of the (mutated) rates table
+  }, [currency, rates.version]);
 
-  const convertOrNative = (amount?: number | null, fromCurrency?: string, toCurrency?: string): ShownAmount => {
+  const convertOrNative = useCallback((amount?: number | null, fromCurrency?: string, toCurrency?: string): ShownAmount => {
     const fromCurr = (fromCurrency || "USD").toUpperCase().trim();
     const toCurr = (toCurrency || currency).toUpperCase().trim();
     const converted = convertPrice(amount, fromCurr, toCurr);
@@ -182,27 +222,23 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { value: amount ?? 0, currency: fromCurr, converted: false };
     }
     return { value: converted, currency: toCurr, converted: true };
-  };
+  }, [currency, convertPrice]);
 
-  const formatPrice = (amount?: number | null, fromCurrency?: string, toCurrency?: string): string => {
+  const formatPrice = useCallback((amount?: number | null, fromCurrency?: string, toCurrency?: string): string => {
     const shown = convertOrNative(amount, fromCurrency, toCurrency);
     const symbol = getCurrencySymbol(shown.currency);
     return `${symbol}${shown.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  };
+  }, [convertOrNative]);
+
+  const value = useMemo(
+    () => ({ currency, setCurrency, currencySymbol: getCurrencySymbol(currency), convertPrice, convertOrNative, formatPrice, ratesAsOf: rates.asOf, ratesAreLive: rates.live }),
+    [currency, convertPrice, convertOrNative, formatPrice, rates.asOf, rates.live],
+  );
 
   if (!ready) return null;
 
   return (
-    <CurrencyContext.Provider
-      value={{
-        currency,
-        setCurrency,
-        currencySymbol: getCurrencySymbol(currency),
-        convertPrice,
-        convertOrNative,
-        formatPrice,
-      }}
-    >
+    <CurrencyContext.Provider value={value}>
       {children}
     </CurrencyContext.Provider>
   );

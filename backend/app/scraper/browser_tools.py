@@ -25,7 +25,7 @@ from app.scraper import browser_setup
 
 logger = logging.getLogger("pricehound.browser_tools")
 
-DEFAULT_ORDER = ("selenium_driverless,edge,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,"
+DEFAULT_ORDER = ("selenium_driverless,edge,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,botright,antigravity_stealth,"
                  "brimp,scrapling_http,rebrowser,scrapling_stealth,wreq,drissionpage,pydoll,nodriver,playwright")
 _WAIT_ROUNDS = 7
 
@@ -139,6 +139,12 @@ async def _patchright_family(module: str, url, proxy, is_challenge) -> ToolResul
                     "platform": "Windows", "platformVersion": "15.0.0", "architecture": "x86", "model": "", "mobile": False, "bitness": "64", "wow64": False}
             await cdp.send("Emulation.setUserAgentOverride", {"userAgent": ua, "platform": "Win32", "userAgentMetadata": meta})
         await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        if settings.ENABLE_CAPTCHA_SOLVING:
+            try:
+                from app.scraper.solvers.captcha_manager import captcha_manager
+                await captcha_manager.solve_page(page, timeout_seconds=15.0)
+            except Exception as e:
+                logger.debug(f"[browser_tools: {module}] CAPTCHA solving attempt error: {e}")
         html = await _poll(page.content, is_challenge)
         cookies = {c["name"]: c["value"] for c in await ctx.cookies()}
         return ToolResult(html, page.url, cookies)
@@ -223,14 +229,49 @@ async def _nodriver(url, proxy, is_challenge) -> ToolResult:
         browser.stop()
 
 
+
+async def _seleniumbase(url, proxy, is_challenge) -> ToolResult:
+    from app.scraper.engines.seleniumbase_uc_engine import SeleniumBaseUCEngine
+    engine = SeleniumBaseUCEngine(headless=True, proxy=proxy)
+    res = await asyncio.to_thread(engine.fetch, url)
+    return ToolResult(
+        html=res.get("html", "") if isinstance(res, dict) else getattr(res, "html", ""),
+        final_url=res.get("url", url) if isinstance(res, dict) else getattr(res, "url", url),
+        cookies=res.get("cookies", {}) if isinstance(res, dict) else getattr(res, "cookies", {})
+    )
+
+
+async def _botright(url, proxy, is_challenge) -> ToolResult:
+    from app.scraper.engines.botright_engine import BotrightEngine
+    engine = BotrightEngine(headless=True, proxy=proxy)
+    res = await engine.fetch(url)
+    return ToolResult(
+        html=res.get("html", "") if isinstance(res, dict) else getattr(res, "html", ""),
+        final_url=res.get("url", url) if isinstance(res, dict) else getattr(res, "url", url),
+        cookies=res.get("cookies", {}) if isinstance(res, dict) else getattr(res, "cookies", {})
+    )
+
+
+async def _antigravity_stealth(url, proxy, is_challenge) -> ToolResult:
+    from app.scraper.unified_scraper import UnifiedScraper
+    scraper = UnifiedScraper()
+    page = await asyncio.to_thread(scraper.fetch, url, engine="auto", headless=True)
+    return ToolResult(
+        html=getattr(page, "content", "") or "",
+        final_url=getattr(page, "url", url) or url,
+        cookies={},
+        status=getattr(page, "status", 200) or 200
+    )
+
+
 # ---- registry ---------------------------------------------------------------------------------------------------------------------------------
 _REQUIRES = {
     "selenium_driverless": "selenium_driverless", "scout": "websockets", "botasaurus": "botasaurus_driver", "patchright": "patchright",
-    "rebrowser": "rebrowser_playwright", "drissionpage": "DrissionPage", "pydoll": "pydoll", "nodriver": "nodriver", "edge": "playwright",
+    "rebrowser": "rebrowser_playwright", "drissionpage": "DrissionPage", "pydoll": "pydoll", "nodriver": "nodriver", "edge": "playwright", "seleniumbase": "seleniumbase", "botright": "botright", "antigravity_stealth": "seleniumbase",
 }
 ADAPTERS: Dict[str, Callable[..., Awaitable[ToolResult]]] = {
     "selenium_driverless": _selenium_driverless, "scout": _scout, "botasaurus": _botasaurus, "patchright": _patchright,
-    "rebrowser": _rebrowser, "drissionpage": _drissionpage, "pydoll": _pydoll, "nodriver": _nodriver, "edge": _edge,
+    "rebrowser": _rebrowser, "drissionpage": _drissionpage, "pydoll": _pydoll, "nodriver": _nodriver, "edge": _edge, "seleniumbase": _seleniumbase, "botright": _botright, "antigravity_stealth": _antigravity_stealth,
 }
 from app.scraper import sidecar  # noqa: E402  (after ADAPTERS exists)
 

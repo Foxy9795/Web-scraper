@@ -1,14 +1,14 @@
-# Overnight run summary (2026-10-18 08:33)
+# Overnight run summary (2026-10-24 23:59)
 
-* stores measured: 850 of 850
-* outcome counts: {'OUT_OF_STOCK': 34, 'STRUCTURED_OK': 485, 'ID_VERIFIED': 23, 'DOM_ONLY': 66, 'NO_PRICE': 59, 'BLOCKED': 52, 'DOM_CORROBORATED': 87, 'VERIFIED_FEED': 21, 'UNREACHABLE': 3, 'NO_PRODUCT_FOUND': 20}
-* priced, before the audit: 716
+* stores measured: 780 of 850
+* outcome counts: {'OUT_OF_STOCK': 16, 'STRUCTURED_OK': 326, 'ID_VERIFIED': 216, 'DOM_ONLY': 70, 'BLOCKED': 68, 'NO_PRICE': 20, 'DOM_CORROBORATED': 56, 'NO_PRODUCT_FOUND': 7, 'UNREACHABLE': 1}
+* priced, before the audit: 684
 * removed by the offline audit (listing page / wrong currency / unstable): 0
-* **clean working stores: 716 of 850 = 84.2%**
-  * of which read only on ANOTHER market of the same store (a US store's UAE page; the extractor works, the registry market was not shown): 12
-  * strict, own-market only: 704 = 82.8%
-* stores the advisors found closed, merged into another site, redirected to another country's shop, or with no online shop (evidence: docs/coverage/store_status_from_advisors.json): 34
-* **over the 816 stores that actually sell online: 716 = 87.7%**
+* **clean working stores: 684 of 850 = 80.5%**
+  * of which read only on ANOTHER market of the same store (a US store's UAE page; the extractor works, the registry market was not shown): 7
+  * strict, own-market only: 677 = 79.6%
+* stores the advisors found closed, merged into another site, redirected to another country's shop, or with no online shop (evidence: docs/coverage/store_status_from_advisors.json): 36
+* **over the 814 stores that actually sell online: 684 = 84.0%**
 
 Not counted as working: DOM_ONLY prices are included above but are single-source (a price read from visible markup only).
-DOM_ONLY stores: 66; verified or corroborated: 650.
+DOM_ONLY stores: 70; verified or corroborated: 614.

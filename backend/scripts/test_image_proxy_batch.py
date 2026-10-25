@@ -11,7 +11,7 @@ failed = []
 ok = 0
 
 for pid, title, img_url in rows[:60]:
-    proxy_url = f"http://127.0.0.1:8000/api/v1/images/proxy?transparent=true&v=gen6_v6&url={urllib.parse.quote(img_url)}"
+    proxy_url = f"http://127.0.0.1:8010/api/v1/images/proxy?transparent=true&v=gen6_v6&url={urllib.parse.quote(img_url)}"
     try:
         r = httpx.get(proxy_url, timeout=5.0)
         if r.status_code == 200:

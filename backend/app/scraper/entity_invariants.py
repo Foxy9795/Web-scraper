@@ -130,6 +130,11 @@ def _core(words: list, brand_words: Set[str], n: int = 2) -> list:
     return core
 
 
+_FEATURE_PHRASE_RE = re.compile(
+    r"\bbattery\s+(?:life|backup|capacity|health|performance|saver|saving)\b|\b(?:all[\s-]?day|long|big|bigger|best|breakthrough|powerful|massive|improved|extended|great)\s+battery\b",
+    re.I)
+
+
 def _has_token(token: str, cand_words: set, cand_text: str) -> bool:
     lead = re.match(r"^(\d+(?:\.\d+)?)[a-z]+$", token)
     if lead:  # "20000mah" in the target vs "20000" in the candidate: compare the number
@@ -147,7 +152,9 @@ def conflict(target: str, candidate: str, brand: Optional[str] = None) -> Option
     c_norm = _norm(candidate)
 
     # 1. accessory / part / condition words on exactly one side
-    t_acc, c_acc = t_set & ACCESSORY_WORDS, c_set & ACCESSORY_WORDS
+    # "Breakthrough Battery Life" on a phone's title describes the phone: a battery is only a part when the title is about the battery itself.
+    t_acc = set(_words(_FEATURE_PHRASE_RE.sub(" ", target))) & ACCESSORY_WORDS
+    c_acc = set(_words(_FEATURE_PHRASE_RE.sub(" ", candidate))) & ACCESSORY_WORDS
     if c_acc - t_acc or (t_acc - c_acc and not (c_set & ACCESSORY_WORDS)):
         extra = sorted((c_acc - t_acc) or (t_acc - c_acc))
         return f"accessory/condition word only on one side: {extra}"
@@ -192,7 +199,8 @@ def conflict(target: str, candidate: str, brand: Optional[str] = None) -> Option
             return "wired vs wireless"
 
     # 6. short model/edition codes only on the candidate (LV8) when the target has none of that kind
-    t_codes, c_codes = _short_codes(t_words), _short_codes(c_words)
+    # A long marketing title names its chip, display and features after the model ("... Display, A19 Pro Chip"): those later words are not an edition code.
+    t_codes, c_codes = _short_codes(t_words), _short_codes(c_words[:9] if len(c_words) > 14 else c_words)
     if c_codes - t_codes and (t_codes - c_codes or not t_codes):
         return f"extra edition code on candidate: {sorted(c_codes - t_codes)}"
 

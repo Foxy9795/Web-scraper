@@ -1,0 +1,145 @@
+import sys
+from pathlib import Path
+
+# Ensure scraper root and backend directories are always in sys.path
+_MAIN_FILE = Path(__file__).resolve()
+_APP_DIR = _MAIN_FILE.parent
+_BACKEND_DIR = _APP_DIR.parent
+_SCRAPER_ROOT = _BACKEND_DIR.parent
+
+for _p in (str(_SCRAPER_ROOT), str(_BACKEND_DIR)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import logging
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.core.database import engine, async_session_factory
+from app.core.migrate import run_migrations
+from app.models.store import Store
+from app.models.enums import StoreStatus
+from app.services.store_registry import CANONICAL_STORES
+from app.api.router import api_router
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+)
+logger = logging.getLogger("pricehound.main")
+
+
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from app.core.rate_limit import limiter
+
+async def init_database():
+    """Applies the schema migrations and seeds canonical stores."""
+    # Schema = Alembic migrations (backend/migrations): creates missing tables, then adds any column an older database lacks.
+    # A failure here stops startup on purpose: the old inline ALTER block swallowed errors, leaving a half-migrated schema.
+    await run_migrations(engine.url.render_as_string(hide_password=False))   # the engine the app really uses (tests swap it)
+    logger.info("Database schema initialized.")
+
+    # Seed canonical stores if table is empty
+    async with async_session_factory() as session:
+        stmt = select(Store)
+        existing = (await session.execute(stmt)).scalars().all()
+        if not existing:
+            for s in CANONICAL_STORES:
+                store_obj = Store(
+                    name=s["name"],
+                    domain=s["domain"],
+                    slug=s["slug"],
+                    country=s["country"],
+                    tier=s["tier"],
+                    status=StoreStatus.UNVERIFIED,
+                    verified_product_count=0
+                )
+                session.add(store_obj)
+            await session.commit()
+            logger.info(f"Seeded {len(CANONICAL_STORES)} canonical stores into database.")
+
+
+from app.services.scheduler import start_scheduler, stop_scheduler
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        from app.scraper.browser_setup import log_startup_status
+        log_startup_status()
+    except Exception as e:
+        logger.warning(f"Browser readiness check failed: {e}")
+    logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION}...")
+    settings.validate_security()
+    await init_database()
+    try:
+        from app.services.currency import refresh_exchange_rates
+        await refresh_exchange_rates()
+    except Exception as e:
+        logger.warning(f"FX startup refresh failed: {e}")
+    try:
+        start_scheduler()
+    except Exception as e:
+        logger.warning(f"Scheduler startup deferred: {e}")
+    yield
+    logger.info(f"Shutting down {settings.PROJECT_NAME}...")
+    stop_scheduler()
+    await engine.dispose()
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version=settings.VERSION,
+    lifespan=lifespan
+)
+
+# SlowAPI Rate Limiter
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_middleware(SlowAPIMiddleware)
+
+# High-Performance GZip Compression (Reduces wire payload by ~75%)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+# CORS Middleware configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https?://.*",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Mount API routes
+app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+
+
+from app.scraper.polite_scraper import circuit_breaker
+from app.services.scheduler import get_scheduler_status
+
+
+@app.get("/health")
+@app.get(f"{settings.API_V1_PREFIX}/health")
+async def health_check():
+    if settings.is_production:
+        # Liveness only: scraper/scheduler internals are not for anonymous callers (see /audit/* for admins).
+        return {"status": "healthy", "version": settings.VERSION}
+    cb_metrics = circuit_breaker.get_metrics()
+    sched_status = get_scheduler_status()
+    return {
+        "status": "healthy",
+        "project": settings.PROJECT_NAME,
+        "version": settings.VERSION,
+        "environment": settings.ENVIRONMENT,
+        "scheduler": sched_status,
+        "circuit_breaker": cb_metrics,
+        "database": "sqlite_wal_active"
+    }

@@ -176,7 +176,8 @@ def test_the_scheduler_and_rescrape_endpoint_bypass_the_cache():
     from app.api import products
     from app.services import scheduler
     assert "FORCE_FRESH.set(True)" in inspect.getsource(scheduler.check_single_product)
-    assert "FORCE_FRESH.set(True)" in inspect.getsource(products)
+    from app.services import rescrape
+    assert "FORCE_FRESH.set(True)" in inspect.getsource(rescrape)
 
 
 # ── breaker only counts blocks ────────────────────────────────────────────────────────────────────

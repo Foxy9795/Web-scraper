@@ -24,4 +24,4 @@ def test_price_currency_stock():
 def test_other_product_or_out_of_stock():
     assert parse_magento_products(_payload(url_key="something-else"), "reo-fresh-air-plastic-ventilation-fans-white", URL) is None
     d = parse_magento_products(_payload(stock_status="OUT_OF_STOCK"), "reo-fresh-air-plastic-ventilation-fans-white", URL)
-    assert d.price is None and d.in_stock is False
+    assert d.price == 1240.0 and d.in_stock is False and d.in_stock_known    # an out-of-stock listing keeps its listed price (shown with an Out of stock badge)

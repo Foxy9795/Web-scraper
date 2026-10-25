@@ -8,7 +8,8 @@ import urllib.parse
 from urllib.parse import urlparse
 from typing import Dict, List, Optional, Tuple
 import httpx
-from app.scraper.browser_identity import CHROME_WIN_UA
+# Lazy-loaded to avoid circular import with app.scraper.__init__
+
 
 logger = logging.getLogger("pricehound.image_resolver")
 
@@ -23,20 +24,33 @@ FORBIDDEN_STOCK_DOMAINS = [
     "stock.adobe.com",
     "shutterstock.com",
     "gettyimages.com",
-    "istockphoto.com"
+    "istockphoto.com",
+    "vecteezy.com",
+    "freepik.com",
+    "ftcdn.net",
+    "depositphotos.com",
+    "wallpapercave.com",
+    "cleanpng.com"
 ]
 
 # Patterns indicating logos, icons, badges or tracking pixels instead of product photos
 REJECT_PATTERNS = [
+    # site furniture that is not a picture of the product: manufacturer / brand logo strips, UI icons, tracking pixels and analytics beacons
+    r"/manufacturers?/|/brand-?images?/|/brands?/[^/]*\.(?:png|gif|jpe?g|webp)",
+    r"[-_/](?:cart|phone|search|menu|arrow|close|star|heart|user|account|chat|wishlist|compare|truck|shipping)[-_]icons?\b",
+    r"facebook\.com/tr|google-analytics\.|googletagmanager\.|doubleclick\.|/pixel\b|[?&]noscript=",
+    r"promotions?\.[a-z0-9.-]+/|/promotions?/|/pcbuilder/",
     r"[-_/](?:site|store|brand|nav|header|footer|corporate|company)[-_]logos?\b",
     r"\blogos?[-_](?:header|footer|nav|mobile|dark|light|white|black|retina|small|icon)\b",
     r"/(?:site|brand|store)?logos?/",
     r"[-_/]logo\.(?:png|jpe?g|webp|gif|svg)",
     r"^logo\.(?:png|jpe?g|webp|gif|svg)",
-    r"[-_/.](?:icon|icons)[-_/.]",
+    r"/icons?/",
     r"icon\.(?:png|jpe?g|webp|gif)",
     r"favicon",
-    r"sprite",
+    r"(?:social|share)[-_](?:fb|tw|pn|in|yt|ig|li|facebook|twitter|pinterest|instagram|youtube|linkedin)\b[-_]?\d*\.(?:png|gif|jpe?g|webp|svg)",
+    r"logo[-_](?:tagline|color|colour|full|text)\b",
+    r"sprite[-_]?sheet|/sprites?\.(?:png|jpe?g|gif|webp|svg)|/sprites?/",
     r"blank\.gif",
     r"[-_/.]1x1\.(?:gif|png|webp|jpe?g)",
     r"placeholder",
@@ -49,8 +63,11 @@ REJECT_PATTERNS = [
     r"close_w-[a-f0-9]+",
     # Site chrome and promo badges that real stores serve as <img> inside product containers
     r"broken[-_]?link",                                        # a store's own "image failed to load" placeholder
-    r"/(?:close|wishlist|cart|search|menu|arrow)[-_a-z]*\.(?:png|jpe?g|gif|webp)(?:\?|$)",   # UI glyphs
+    r"/(?:close|wishlist|cart|search|menu|arrow)(?:[-_](?:icon|btn|button|glyph|white|black|small))?\.(?:png|jpe?g|gif|webp)(?:\?|$)",   # UI glyphs
     r"/blank\.(?:png|gif|jpe?g|webp)(?:\?|$)",
+    r"/akam/\d+/",                                             # Akamai bot-manager tracking pixel (walmart.com/akam/13/pixel_...)
+    r"/akam/\d+/pixel_[0-9a-f]+",
+    r"walmartimages\.com/dfw/",                                # Walmart's own marketing / carrier banners, not the product's photos
     r"/promos?/",                                              # flixcart.com/www/25/25/promos/... (a 25x25 badge)
     r"/www/(?:\d{1,2}|1[01]\d|12[0-8])/(?:\d{1,2}|1[01]\d|12[0-8])/",   # CDN size path <= 128px each way: an icon, not a product photo
     r"/header/|/footer/|navigation[-_]?card|experience-fragments|mobile[-_]?menu|/megamenu/|/nav[-_]?(?:banner|icon)/",
@@ -61,6 +78,13 @@ REJECT_PATTERNS = [
     r"t_Thumbnail",
     r"/free-logo/",
     r"brand[-_]logo",
+    r"/internalised/",                                         # Flipkart spec icons ("original-processor-borderless", "ssd-storage-borderless")
+    r"-borderless\b",
+    r"prod-fk-cms-brand-images",
+    r"/fk-p-flap/",
+    # back-of-pack panels are not the product's front shot (guarded so a brand called "Optimum Nutrition" is not rejected)
+    r"nutrition[-_ ]?(?:facts?|label|panel|info)|supplement[-_ ]?(?:facts?|panel|label)|(?<![a-z])facts[-_ ]?(?:panel|label)",
+    r"/nutrition(?:[-_]?\d{1,2})?\.(?:png|jpe?g|webp|gif)",
 ]
 
 # Allowlisted e-commerce image CDN domain keywords (fast-path allowlist)
@@ -236,7 +260,8 @@ def normalize_product_image_url(raw_url: object, page_url: str) -> Optional[str]
     """Resolve relative/protocol-relative/lazy image URLs against a product page; data: URLs are rejected."""
     if not isinstance(raw_url, str) or not raw_url.strip():
         return None
-    candidate = urllib.parse.urljoin(page_url, raw_url.strip())
+    raw_url = raw_url.strip()
+    candidate = "https:" + raw_url if raw_url.startswith("//") else urllib.parse.urljoin(page_url, raw_url)
     if urllib.parse.urlparse(candidate).scheme not in ("http", "https"):
         return None
     cand_parts, page_parts = urllib.parse.urlparse(candidate), urllib.parse.urlparse(page_url or "")
@@ -269,6 +294,62 @@ _GALLERY_SELECTORS = (
 )
 
 
+_SIZE_PARAMS = frozenset({"q", "w", "h", "wid", "hei", "width", "height", "fmt", "format", "quality", "qlt", "resize", "size", "dpr", "fit", "crop", "auto", "v", "ver", "version"})
+
+
+def image_identity_key(url: str) -> str:
+    """The picture a URL names, whatever size or quality it asks for: Flipkart serves each photo twice (`?q=60` for 1x, `?q=80` for 2x), Amazon encodes the size
+    in the file name (`._AC_SL1500_.`), CDNs put it in a path segment. Two URLs with the same key are the same photo."""
+    try:
+        parsed = urllib.parse.urlparse(url or "")
+    except ValueError:
+        return url or ""
+    host = (parsed.hostname or "").lower()
+    if host in ("s7.vitaminshoppe.com", "s7d2.scene7.com"):
+        host = "scene7"
+    elif re.search(r"(?:^|\.)rukminim\d*\.flixcart\.com$|(?:^|\.)flixcart\.com$", host):
+        host = "flixcart"
+    elif host.endswith("media-amazon.com") or host.endswith("ssl-images-amazon.com"):
+        host = "amazon"
+    path = urllib.parse.unquote(parsed.path or "")
+    path = re.sub(r"\._[A-Za-z0-9,_\-]+_\.", ".", path)                  # Amazon size/crop modifiers
+    path = re.sub(r"/image/\d+/\d+/", "/image/", path)                    # Flipkart size segment
+    path = re.sub(r"/nb\d+/", "/nb/", path)                                # Newegg size folder
+    path = re.sub(r"[-_]\d{2,4}x\d{2,4}(?=\.[a-z]+$)", "", path, flags=re.I)  # name-300x300.jpg
+    path = re.sub(r"/(?:w|h|c|q)_[a-z0-9_,.:-]+(?=/)", "", path, flags=re.I)  # cloudinary-style transforms
+    kept = sorted(
+        (k, v) for k, v in urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if k.lower() not in _SIZE_PARAMS and not k.startswith("$")
+    )
+    return f"{host}{path.lower()}?{urllib.parse.urlencode(kept)}" if kept else f"{host}{path.lower()}"
+
+
+def _size_hint(url: str) -> int:
+    """A rough size/quality hint to prefer the larger of two URLs for one picture."""
+    text = urllib.parse.unquote(url or "")
+    parsed = urllib.parse.urlparse(text)
+    numbers = [int(n) for n in re.findall(r"(?<![0-9])(\d{2,4})(?![0-9])", parsed.path)]
+    query = dict(urllib.parse.parse_qsl(parsed.query))
+    quality = int(query["q"]) if query.get("q", "").isdigit() else 0
+    return (max(numbers) if numbers else 0) * 1000 + quality
+
+
+def dedupe_images(urls: List[str]) -> List[str]:
+    """Keeps one URL per picture (the larger-looking one), in first-seen order."""
+    order: List[str] = []
+    chosen: Dict[str, str] = {}
+    for u in urls:
+        if not u or not isinstance(u, str):
+            continue
+        key = image_identity_key(u)
+        if key not in chosen:
+            chosen[key] = u
+            order.append(key)
+        elif _size_hint(u) > _size_hint(chosen[key]):
+            chosen[key] = u
+    return [chosen[k] for k in order]
+
+
 def extract_product_image_candidates(soup, page_url: str, limit: int = 24) -> List[str]:
     """
     Collect likely product photos from page metadata and common lazy-loaded image markup.
@@ -282,8 +363,11 @@ def extract_product_image_candidates(soup, page_url: str, limit: int = 24) -> Li
         if len(candidates) >= limit:
             return
         normalized = normalize_product_image_url(raw_url, page_url)
-        if normalized and normalized not in seen and is_valid_product_image_url(normalized):
-            seen.add(normalized)
+        if normalized and is_valid_product_image_url(normalized):
+            key = image_identity_key(normalized)
+            if key in seen:
+                return
+            seen.add(key)
             candidates.append(normalized)
 
     for selector, attribute in (
@@ -362,13 +446,58 @@ def merge_gallery(data_image_url: Optional[str], candidates: List[str], gallery:
     merged: List[str] = []
     for url in ([data_image_url] if data_image_url else []) + gallery + list(candidates or []):
         cleaned = upgrade_cdn_image_url(url) if url else ""
-        if cleaned and cleaned not in merged:
+        if cleaned:
             merged.append(cleaned)
-    return merged
+    return dedupe_images(merged)
 
 
-_WEAK_IMAGE_HINTS = re.compile(r"banner|campaign|homepage|static-pages|teaser|carousel|combo-offers|vs-plus|installation|sprite|badge|payment|\bad[s_-]", re.I)
+_WEAK_IMAGE_HINTS = re.compile(r"banner|promotions?\.|/brandimage/|/brand/|logo|campaign|homepage|static-pages|teaser|carousel|combo-offers|vs-plus|installation|sprite|badge|payment|\bad[s_-]"
+                              r"|(?<![a-z])(?:nutrition|facts|label|back|specs?|ingredients?|barcode|swatch)(?![a-z])", re.I)
+_FRONT_IMAGE_HINTS = re.compile(r"(?<![a-z])(?:front|hero|main|primary)(?![a-z])", re.I)
 _PRODUCT_IMAGE_HINTS = re.compile(r"/media/catalog/product/|/catalog/product/|/products?/|/images/I/|/image/\d+/\d+/|/productimage/|/pdp/|/p/\d|/dp/|/s/files/", re.I)
+
+
+_FAMILY_RE = re.compile(r"^(?P<stem>.+?)[-_](?P<n>\d{1,2})$")
+
+
+def _family(url: str):
+    """(host, stem, number) for an image named like `19-113-793-03.png` / `product_2.jpg`: the shots of one product share the stem and differ in the number."""
+    parsed = urllib.parse.urlparse(url)
+    name = urllib.parse.unquote(parsed.path).rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    m = _FAMILY_RE.match(name)
+    return (parsed.netloc.lower(), m.group("stem").lower(), int(m.group("n"))) if m else None
+
+
+def clean_gallery(urls: List[str]) -> List[str]:
+    """What the product page should show of a stored gallery: only addresses that can be a picture of the product, in the product's own shot order."""
+    kept = [u for u in urls if u and is_valid_product_image_url(u)]
+    return coherent_gallery(kept) or urls[:1]
+
+
+def coherent_gallery(candidates: List[str]) -> List[str]:
+    """
+    A product page also carries sponsored items, "customers also viewed" pictures, promo banners and brand logos. When the page's pictures follow the common
+    `<product-id>-<n>` naming, keep only the family that most of them belong to (the first candidate's family wins a tie), in shot order: the front photo `-01`
+    leads, instead of whichever back or spec-sheet shot the page listed first. Pages without such naming are returned unchanged.
+    """
+    if len(candidates) < 3:
+        return candidates
+    fams = [_family(c) for c in candidates]
+    counts: dict = {}
+    for f in fams:
+        if f:
+            counts[(f[0], f[1])] = counts.get((f[0], f[1]), 0) + 1
+    if not counts:
+        return candidates
+    first = next((f for f in fams if f), None)
+    key = (first[0], first[1]) if first and counts[(first[0], first[1])] >= 2 else max(counts, key=lambda k: counts[k])
+    if counts[key] < 2:
+        return candidates
+    by_number: dict = {}
+    for c, f in zip(candidates, fams):
+        if f and (f[0], f[1]) == key and f[2] not in by_number:
+            by_number[f[2]] = c
+    return [by_number[n] for n in sorted(by_number)]
 
 
 def _identity_tokens(page_url: str) -> List[str]:
@@ -406,6 +535,8 @@ def rank_image_candidates(candidates: List[str], page_url: str) -> List[str]:
             points += 2
         if _WEAK_IMAGE_HINTS.search(low):
             points -= 3
+        if _FRONT_IMAGE_HINTS.search(low):
+            points += 3
         return points
 
     indexed = list(enumerate(candidates))
@@ -422,6 +553,8 @@ def upgrade_cdn_image_url(url: str) -> str:
         return ""
 
     clean_url = url.strip()
+    # Vitamin Shoppe's own image host answers a server with 403 (a WAF); the same pictures are served, unblocked, by its Adobe Scene7 account.
+    clean_url = re.sub(r"^https?://s7\.vitaminshoppe\.com/", "https://s7d2.scene7.com/", clean_url, flags=re.I)
     if clean_url.startswith("//"):
         clean_url = "https:" + clean_url
     clean_url = clean_url.replace("&amp;", "&")
@@ -447,6 +580,13 @@ def upgrade_cdn_image_url(url: str) -> str:
         clean_url = re.sub(r"/t_[A-Za-z0-9_-]+/", "/t_PDP_1728_v1/", clean_url)
         clean_url = re.sub(r"/(?:w_\d+,c_limit|w_\d+|c_limit)/", "/t_PDP_1728_v1/", clean_url)
 
+    # Cloudinary transformations ('/image/upload/.../w_65/...'): a small width is a thumbnail; ask for 1200 px (same picture, larger). Hoka's grid thumbnail was 65 px wide.
+    if "/image/upload/" in clean_url:
+        def _bigger(m: "re.Match[str]") -> str:
+            return f"w_1200" if int(m.group(1)) < 1200 else m.group(0)
+        clean_url = re.sub(r"(?<=[/,])w_(\d+)(?=[,/])", _bigger, clean_url)
+        clean_url = re.sub(r"(?<=[/,])h_(\d+)(?=[,/])", lambda m: "h_1200" if int(m.group(1)) < 1200 else m.group(0), clean_url)
+
     # Myntra CDN dimension upgrade
     if "myntassets.com" in clean_url:
         clean_url = re.sub(r"/h_\d+,q_\d+,w_\d+/", "/h_1440,q_90,w_1080/", clean_url)
@@ -465,8 +605,7 @@ def upgrade_cdn_image_url(url: str) -> str:
     if "neweggimages.com" in clean_url:
         if "/productimage/nb640/" not in clean_url:
             clean_url = re.sub(r"/(?:ProductImageCompressAll\d*|ProductImage\d*|ProductImage|productimage(?:/nb\d+)?)/", "/productimage/nb640/", clean_url, flags=re.I)
-        # Prioritize front hero box/product shot (-02.jpg) over back barcode specs (-01.jpg)
-        clean_url = re.sub(r"-01\.jpg$", "-02.jpg", clean_url, flags=re.I)
+        # (A picture's own address is never rewritten to a sibling's: -02 may not exist. expand_and_prioritize_images only orders the pictures the page showed.)
 
 
 
@@ -524,20 +663,21 @@ async def validate_image_head(url: str) -> bool:
     with strict multi-hop SSRF validation and redirect loop protection.
     """
     clean_url = upgrade_cdn_image_url(url.strip()) if url else ""
-    if not clean_url or not is_valid_product_image_url(clean_url) or not is_safe_url_host(clean_url):
+    if not clean_url or not await is_safe_url_host_async(clean_url) or not is_valid_product_image_url(clean_url):
         return False
 
     try:
         current_target = clean_url
         redirect_count = 0
         max_redirects = 3
+        from app.scraper.browser_identity import CHROME_WIN_UA  # lazy: importing app.scraper pulls in this module
         fetch_headers = {
             "User-Agent": CHROME_WIN_UA
         }
 
         async with httpx.AsyncClient(timeout=4.0, follow_redirects=False) as client:
             while True:
-                if not is_safe_url_host(current_target) or not is_valid_product_image_url(current_target):
+                if not await is_safe_url_host_async(current_target) or not is_valid_product_image_url(current_target):
                     return False
 
                 resp = await client.head(current_target, headers=fetch_headers)
@@ -577,54 +717,215 @@ async def validate_image_head(url: str) -> bool:
     return False
 
 
+MIN_IMAGE_BYTES = 1024
+_MAX_PROBED = 6
+
+
+async def _probe_image(url: str) -> Optional[bool]:
+    """True: a real image answered. False: definitely unusable (404, not an image, tiny tracking pixel). None: inconclusive (network error, CDN refuses HEAD/bots)."""
+    if not await is_safe_url_host_async(url):
+        return False
+    try:
+        from app.scraper.browser_identity import CHROME_WIN_UA
+        headers = {"User-Agent": CHROME_WIN_UA}
+        target = url
+        async with httpx.AsyncClient(timeout=4.0, follow_redirects=False) as client:
+            for _hop in range(4):
+                if not await is_safe_url_host_async(target) or not is_valid_product_image_url(target):
+                    return False
+                resp = await client.head(target, headers=headers)
+                if resp.status_code in (301, 302, 303, 307, 308):
+                    loc = resp.headers.get("location")
+                    if not loc:
+                        return False
+                    target = urllib.parse.urljoin(target, loc)
+                    continue
+                if resp.status_code == 200:
+                    ctype = resp.headers.get("content-type", "").lower()
+                    if "image" not in ctype or "svg" in ctype:
+                        return False
+                    length = resp.headers.get("content-length", "")
+                    if length.isdigit() and int(length) < MIN_IMAGE_BYTES:
+                        return False
+                    return True
+                if resp.status_code in (404, 410):
+                    return False
+                return None   # 403/405/429/5xx: the CDN may only dislike HEAD or a server; do not condemn the picture
+    except Exception:
+        logger.debug("image_resolver._probe_image: inconclusive", exc_info=True)
+    return None
+
+
 async def resolve_best_product_image(candidates: List[str]) -> Optional[str]:
     """
-    Selects and validates the highest-quality authentic product photograph from a list of candidates.
+    Selects the best authentic product photograph: candidates are ordered (front shot first), then probed cheaply (HEAD: status, image content-type, minimum size)
+    and the first that answers as a real image wins. A definitely dead candidate is skipped; when none could be confirmed (inconclusive probes, e.g. a CDN that
+    refuses bots) the best-ranked string-valid one is returned rather than no photo.
     """
-    ordered = expand_and_prioritize_images(candidates)
-    for upgraded in ordered:
-        if is_valid_product_image_url(upgraded):
-            return upgraded
+    import asyncio
+    # prime the host-safety cache off the event loop, so the sync validators below are cache hits
+    hosts: Dict[str, str] = {}
+    for c in candidates or []:
+        if c and isinstance(c, str):
+            up = upgrade_cdn_image_url(c)
+            h = (urlparse(up).hostname or "").lower()
+            if h and h not in hosts:
+                hosts[h] = up
+    if hosts:
+        await asyncio.gather(*(is_safe_url_host_async(u) for u in hosts.values()), return_exceptions=True)
+    ordered = [u for u in expand_and_prioritize_images(candidates) if is_valid_product_image_url(u)]
+    if not ordered:
+        return None
+    head = ordered[:_MAX_PROBED]
+    verdicts = await asyncio.gather(*(_probe_image(u) for u in head), return_exceptions=True)
+    inconclusive: Optional[str] = None
+    for url, verdict in zip(head, verdicts):
+        if verdict is True:
+            return url
+        if (verdict is None or isinstance(verdict, BaseException)) and inconclusive is None:
+            inconclusive = url
+    return inconclusive
 
-    return None
+
+def _newegg_rank(url: str) -> float:
+    """Newegg numbers a product's photos -01 .. -04 (-02 is the front box shot, -03 perspective, -04 side, -01 the specs card). Unnumbered Newegg pictures sit between
+    the shots and the specs card; non-Newegg pictures return 9 (no opinion)."""
+    if not re.search(r"neweggimages\.com", url or "", re.I):
+        return 9
+    m = re.search(r"-(\d{2})\.(?:jpe?g|png|webp)", url, re.I)
+    return {"02": 0, "03": 1, "04": 2, "01": 3}.get(m.group(1), 2.5) if m else 2.5
+
+
+def front_shot_score(url: str) -> float:
+    """Higher = more likely the front/hero product shot. Back-of-pack, nutrition, spec, barcode, swatch and label images score low."""
+    low = urllib.parse.unquote(url or "").lower()
+    points = 0.0
+    if _FRONT_IMAGE_HINTS.search(low):
+        points += 3
+    if _WEAK_IMAGE_HINTS.search(low):
+        points -= 3
+    if _PRODUCT_IMAGE_HINTS.search(low):
+        points += 1
+    nr = _newegg_rank(low)
+    if nr != 9:
+        points += 2 - nr          # -02 best ... -01 worst
+    else:
+        fam = _family(url) if url else None
+        if fam:
+            points -= min(fam[2], 20) * 0.05   # earlier shots of a numbered family first
+    return points
+
+
+def reorder_front_first(urls: List[str]) -> List[str]:
+    """The same pictures with the front product shot first (stable for ties). Pure function: safe to call from scripts on stored galleries."""
+    cleaned = [u for u in urls if isinstance(u, str) and u]
+    return [u for _, u in sorted(enumerate(cleaned), key=lambda p: (-front_shot_score(p[1]), p[0]))]
+
+
+def reorder_stored_product_images(product) -> bool:
+    """Reorders an already-stored product's gallery (front shot first) and refreshes `image_url`; no network, no rescrape. Returns True when something changed.
+    The caller commits. From a script: `for p in products: reorder_stored_product_images(p)` then `await db.commit()` (or use reorder_all_stored_images)."""
+    try:
+        current = list(product.images_list or [])
+    except Exception:
+        current = []
+    if not current:
+        return False
+    pool = list(current)
+    main = getattr(product, "image_url", None)
+    if main and image_identity_key(main) not in {image_identity_key(u) for u in pool}:
+        pool.append(main)
+    ordered = reorder_front_first(dedupe_images(pool))
+    if not ordered:
+        return False
+    changed = ordered != current or main != ordered[0]
+    if changed:
+        product.images = json.dumps(ordered)
+        product.image_url = ordered[0]
+    return changed
+
+
+async def reorder_all_stored_images(db, dry_run: bool = False) -> int:
+    """Script helper: reorder every product's stored gallery (front shot first). Returns how many products changed; commits unless dry_run."""
+    from sqlalchemy import select
+    from app.models.product import Product
+    changed = 0
+    for product in (await db.execute(select(Product))).scalars():
+        if reorder_stored_product_images(product):
+            changed += 1
+    if changed and not dry_run:
+        await db.commit()
+    return changed
 
 
 def expand_and_prioritize_images(candidates: List[str]) -> List[str]:
     """
     Takes candidate image URLs, upgrades them to full resolution, deduplicates,
-    and intelligently re-orders them so that the primary front / hero shot appears first.
-    For Newegg: detects -01.jpg / -02.jpg series and prioritizes the front product shot (-02.jpg).
+    and re-orders them so that the primary front / hero shot appears first
+    (Newegg -02 front; back/nutrition/spec/barcode images last; otherwise the given order is kept for ties).
     """
     if not candidates:
         return []
 
-    upgraded_candidates = []
-    seen = set()
+    upgraded_candidates = dedupe_images([upgrade_cdn_image_url(c) for c in candidates if c and isinstance(c, str)])
+    upgraded_candidates = [u for u in upgraded_candidates if is_valid_product_image_url(u)]
 
-    for c in candidates:
-        if not c or not isinstance(c, str):
-            continue
-        up = upgrade_cdn_image_url(c)
-        if is_valid_product_image_url(up) and up not in seen:
-            seen.add(up)
-            upgraded_candidates.append(up)
+    if any(_newegg_rank(u) != 9 for u in upgraded_candidates):
+        return sorted(upgraded_candidates, key=_newegg_rank)
+    if any(_WEAK_IMAGE_HINTS.search(urllib.parse.unquote(u).lower()) or _FRONT_IMAGE_HINTS.search(urllib.parse.unquote(u).lower()) for u in upgraded_candidates):
+        return reorder_front_first(upgraded_candidates)
+    return upgraded_candidates
 
-    final_list = []
-    for url in upgraded_candidates:
-        # Check for Newegg image sequence pattern: e.g. 19-113-793-01.jpg
-        newegg_m = re.search(r"(https://c1\.neweggimages\.com/productimage/nb640/\d+-\d+-\d+-)(\d{2})\.jpg", url, re.I)
-        if newegg_m:
-            prefix = newegg_m.group(1)
-            # -02.jpg is the front hero box shot, -03 is 3D perspective, -04 is side, -01 is back specs
-            preferred_order = ["02", "03", "04", "01"]
-            for idx in preferred_order:
-                candidate_url = f"{prefix}{idx}.jpg"
-                if candidate_url not in final_list:
-                    final_list.append(candidate_url)
-            continue
 
-        if url not in final_list:
-            final_list.append(url)
+def _compact(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (text or "").lower())
 
-    return final_list
 
+def _fallback_matches_product(haystack: str, title: str, brand: Optional[str] = None) -> bool:
+    """A search-result picture is accepted only when its address / caption names the product: the brand (if known) and a model code, or most of the title's key words."""
+    hay = _compact(haystack)
+    if brand and _compact(brand) and _compact(brand) not in hay:
+        return False
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-]*", re.sub(r"[,|(\[].*?[)\]]", " ", title or ""))
+    models = [_compact(w) for w in words if re.search(r"\d", w) and re.search(r"[A-Za-z]", w) and len(_compact(w)) >= 3]
+    if models:
+        return any(m in hay for m in models)
+    sig = [_compact(w) for w in words if len(_compact(w)) >= 4][:5]
+    if not sig:
+        return False
+    return sum(1 for w in sig if w in hay) >= max(2, (len(sig) + 1) // 2)
+
+
+async def resolve_fallback_product_image(title: str, brand: Optional[str] = None) -> Optional[str]:
+    """
+    When scraping a product page yields no valid product image, queries Yahoo image search
+    via curl_cffi with Chrome fingerprinting to retrieve an authentic high-resolution
+    product photo from retailer CDNs or manufacturer websites matching the title and brand.
+    """
+    if not title:
+        return None
+    try:
+        from curl_cffi.requests import AsyncSession
+        from app.scraper.browser_identity import CHROME_TARGET
+        
+        clean_title = re.sub(r'[,|(\[].*?[)\]]', ' ', title).strip()
+        tokens = clean_title.split()[:7]
+        query = " ".join(tokens)
+        if brand and brand.lower() not in query.lower():
+            query = f"{brand} {query}"
+
+        url = f"https://images.search.yahoo.com/search/images?p={urllib.parse.quote(query)}"
+        async with AsyncSession(impersonate=CHROME_TARGET) as s:
+            resp = await s.get(url, timeout=6)
+            if resp.status_code == 200 and resp.text:
+                raw_matches = re.findall(r'imgurl=([^&"\']+)', resp.text)
+                for raw in raw_matches:
+                    img = urllib.parse.unquote(raw)
+                    if is_valid_product_image_url(img):
+                        pos = resp.text.find(raw)
+                        context = urllib.parse.unquote(resp.text[pos:pos + 900]) if pos >= 0 else ""
+                        if _fallback_matches_product(f"{img} {context}", title, brand):
+                            return upgrade_cdn_image_url(img)
+    except Exception as e:
+        logger.debug(f"[Fallback Image Error] title '{title[:50]}': {e}")
+    return None

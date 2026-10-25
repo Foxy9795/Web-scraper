@@ -6,6 +6,23 @@ from app.scraper.jsonld_extractor import extract_schema_jsonld
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
+_OTHER_OFFER_BOXES = "#buybox-see-all-buying-choices, #olpLinkWidget_feature_div, #olp_feature_div, #mbc, #usedBuySection, .olp-text-box, #outOfStockBuyBox_feature_div"
+_OTHER_OFFER_RE = re.compile(r"(?:options?|offers?)[^0-9]{0,30}?(?:new|used)?[^0-9]{0,12}?([₹£€$]|Rs\.?|INR|USD|GBP|EUR)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.I)
+
+
+def third_party_offer_price(soup) -> Optional[float]:
+    """A "N options from X" / "1 option New X" line next to an unavailable buy box: another seller's offer, stored apart from the listing's own price.
+    Read only from the buy-choices containers, never from the page text."""
+    for el in soup.select(_OTHER_OFFER_BOXES):
+        text = el.get_text(" ", strip=True)
+        m = _OTHER_OFFER_RE.search(text)
+        if m:
+            value = parse_numeric_price(m.group(2))
+            if value and value > 0:
+                return value
+    return None
+
+
 class AmazonUSParser(StoreParser):
     def matches_domain(self, domain_or_url: str) -> bool:
         d = extract_domain(domain_or_url)
@@ -51,7 +68,6 @@ class AmazonUSParser(StoreParser):
         oos_keywords = [
             "currently unavailable", "out of stock", "temporarily out of stock",
             "available from these sellers", "we don't know when or if this item will be back in stock",
-            "cannot be shipped to your selected delivery location", "no featured offers available",
             "derzeit nicht verfügbar", "nicht auf lager", "momentan nicht verfügbar", "nicht lieferbar",
             "wir wissen nicht, wann oder ob dieser artikel wieder vorrätig sein wird", "zur zeit nicht verfügbar",
             "ausverkauft", "dieser artikel ist nicht verfügbar", "nicht verfügbar", "actuellement indisponible",
@@ -64,7 +80,13 @@ class AmazonUSParser(StoreParser):
             if any(k in avail_text for k in oos_keywords):
                 is_unavailable = True
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        from app.scraper.ship_signals import location_notice_state, location_used_from_soup, third_party_only
+        ships_to, no_offer = location_notice_state(soup)
+        location_notice = ships_to is False or no_offer
+        oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
+        if oos_box is not None and (not location_notice or re.search(r"currently unavailable|out of stock|back in stock", oos_box.get_text(" ", strip=True), re.I)):
+            is_unavailable = True
+        if third_party_only(soup):
             is_unavailable = True
 
         body_sample = soup.get_text(separator=" ").lower()
@@ -79,6 +101,11 @@ class AmazonUSParser(StoreParser):
             return None
         title = title_el.get_text(strip=True)
 
+        if location_notice and not is_unavailable:
+            # The page only says where it was rendered for (cannot be shipped there / no featured offer): that is recorded, stock stays unknown, nothing is priced.
+            return ScrapedData(title=title, price=None, original_price=None, currency="USD", url=url, store_domain="amazon.com", resolution_layer="layer2_amazon_dom",
+                               ships_to_location=False if ships_to is False else None, location_used=location_used_from_soup(soup))
+
         if is_unavailable:
             return ScrapedData(
                 title=title,
@@ -88,7 +115,9 @@ class AmazonUSParser(StoreParser):
                 in_stock=False,
                 url=url,
                 store_domain="amazon.com",
-                resolution_layer="layer2_amazon_us_dom"
+                resolution_layer="layer2_amazon_us_dom",
+                other_offer_price=third_party_offer_price(soup),
+                availability_detail="third_party_only" if third_party_offer_price(soup) else None,
             )
 
         # Price & List Price (scoped strictly to buybox, avoiding carousels/accessories)
@@ -162,8 +191,6 @@ class AmazonUSParser(StoreParser):
                 "temporarily out of stock",
                 "available from these sellers",
                 "we don't know when or if this item will be back in stock",
-                "cannot be shipped to your selected delivery location",
-                "no featured offers available",
                 # German
                 "derzeit nicht verfügbar",
                 "nicht auf lager",
@@ -193,11 +220,11 @@ class AmazonUSParser(StoreParser):
             ]):
                 in_stock = False
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        if oos_box is not None and (not location_notice or re.search(r"currently unavailable|out of stock|back in stock", oos_box.get_text(" ", strip=True), re.I)):
             in_stock = False
 
         has_cart_button = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
-        if not price and not has_cart_button:
+        if not price and not has_cart_button and not location_notice:
             in_stock = False
 
         if not in_stock:
@@ -207,6 +234,8 @@ class AmazonUSParser(StoreParser):
                 original_price=original_price,
                 currency="USD",
                 in_stock=False,
+                other_offer_price=third_party_offer_price(soup),
+                availability_detail="third_party_only" if third_party_offer_price(soup) else None,
                 rating=rating,
                 review_count=review_count,
                 image_url=image_url,

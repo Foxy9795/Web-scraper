@@ -89,9 +89,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => router.push("/groups"),
       },
       {
+        id: "nav-deals",
+        title: "New arrivals",
+        subtitle: "Products stores just published that you are not tracking yet",
+        category: "Navigation",
+        icon: Flame,
+        action: () => router.push("/new-arrivals"),
+      },
+      {
         id: "nav-stores",
-        title: "Stores",
-        subtitle: "The stores PriceHound reads prices from",
+        title: "850+ Store Directory",
+        subtitle: "Browse verified US, Indian, and Global retailers",
         category: "Navigation",
         icon: StoreIcon,
         action: () => router.push("/stores"),
@@ -193,7 +201,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       .map((p) => ({
         id: `product-${p.id}`,
         title: p.title,
-        subtitle: `${p.category} • ${p.store_count} stores • Best: ${p.best_price ? `${currencySymbol}${p.best_price.toLocaleString()}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toLocaleString()}` : "N/A"}`,
+        subtitle: `${p.category} • ${p.store_count} ${p.store_count === 1 ? "store" : "stores"} • Best: ${p.best_price ? `${currencySymbol}${p.best_price.toLocaleString()}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toLocaleString()}` : "N/A"}`,
         category: "Catalog Products",
         icon: ShoppingBag,
         action: () => router.push(`/products/${p.id}`),
@@ -332,7 +340,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search products, stores, currencies, themes, pages"
+              placeholder="Search products, 850+ stores, currencies, themes, routes..."
               className="w-full bg-transparent text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none font-medium"
             />
             {query && (

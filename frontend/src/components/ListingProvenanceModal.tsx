@@ -1,5 +1,7 @@
 "use client";
 
+import { OpenStoreButton } from "@/components/OpenStoreButton";
+import { needsOwnerBrowser } from "@/lib/listingStatus";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl } from "@/lib/api";
@@ -46,16 +48,10 @@ export function ListingProvenanceModal({
     if (src === "manual_override") return { score: 90, label: "Manual Verified", color: "text-amber-400" };
     if (src === "stale") return { score: 65, label: "Cached (Stale)", color: "text-zinc-400" };
 
-    let baseScore = 95;
-    if (selectedListing.last_scraped_at) {
-      const hoursAgo = (openedAt - new Date(selectedListing.last_scraped_at).getTime()) / (1000 * 60 * 60);
-      if (hoursAgo < 1) baseScore = 99;
-      else if (hoursAgo < 6) baseScore = 96;
-      else if (hoursAgo < 24) baseScore = 92;
-      else if (hoursAgo < 72) baseScore = 85;
-      else baseScore = 75;
-    }
-    return { score: baseScore, label: `${baseScore}% Telemetry Confidence`, color: "text-emerald-400" };
+    // No invented percentage: how fresh the reading is is the honest signal.
+    const hoursAgo = selectedListing.last_scraped_at ? (openedAt - new Date(selectedListing.last_scraped_at).getTime()) / (1000 * 60 * 60) : null;
+    const label = hoursAgo === null ? "Read from the store" : hoursAgo < 1 ? "Read less than an hour ago" : hoursAgo < 48 ? `Read ${Math.round(hoursAgo)} hours ago` : `Read ${Math.round(hoursAgo / 24)} days ago`;
+    return { score: 0, label, color: hoursAgo !== null && hoursAgo > 72 ? "text-amber-400" : "text-emerald-400" };
   };
 
   const confidence = calculateConfidence();
@@ -248,16 +244,16 @@ export function ListingProvenanceModal({
             <div className="space-y-2.5 text-xs border-t border-white/5 pt-4 mb-6">
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-cyan-400" /> Retailer Feed:
+                  <Layers className="w-3.5 h-3.5 text-cyan-400" /> Read by:
                 </span>
                 <span className="font-mono text-[11px] text-white">
-                  {selectedListing.scrape_layer_used ? `Scraped via ${selectedListing.scrape_layer_used}` : "Not scraped yet"}
+                  {selectedListing.scrape_layer_used || "not recorded"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-zinc-300">
                 <span className="text-zinc-500 flex items-center gap-1.5">
-                  <ShieldCheck className={`w-3.5 h-3.5 ${confidence.color}`} /> Price Confidence:
+                  <ShieldCheck className={`w-3.5 h-3.5 ${confidence.color}`} /> Freshness:
                 </span>
                 <span className={`font-bold font-mono text-xs ${confidence.color}`}>
                   {confidence.label}
@@ -294,16 +290,16 @@ export function ListingProvenanceModal({
               >
                 Close
               </button>
-              <a
-                href={cleanStoreUrl(selectedListing.url)}
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-                className={`apple-button flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary} shadow-lg shadow-emerald-500/20`}
+              <OpenStoreButton
+                listingId={selectedListing.id}
+                url={selectedListing.url}
+                storeName={selectedListing.store_name}
+                readInBrowser={needsOwnerBrowser(selectedListing)}
+                className={`apple-button gap-2 px-6 min-h-10 ${themeConfig.buttonPrimary} shadow-lg shadow-emerald-500/20 font-bold`}
               >
                 <span>Visit {selectedListing.store_name} Store</span>
-                <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" />
-              </a>
+                <ExternalLink className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+              </OpenStoreButton>
             </div>
           </motion.div>
         </motion.div>

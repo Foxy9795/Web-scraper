@@ -56,6 +56,11 @@ _HUMAN_CHECK_TITLE = re.compile(
     r"request unsuccessful|checking your browser|please verify you|one more step|you have been blocked|unusual traffic")
 
 
+def _has_priced_product(html: str) -> bool:
+    from app.scraper.page_type import has_priced_product_jsonld
+    return has_priced_product_jsonld(html)
+
+
 def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict] = None) -> bool:
     """
     Detects whether the returned HTML is an anti-bot challenge / captcha / block page.
@@ -72,7 +77,7 @@ def is_challenge_page(html: str, status_code: int = 200, headers: Optional[dict]
 
     html_lower = html.lower()
     is_large_page = len(html) > 10000
-    if len(html) < 60000:
+    if len(html) < 60000 or not _has_priced_product(html):
         # Interstitials that announce themselves in the title (seen on Coolblue, Digitec, Galaxus, Newegg, Dr. Martens, COS in measured runs): they were being read as
         # "a real page with no price", which hid the wall and let the browser tier count them toward its stop rule.
         title = re.search(r"<title[^>]*>(.*?)</title>", html_lower, re.S)
@@ -185,3 +190,54 @@ def _extract_keywords_from_url(url: str) -> str:
     cleaned = re.sub(r"\b(REG|reg|SKU|sku|product|prod)\b", "", cleaned, flags=re.IGNORECASE)
 
     return cleaned.strip()
+
+
+# Statuses a store (or the tool's navigation) may report on a page that nevertheless rendered a complete product page.
+RENDERED_DESPITE_STATUS = (403, 503)
+
+
+def rendered_product_despite_status(html: str, status: int) -> bool:
+    """
+    True when a browser tool reported an error status but handed back a large page whose own JSON-LD declares a priced Product and that is not a
+    challenge page. Such a body is a rendered product page (BarkBox), so `_read` must not discard it as an error page. A real challenge/maintenance body
+    never carries priced Product JSON-LD, so it stays discarded; which product the page is about is still decided by the redirect check and the trust gate.
+    """
+    from app.scraper.response_classifier import is_rich_priced_product_page   # local import: response_classifier does not import this module, keep it that way
+    return status in RENDERED_DESPITE_STATUS and is_rich_priced_product_page(html) and not is_challenge_page(html)
+
+
+_CANONICAL_RE = re.compile(r"""<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']+)["']|<link[^>]+href=["']([^"']+)["'][^>]*rel=["']canonical["']""", re.I)
+_OG_URL_RE = re.compile(r"""<meta[^>]+property=["']og:url["'][^>]*content=["']([^"']+)["']""", re.I)
+
+
+def _site_key(host: str) -> str:
+    from app.scraper.trust import registrable_site
+    return registrable_site((host or "").lower().removeprefix("www."))
+
+
+def _slug_tokens(path: str) -> set:
+    last = [seg for seg in (path or "").strip("/").split("/") if seg][-1:] or [""]
+    return {tok for tok in re.split(r"[^a-z0-9]+", last[0].lower().rsplit(".", 1)[0]) if len(tok) >= 3 or tok.isdigit()}
+
+
+def canonical_points_elsewhere(html: str, url: str) -> bool:
+    """
+    True when the page names a canonical address on ANOTHER site whose last path segment shares nothing with the requested product's: the store redirected this product
+    to a different site's page. The same slug on a sister site (jbl.com/1046.html -> harmanaudio.com/1046.html) is the same product and is kept.
+    """
+    if not html or not url:
+        return False
+    head = html[:200_000]
+    m = _CANONICAL_RE.search(head) or _OG_URL_RE.search(head)
+    if not m:
+        return False
+    canonical = next((g for g in m.groups() if g), "")
+    try:
+        c, u = urlparse(canonical), urlparse(url)
+    except ValueError:
+        return False
+    if not c.netloc or not u.netloc:
+        return False
+    if _site_key(c.netloc) == _site_key(u.netloc):
+        return False
+    return not (_slug_tokens(c.path) & _slug_tokens(u.path))

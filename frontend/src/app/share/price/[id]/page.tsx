@@ -19,9 +19,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       const bestPrice = product.best_price ? `$${product.best_price.toFixed(2)}` : "Live Price";
       return {
         title: `${product.title} Price History & Lowest Deal | PriceHound`,
-        description: `Verified 90-day price history, multi-store comparison, and deal ratings for ${product.title}. Current best price: ${bestPrice}`,
+        description: `The recorded price history and store prices for ${product.title}. Current best price: ${bestPrice}`,
         openGraph: {
-          title: `${product.title} — Verified Price History | PriceHound`,
+          title: `${product.title} — Price history | PriceHound`,
           description: `Track real historical prices and avoid inflated sales. Current best: ${bestPrice}`,
           images: product.image_url ? [{ url: product.image_url }] : [],
           type: "website",
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         twitter: {
           card: "summary_large_image",
           title: `${product.title} — Live Price History`,
-          description: `Current best price: ${bestPrice}. 90-day verified history with zero mock data.`,
+          description: `Current best price: ${bestPrice}. Price history as recorded by PriceHound.`,
           images: product.image_url ? [product.image_url] : [],
         },
       };
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: "Public Price History | PriceHound",
-    description: "Verified 90-day price history and multi-store deal ratings.",
+    description: "Recorded price history and store prices.",
   };
 }
 

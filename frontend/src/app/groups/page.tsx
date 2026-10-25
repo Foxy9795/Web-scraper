@@ -171,7 +171,7 @@ export default function GroupsPage() {
                 <h3 className="text-base font-bold text-white tracking-tight">Smart Auto-Group Suggestions</h3>
               </div>
               <span className="text-[10px] uppercase font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                AI Similarity Engine
+                Similar products
               </span>
             </div>
 
@@ -186,7 +186,7 @@ export default function GroupsPage() {
                       <span className="text-2xl">{sug.icon}</span>
                       <div>
                         <h4 className="text-xs font-bold text-white">{sug.name}</h4>
-                        <span className="text-[10px] text-zinc-400">{sug.product_count} items detected</span>
+                        <span className="text-[10px] text-zinc-400">{sug.product_count} {sug.product_count === 1 ? "item" : "items"} found</span>
                       </div>
                     </div>
                     <p className="text-xs text-zinc-400 line-clamp-2 mb-3">{sug.description}</p>
@@ -244,11 +244,11 @@ export default function GroupsPage() {
               📦
             </div>
             <h3 className="text-base font-bold text-white">
-              {!isAuthenticated ? "Sign In to Access Your Saved Bundles" : "No Project Bundles Found"}
+              {!isAuthenticated ? "No Project Bundles Yet" : "No Project Bundles Found"}
             </h3>
             <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
               {!isAuthenticated
-                ? "Sign in to group products into bundles, see the basket price across stores, and keep your bundles between visits."
+                ? "Sign in to track split-cart prices across 850+ stores, monitor budget health, and sync your project builds."
                 : "Create your first project bundle to group products together and track multi-store basket prices."}
             </p>
             <div className="flex items-center justify-center gap-3">

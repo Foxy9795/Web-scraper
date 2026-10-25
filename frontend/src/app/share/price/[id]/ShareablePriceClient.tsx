@@ -68,7 +68,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
       <div className="min-h-screen bg-black text-zinc-100 flex items-center justify-center p-4">
         <div className="text-center space-y-4">
           <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-sm text-zinc-400 font-medium">Loading verified price history...</p>
+          <p className="text-sm text-zinc-400 font-medium">Loading price history...</p>
         </div>
       </div>
     );
@@ -91,7 +91,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
   const dealRating = bestListing?.deal_metrics?.deal_rating || "FAIR_PRICE";
   const isAllTimeLow = bestListing?.deal_metrics?.is_all_time_low || false;
   const historicalLow = bestListing?.deal_metrics?.historical_low_90d;
-  const confidenceLabel = bestListing?.deal_metrics?.confidence_label || "Verified Scrape Data";
+  const confidenceLabel = bestListing?.deal_metrics?.confidence_label || "Price read from the store";
 
   return (
     <div className="min-h-screen bg-black text-zinc-100 py-10 px-4 sm:px-6 lg:px-8 selection:bg-sky-500 selection:text-white">
@@ -117,7 +117,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
               {copied ? "Link Copied!" : "Share Chart"}
             </button>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-xs font-semibold text-sky-400">
-              <span>🐕</span> PriceHound Verified
+              <span>🐕</span> PriceHound
             </div>
           </div>
         </div>
@@ -182,7 +182,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
 
               <div className="flex items-center gap-2 text-xs text-zinc-400 pt-2">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>{confidenceLabel} • Authenticated with Zero Mock Data</span>
+                <span>{confidenceLabel}</span>
               </div>
 
               <div className="pt-2 flex flex-wrap gap-3">
@@ -217,7 +217,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <TrendingDown className="w-5 h-5 text-sky-400" />
-              90-Day Verified Price History
+              Price history
             </h2>
             <span className="text-xs text-zinc-400">Currency: {currency}</span>
           </div>
@@ -272,7 +272,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
         {/* Footer Portfolio / CTA */}
         <div className="text-center py-6 space-y-2">
           <p className="text-xs text-zinc-400 font-medium">
-            Powered by <strong>PriceHound Gen 6</strong> — Autonomous Multi-Store Price Intelligence & Anti-Profiling Platform.
+            Powered by <strong>PriceHound Gen 6</strong> — Multi-Store Price Tracking Platform.
           </p>
           <Link href="/" className="text-xs text-sky-400 hover:underline font-semibold">
             Track any product across 850+ stores for free →

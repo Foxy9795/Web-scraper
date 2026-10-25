@@ -1,0 +1,861 @@
+{
+ "adorama.com": {
+  "robots": 200,
+  "home": [
+   403,
+   774,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.adorama.com/UnifySiteMaps/Category.xml",
+   "https://www.adorama.com/UnifySiteMaps/Brand.xml",
+   "https://www.adorama.com/UnifySiteMaps/BrandCategoryListing.xml",
+   "https://www.adorama.com/gcssitemaps/Products1.xml"
+  ],
+  "sm_status": [
+   200,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.adorama.com",
+   "https://www.adorama.com/l/Audio",
+   "https://www.adorama.com/l/Audio/Audio-Bags-and-Cases",
+   "https://www.adorama.com/l/Audio/Audio-Bags-and-Cases/Audio-Organizer-Bags",
+   "https://www.adorama.com/l/Audio/Audio-Bags-and-Cases/DJ-Equipment-Cases",
+   "https://www.adorama.com/l/Audio/Audio-Bags-and-Cases/Microphone-Cases",
+   "https://www.adorama.com/brands/1-Beyond",
+   "https://www.adorama.com/brands/16x9"
+  ]
+ },
+ "allegro.pl": {
+  "robots": 200,
+  "home": [
+   403,
+   780,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "ao.com": {
+  "robots": 200,
+  "home": [
+   403,
+   5970,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [
+   "https://ao.com/sitemaps/ContentSitemap.xml",
+   "https://ao.com/sitemaps/lister/toc.xml",
+   "https://ao.com/sitemaps/product/toc.xml"
+  ],
+  "sm_status": [
+   403,
+   403,
+   403
+  ],
+  "sample_locs": []
+ },
+ "autozone.com": {
+  "robots": 200,
+  "home": [
+   403,
+   850,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.autozone.com/sitemap_index.xml"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ },
+ "backcountry.com": {
+  "robots": 404,
+  "home": [
+   404,
+   0,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "barkbox.com": {
+  "robots": 200,
+  "home": [
+   200,
+   580737,
+   []
+  ],
+  "sitemaps": [
+   "https://www.barkbox.com/sitemap.xml"
+  ],
+  "sm_status": [
+   200
+  ],
+  "sample_locs": [
+   "https://www.barkbox.com",
+   "https://www.barkbox.com/affiliate",
+   "https://www.barkbox.com/brightdental",
+   "https://www.barkbox.com/brightdental/contact-us",
+   "https://www.barkbox.com/contact-us",
+   "https://www.barkbox.com/gift"
+  ]
+ },
+ "bergdorfgoodman.com": {
+  "robots": 200,
+  "home": [
+   403,
+   782,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.bergdorfgoodman.com/sitemap.xml",
+   "https://www.bergdorfgoodman.com/filtered_plp_sitemap.xml"
+  ],
+  "sm_status": [
+   403,
+   403
+  ],
+  "sample_locs": []
+ },
+ "biglots.com": {
+  "robots": 403,
+  "home": [
+   403,
+   369,
+   [
+    "denied"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "brooksbrothers.com": {
+  "robots": 200,
+  "home": [
+   200,
+   1903968,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "build.com": {
+  "robots": 200,
+  "home": [
+   200,
+   2495,
+   [
+    "akamai"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.fergusonhome.com/sitemap_article_index.xml",
+   "https://www.fergusonhome.com/sitemap_category_index.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily_index.xml"
+  ],
+  "sm_status": [
+   200,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.fergusonhome.com/sitemap_article1.xml",
+   "https://www.fergusonhome.com/sitemap_category1.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily1.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily2.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily3.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily4.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily5.xml",
+   "https://www.fergusonhome.com/sitemap_productfamily6.xml"
+  ]
+ },
+ "centrecom.com.au": {
+  "robots": 405,
+  "home": [
+   405,
+   2113,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "coolblue.nl": {
+  "robots": 405,
+  "home": [
+   405,
+   2416,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "crutchfield.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5932,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "cvs.com": {
+  "robots": 403,
+  "home": [
+   403,
+   363,
+   [
+    "denied"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "cyberport.de": {
+  "robots": 403,
+  "home": [
+   403,
+   5950,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "darty.com": {
+  "robots": 403,
+  "home": [
+   403,
+   70109,
+   [
+    "akamai"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "deichmann.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5046,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "elektra.mx": {
+  "robots": 403,
+  "home": [
+   0,
+   118,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "famousfootwear.com": {
+  "robots": 200,
+  "home": [
+   403,
+   96236,
+   []
+  ],
+  "sitemaps": [
+   "https://www.famousfootwear.com/sitemap.xml"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ },
+ "flightclub.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5828,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "helixsleep.com": {
+  "robots": 404,
+  "home": [
+   200,
+   787637,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "hoka.com": {
+  "robots": 200,
+  "home": [
+   403,
+   1132,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.hoka.com/sitemap_index_all.xml",
+   "https://www.hoka.com/on/demandware.static/Sites-HOKA-US-Site/Sites/en_US/hoka-us/en_US-hreflang.xml",
+   "https://www.hoka.com/on/demandware.static/Sites-HOKA-CA-Site/Sites/en_CA/hoka-ca/en_CA-hreflang.xml",
+   "https://www.hoka.com/on/demandware.static/Sites-HOKA-EMEA-Site/Sites/de_AT/hoka-emea/de_AT-hreflang.xml"
+  ],
+  "sm_status": [
+   403,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.hoka.com/en/us/",
+   "https://www.hoka.com/en/us/womens-everyday-running-gear/clifton-11/1176573.html",
+   "https://www.hoka.com/en/us/womens-everyday-running-shoes/bondi-9/1162012.html",
+   "https://www.hoka.com/en/us/mens-everyday-running-gear/clifton-11/1176572.html",
+   "https://www.hoka.com/en/us/womens-everyday-running-shoes/gaviota-6/1171933.html",
+   "https://www.hoka.com/en/us/womens-road/clifton-pro/1176530.html",
+   "https://www.hoka.com/en/ca/",
+   "https://www.hoka.com/en/ca/womens-everyday-running-shoes/clifton-11/1176573.html"
+  ]
+ },
+ "hornbach.de": {
+  "robots": 406,
+  "home": [
+   406,
+   2955,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "jumia.com": {
+  "robots": 403,
+  "home": [
+   403,
+   6011,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "keh.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5840,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "klipsch.com": {
+  "robots": 200,
+  "home": [
+   200,
+   163866,
+   []
+  ],
+  "sitemaps": [
+   "https://www.klipsch.com/sitemap.xml"
+  ],
+  "sm_status": [
+   200
+  ],
+  "sample_locs": [
+   "https://www.klipsch.com/",
+   "https://www.klipsch.com/2019-true-earphones-pre-order-notification-sign-up/",
+   "https://www.klipsch.com/2021/",
+   "https://www.klipsch.com/65/",
+   "https://www.klipsch.com/75th-anniversary-gear-shop/",
+   "https://www.klipsch.com/__home__/"
+  ]
+ },
+ "laredoute.fr": {
+  "robots": 200,
+  "home": [
+   403,
+   651664,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "loft.co.jp": {
+  "robots": 200,
+  "home": [
+   200,
+   37109,
+   []
+  ],
+  "sitemaps": [
+   "https://www.loft.co.jp/sitemap.xml",
+   "https://www.loft.co.jp/shop_assets/Sitemap_index.xml"
+  ],
+  "sm_status": [
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.loft.co.jp/",
+   "https://www.loft.co.jp/news/",
+   "https://www.loft.co.jp/shop_list/",
+   "https://www.loft.co.jp/contact/contact_question.html",
+   "https://www.loft.co.jp/company/",
+   "https://www.loft.co.jp/lp/recruitment/",
+   "https://www.loft.co.jp/shop_assets/Sitemap_1.xml.gz",
+   "https://www.loft.co.jp/shop_assets/Sitemap_2.xml.gz"
+  ]
+ },
+ "magazineluiza.com.br": {
+  "robots": 200,
+  "home": [
+   403,
+   1225,
+   [
+    "akamai"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "maisonsdumonde.com": {
+  "robots": 200,
+  "home": [
+   403,
+   778,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.maisonsdumonde.com/AT/de/sitemap_index.xml",
+   "https://www.maisonsdumonde.com/BE/fr/sitemap_index.xml",
+   "https://www.maisonsdumonde.com/BE/nl/sitemap_index.xml",
+   "https://www.maisonsdumonde.com/CH/de/sitemap_index.xml"
+  ],
+  "sm_status": [
+   403,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.maisonsdumonde.com/BE/fr/sitemap-category.xml",
+   "https://www.maisonsdumonde.com/BE/fr/sitemap-virtual-category.xml",
+   "https://www.maisonsdumonde.com/BE/fr/sitemap-openfacet.xml",
+   "https://www.maisonsdumonde.com/BE/fr/sitemap-product-mdm.xml",
+   "https://www.maisonsdumonde.com/BE/nl/sitemap-category.xml",
+   "https://www.maisonsdumonde.com/BE/nl/sitemap-openfacet.xml",
+   "https://www.maisonsdumonde.com/BE/nl/sitemap-product-mdm.xml"
+  ]
+ },
+ "mall.cz": {
+  "robots": 403,
+  "home": [
+   403,
+   801,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "massimodutti.com": {
+  "robots": 200,
+  "home": [
+   200,
+   2155,
+   []
+  ],
+  "sitemaps": [
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-index-home-categories-md.xml",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-index-products-md.xml",
+   "https://www.massimodutti.cn/3/info/sitemaps/sitemap-home-categories-md-cn-0.xml.gz",
+   "https://www.massimodutti.cn/3/info/sitemaps/sitemap-products-md-cn-0.xml.gz"
+  ],
+  "sm_status": [
+   200,
+   200,
+   523
+  ],
+  "sample_locs": [
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-th-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-do-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-il-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-ua-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-kr-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-home-categories-md-co-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-products-md-th-0.xml.gz",
+   "https://www.massimodutti.com/3/info/sitemaps/sitemap-products-md-iq-0.xml.gz"
+  ]
+ },
+ "mediamarkt.de": {
+  "robots": 403,
+  "home": [
+   403,
+   5973,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "mediamarkt.es": {
+  "robots": 403,
+  "home": [
+   403,
+   5951,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "microcenter.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5932,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "neimanmarcus.com": {
+  "robots": 200,
+  "home": [
+   403,
+   779,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.neimanmarcus.com/sitemap.xml"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ },
+ "net-a-porter.com": {
+  "robots": 200,
+  "home": [
+   200,
+   2618,
+   [
+    "akamai"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.net-a-porter.com/sitemap.xml",
+   "https://www.net-a-porter.com/sitemap_en-pl.xml",
+   "https://www.net-a-porter.com/sitemap_en-dk.xml",
+   "https://www.net-a-porter.com/sitemap_en-no.xml"
+  ],
+  "sm_status": [
+   200,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.net-a-porter.com/sitemap_en-ad.xml",
+   "https://www.net-a-porter.com/sitemap_en-ae.xml",
+   "https://www.net-a-porter.com/sitemap_en-at.xml",
+   "https://www.net-a-porter.com/sitemap_en-au.xml",
+   "https://www.net-a-porter.com/sitemap_en-be.xml",
+   "https://www.net-a-porter.com/sitemap_en-bh.xml",
+   "https://www.net-a-porter.com/sitemap_en-pl_homepage.xml",
+   "https://www.net-a-porter.com/porter_sitemap_nap-en-pl.xml"
+  ]
+ },
+ "nflshop.com": {
+  "robots": 200,
+  "home": [
+   403,
+   598,
+   [
+    "denied"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.nflshop.com/bot_www_nflshop_com_sitemap_index.xml"
+  ],
+  "sm_status": [
+   200
+  ],
+  "sample_locs": [
+   "https://www.nflshop.com/bot_www_nflshop_com.xml"
+  ]
+ },
+ "officeworks.com.au": {
+  "robots": 405,
+  "home": [
+   405,
+   2125,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "oreillyauto.com": {
+  "robots": 200,
+  "home": [
+   200,
+   71957,
+   []
+  ],
+  "sitemaps": [
+   "https://www.oreillyauto.com/sitemap.xml"
+  ],
+  "sm_status": [
+   200
+  ],
+  "sample_locs": [
+   "https://www.oreillyauto.com/sitemap1.xml.gz",
+   "https://www.oreillyauto.com/sitemap2.xml.gz",
+   "https://www.oreillyauto.com/sitemap3.xml.gz",
+   "https://www.oreillyauto.com/sitemap4.xml.gz",
+   "https://www.oreillyauto.com/sitemap5.xml.gz",
+   "https://www.oreillyauto.com/sitemap6.xml.gz"
+  ]
+ },
+ "overclockers.co.uk": {
+  "robots": 403,
+  "home": [
+   403,
+   5516,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "pccomponentes.com": {
+  "robots": 403,
+  "home": [
+   403,
+   6006,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "petflow.com": {
+  "robots": 403,
+  "home": [
+   403,
+   9388,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "ralphlauren.com": {
+  "robots": 200,
+  "home": [
+   403,
+   537,
+   [
+    "denied"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.ralphlauren.com/index"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ },
+ "rh.com": {
+  "robots": 403,
+  "home": [
+   403,
+   769,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "riteaid.com": {
+  "robots": 403,
+  "home": [
+   403,
+   6009,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "sallybeauty.com": {
+  "robots": 200,
+  "home": [
+   200,
+   6610,
+   [
+    "perimeterx",
+    "perimeterx",
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://stores.sallybeauty.com/sitemap/sitemap_index.xml",
+   "https://www.sallybeauty.com/sitemap_0.xml",
+   "https://www.sallybeauty.com/sitemap_index.xml"
+  ],
+  "sm_status": [
+   200,
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://stores.sallybeauty.com",
+   "https://stores.sallybeauty.com/ak/",
+   "https://stores.sallybeauty.com/al/",
+   "https://stores.sallybeauty.com/ar/",
+   "https://stores.sallybeauty.com/az/",
+   "https://stores.sallybeauty.com/ca/"
+  ]
+ },
+ "saturn.de": {
+  "robots": 403,
+  "home": [
+   403,
+   5969,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "ssense.com": {
+  "robots": 403,
+  "home": [
+   403,
+   5927,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "store.nba.com": {
+  "robots": 0,
+  "home": [
+   0,
+   120,
+   []
+  ],
+  "sitemaps": [],
+  "sample_locs": []
+ },
+ "tillys.com": {
+  "robots": 200,
+  "home": [
+   403,
+   5952,
+   [
+    "cloudflare"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.tillys.com/sitemap_index.xml"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ },
+ "vitaminshoppe.com": {
+  "robots": 200,
+  "home": [
+   403,
+   780,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.vitaminshoppe.com/blog/sitemap_index.xml",
+   "https://www.vitaminshoppe.com/sitemap.xml"
+  ],
+  "sm_status": [
+   200,
+   200
+  ],
+  "sample_locs": [
+   "https://www.vitaminshoppe.com/blog/post-sitemap.xml",
+   "https://www.vitaminshoppe.com/blog/post-sitemap2.xml",
+   "https://www.vitaminshoppe.com/blog/post-sitemap3.xml",
+   "https://www.vitaminshoppe.com/blog/page-sitemap.xml",
+   "https://www.vitaminshoppe.com/blog/category-sitemap.xml",
+   "https://www.vitaminshoppe.com/blog/author-sitemap.xml",
+   "https://www.vitaminshoppe.com/sitemap/miscellaneous.xml",
+   "https://www.vitaminshoppe.com/sitemap/facet-strength.xml"
+  ]
+ },
+ "kogan.com": {
+  "robots": 200,
+  "home": [
+   403,
+   772,
+   [
+    "captcha"
+   ]
+  ],
+  "sitemaps": [
+   "https://www.kogan.com/sitemap.xml"
+  ],
+  "sm_status": [
+   403
+  ],
+  "sample_locs": []
+ }
+}

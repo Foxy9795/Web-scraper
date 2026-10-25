@@ -1,14 +1,13 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  devIndicators: false, // the round "N" badge of `next dev`
   images: {
     unoptimized: true,
   },
   typescript: {
-    // Type checking is done in a dedicated tsc --noEmit step
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 };
 
 export default nextConfig;
-

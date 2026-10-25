@@ -16,6 +16,7 @@ os.environ["PRICEHOUND_DATA_DIR"] = _TEST_DATA_DIR
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///" + Path(_TEST_DATA_DIR, "test.db").as_posix()
 os.environ["PRICEHOUND_ENV"] = "development"
 os.environ["PRICEHOUND_ALLOW_GUEST"] = "true"
+os.environ["ENABLE_LOCAL_SLM"] = "false"   # tests never talk to a model on the developer's computer; the local-model tests switch it on themselves
 os.environ["SECRET_KEY"] = "pytest-only-secret-key-0123456789abcdef0123456789abcdef"
 # Tests must never talk to real third-party services with a developer's real credentials (cost, flakiness, leaks).
 for _name in (
@@ -37,7 +38,7 @@ from httpx import AsyncClient, ASGITransport
 # On Windows, use WindowsSelectorEventLoopPolicy to provide add_reader for curl_cffi
 if sys.platform == "win32":
     try:
-        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())
     except Exception:
         pass
 

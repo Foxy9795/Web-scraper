@@ -1,10 +1,12 @@
+import json
 import logging
+import os
 import urllib.parse
 import asyncio
 import re
 import random
 import time
-from typing import List, Dict, Any, Optional, Tuple, Set, Union
+from typing import Callable, List, Dict, Any, Optional, Tuple, Set, Union
 from bs4 import BeautifulSoup
 from curl_cffi.requests import AsyncSession
 
@@ -352,9 +354,32 @@ def _amazon_card_currency(domain: str, price_text: str) -> str:
     return infer_currency_from_domain_or_text(domain, text)
 
 
+_AMAZON_GATES: Dict[int, "asyncio.Semaphore"] = {}
+
+
+def _amazon_gate() -> "asyncio.Semaphore":
+    """At most two Amazon search pages in flight per event loop: five at once were answered with an empty page and every Amazon site came back empty."""
+    loop_id = id(asyncio.get_running_loop())
+    if loop_id not in _AMAZON_GATES:
+        _AMAZON_GATES.clear()
+        _AMAZON_GATES[loop_id] = asyncio.Semaphore(2)
+    return _AMAZON_GATES[loop_id]
+
+
 async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dict[str, Any]]:
     if not query:
         return []
+    async with _amazon_gate():
+        for attempt in range(2):
+            items = await _search_amazon_once(query, domain)
+            if items is not None:
+                return items
+            await asyncio.sleep(1.5 + attempt)      # a refused or empty page: one more try after a pause
+    return []
+
+
+async def _search_amazon_once(query: str, domain: str) -> Optional[List[Dict[str, Any]]]:
+    """The search page's cards, or None when the page was not served (so the caller may retry)."""
 
     encoded_query = urllib.parse.quote_plus(query.strip())
     search_url = f"https://www.{domain}/s?k={encoded_query}"
@@ -370,8 +395,8 @@ async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dic
     try:
         async with AsyncSession(impersonate=CHROME_TARGET, cookies=cookies) as s:
             r = await s.get(search_url, headers=headers, timeout=12, allow_redirects=True)
-            if r.status_code != 200 or not r.text:
-                return []
+            if r.status_code != 200 or not r.text or "api-services-support@amazon" in r.text[:200000]:
+                return None
 
             soup = BeautifulSoup(r.text, "lxml")
             items = []
@@ -479,7 +504,7 @@ async def search_amazon_live(query: str, domain: str = "amazon.com") -> List[Dic
             return items
     except Exception as e:
         logger.debug(f"Amazon search error for '{query}': {e}")
-        return []
+        return None
 
 
 async def search_flipkart_live(query: str) -> List[Dict[str, Any]]:
@@ -816,72 +841,338 @@ async def search_bhphoto_live(query: str) -> List[Dict[str, Any]]:
         return []
 
 # ── Stores' own public search endpoints (first-party, normal requests) ────────────────────────────────────────────────
-_PLATFORM_SEARCH_ABSENT: Dict[str, float] = {}   # domain -> time of a "no such endpoint" answer
+_PLATFORM_SEARCH_ABSENT: Dict[str, float] = {}   # domain -> time of a "no such endpoint" (404 / 410) answer
 _PLATFORM_SEARCH_TTL = 6 * 3600.0
+
+# ── Persisted capability map: which kind of store each domain is, so only the matching endpoint is probed ─────────────
+STORE_CAPABILITY_TTL_SECONDS = 7 * 86400.0
+_CAPABILITY_WALLED_TTL_SECONDS = 86400.0           # a 403 wall is re-checked daily: it is often a passing rate limit
+STORE_PLATFORMS = ("shopify", "woo", "magento", "html", "js_only", "walled")
+_CAPS: Optional[Dict[str, Dict[str, Any]]] = None
+_CAPS_DIRTY = False
+_CAPS_PATH_OVERRIDE: Optional[str] = None
+
+
+def _caps_path() -> str:
+    if _CAPS_PATH_OVERRIDE:
+        return _CAPS_PATH_OVERRIDE
+    from app.core.config import settings
+    return settings.data_path("store_capabilities.json")
+
+
+def _caps_load() -> Dict[str, Dict[str, Any]]:
+    global _CAPS
+    if _CAPS is None:
+        _CAPS = {}
+        try:
+            with open(_caps_path(), "r", encoding="utf-8") as fh:
+                raw = json.load(fh)
+            if isinstance(raw, dict):
+                _CAPS = {d: e for d, e in raw.items() if isinstance(e, dict) and e.get("platform") in STORE_PLATFORMS and isinstance(e.get("checked_at"), (int, float))}
+        except FileNotFoundError:
+            pass
+        except Exception as exc:
+            logger.debug(f"[Capabilities] unreadable map, starting empty: {type(exc).__name__}")
+    return _CAPS
+
+
+def store_capability(domain: str) -> Optional[str]:
+    """The platform last seen for `domain` (shopify|woo|magento|html|js_only|walled), or None when unknown or older than the TTL."""
+    entry = _caps_load().get((domain or "").lower())
+    if not entry:
+        return None
+    ttl = _CAPABILITY_WALLED_TTL_SECONDS if entry["platform"] == "walled" else STORE_CAPABILITY_TTL_SECONDS
+    return entry["platform"] if time.time() - entry["checked_at"] < ttl else None
+
+
+def _caps_set(domain: str, platform: str) -> None:
+    global _CAPS_DIRTY
+    if platform not in STORE_PLATFORMS or not domain:
+        return
+    caps = _caps_load()
+    prev = caps.get(domain.lower())
+    # re-confirming the same platform only refreshes the clock; the file is rewritten at the end of a sweep, not per store
+    caps[domain.lower()] = {"platform": platform, "checked_at": time.time()}
+    if not prev or prev.get("platform") != platform or time.time() - prev.get("checked_at", 0) > 3600:
+        _CAPS_DIRTY = True
+
+
+def flush_store_capabilities() -> bool:
+    """Writes the map atomically (temp file in the same folder, then replace). True when a file was written."""
+    global _CAPS_DIRTY
+    if not _CAPS_DIRTY or _CAPS is None:
+        return False
+    path = _caps_path()
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(_CAPS, fh, separators=(",", ":"), sort_keys=True)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+        _CAPS_DIRTY = False
+        return True
+    except Exception as exc:
+        logger.debug(f"[Capabilities] could not save: {type(exc).__name__}: {exc}")
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        return False
 
 
 async def _platform_search_one(session, domain: str, query: str) -> List[Dict[str, Any]]:
-    """WooCommerce Store API `?search=` and Shopify predictive `search/suggest.json`: both are the endpoints the store's own search box calls."""
+    """
+    WooCommerce Store API `?search=` and Shopify predictive `search/suggest.json`: both are the endpoints the store's own search box calls. A store whose platform is
+    already known (capability map) is asked through that one endpoint only. Only a 404 / 410 from every endpoint tried marks the store as having none (6 h);
+    a timeout or other transient failure never does.
+    """
     if time.monotonic() - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
+        return []
+    cap = store_capability(domain)
+    if cap in ("html", "magento", "js_only", "walled"):
         return []
     base = f"https://{domain}"
     q = urllib.parse.quote_plus(query)
     items: List[Dict[str, Any]] = []
-    try:
-        r = await session.get(f"{base}/wp-json/wc/store/v1/products?search={q}&per_page=6", timeout=7, headers={"Accept": "application/json"})
-        if r.status_code == 200 and r.text.lstrip().startswith("["):
-            for it in r.json()[:6]:
-                prices = it.get("prices") or {}
-                try:
-                    minor = int(prices.get("currency_minor_unit"))
-                    price = int(str(prices.get("price") or "")) / (10 ** minor)
-                except (TypeError, ValueError):
-                    continue
-                rng = prices.get("price_range")
-                if price <= 0 or not prices.get("currency_code") or (isinstance(rng, dict) and rng.get("min_amount") != rng.get("max_amount")):
-                    continue
-                images = [i.get("src") for i in (it.get("images") or []) if isinstance(i, dict) and i.get("src")]
-                items.append({
-                    "title": re.sub(r"<[^>]+>", "", str(it.get("name") or "")).strip(), "price": round(price, minor), "currency": str(prices["currency_code"]).upper(),
-                    "url": it.get("permalink") or "", "image_url": images[0] if images else None, "domain": domain, "store_name": domain,
-                    "in_stock": bool(it.get("is_in_stock", True)),
-                })
-            if items:
+    statuses: List[int] = []
+    errored = False
+    if cap in (None, "woo"):
+        try:
+            r = await session.get(f"{base}/wp-json/wc/store/v1/products?search={q}&per_page=6", timeout=7, headers={"Accept": "application/json"})
+            statuses.append(r.status_code)
+            if r.status_code == 200 and r.text.lstrip().startswith("["):
+                _caps_set(domain, "woo")
+                for it in r.json()[:6]:
+                    prices = it.get("prices") or {}
+                    try:
+                        minor = int(prices.get("currency_minor_unit"))
+                        price = int(str(prices.get("price") or "")) / (10 ** minor)
+                    except (TypeError, ValueError):
+                        continue
+                    rng = prices.get("price_range")
+                    if price <= 0 or not prices.get("currency_code") or (isinstance(rng, dict) and rng.get("min_amount") != rng.get("max_amount")):
+                        continue
+                    images = [i.get("src") for i in (it.get("images") or []) if isinstance(i, dict) and i.get("src")]
+                    items.append({
+                        "title": re.sub(r"<[^>]+>", "", str(it.get("name") or "")).strip(), "price": round(price, minor), "currency": str(prices["currency_code"]).upper(),
+                        "url": it.get("permalink") or "", "image_url": images[0] if images else None, "domain": domain, "store_name": domain,
+                        "in_stock": bool(it.get("is_in_stock", True)),
+                    })
                 return items
-        r = await session.get(f"{base}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=6", timeout=7, headers={"Accept": "application/json"})
-        if r.status_code == 200 and r.text.lstrip().startswith("{"):
-            products = (((r.json().get("resources") or {}).get("results") or {}).get("products")) or []
-            if products:
-                cart = await session.get(f"{base}/cart.js", timeout=7, headers={"Accept": "application/json"})
-                currency = (cart.json().get("currency") or "").upper() if cart.status_code == 200 and cart.text.lstrip().startswith("{") else ""
-                if re.match(r"^[A-Z]{3}$", currency):
-                    for it in products[:6]:
-                        price = parse_numeric_price(str(it.get("price") or ""))
-                        path = it.get("url") or ""
-                        if price and price > 0 and path:
-                            items.append({
-                                "title": str(it.get("title") or "").strip(), "price": price, "currency": currency, "url": base + path.split("?")[0],
-                                "image_url": it.get("image") or None, "domain": domain, "store_name": domain, "in_stock": bool(it.get("available", True)),
-                            })
-                    return items
-        if r.status_code in (404, 410) or not items:
+        except Exception as exc:
+            errored = True
+            logger.debug(f"[PlatformSearch] {domain} (woo): {type(exc).__name__}: {exc}")
+    if cap in (None, "shopify"):
+        try:
+            r = await session.get(f"{base}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=6", timeout=7, headers={"Accept": "application/json"})
+            statuses.append(r.status_code)
+            if r.status_code == 200 and r.text.lstrip().startswith("{"):
+                _caps_set(domain, "shopify")
+                products = (((r.json().get("resources") or {}).get("results") or {}).get("products")) or []
+                if products:
+                    cart = await session.get(f"{base}/cart.js", timeout=7, headers={"Accept": "application/json"})
+                    currency = (cart.json().get("currency") or "").upper() if cart.status_code == 200 and cart.text.lstrip().startswith("{") else ""
+                    if re.match(r"^[A-Z]{3}$", currency):
+                        for it in products[:6]:
+                            price = parse_numeric_price(str(it.get("price") or ""))
+                            path = it.get("url") or ""
+                            if price and price > 0 and path:
+                                items.append({
+                                    "title": str(it.get("title") or "").strip(), "price": price, "currency": currency, "url": base + path.split("?")[0],
+                                    "image_url": it.get("image") or None, "domain": domain, "store_name": domain, "in_stock": bool(it.get("available", True)),
+                                })
+                return items
+        except Exception as exc:
+            errored = True
+            logger.debug(f"[PlatformSearch] {domain} (shopify): {type(exc).__name__}: {exc}")
+    if not errored and statuses:
+        if all(s in (404, 410) for s in statuses):
             _PLATFORM_SEARCH_ABSENT[domain] = time.monotonic()
-    except Exception as exc:
-        logger.debug(f"[PlatformSearch] {domain}: {type(exc).__name__}: {exc}")
+            if cap is None:
+                _caps_set(domain, "html")      # neither platform endpoint exists: an ordinary storefront, reached through its search page
+        elif all(s == 403 for s in statuses):
+            _caps_set(domain, "walled")        # refused outright: not worked around
     return items
 
 
-async def search_platform_stores_live(query: str, domains: List[str], concurrency: int = 12) -> List[Dict[str, Any]]:
-    """Asks every in-scope store that runs WooCommerce or Shopify to search itself. Prices are the stores' own; discovery still re-reads each hit's product page."""
+_GENERIC_SEARCH_PATHS = ("/search?q={q}", "/?s={q}&post_type=product", "/catalogsearch/result/?q={q}", "/search/?q={q}")
+_GENERIC_SEARCH_ABSENT: Dict[str, float] = {}
+SWEEP_DEADLINE_SECONDS = 420.0
+# A store with an unknown platform may need the Woo probe, the Shopify probe (+ cart.js) and up to three search pages in a row (~45 s worst case); a store whose
+# platform is known needs one endpoint. Amazon sites wait behind the two-page Amazon gate, so they get longer.
+SWEEP_STORE_BUDGET_SECONDS = 50.0
+SWEEP_STORE_BUDGET_KNOWN_SECONDS = 25.0
+SWEEP_STORE_BUDGET_AMAZON_SECONDS = 100.0
+
+
+def _store_budget(domain: str) -> float:
+    if "amazon." in domain:
+        return SWEEP_STORE_BUDGET_AMAZON_SECONDS
+    return SWEEP_STORE_BUDGET_KNOWN_SECONDS if store_capability(domain) else SWEEP_STORE_BUDGET_SECONDS
+
+
+def _same_site(host: str, domain: str) -> bool:
+    strip = lambda h: (h or "").lower().removeprefix("www.")  # noqa: E731
+    return strip(host) == strip(domain) or strip(host).endswith("." + strip(domain))
+
+
+async def _generic_search_one(session, domain: str, query: str, max_hits: int = 3) -> List[Dict[str, Any]]:
+    """
+    A store that is neither Shopify nor WooCommerce: open its own search page (the one its search box leads to) and keep the product links whose text names this
+    product. No price is guessed from a result card: the product page is opened and read afterwards (discovery verification), so these candidates carry none.
+    Only 404 / 410 on every page tried marks the store as having no search page (6 h); timeouts and other failures do not.
+    """
+    from app.services.store_registry import is_genuine_product_pdp_url, find_store_by_domain
+    if time.monotonic() - _GENERIC_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
+        return []
+    cap = store_capability(domain)
+    if cap in ("js_only", "walled", "shopify", "woo"):
+        return []
+    templates = tuple(t for t in _GENERIC_SEARCH_PATHS if "catalogsearch" in t) if cap == "magento" else _GENERIC_SEARCH_PATHS
+    meta = find_store_by_domain(domain) or {}
+    tries = 0
+    reached = False
+    statuses: List[int] = []
+    errored = False
+    shell_pages = 0
+    for template in templates:
+        if tries >= 3:
+            break
+        tries += 1
+        try:
+            r = await session.get(f"https://{domain}{template.format(q=urllib.parse.quote_plus(query))}", timeout=8, allow_redirects=True,
+                                  headers={"Accept": "text/html,application/xhtml+xml"})
+        except Exception as exc:
+            errored = True
+            logger.debug(f"[GenericSearch] {domain}: {type(exc).__name__}")
+            continue
+        statuses.append(r.status_code)
+        if r.status_code != 200 or len(r.text or "") < 2000:
+            continue
+        reached = True
+        soup = BeautifulSoup(r.text, "lxml")
+        found: Dict[str, Tuple[float, str, Optional[str]]] = {}
+        anchors = soup.select("a[href]")
+        for a in anchors:
+            img = a.find("img")
+            text = (a.get_text(" ", strip=True) or a.get("title") or (img.get("alt") if img else "") or "").strip()
+            if len(text) < 8:
+                continue
+            url = urllib.parse.urljoin(str(r.url), a["href"]).split("#")[0]
+            if not _same_site(urllib.parse.urlparse(url).netloc, domain) or not is_genuine_product_pdp_url(url):
+                continue
+            score, ok = calculate_advanced_title_similarity(query, text)
+            if not ok or score < 0.5:
+                continue
+            src = (img.get("src") or img.get("data-src")) if img else None
+            if url not in found or score > found[url][0]:
+                found[url] = (score, text, urllib.parse.urljoin(url, src) if src else None)
+        if found:
+            _caps_set(domain, "magento" if "catalogsearch" in template else "html")
+            best = sorted(found.items(), key=lambda kv: -kv[1][0])[:max_hits]
+            return [{
+                "title": text, "price": None, "currency": infer_currency_from_domain_or_text(domain, "") or "USD", "url": url, "image_url": image,
+                "domain": domain, "store_name": meta.get("name") or domain, "in_stock": True,
+            } for url, (score, text, image) in best]
+        if len(anchors) < 8 and len(soup.find_all("script")) >= 3:
+            shell_pages += 1       # a near-empty page driven by script: results are drawn by JavaScript
+    if shell_pages and shell_pages == sum(1 for s in statuses if s == 200):
+        _caps_set(domain, "js_only")
+    elif not reached and not errored and statuses and all(s in (404, 410) for s in statuses):
+        _GENERIC_SEARCH_ABSENT[domain] = time.monotonic()
+    elif not reached and not errored and statuses and all(s == 403 for s in statuses):
+        _caps_set(domain, "walled")
+    return []
+
+
+def _dedicated_search(domain: str, query: str):
+    """The existing first-party searcher for stores that have one (a coroutine), else None."""
+    if domain.startswith("amazon."):
+        return search_amazon_live(query, domain)
+    if domain == "walmart.com":
+        return search_walmart_live(query)
+    if domain == "flipkart.com":
+        return search_flipkart_live(query)
+    if domain == "newegg.com":
+        return search_newegg_live(query)
+    if domain == "bhphotovideo.com":
+        return search_bhphoto_live(query)
+    return None
+
+
+async def search_platform_stores_live(
+    query: str, domains: List[str], concurrency: int = 64, on_progress: Optional[Callable[[Dict[str, Any]], None]] = None, deadline: float = SWEEP_DEADLINE_SECONDS,
+    partial_out: Optional[List[Dict[str, Any]]] = None, already_searched: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
+    """
+    Asks every store in `domains` to search itself, with no store left out. Stores with a dedicated searcher (Amazon sites, Walmart, Flipkart, Newegg, B&H) use it
+    (Amazon behind its two-at-a-time gate), unless they are in `already_searched` (another source in the same discovery has asked them: they count as swept without
+    a second request). WooCommerce and Shopify stores answer through the endpoint their own search box calls (prices are the store's own); every other store is
+    asked through its search page. Each finished store is reported through `on_progress` as a `stores_progress` event, so the dashboard shows the real count.
+    Whatever was found when `deadline` seconds have passed is returned (and left in `partial_out`).
+    """
     if not query or not domains:
         return []
     gate = asyncio.Semaphore(concurrency)
-    results: List[Dict[str, Any]] = []
+    results: List[Dict[str, Any]] = partial_out if partial_out is not None else []
+    total = len(domains)
+    done = 0
+    answered = 0       # stores that have some kind of search we could use
+    skip = {d.lower() for d in (already_searched or ())}
+
+    def finish(domain: str, hits: List[Dict[str, Any]], searchable: bool) -> None:
+        nonlocal done, answered
+        results.extend(hits)
+        done += 1
+        if hits or searchable:
+            answered += 1
+        if on_progress:
+            on_progress({"type": "stores_progress", "done": done, "total": total, "domain": domain, "hits": len(hits)})
+
+    async def one(session, domain: str):
+        if domain.lower() in skip:
+            finish(domain, [], True)
+            return
+        hits: List[Dict[str, Any]] = []
+        try:
+            dedicated = _dedicated_search(domain, query)
+            if dedicated is not None:
+                hits = list(await asyncio.wait_for(dedicated, _store_budget(domain)) or [])
+            else:
+                async with gate:
+                    async def ask() -> List[Dict[str, Any]]:
+                        cap = store_capability(domain)
+                        if cap in ("walled", "js_only"):
+                            return []
+                        found: List[Dict[str, Any]] = []
+                        if cap in (None, "shopify", "woo"):
+                            found = await _platform_search_one(session, domain, query)
+                        if found or store_capability(domain) in ("shopify", "woo"):
+                            return found
+                        if cap in ("html", "magento") or time.monotonic() - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
+                            found = await _generic_search_one(session, domain, query)
+                        return found
+                    hits = await asyncio.wait_for(ask(), _store_budget(domain))
+        except Exception as exc:
+            logger.debug(f"[Sweep] {domain}: {type(exc).__name__}")
+        now = time.monotonic()
+        no_search = (now - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL and now - _GENERIC_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL) \
+            or store_capability(domain) in ("walled", "js_only")
+        finish(domain, hits, not no_search)
+
     async with AsyncSession(impersonate=CHROME_TARGET) as session:
-        async def one(domain: str):
-            async with gate:
-                results.extend(await _platform_search_one(session, domain, query))
-        await asyncio.gather(*(one(d) for d in domains), return_exceptions=True)
+        tasks = [asyncio.ensure_future(one(session, d)) for d in domains]
+        try:
+            await asyncio.wait(tasks, timeout=deadline)
+        finally:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+            flush_store_capabilities()
+    if on_progress:
+        on_progress({"type": "scope", "registered": total, "searchable": answered, "without_search": max(0, total - answered)})
     return results
 
 
@@ -891,6 +1182,7 @@ async def search_meta_stores_live(
     category: Optional[str] = None,
     brand: Optional[str] = None,
     telemetry_collector: Optional[Dict[str, Any]] = None,
+    partial_out: Optional[List[Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """
     Scans dynamically across the entire 850+ registered global and regional stores via multi-engine meta-crawler.
@@ -902,6 +1194,7 @@ async def search_meta_stores_live(
         extract_domain_from_url,
         infer_verticals_from_product,
         get_stores_for_verticals,
+        is_genuine_product_pdp_url,
         CANONICAL_STORES,
     )
     clean_q = query.strip()
@@ -917,14 +1210,19 @@ async def search_meta_stores_live(
     vertical_stores = get_stores_for_verticals(verticals)
     vertical_domains = [s["domain"] for s in vertical_stores if s.get("domain")]
 
-    # 2. Partition targeted vertical domains into dynamic site clusters (batches of 6 domains)
-    cluster_size = 6
-    domain_clusters = [vertical_domains[i:i + cluster_size] for i in range(0, len(vertical_domains), cluster_size)]
+    # 2. Partition targeted vertical domains and Tier-A/B stores into dynamic site clusters (batches of 6 domains)
+    cluster_size = 8
+    from app.models.enums import StoreTier
+    all_scoped_domains = list(dict.fromkeys(vertical_domains if vertical_domains else [s["domain"] for s in CANONICAL_STORES if s.get("domain")]))
 
-    # 3. Construct targeted meta-crawler queries covering all relevant stores
+
+
+
+    domain_clusters = [all_scoped_domains[i:i + cluster_size] for i in range(0, len(all_scoped_domains), cluster_size)]
+
+    # 3. Construct targeted meta-crawler queries covering all relevant stores across the 850-store catalog
     meta_queries: List[str] = []
-    # Take top clusters (up to 8 clusters, i.e. 48 top retailers in this department)
-    for cluster in domain_clusters[:8]:
+    for cluster in domain_clusters:
         site_str = " OR ".join(f"site:{d}" for d in cluster)
         meta_queries.append(f"{clean_q} {site_str}")
 
@@ -932,16 +1230,22 @@ async def search_meta_stores_live(
     meta_queries.append(f'"{clean_q}" price buy online')
     meta_queries.append(f'"{clean_q}" inurl:product OR inurl:p OR inurl:ip OR inurl:dp OR inurl:item')
 
-    candidates: List[Dict[str, Any]] = []
+    # `partial_out` is the caller's list: when this search is cut off by its time limit, what was found so far is still there.
+    candidates: List[Dict[str, Any]] = partial_out if partial_out is not None else []
     seen_urls: Set[str] = set()
     concurrency_sem = asyncio.Semaphore(10)
 
+    _ddg_failed = False
+
     async def _scan_ddg(q_str: str):
+        nonlocal _ddg_failed
+        if _ddg_failed:
+            return
         async with concurrency_sem:
             try:
                 ddg_url = f"https://html.duckduckgo.com/html/?q={urllib.parse.quote_plus(q_str)}"
                 async with AsyncSession(impersonate=CHROME_TARGET) as s:
-                    r = await s.get(ddg_url, headers=headers, timeout=9)
+                    r = await s.get(ddg_url, headers=headers, timeout=4)
                     if r.status_code == 200 and r.text:
                         soup = BeautifulSoup(r.text, "lxml")
                         for res in soup.select(".result"):
@@ -961,7 +1265,7 @@ async def search_meta_stores_live(
                             if not store_meta:
                                 continue
                             seen_urls.add(target_url)
-                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand) or not is_genuine_product_pdp_url(target_url):
                                 continue
 
                             # Live PDP price resolution
@@ -999,6 +1303,7 @@ async def search_meta_stores_live(
                             # Search-engine snippet prices are never used (scraper/trust.py): without a fetched,
                             # validated product page there is no price.
             except Exception as e:
+                _ddg_failed = True
                 logger.debug(f"DDG scan error for '{q_str}': {e}")
 
     async def _scan_yahoo(q_str: str):
@@ -1009,8 +1314,10 @@ async def search_meta_stores_live(
                     r = await s.get(yah_url, headers=headers, timeout=9)
                     if r.status_code == 200 and r.text:
                         soup = BeautifulSoup(r.text, "lxml")
-                        for res in soup.select(".algo, li div.compTitle, h3.title"):
+                        for res in soup.select(".algo, li div.compTitle, h3.title, div.relSearch"):
                             title_a = res.select_one("h3 a, a.fz-20, a")
+                            if not title_a:
+                                title_a = res.find("a", href=lambda h: h and ("/RU=" in h or h.startswith("http")))
                             if not title_a:
                                 continue
                             title_text = title_a.get_text(strip=True)
@@ -1026,7 +1333,7 @@ async def search_meta_stores_live(
                             if not store_meta:
                                 continue
                             seen_urls.add(target_url)
-                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand) or not is_genuine_product_pdp_url(target_url):
                                 continue
 
                             scraped_pdp = None
@@ -1079,6 +1386,18 @@ async def search_meta_stores_live(
                                 continue
                             title_text = title_a.get_text(strip=True)
                             target_url = title_a.get("href", "").strip()
+                            if "bing.com/ck/a" in target_url:
+                                m_u = re.search(r"[?&]u=a1([^&]+)", target_url)
+                                if m_u:
+                                    try:
+                                        import base64
+                                        b64_str = m_u.group(1)
+                                        b64_str += "=" * ((4 - len(b64_str) % 4) % 4)
+                                        dec = base64.b64decode(b64_str).decode("utf-8", errors="ignore")
+                                        if dec.startswith("http"):
+                                            target_url = dec
+                                    except Exception:
+                                        pass
                             if not target_url.startswith("http") or "bing.com" in target_url:
                                 continue
                             dom = extract_domain_from_url(target_url)
@@ -1088,7 +1407,7 @@ async def search_meta_stores_live(
                             if not store_meta:
                                 continue
                             seen_urls.add(target_url)
-                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand):
+                            if not is_store_relevant_for_product(dom, match_title or title_text, category, brand) or not is_genuine_product_pdp_url(target_url):
                                 continue
 
                             scraped_pdp = None
@@ -1129,7 +1448,7 @@ async def search_meta_stores_live(
     for q_meta in meta_queries:
         scan_tasks.append(_scan_ddg(q_meta))
         scan_tasks.append(_scan_yahoo(q_meta))
-    for q_meta in meta_queries[:3] + meta_queries[-2:]:
+    for q_meta in meta_queries:
         scan_tasks.append(_scan_bing(q_meta))
 
     await asyncio.gather(*scan_tasks, return_exceptions=True)
@@ -1154,16 +1473,19 @@ WALLED_STORE_SEARCHES = (
     ("Micro Center", "microcenter", "https://www.microcenter.com/search/search_results.aspx?Ntt={q}"),
     ("Amazon UK", None, "https://www.amazon.co.uk/s?k={q}"),
 )
-DISCOVERY_TIME_BUDGET_SECONDS = 120.0
+DISCOVERY_TIME_BUDGET_SECONDS = 120.0   # checked between queries; time spent inside an all-stores sweep is not counted against it
+LITE_SWEEP_DEADLINE_SECONDS = 90.0      # later queries (model number, GTIN...) ask the stores known to answer a JSON search (Shopify / Woo) again
+# Stores asked by their own dedicated source in every discovery (named below); the sweep counts them as swept without a second request.
+_NAMED_SOURCE_DOMAINS = {"amazon.com", "amazon.in", "amazon.co.uk", "amazon.ca", "amazon.de", "walmart.com", "newegg.com", "flipkart.com", "bhphotovideo.com", "nike.com"}
 _SEARCH_TASK_TIMEOUT_SECONDS = 70.0
 
 
-async def _bounded(coro):
-    """One slow store search must not hold the whole discovery: it is abandoned after a minute and the others' results are kept."""
+async def _bounded(coro, partial: Optional[List[Dict[str, Any]]] = None, timeout: Optional[float] = None):
+    """One slow store search must not hold the whole discovery: it is abandoned after a minute, and what it had found by then (`partial`) is kept."""
     try:
-        return await asyncio.wait_for(coro, _SEARCH_TASK_TIMEOUT_SECONDS)
+        return await asyncio.wait_for(coro, timeout or _SEARCH_TASK_TIMEOUT_SECONDS)
     except asyncio.TimeoutError:
-        return []
+        return list(partial) if partial else []
 
 
 def _asin_of(url: str) -> Optional[str]:
@@ -1175,6 +1497,45 @@ def _rank(item: Dict[str, Any]) -> Tuple[int, float]:
     return (1 if item.get("_known_asin") else 0, item.get("similarity_score", 0))
 
 
+def _add_asin_probes(best_by_domain: Dict[str, Dict[str, Any]], known_asins: Optional[Set[str]], match_against: str, registry_domains: List[str],
+                     on_progress: Optional[Callable[[Dict[str, Any]], None]] = None) -> int:
+    """
+    An Amazon listing's ASIN is shared by Amazon's marketplaces: for every registered Amazon site that produced no candidate, `amazon.<tld>/dp/<ASIN>` becomes a
+    candidate with no price. It is stored only if that product page is opened and read afterwards (discovery verification), exactly like a search-page link.
+    """
+    asin, title = None, match_against
+    for dom, item in best_by_domain.items():
+        if dom.startswith("amazon.") and _asin_of(item.get("url", "")):
+            asin, title = _asin_of(item["url"]), item.get("title") or match_against
+            break
+    if not asin and known_asins:
+        asin = sorted(known_asins)[0]
+    if not asin:
+        return 0
+    added = 0
+    for dom in registry_domains:
+        if not dom.startswith("amazon.") or dom in best_by_domain:
+            continue
+        best_by_domain[dom] = {
+            "title": title, "price": None, "currency": infer_currency_from_domain_or_text(dom, "") or "USD", "url": f"https://www.{dom}/dp/{asin}",
+            "image_url": None, "domain": dom, "store_name": dom, "in_stock": True, "similarity_score": 1.0, "asin_probe": True,
+        }
+        added += 1
+        if on_progress:
+            on_progress({"type": "candidate", "store": dom, "domain": dom, "price": None, "currency": None})
+    return added
+
+
+def _search_discovery_enabled() -> bool:
+    from app.core.config import settings
+    return bool(getattr(settings, "ENABLE_SEARCH_DISCOVERY", False))
+
+
+async def _search_engine_candidates(query: str, title: str, gtin: Optional[str]) -> List[Dict[str, Any]]:
+    from app.services.search_discovery import find_candidates
+    return await find_candidates(title or query, gtin)
+
+
 async def discover_cross_store_listings(
     query: str,
     target_title: str = "",
@@ -1183,6 +1544,8 @@ async def discover_cross_store_listings(
     brand: Optional[str] = None,
     return_telemetry: bool = False,
     known_asins: Optional[Set[str]] = None,
+    on_progress: Optional[Callable[[Dict[str, Any]], None]] = None,
+    gtin: Optional[str] = None,
 ) -> Union[List[Dict[str, Any]], Tuple[List[Dict[str, Any]], Dict[str, Any]]]:
     """
     Executes concurrent live discovery across the entire 850-store ecosystem:
@@ -1198,7 +1561,8 @@ async def discover_cross_store_listings(
 
     best_by_domain: Dict[str, Dict[str, Any]] = {}
     seen_urls: Set[str] = set()
-    
+    sources: List[Dict[str, Any]] = []        # what each search source returned in this run (reported to the dashboard as-is)
+
     inferred_verts = infer_verticals_from_product(match_against, category, brand)
     inferred_stores = get_stores_for_verticals(inferred_verts)
     
@@ -1211,66 +1575,109 @@ async def discover_cross_store_listings(
         "scan_duration_seconds": 0.0,
     }
 
+    swept_stores = False
+    sweep_seconds = 0.0       # wall time spent inside sweeps, which have their own deadline
+    all_registry_domains: List[str] = []
+    for st in CANONICAL_STORES:
+        dom_ = (st.get("domain") or "").lower().strip()
+        if dom_ and dom_ not in all_registry_domains:
+            all_registry_domains.append(dom_)
     for q in search_queries:
-        if best_by_domain and time.time() - start_time > DISCOVERY_TIME_BUDGET_SECONDS:
+        if best_by_domain and time.time() - start_time - sweep_seconds > DISCOVERY_TIME_BUDGET_SECONDS:
             logger.info("Discovery time budget used: stopping with %d store(s) found", len(best_by_domain))
             break
         logger.info(f"Running multi-store discovery query: '{q}' across 850-store ecosystem...")
-        tasks = [
-            search_amazon_live(q, "amazon.com"),
-            search_amazon_live(q, "amazon.in"),
-            search_amazon_live(q, "amazon.co.uk"),
-            search_amazon_live(q, "amazon.ca"),
-            search_amazon_live(q, "amazon.de"),
-            search_walmart_live(q),
-            search_platform_stores_live(q, [st["domain"] for st in inferred_stores if st.get("domain") and not any(k in st["domain"] for k in ("amazon.", "walmart.", "flipkart."))]),
-            search_flipkart_live(q),
-            search_meta_stores_live(q, match_against, category, brand, telemetry_collector=telemetry_data),
+        meta_partial: List[Dict[str, Any]] = []
+        # Every registered store is asked (Amazon sites through the Amazon searcher, the rest through their own search); the ones with a named source below are
+        # asked by that source and only counted by the sweep. The first query sweeps all of them; later queries (a model number, a GTIN) sweep again only the
+        # stores known to answer a cheap JSON search, so those queries are never left out of the sweep.
+        sweep_partial: List[Dict[str, Any]] = []
+        do_sweep = True
+        full_sweep = not swept_stores
+        swept_stores = True
+        sweep_domains = all_registry_domains if full_sweep else [d for d in all_registry_domains if store_capability(d) in ("shopify", "woo")]
+        sweep_deadline = SWEEP_DEADLINE_SECONDS if full_sweep else LITE_SWEEP_DEADLINE_SECONDS
+        named: List[Tuple[str, Any, Optional[List[Dict[str, Any]]]]] = [
+            ("Amazon US", search_amazon_live(q, "amazon.com"), None),
+            ("Amazon India", search_amazon_live(q, "amazon.in"), None),
+            ("Amazon UK", search_amazon_live(q, "amazon.co.uk"), None),
+            ("Amazon Canada", search_amazon_live(q, "amazon.ca"), None),
+            ("Amazon Germany", search_amazon_live(q, "amazon.de"), None),
+            ("Walmart", search_walmart_live(q), None),
+            ("Newegg", search_newegg_live(q), None),
+            ("Flipkart", search_flipkart_live(q), None),
+            ("B&H Photo", search_bhphoto_live(q), None),
+            ("Nike", search_nike_live(q, "nike.com"), None),
+            *([("Every registered store's own search" if full_sweep else "Shopify/Woo stores, refined query",
+                search_platform_stores_live(q, sweep_domains, on_progress=on_progress if full_sweep else None, partial_out=sweep_partial, deadline=sweep_deadline,
+                                            already_searched=_NAMED_SOURCE_DOMAINS), sweep_partial)] if do_sweep and sweep_domains else []),
+            ("Global 850-Store Meta-Crawler", search_meta_stores_live(q, match_against, category, brand, telemetry_collector=telemetry_data, partial_out=meta_partial), meta_partial),
+            # Optional, off by default (settings.ENABLE_SEARCH_DISCOVERY): candidate URLs from a robots-respecting public results page; each must still pass the identity check in cross_store_discovery.
+            *([("Search-engine helper (opt-in)", _search_engine_candidates(q, match_against, gtin), None)] if _search_discovery_enabled() else []),
         ]
 
-        if is_store_relevant_for_product("bhphotovideo", match_against, category, brand):
-            tasks.append(search_bhphoto_live(q))
+        def absorb(batch: List[Dict[str, Any]]) -> None:
+            for item in batch:
+                url = item.get("url", "")
+                if not url or url in seen_urls:
+                    continue
+                seen_urls.add(url)
 
-        if is_store_relevant_for_product("nike", match_against, category, brand):
-            tasks.append(search_nike_live(q, "nike.com"))
+                cand_title = item.get("title", "")
+                score, is_valid = calculate_advanced_title_similarity(match_against, cand_title, brand)
+                item["similarity_score"] = score
 
-        if is_store_relevant_for_product("newegg", match_against, category, brand):
-            tasks.append(search_newegg_live(q))
+                if is_valid and (score >= min_similarity or score >= 0.40):
+                    dom = item.get("domain", "").lower().strip()
+                    # Keep the highest similarity candidate per unique store domain
+                    # An ASIN already tracked for this product (same ASIN on another Amazon site) is proof of identity: it outranks text similarity.
+                    item["_known_asin"] = bool(known_asins and (_asin_of(url) in known_asins))
+                    if dom not in best_by_domain or _rank(item) > _rank(best_by_domain[dom]):
+                        best_by_domain[dom] = item
+                        if on_progress:
+                            on_progress({"type": "candidate", "store": item.get("store_name") or dom, "domain": dom, "price": item.get("price"), "currency": item.get("currency")})
 
-        results = await asyncio.gather(*[_bounded(t) for t in tasks], return_exceptions=True)
+        async def run_one(name: str, coro, partial: Optional[List[Dict[str, Any]]], dl: Optional[float] = None) -> None:
+            nonlocal sweep_seconds
+            began = time.time()
+            is_sweep = name.startswith("Every registered") or name.startswith("Shopify/Woo")
+            if on_progress:
+                on_progress({"type": "searching", "source": name})
+            try:
+                batch = await _bounded(coro, partial, timeout=((dl if dl else SWEEP_DEADLINE_SECONDS) + 20) if is_sweep else None)
+            except Exception as exc:        # one source failing must not stop the others
+                logger.debug(f"Discovery source {name} failed: {exc}")
+                batch = []
+            if not isinstance(batch, list):
+                batch = []
+            if is_sweep:
+                sweep_seconds += time.time() - began
+            absorb(batch)
+            sources.append({"source": name, "found": len(batch), "seconds": round(time.time() - began, 1)})
+            if on_progress:
+                on_progress({"type": "search_done", "source": name, "found": len(batch)})
 
-        for batch in results:
-            if isinstance(batch, list):
-                for item in batch:
-                    url = item.get("url", "")
-                    if not url or url in seen_urls:
-                        continue
-                    seen_urls.add(url)
+        await asyncio.gather(*(run_one(n, c, pt, sweep_deadline) for n, c, pt in named))
+        if full_sweep:
+            # what was really asked: every registered store (those with a named source were asked by it)
+            telemetry_data["stores_scanned_count"] = telemetry_data["stores_in_scope"] = len(all_registry_domains)
 
-                    cand_title = item.get("title", "")
-                    score, is_valid = calculate_advanced_title_similarity(match_against, cand_title, brand)
-                    item["similarity_score"] = score
-
-                    if is_valid and score >= min_similarity:
-                        dom = item.get("domain", "").lower().strip()
-                        # Keep the highest similarity candidate per unique store domain
-                        # An ASIN already tracked for this product (same ASIN on another Amazon site) is proof of identity: it outranks text similarity.
-                        item["_known_asin"] = bool(known_asins and (_asin_of(url) in known_asins))
-                        if dom not in best_by_domain or _rank(item) > _rank(best_by_domain[dom]):
-                            best_by_domain[dom] = item
-
-        if len(best_by_domain) >= 25:
-            break
+    _add_asin_probes(best_by_domain, known_asins, match_against, all_registry_domains, on_progress)
 
     candidates = list(best_by_domain.values())
     candidates.sort(key=_rank, reverse=True)
     for item in candidates:
         item.pop("_known_asin", None)
 
+    # A store that answered this run's search is not "walled" any more: only the ones that gave nothing are offered as links for the user's own browser.
+    answered = {name for name in (s_["source"] for s_ in sources if s_["found"] > 0)}
+    telemetry_data["sources"] = sources
+    telemetry_data["sources_searched"] = len(sources)
+    telemetry_data["sources_with_results"] = len([s_ for s_ in sources if s_["found"] > 0])
     telemetry_data["check_in_your_browser"] = [
         {"store": name, "url": template.format(q=urllib.parse.quote_plus(search_queries[0] if search_queries else match_against))}
         for name, key, template in WALLED_STORE_SEARCHES
-        if key is None or is_store_relevant_for_product(key, match_against, category, brand)
+        if name not in answered and (key is None or is_store_relevant_for_product(key, match_against, category, brand))
     ]
     telemetry_data["scan_duration_seconds"] = round(time.time() - start_time, 2)
     telemetry_data["candidates_evaluated"] = max(telemetry_data.get("candidates_evaluated", 0), len(seen_urls))

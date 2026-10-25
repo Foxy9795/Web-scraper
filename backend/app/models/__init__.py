@@ -5,6 +5,10 @@ from app.models.store import Store
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.models.price_history import PriceHistory
+from app.models.stock_event import StockEvent  # noqa: F401
+from app.models.address import Address, ShippingProfile  # noqa: F401
+from app.models.probe_location import ProbeLocation  # noqa: F401
+from app.models.delivery_quote import DeliveryQuote, ProductWeight  # noqa: F401
 from app.models.review import Review
 from app.models.alert import PriceAlert, WatchlistItem
 from app.models.vault_session import VaultSession

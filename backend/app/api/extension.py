@@ -48,6 +48,99 @@ class ExtensionIngestResponse(BaseModel):
     currency: Optional[str] = None
     extraction_method: str = "BROWSER_EXTENSION_INGEST"
     error: Optional[str] = None
+    # Why nothing was saved, for the extension's per-URL queue report: "not_product_page" or "no_price". None on success.
+    reason: Optional[str] = None
+    # What the page stated about ratings (None = not stated); stored on the listing like a server scrape.
+    rating: Optional[float] = None
+    review_count: Optional[int] = None
+async def _store_browser_delivery(db, listing, html: str, domain: str) -> None:
+    """Keeps what the page showed about delivery to the location set in the user's browser, with when it was read (see scraper/delivery_facts.py)."""
+    from app.scraper.delivery_facts import browser_delivery_from_html
+    facts = browser_delivery_from_html(html, domain)
+    if facts is None:
+        return
+    listing.delivery_text = facts["delivery_text"]
+    listing.delivery_location_text = facts["delivery_location_text"]
+    listing.ships_to_postal = facts["ships_to_postal"]
+    listing.delivery_observed_at = datetime.now(timezone.utc)
+    await db.commit()
+
+
+def ratings_from_html(html: str):
+    """(rating, review_count) as the rendered page states them: schema.org aggregateRating (JSON-LD or microdata), else Amazon's own review widgets
+    (#acrPopover / #acrCustomerReviewText). None for a value the page does not state; nothing is defaulted or computed."""
+    import json as _json
+    from bs4 import BeautifulSoup
+    from app.scraper.enterprise_api_resolvers import clean_rating
+
+    soup = BeautifulSoup(html or "", "lxml")
+
+    def agg_nodes(obj):
+        if isinstance(obj, list):
+            for it in obj:
+                yield from agg_nodes(it)
+        elif isinstance(obj, dict):
+            if isinstance(obj.get("aggregateRating"), dict):
+                yield obj["aggregateRating"]
+            for v in obj.values():
+                if isinstance(v, (dict, list)):
+                    yield from agg_nodes(v)
+
+    for tag in soup.select('script[type="application/ld+json"]'):
+        try:
+            data = _json.loads(tag.string or tag.get_text() or "")
+        except ValueError:
+            continue
+        for agg in agg_nodes(data):
+            rating, count = clean_rating(agg.get("ratingValue"), agg.get("reviewCount") if agg.get("reviewCount") is not None else agg.get("ratingCount"))
+            if rating is not None or count is not None:
+                return rating, count
+    scope = soup.select_one('[itemprop="aggregateRating"]')
+    if scope is not None:
+        val, cnt = scope.select_one('[itemprop="ratingValue"]'), scope.select_one('[itemprop="reviewCount"], [itemprop="ratingCount"]')
+        rating, count = clean_rating((val.get("content") or val.get_text()) if val else None, (cnt.get("content") or cnt.get_text()) if cnt else None)
+        if rating is not None or count is not None:
+            return rating, count
+    star = soup.select_one("#acrPopover, #averageCustomerReviews span.a-icon-alt, i[data-hook='average-star-rating'] span.a-icon-alt")
+    reviews = soup.select_one("#acrCustomerReviewText, [data-hook='total-review-count']")
+    m_star = re.search(r"(\d+(?:[.,]\d+)?)", (star.get("title") or star.get_text(" ", strip=True)) if star else "")
+    m_count = re.search(r"([\d.,]+)", reviews.get_text(" ", strip=True) if reviews else "")
+    return clean_rating(m_star.group(1).replace(",", ".") if m_star else None, re.sub(r"[.,]", "", m_count.group(1)) if m_count else None)
+
+
+def _keep_ratings(listing, scraped_data, html: str) -> None:
+    """Fills the listing's rating / review_count from the scrape result, else from the page's own markup; a value the page does not state leaves the old one."""
+    rating, count = getattr(scraped_data, "rating", None), getattr(scraped_data, "review_count", None)
+    if rating is None or count is None:
+        page_rating, page_count = ratings_from_html(html)
+        rating = rating if rating is not None else page_rating
+        count = count if count is not None else page_count
+    if rating is not None:
+        listing.rating = rating
+    if count is not None:
+        listing.review_count = count
+
+
+def _no_price_reason(html: str, url: str) -> str:
+    """A listing/category address, or a page whose own markup says it is a collection or article, is not a product page; anything else just had no readable price."""
+    from app.scraper.page_type import declares_non_product_page
+    from app.scraper.trust import is_listing_url
+    try:
+        if is_listing_url(url) or declares_non_product_page(html, url):
+            return "not_product_page"
+    except Exception:
+        logger.debug("page-type check failed while classifying a no-price ingest", exc_info=True)
+    return "no_price"
+
+
+def _archive_ingested_page(product_id: int, url: str, html: str, domain: str) -> None:
+    """Additive archive hook: keep the page the owner's browser rendered (gzipped, last 3 per store). Queued; never raises, never blocks."""
+    try:
+        from app.services import archive_hooks
+        # the same text page_archive.archive_rendered_page stores, so the archive writer's pick-up of extension_pages/ is recognised as the same page
+        archive_hooks.note_page(product_id, url, f"<!-- source: {url} -->\n{html}", layer="BROWSER_EXTENSION", kind="ext", domain=domain, with_source_header=False)
+    except Exception:
+        logger.debug("archive page hook failed", exc_info=True)
 
 
 @router.post("/extension-ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_hyphen")
@@ -60,8 +153,10 @@ async def ingest_from_extension(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Ingests live rendered HTML directly from the user's active browser session.
-    Bypasses 100% of WAF challenges (Kasada, Cloudflare, Akamai, PerimeterX, login gates).
+    Ingests the page the user's own browser rendered. The page goes through the same extraction
+    pipeline and trust gate as a server scrape. A store that shows a check or a login still needs the
+    person to pass it in their browser; nothing here solves or bypasses a challenge, and one reading
+    is not lasting coverage (it goes stale).
     """
     url = payload.url.strip()
     html = payload.html
@@ -79,9 +174,28 @@ async def ingest_from_extension(
     # 1. The same extraction pipeline and trust gate as a server scrape, on the HTML the user's own browser rendered.
     cascade = ScraperCascade()
     scraped_data, _tag = cascade.extract_from_rendered_html(html, canonical_url)
+    from app.services.page_archive import archive_rendered_page
+    archive_rendered_page(canonical_url, html, "priced" if scraped_data and scraped_data.price and scraped_data.price > 0 else "noprice")
+    cannot_ship_here = bool(scraped_data and getattr(scraped_data, "ships_to_location", None) is False)
+    if (scraped_data and (scraped_data.title or "").strip() and not (scraped_data.price and scraped_data.price > 0)
+            and ((getattr(scraped_data, "in_stock_known", False) and scraped_data.in_stock is False) or cannot_ship_here)):
+        # The page itself says the item cannot be bought here (no featured offer, available soon) or cannot be delivered to the location set in the browser (stock
+        # is then left as it was). A tracked listing learns that; no price is stored.
+        try:
+            product, listing, _layer = await ProductIngestionService.persist_scraped(db, canonical_url, ingest_domain, scraped_data, "BROWSER_EXTENSION")
+            _archive_ingested_page(product.id, canonical_url, html, ingest_domain)
+            await _store_browser_delivery(db, listing, html, ingest_domain)
+            _keep_ratings(listing, scraped_data, html)
+            await db.commit()
+            return ExtensionIngestResponse(success=True, product_id=product.id, listing_id=listing.id, title=product.title, price=listing.current_price,
+                                           currency=listing.currency, reason="cannot_ship_to_location" if cannot_ship_here and scraped_data.in_stock is not False else "not_purchasable",
+                                           rating=listing.rating, review_count=listing.review_count)
+        except ValueError:
+            pass        # not a tracked listing yet: nothing to update, so report it like any no-price page below
     if not scraped_data or not scraped_data.price or scraped_data.price <= 0:
         return ExtensionIngestResponse(
             success=False,
+            reason=_no_price_reason(html, canonical_url),
             error="Could not confirm a price for a single product on this page. Open the product's own page (not a category, search or promo page) and try again."
         )
     if len((scraped_data.title or "").strip()) < 3:
@@ -92,7 +206,18 @@ async def ingest_from_extension(
         product, listing, _layer = await ProductIngestionService.persist_scraped(db, canonical_url, ingest_domain, scraped_data, "BROWSER_EXTENSION")
     except ValueError as exc:
         return ExtensionIngestResponse(success=False, error=str(exc))
+    _archive_ingested_page(product.id, canonical_url, html, ingest_domain)
 
+    from app.services.variants_store import snapshot_from_html
+    snapshot = snapshot_from_html(html, canonical_url)
+    from app.services import variant_pin
+    held_variant = variant_pin.read_status(listing.variants_json)[0] == "mismatch" and bool(listing.scrape_error and listing.scrape_error.startswith("Variant changed"))
+    if snapshot and not held_variant:
+        listing.variants_json = variant_pin.carry_pin(snapshot, listing.variants_json)
+        await db.commit()
+    await _store_browser_delivery(db, listing, html, ingest_domain)
+    _keep_ratings(listing, scraped_data, html)
+    await db.commit()
     if payload.target_price:
         # The popup's "target price" field used to be accepted and silently dropped; it becomes the user's price alert for this product.
         alert = (await db.execute(select(PriceAlert).where(PriceAlert.user_id == current_user.id, PriceAlert.product_id == product.id))).scalar_one_or_none()
@@ -101,6 +226,11 @@ async def ingest_from_extension(
         else:
             db.add(PriceAlert(user_id=current_user.id, product_id=product.id, target_price=payload.target_price, currency=listing.currency or "USD"))
         await db.commit()
+
+    if held_variant:
+        # The page shows another colour / capacity than the one this listing was tracked with: nothing was stored as its price.
+        return ExtensionIngestResponse(success=False, product_id=product.id, listing_id=listing.id, title=product.title, price=listing.current_price, currency=listing.currency,
+                                       reason="variant_changed", error=listing.scrape_error)
 
     logger.info(f"Extension ingested: {product.title} -> {listing.currency} {listing.current_price}")
     return ExtensionIngestResponse(
@@ -111,6 +241,8 @@ async def ingest_from_extension(
         price=listing.current_price,
         currency=listing.currency,
         extraction_method="BROWSER_EXTENSION_INGEST",
+        rating=listing.rating,
+        review_count=listing.review_count,
     )
 
 
@@ -149,6 +281,28 @@ async def get_extension_due_listings(
     ]
 
 
+class ExtensionCoverageItem(BaseModel):
+    domain: str
+    name: str
+    url: str
+
+
+@router.get("/extension/coverage-queue", response_model=list[ExtensionCoverageItem], operation_id="get_extension_coverage_queue")
+@limiter.limit("30/minute")
+async def get_extension_coverage_queue(
+    request: Request,
+    limit: int = Query(50, ge=1, le=100),
+    _user: User = Depends(get_current_user_or_api_key),
+):
+    """
+    Product pages of the stores PriceHound's server still cannot read (one page per store, pinned product pages only), for the extension's
+    "Open the stores that still fail". The extension opens them one at a time in the person's own browser at a human pace; a store that shows
+    a check keeps its tab open for the person. Same auth as /extension/due. The list logic is shared with scripts/owner_browser_queue.py.
+    """
+    from app.services.coverage_queue import coverage_queue_items
+    return coverage_queue_items(limit=limit)
+
+
 @router.get("/extension/quick-price", operation_id="get_extension_quick_price_slash")
 @router.get("/extension-quick-price", operation_id="get_extension_quick_price_hyphen")
 @limiter.limit("60/minute")
@@ -159,56 +313,33 @@ async def get_extension_quick_price(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Returns instant price intelligence and historical deal ratings for the active retailer URL.
-    Hydrates the Chrome Extension inline overlay badge directly in the user's browser.
+    What PriceHound knows about this exact page, for the extension's note and popup: the stored price in its own currency, when and from where it was read,
+    how many readings exist, and a 90-day low only when there is real history for it. No verdicts, ratings or confidence labels, and no currency conversion.
     """
     clean_url = clean_canonical_product_url(url.strip())   # tracking parameters must not make a tracked listing look untracked
     if not clean_url:
         raise HTTPException(status_code=400, detail="URL parameter is required.")
 
-    from app.services.deal_metrics import compute_listing_deal_metrics
+    from app.core.config import settings
+    from app.services.page_note import history_summary
     from sqlalchemy.orm import selectinload
 
     stmt = (
         select(StoreProduct)
-        .options(
-            selectinload(StoreProduct.product).selectinload(Product.listings).selectinload(StoreProduct.store),
-            selectinload(StoreProduct.price_histories),
-            selectinload(StoreProduct.store)
-        )
+        .options(selectinload(StoreProduct.product), selectinload(StoreProduct.price_histories), selectinload(StoreProduct.store))
         .where(StoreProduct.url == clean_url)
     )
     listing = (await db.execute(stmt)).scalar_one_or_none()
 
     if not listing or not listing.product:
-        # Check domain / slug match fallback
         return {
             "is_tracked": False,
             "url": clean_url,
-            "message": "Product not yet tracked in PriceHound. 1-Click Track available."
+            "message": "Not tracked in PriceHound yet."
         }
 
     product = listing.product
-    deal_metrics = compute_listing_deal_metrics(
-        current_price=listing.current_price,
-        original_price=listing.original_price,
-        currency=listing.currency or "USD",
-        price_histories=listing.price_histories or []
-    )
-
-    # Check competitor stores for this product
-    other_stores = []
-    for other in product.listings:
-        if other.id != listing.id and other.current_price and other.current_price > 0:
-            other_stores.append({
-                "store_name": other.store.name if other.store else "Store",
-                "price": other.current_price,
-                "currency": other.currency or "USD",
-                "url": other.url
-            })
-
-    other_stores.sort(key=lambda x: x["price"])
-    best_alt = other_stores[0] if other_stores else None
+    summary = history_summary(listing.currency or "USD", listing.price_histories or [])
 
     last_seen = listing.last_scraped_at
     if last_seen is not None and last_seen.tzinfo is None:
@@ -220,6 +351,7 @@ async def get_extension_quick_price(
 
     return {
         "is_tracked": True,
+        "listing_id": listing.id,
         "source_label": "your browser" if from_browser else "PriceHound server",
         "last_seen_at": last_seen.isoformat() if last_seen else None,
         "needs_browser_refresh": needs_browser_refresh,
@@ -227,15 +359,71 @@ async def get_extension_quick_price(
         "product_title": product.title,
         "current_price": listing.current_price,
         "currency": listing.currency or "USD",
-        "original_price": listing.original_price,
-        "discount_percent": listing.discount_percent,
         "in_stock": listing.in_stock,
         "store_name": listing.store.name if listing.store else "Store",
-        "deal_rating": deal_metrics.get("deal_rating", "FAIR_PRICE"),
-        "historical_low_90d": deal_metrics.get("historical_low_90d"),
-        "confidence_label": deal_metrics.get("confidence_label"),
-        "is_all_time_low": deal_metrics.get("is_all_time_low", False),
-        "competitor_count": len(other_stores),
-        "best_competitor": best_alt
+        "readings": summary["readings"],
+        "first_seen_at": summary["first_seen_at"],
+        "low_90d": summary["low_90d"],
+        "dashboard_url": f"{settings.FRONTEND_URL.rstrip('/')}/products/{product.id}",
     }
 
+
+class ExtensionCompareRow(BaseModel):
+    store_name: str
+    price: float
+    currency: str
+    read_at: Optional[str] = None
+    source: str
+    url: str
+
+
+@router.get("/extension/compare", operation_id="get_extension_compare")
+@limiter.limit("60/minute")
+async def get_extension_compare(
+    request: Request,
+    url: str = Query(..., max_length=2048),
+    _user: User = Depends(get_current_user_or_api_key),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    The same product at other tracked stores, newest reading first, with HOW they were recognised as one product (barcode, manufacturer part number, or title
+    only: the popup says which). Prices stay in their own currency; nothing is converted.
+    """
+    clean_url = clean_canonical_product_url(url.strip())
+    if not clean_url:
+        raise HTTPException(status_code=400, detail="URL parameter is required.")
+    from app.services.gtin import valid_gtin
+    from sqlalchemy.orm import selectinload
+
+    listing = (await db.execute(
+        select(StoreProduct).options(selectinload(StoreProduct.product).selectinload(Product.listings).selectinload(StoreProduct.store)).where(StoreProduct.url == clean_url)
+    )).scalar_one_or_none()
+    if not listing or not listing.product:
+        return {"is_tracked": False, "matched_by": None, "others": [], "message": "This page is not tracked yet."}
+    # How the listings of this product were recognised as one product, strongest first. A title-only link is shown, but labelled as such.
+    if valid_gtin(listing.product.gtin):
+        matched_by = "barcode"
+    elif listing.product.mpn:
+        matched_by = "model_number"
+    else:
+        matched_by = "title"
+
+    others = []
+    for other in listing.product.listings:
+        if other.id == listing.id or not other.current_price or other.current_price <= 0:
+            continue
+        stamp = other.last_scraped_at
+        if stamp is not None and stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        others.append((stamp or datetime.min.replace(tzinfo=timezone.utc), ExtensionCompareRow(
+            store_name=other.store.name if other.store else "Store", price=other.current_price, currency=other.currency or "USD",
+            read_at=stamp.isoformat() if other.last_scraped_at else None,
+            source="your browser" if other.scrape_layer_used == "BROWSER_EXTENSION" else "PriceHound server", url=other.url)))
+    others.sort(key=lambda t: t[0], reverse=True)
+    notes = {
+        "barcode": "Same product: the barcode matches. Newest reading first.",
+        "model_number": "Same product: the manufacturer part number matches. Newest reading first.",
+        "title": "Linked by title only (no barcode or model number was found on the pages). Check it is the same model before relying on it.",
+    }
+    return {"is_tracked": True, "matched_by": matched_by if others else None, "others": [r for _, r in others], "product_id": listing.product_id,
+            "message": notes[matched_by] if others else "PriceHound has not found this product at another store yet."}
