@@ -298,9 +298,7 @@ app.add_middleware(
 
     CORSMiddleware,
 
-    allow_origins=settings.ALLOWED_ORIGINS,
-
-    allow_origin_regex=r"^https?://.*",
+    allow_origins=settings.ALLOWED_ORIGINS,      # only the dashboard's own addresses (config.ALLOWED_ORIGINS): a regex for "any http(s) origin" let every website the owner visited read and write local data
 
     allow_credentials=True,
 

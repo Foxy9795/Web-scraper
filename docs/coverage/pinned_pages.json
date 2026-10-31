@@ -6639,14 +6639,11 @@
 "https://www.zooroyal.de/p/bosch-hundefutter-adult-lachs-kartoffel-3kg/1000051697/"
 ],
 "asda.com": [
-"https://asda.com/groceries/events-inspiration/small-spend-big-value",
-"https://asda.com/groceries/exceptional-by-asda",
-"https://asda.com/groceries/beer-wine-spirits"
+"https://www.asda.com/groceries/exceptional-by-asda"
 ],
 "sainsburys.co.uk": [
-"https://www.sainsburys.co.uk/gol-ui/groceries/occasions-by-sainsburys/c:1046171",
-"https://www.sainsburys.co.uk/gol-ui/groceries/occasions-by-sainsburys/sandwiches-and-wraps/c:1046173",
-"https://www.sainsburys.co.uk/gol-ui/groceries/occasions-by-sainsburys/cakes/c:1046175"
+"https://www.sainsburys.co.uk/groceries/product/sainsburys-british-semi-skimmed-milk-1-13l-2-pint",
+"https://www.sainsburys.co.uk/groceries/product/sainsburys-1kg-greek-yoghurt-taste-the-difference"
 ],
 "tesco.com": [
 "https://tesco.com/assets/mfe-orchestrator/a5c39489.html",
@@ -7868,5 +7865,20 @@
 "bauhaus.info": [
 "https://www.bauhaus.info/deckenventilatoren-mit-licht/proklima-deckenventilator-mit-led-beleuchtung/p/30110465",
 "https://www.bauhaus.info/akku-rasenmaeher/einhell-professional-power-x-change-18v-akku-rasenmaeher-gp-clm-47-s-hw-li/p/30343535"
+],
+"bergfreunde.de": [
+"https://www.bergfreunde.de/columbia-womens-powder-lite-vest-kunstfaserweste/",
+"https://www.bergfreunde.de/nemo-hornet-osmo-2p-2025-2-personen-zelt/"
+],
+"amazon.ie": [
+"https://www.amazon.ie/CRAYOLA-Washable-Paints-Assorted-Packaging/dp/B00004UBH3/?_encoding=UTF8&pd_rd_w=VqSoE&content-id=amzn1.sym.21f75d77-c180-4ffc-b804-f6952f0c1811&pf_rd_p=21f75d77-c180-4ffc-b804-f6952f0c1811&pf_rd_r=KMRFCB1XBNX6VSYYK2AT&pd_rd_wg=S76gR&pd_rd_r=799e4988-1226-4688-97de-1aee32e7dd97&ref_=pd_hp_d_r_atf_toys-bestsellers-bau",
+"https://www.amazon.ie/KALIDI-Crossbody-Shoulder-Adjustable-Multiple/dp/B0CZ87HQ9P/?_encoding=UTF8&pd_rd_w=bNw0Y&content-id=amzn1.sym.96cfee94-5864-41ad-b390-77481ae1aeb9&pf_rd_p=96cfee94-5864-41ad-b390-77481ae1aeb9&pf_rd_r=KMRFCB1XBNX6VSYYK2AT&pd_rd_wg=S76gR&pd_rd_r=799e4988-1226-4688-97de-1aee32e7dd97&ref_=pd_hp_d_r_atf_dealz_wd_des"
+],
+"very.co.uk": [
+"https://www.very.co.uk/marc-jacobs-daisy-love-eau-so-sweet-eau-de-toilette-50ml/1600359893.prd"
+],
+"zalando.ie": [
+"https://www.zalando.ie/alice-olivia-lucy-zip-ft-tiered-utility-dress-tie-belt-maxi-dress-dark-fern-a2n21c0au-m11.html",
+"https://www.zalando.ie/alice-olivia-larissa-pant-trousers-solstice-a2n21a025-k11.html"
 ]
 }
