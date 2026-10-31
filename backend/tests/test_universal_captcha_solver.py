@@ -635,7 +635,7 @@ async def test_audio_solver_recaptcha_anchor_and_bframe():
     mock_anchor_frame = MagicMock()
     mock_anchor_frame.url = "https://www.google.com/recaptcha/api2/anchor"
     mock_checkbox = AsyncMock()
-    mock_checkbox.get_attribute = AsyncMock(side_effect=["false", "false"])  # unchecked, then still unchecked -> opens bframe
+    mock_checkbox.get_attribute = AsyncMock(side_effect=["false", "false", "true"])  # unchecked, then still unchecked -> opens bframe, then checked once the answer was accepted
     mock_anchor_frame.query_selector = AsyncMock(return_value=mock_checkbox)
 
     # bframe
@@ -693,7 +693,7 @@ async def test_audio_solver_hcaptcha_playwright():
     mock_hframe = MagicMock()
     mock_hframe.url = "https://newassets.hcaptcha.com/captcha/v1/checkpoint"
     mock_cb = AsyncMock()
-    mock_cb.get_attribute = AsyncMock(side_effect=["false", "false"])
+    mock_cb.get_attribute = AsyncMock(side_effect=["false", "false", "true"])      # the last read happens after the answer was submitted: checked
     mock_audio_btn = AsyncMock()
     mock_audio_el = AsyncMock()
     mock_audio_el.get_attribute = AsyncMock(return_value="https://hcaptcha.com/audio/sample.wav")
