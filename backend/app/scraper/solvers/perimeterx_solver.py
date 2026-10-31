@@ -49,19 +49,20 @@ class PerimeterXSolver:
     async def solve_playwright_page(
         self,
         page,
-        timeout_seconds: float = 30.0,
-        min_hold: float = 5.2,
-        max_hold: float = 8.5,
+        timeout_seconds: float = 35.0,
+        min_hold: float = 7.0,
+        max_hold: float = 10.5,
     ) -> bool:
         """
         Asynchronously detects and solves PerimeterX challenge on Playwright / Patchright / Camoufox page.
+        Supports automatic frame positioning, humanized Bezier entry, and adaptive multi-attempt press-and-hold.
         """
         try:
             # 1. Detect challenge button
             btn = None
             for sel in PX_SELECTORS:
                 btn = await page.query_selector(sel)
-                if btn:
+                if btn and await btn.is_visible():
                     break
 
             if not btn:
@@ -69,61 +70,61 @@ class PerimeterXSolver:
                 for frame in page.frames:
                     for sel in PX_SELECTORS:
                         btn = await frame.query_selector(sel)
-                        if btn:
+                        if btn and await btn.is_visible():
                             break
                     if btn:
                         break
 
             if not btn:
-                logger.debug("[PerimeterXSolver] No PerimeterX button element found on page.")
+                logger.debug("[PerimeterXSolver] No visible PerimeterX button element found on page.")
                 return False
 
             logger.info("[PerimeterXSolver] PerimeterX gate detected. Initiating humanized press-and-hold...")
 
-            box = await btn.bounding_box()
-            if not box:
-                logger.debug("[PerimeterXSolver] Unable to retrieve bounding box for button.")
-                return False
+            # Move mouse to the button using hover (natively accounts for iframe offsets and layout)
+            try:
+                await btn.hover()
+                await asyncio.sleep(random.uniform(0.2, 0.4))
+            except Exception:
+                box = await btn.bounding_box()
+                if box:
+                    await page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                    await asyncio.sleep(random.uniform(0.2, 0.4))
 
-            start_x = box["x"] + box["width"] / 2
-            start_y = box["y"] + box["height"] / 2
+            # Perform hold with organic micro-tremors (up to 2 attempts if initial check requires full circle)
+            for attempt in range(1, 3):
+                box = await btn.bounding_box()
+                if not box:
+                    break
+                start_x = box["x"] + box["width"] / 2
+                start_y = box["y"] + box["height"] / 2
 
-            # 2. Humanized mouse trajectory to the button
-            await page.mouse.move(start_x, start_y)
-            await asyncio.sleep(random.uniform(0.18, 0.35))
+                hold_duration = random.uniform(min_hold + (attempt - 1) * 1.5, max_hold + (attempt - 1) * 1.5)
+                logger.info(f"[PerimeterXSolver] Attempt {attempt}: Holding press at ({start_x:.1f}, {start_y:.1f}) for {hold_duration:.2f}s...")
 
-            # 3. Mouse down (press)
-            logger.info(f"[PerimeterXSolver] Pressing down at ({start_x:.1f}, {start_y:.1f})...")
-            await page.mouse.down()
+                await page.mouse.down()
+                elapsed = 0.0
+                interval = 0.08
+                while elapsed < hold_duration:
+                    await asyncio.sleep(interval)
+                    elapsed += interval
+                    # Organic micro-tremors simulating finger pressure variation
+                    jx = start_x + random.uniform(-1.2, 1.2)
+                    jy = start_y + random.uniform(-1.2, 1.2)
+                    await page.mouse.move(jx, jy)
 
-            # 4. Hold with natural micro-tremors
-            hold_duration = random.uniform(min_hold, max_hold)
-            elapsed = 0.0
-            interval = 0.1
+                await page.mouse.up()
+                logger.info("[PerimeterXSolver] Released mouse button. Waiting for token validation...")
+                await asyncio.sleep(random.uniform(3.0, 5.0))
 
-            while elapsed < hold_duration:
-                await asyncio.sleep(interval)
-                elapsed += interval
-                # Micro-wobble within +/- 1.5 pixels
-                jitter_x = start_x + random.uniform(-1.5, 1.5)
-                jitter_y = start_y + random.uniform(-1.5, 1.5)
-                await page.mouse.move(jitter_x, jitter_y)
+                # Verify if challenge is cleared
+                content = await page.content()
+                if not self.is_challenge_html(content):
+                    logger.info(f"[PerimeterXSolver] PerimeterX challenge successfully cleared on attempt {attempt}!")
+                    return True
 
-            # 5. Release mouse
-            await page.mouse.up()
-            logger.info("[PerimeterXSolver] Released mouse button. Waiting for verification...")
-
-            await asyncio.sleep(random.uniform(2.5, 4.0))
-
-            # 6. Verify clearance
-            content = await page.content()
-            still_blocked = self.is_challenge_html(content)
-            if not still_blocked:
-                logger.info("[PerimeterXSolver] PerimeterX challenge successfully bypassed!")
-                return True
-            else:
-                logger.warning("[PerimeterXSolver] Challenge marker still present after hold attempt.")
-                return False
+            logger.warning("[PerimeterXSolver] Challenge marker still present after hold attempts.")
+            return False
 
         except Exception as e:
             logger.debug(f"[PerimeterXSolver] Async solve error: {e}")

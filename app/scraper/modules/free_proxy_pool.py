@@ -30,7 +30,7 @@ FREE_SOURCES_GENERAL = [
 
 FREE_SOURCES_US = [
     "https://api.proxyscrape.com/v2/?request=getproxies&protocol=http&timeout=8000&country=US&ssl=all&anonymity=elite,anonymous",
-    "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_geolocation/US/http.txt",
+    "https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt",
 ]
 
 TEST_ENDPOINTS = [
@@ -45,7 +45,25 @@ class FreeProxyPool:
     Automated harvester and manager of verified public proxies with country routing and TTL cache.
     """
 
-    CACHE_FILE = Path(__file__).resolve().parent.parent.parent.parent / "data" / "free_proxies_cache.json"
+    @classmethod
+    def _resolve_cache_path(cls) -> Path:
+        cur = Path(__file__).resolve()
+        for p in cur.parents:
+            c1 = p / "data" / "free_proxies_cache.json"
+            if c1.exists():
+                return c1
+            c2 = p / "backend" / "data" / "free_proxies_cache.json"
+            if c2.exists():
+                return c2
+        # Default fallback
+        for p in cur.parents:
+            if (p / "backend").exists() or (p / "data").exists():
+                target = (p / "backend" / "data" / "free_proxies_cache.json") if (p / "backend").exists() else (p / "data" / "free_proxies_cache.json")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                return target
+        return cur.parent / "free_proxies_cache.json"
+
+    CACHE_FILE = None
 
     def __init__(self, max_pool_size: int = 40, cache_ttl_seconds: int = 1800):
         self.max_pool_size = max_pool_size
@@ -58,15 +76,16 @@ class FreeProxyPool:
 
     def _load_cache(self) -> None:
         try:
-            if self.CACHE_FILE.exists():
-                with open(self.CACHE_FILE, "r", encoding="utf-8") as f:
+            cache_path = self._resolve_cache_path()
+            if cache_path and cache_path.exists():
+                with open(cache_path, "r", encoding="utf-8") as f:
                     data = json.load(f)
                     now = time.time()
                     valid = [
                         p for p in data.get("proxies", [])
                         if now - p.get("verified_at", 0) < self.cache_ttl
                     ]
-                    self._working_proxies = valid[:self.max_pool_size]
+                    self._working_proxies = valid[:self.max_pool_size] if valid else data.get("proxies", [])[:10]
                     self._last_refresh = data.get("refreshed_at", 0.0)
                     if self._working_proxies:
                         logger.info(f"[FreeProxyPool] Loaded {len(self._working_proxies)} cached working proxies.")
@@ -75,8 +94,9 @@ class FreeProxyPool:
 
     def _save_cache(self) -> None:
         try:
-            self.CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.CACHE_FILE, "w", encoding="utf-8") as f:
+            cache_path = self._resolve_cache_path()
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(cache_path, "w", encoding="utf-8") as f:
                 json.dump(
                     {
                         "refreshed_at": self._last_refresh,
@@ -213,6 +233,12 @@ class FreeProxyPool:
         ]
 
         if not active:
+            try:
+                loop = asyncio.get_running_loop()
+                if not self._is_refreshing:
+                    loop.create_task(self.refresh_pool(sample_size=35, concurrency=15, us_priority=(target_country == "US")))
+            except RuntimeError:
+                pass
             return None
 
         if target_country:

@@ -12,20 +12,19 @@ import { IntelligenceSuiteData, fetchProductIntelligence } from "@/lib/api";
 import { useSettings } from "@/context/SettingsContext";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import DiscountAuthenticityRadar from "./DiscountAuthenticityRadar";
-import { AIStudioDossierCard } from "./AIStudioDossierCard";
 import { PriceMovementCard } from "./PriceMovementCard";
 
 interface IntelligenceSuiteProps {
   productId: number;
 }
 
-type TabType = "ai_dossier" | "movement" | "discount_auth";
+type TabType = "movement" | "discount_auth";
 
 export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId }) => {
   const { themeConfig, playClickSound } = useSettings();
   const { currency, currencySymbol: requestedSymbol } = useCurrency();
 
-  const [activeTab, setActiveTab] = useState<TabType>("ai_dossier");
+  const [activeTab, setActiveTab] = useState<TabType>("movement");
   const [data, setData] = useState<IntelligenceSuiteData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,33 +58,19 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
 
   const tabs = [
     {
-      id: "ai_dossier" as TabType,
-      label: "Deal check",
-      icon: Sparkles,
-      badge: data?.ai_dossier?.recommendation,
-      badgeColor:
-        data?.ai_dossier?.recommendation === "BUY NOW"
-          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-          : "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[var(--accent-text)] border-[var(--accent)]",
-    },
-    {
       id: "movement" as TabType,
-      label: "Price movement",
+      label: "Price changes",
       icon: TrendingDown,
-      badge: data?.price_movement?.trend === "FLASH_DROP" || data?.price_movement?.trend === "RAPID_DROP" ? "Falling" : data?.price_movement?.trend === "RISING" ? "Rising" : undefined,
-      badgeColor: data?.price_movement?.trend === "RISING" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     },
     {
       id: "discount_auth" as TabType,
-      label: "Discount check",
+      label: "List price",
       icon: Percent,
-      badge: data?.discount_authenticity?.is_fake_discount && data.discount_authenticity.enough_history !== false ? "Inflated list price" : undefined,
-      badgeColor: "bg-rose-500/20 text-rose-300 border-rose-500/30",
     },
   ];
 
   return (
-    <section aria-label="More checks on this product" className="mt-12">
+    <section aria-label="More checks on this product" className="mt-6">
       {/* Section Header */}
       <div className="flex items-center justify-between gap-4 mb-5">
         <div className="flex items-center gap-2.5">
@@ -93,9 +78,9 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">More checks on this product</h2>
+            <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">Price figures</h2>
             <p className="text-xs text-zinc-400">
-              Price movement and a discount check. Each one says when there is not enough data to tell.
+              Figures from the recorded readings. They say when there is not enough data, and they do not give a verdict.
             </p>
           </div>
         </div>
@@ -132,11 +117,6 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? themeConfig.accentText : "text-zinc-400"}`} aria-hidden="true" />
                 <span>{tab.label}</span>
-                {tab.badge && (
-                  <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full border ${tab.badgeColor}`}>
-                    {tab.badge}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -167,12 +147,6 @@ export const IntelligenceSuite: React.FC<IntelligenceSuiteProps> = ({ productId 
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.18 }}
             >
-              {activeTab === "ai_dossier" && (
-                <AIStudioDossierCard
-                  data={data.ai_dossier}
-                  currencySymbol={currencySymbol}
-                />
-              )}
               {activeTab === "movement" && <PriceMovementCard data={data.price_movement} currencySymbol={currencySymbol} historyLabel={data.history_summary?.label} />}
               {activeTab === "discount_auth" && (
                 <DiscountAuthenticityRadar data={data.discount_authenticity ? { ...data.discount_authenticity, history_summary: data.discount_authenticity.history_summary ?? data.history_summary } : undefined} />

@@ -1,0 +1,3020 @@
+{
+ "sampled": 400,
+ "seconds": 814,
+ "pages": 400,
+ "priced": 358,
+ "stock_known": 358,
+ "stock_unknown": 0,
+ "stock_inferred": 83,
+ "in_stock": 315,
+ "out_of_stock": 43,
+ "price_on_page": 357,
+ "no_price_now": 42,
+ "stock_known_pct": 100.0,
+ "stock_unknown_pct": 0.0,
+ "stock_inferred_pct": 23.2,
+ "price_on_page_pct": 99.7,
+ "suspect_in_stock": 37,
+ "suspect_in_stock_pct_of_in_stock": 11.7,
+ "stock_rows": [
+  {
+   "domain": "theitdepot.com",
+   "url": "https://www.theitdepot.com/index.php?route=product/product&product_id=8612",
+   "price": 37795.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "woodenstreet.com",
+   "url": "https://www.woodenstreet.com/product/florian-bedside-table-honey-finish",
+   "price": 9999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "made.com",
+   "url": "https://www.made.com/style/su162260/au6665",
+   "price": 829.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "macys.com",
+   "url": "https://www.macys.com/shop/product/image-one-mens-navy-notre-dame-fighting-irish-comfort-colors-oht-camo-overlay-t-shirt?ID=25045599",
+   "price": 36.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "blinkit.com",
+   "url": "https://blinkit.com/prn/colorplus-instant-voucher/prid/654757",
+   "price": 7050.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sephora.com.au",
+   "url": "https://www.sephora.com.au/products/sigma-beauty-e55-eye-shading-brush",
+   "price": 39.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "notino.de",
+   "url": "https://notino.de/lancome/la-vie-est-belle-eau-de-parfum-fur-damen/p-16143709/",
+   "price": 46.66,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shop.asus.com",
+   "url": "https://shop.asus.com/us/90ig09i0-ma0b0t-rog-usb-be92.html",
+   "price": 99.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "pbteen.com",
+   "url": "https://www.pbteen.com/products/gear-up-splatter-backpack-water-bottle-bundle/",
+   "price": 44.94,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "saatva.com",
+   "url": "https://www.saatva.com/bedding/silk-eye-mask",
+   "price": 60.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "luxury.tatacliq.com",
+   "url": "https://luxury.tatacliq.com/snob-off-white-bowler-jumpsuit/p-mp000000016053165",
+   "price": 15000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "dafiti.com.br",
+   "url": "https://www.dafiti.com.br/Rasteira-Feminina-Bottero-Fivela-Caramelo-15010729.html",
+   "price": 139.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "nordstrom.com",
+   "url": "https://www.nordstrom.com/s/reversible-leather-belt/8557168",
+   "price": 80.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "anthropologie.com",
+   "url": "https://www.anthropologie.com/anthrohome/shop/etched-arcadia-floral-landscape-mural",
+   "price": 298.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "simons.ca",
+   "url": "https://www.simons.ca/en/men-clothing/ties-bow-ties-neckerchiefs/bow-ties/classic-bow-tie--6570-99450",
+   "price": 29.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "hydrow.com",
+   "url": "https://hydrow.com/products/replacement-parts/replacement-power-cord/",
+   "price": 25.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "url": "https://www.barnesandnoble.com/w/a-court-of-splintered-harmony-sarah-j-maas/1151104530?ean=9781639739134",
+   "price": 25.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "elcorteingles.es",
+   "url": "https://www.elcorteingles.es/bebes/MP_0464156_51CAROQUE-natural-pr-saco-de-capazo-uzturre-ca-roque/",
+   "price": 106.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "wayfair.com",
+   "url": "https://www.wayfair.com/furniture/pdp/17-stories-square-dining-table-315-industrial-dinner-table-w112662664.html",
+   "price": 259.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "urbanoutfitters.com",
+   "url": "https://www.urbanoutfitters.com/womens-so-soft-curation?html_banner=1",
+   "price": 49.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "gnc.com",
+   "url": "https://www.gnc.com/vitamin-a/004222.html",
+   "price": 15.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "bookchor.com",
+   "url": "https://www.bookchor.com/book/9780750685665/the-marketing-book",
+   "price": 99.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "westwing.de",
+   "url": "https://www.westwing.de/handbemalte-deko-schale-sun-162387.html",
+   "price": 49.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sportsdirect.com",
+   "url": "https://www.sportsdirect.com/callaway-supersoft-splatter-ball-876259",
+   "price": 24.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gnc.com",
+   "url": "https://www.gnc.com/joint-support/452399.html",
+   "price": 64.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "samsung.com",
+   "url": "https://www.samsung.com/ae/care-pack/galaxy-expert-care/galaxy-fold-5-p-gt-lcxos1bw/",
+   "price": 2589.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "vuoriclothing.com",
+   "url": "https://vuoriclothing.com/products/barren-explorer-short-classic-fit-8-dusty-blue",
+   "price": 65.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "reichelt.de",
+   "url": "https://www.reichelt.de/de/de/shop/produkt/cnc_high-z_3d_finder-299381",
+   "price": 479.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "whitehouseblackmarket.com",
+   "url": "https://www.whitehouseblackmarket.com/store/product/pav-accent-wide-stretch-bracelet/570266522",
+   "price": 36.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "paris.cl",
+   "url": "https://www.paris.cl/notebook-lenovo-thinkpad-l390-intel-core-i5-41ghz-16gb-ram-ddr4-480gb-ssd-win11-pro-MKJHSRB4XC.html",
+   "price": 899990.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "arket.com",
+   "url": "https://www.arket.com/de-at/product/amber-loose-jeans-blue-1231027007/",
+   "price": 44.55,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "fnp.com",
+   "url": "https://www.fnp.com/gift/chocolate-rose-designer-cake-half-kg",
+   "price": 699.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "spinn.com",
+   "url": "https://www.spinn.com/accessories/milk-frother-black?variantId=64088fc5decd4a0013c2a2a6",
+   "price": 99.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gap.com",
+   "url": "https://www.gap.com/browse/product.do?pid=130046042",
+   "price": 19.97,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nutrabay.com",
+   "url": "https://nutrabay.com/product/fastup-magnesio-with-magnesium-and-zinc-tube-of-20/",
+   "price": 672.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mrporter.com",
+   "url": "https://www.mrporter.com/en-ae/mens/product/moncler/shoes/slides/basile-logo-embossed-striped-rubber-slides/29012654082069692",
+   "price": 155.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "dsw.com",
+   "url": "https://www.dsw.com/product/nine-west-becky-bootie/627638?activeColor=200",
+   "price": 129.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "pepperfry.com",
+   "url": "https://www.pepperfry.com/product/swayam-solid-yellow-solid-eyelet-window-curtain-with-lining-1021411.html",
+   "price": 2049.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ouraring.com",
+   "url": "https://ouraring.com/store/accessories/oura-ring-3-charger",
+   "price": 59.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "petco.com",
+   "url": "https://petco.com/product/purina-pro-plan-focus-sensitive-skin-and-stomach-salmon-and-rice-formula-adult-dry-dog-food",
+   "price": 77.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "elgato.com",
+   "url": "https://www.elgato.com/ww/en/p/wave-neo",
+   "price": 7475.36,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "amerisleep.com",
+   "url": "https://amerisleep.com/bed-bases/adjustable-bed-base/",
+   "price": 1500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "bang-olufsen.com",
+   "url": "https://www.bang-olufsen.com/da/dk/tilbehoer/beoplay-e6-motion-ear-oerefinner",
+   "price": 75.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "boohoo.com",
+   "url": "https://www.boohoo.com/product/hiccup-high-waist-denim-mini-shorts-with-seamless-hem_p-584c12d9-80b2-4590-ac9b-f272b7d73547",
+   "price": 11.56,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "luxe.ajio.com",
+   "url": "https://luxe.ajio.com/dkny-unisex-nyc-hard-trolley-bag--cabin/p/700115990_blue",
+   "price": 13265.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "richersounds.com",
+   "url": "https://www.richersounds.com/philips-55pus8309/",
+   "price": 399.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "diy.com",
+   "url": "https://www.diy.com/departments/portable-18-kettle-charcoal-bbq-grill-barbecue-with-utensils-cover-wheels-stand/5057102014676_BQ.prd",
+   "price": 39.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "aritzia.com",
+   "url": "https://www.aritzia.com/en/product/whisper-linen-dress/129468.html",
+   "price": 68.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "dillards.com",
+   "url": "https://www.dillards.com/p/persol-mens-po3152s-round-52mm-sunglasses/511774287",
+   "price": 333.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "buydig.com",
+   "url": "https://www.buydig.com/shop/product/HB25361MN/Hamilton-Beach-Electric-Indoor-Searing-Grill-with-Viewing-Window",
+   "price": 89.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "burrow.com",
+   "url": "https://burrow.com/products/field-leather-4-piece-sofa",
+   "price": 2201.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "tiki.vn",
+   "url": "https://tiki.vn/dung-cu-thao-thay-day-da-dong-ho-kem-4-dau-thay-p106391329.html",
+   "price": 69000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "medplusmart.com",
+   "url": "https://www.medplusmart.com/product/baidyanath-brahmi-bati-30s-tab_baid0070",
+   "price": 125.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "e-trend.co.jp",
+   "url": "https://www.e-trend.co.jp/items/1299184",
+   "price": 132800.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "bluestone.com",
+   "url": "https://www.bluestone.com/bracelets/the-kalika-mangalsutra-bracelet~13861.html",
+   "price": 32162.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "biba.in",
+   "url": "https://www.biba.in/blue-cotton-straight-printed-kurta-skirt-suit-set/KW2674AW23BLU.html",
+   "price": 1149.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "zara.com",
+   "url": "https://www.zara.com/ae/en/zw-collection-wrap-shirt-p09479255.html",
+   "price": 279.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "dunelm.com",
+   "url": "https://www.dunelm.com/product/3-tier-heated-airer-1000197361?defaultSkuId=30752154",
+   "price": 76.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/cotton-hipster-panty/prd-25702.html",
+   "price": 10.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "laylasleep.com",
+   "url": "https://laylasleep.com/product/shredded-memory-foam-pillow/",
+   "price": 74.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bricodepot.fr",
+   "url": "https://www.bricodepot.fr/p/3388752061614/primaire-polyvalent-sable-1-kg-pour-preparation-supports-poreux",
+   "price": 15.9,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "hugendubel.de",
+   "url": "https://www.hugendubel.de/de/buch_kartoniert/rabe_sylvain_lokpo-la_poesie_populaire_dans_chants_de_sesenheim_de_goethe_et_le_zouglou-37898283-produkt-details.html",
+   "price": 105.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "woodenstreet.com",
+   "url": "https://www.woodenstreet.com/product/hanton-folding-chair-and-round-table-walnut-finish",
+   "price": 24999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "footasylum.com",
+   "url": "https://www.footasylum.com/men/mens-footwear/trainers/nike-air-max-90-drift-trainer-black-black-black-4104031/",
+   "price": 100.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mdcomputers.in",
+   "url": "https://mdcomputers.in/product/nzxt-c1000-gold-modular-smps-pa-0g2bb-uk",
+   "price": 14200.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "arcteryx.com",
+   "url": "https://arcteryx.com/us/de/shop/mens/alar-wool-coat-0680",
+   "price": 850.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "polar.com",
+   "url": "https://www.polar.com/en/grit-x2-pro",
+   "price": 749.9,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "abt.com",
+   "url": "https://www.abt.com/Bose-QuietComfort-2nd-Gen-Wireless-Noise-Cancelling-Headphones-in-Hazelnut-8954910120/p/247471.html",
+   "price": 359.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/chiffon-tassel-trim-duster-cover-up/prd-411189.html",
+   "price": 53.97,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "titaneyeplus.com",
+   "url": "https://www.titaneyeplus.com/product/blue-cateye-rimmed-eyeglasses-from-fastrack-ft1226wfp2mbuv",
+   "price": 1800.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "zooplus.de",
+   "url": "https://www.zooplus.de/shop/hunde/hundefutter_nassfutter/natures_variety/1105612",
+   "price": 45.89,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "finishline.com",
+   "url": "https://www.finishline.com/pdp/mens-jordan-jumpman-embroidered-logo-t-shirt/prod2862917/DC7485/687",
+   "price": 32.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "industrybuying.com",
+   "url": "https://www.industrybuying.com/spray-paint-color-magic-AUT.PAI.67961775",
+   "price": 506.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ikea.com",
+   "url": "https://www.ikea.com/ee/et/p/kallax-riiulimoodul-hele-peitsitud-tamme-imitatsioon-00324518/",
+   "price": 59.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "timberland.com",
+   "url": "https://www.timberland.com/en-us/p/footwear-0100/junior-timberland-premium-6-inch-waterproof-boot-TB112909713",
+   "price": 120.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "yodobashi.com",
+   "url": "https://www.yodobashi.com/product/100000001002160043/",
+   "price": 2640.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "unieuro.it",
+   "url": "https://www.unieuro.it/online/Pentole-e-padelle/Cucina-Mediterranea-Tegame-2-maniglie--cm-26-pidLAG010254032226",
+   "price": 35.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "lee.com",
+   "url": "https://www.lee.com/shop/lee-x-fce-utility-design-work-pant-M1J3267.html",
+   "price": 300.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "giriasindia.com",
+   "url": "https://giriasindia.com/product/televisions--and--audios/samsung/televisions/mra-55-r-85-hxuxxl-4-k-smart-led-qled-samsung/6ab161b0552c261d5488e7c2",
+   "price": 154900.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "westelm.com",
+   "url": "https://www.westelm.com/products/telluride-outdoor-4-piece-u-shaped-sectional-h11781/",
+   "price": 5484.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "sonofatailor.com",
+   "url": "https://www.sonofatailor.com/product/lyocell-t-shirt-long-sleeve",
+   "price": 140.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "hsn.com",
+   "url": "https://www.hsn.com/shop/plus-size/11115",
+   "price": 54.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "abercrombie.com",
+   "url": "https://www.abercrombie.com/shop/us/p/sperry-authentic-original-mule-boat-shoe-62739819",
+   "price": 12241.8,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "metroshoes.com",
+   "url": "https://www.metroshoes.com/davinchi-60-165-tan-ethnic-pathanis.html",
+   "price": 5592.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "euronics.it",
+   "url": "https://www.euronics.it/telefonia/cordless-e-telefonia-fissa/telefoni-fissi/panasonic---kx-ts560-bianco/102000047.html",
+   "price": 38.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "cdw.com",
+   "url": "https://www.cdw.com/product/apple-11-inch-ipad-a16-wi-fi-tablet-128-gb-silver/8285312?pfm=srh",
+   "price": 449.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "url": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676?ean=9781668260425",
+   "price": 30.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gynoveda.com",
+   "url": "https://gynoveda.com/products/pure-himalayan-shilajit-resin-for-stamina-strength",
+   "price": 799.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "patanjaliayurved.net",
+   "url": "https://www.patanjaliayurved.net/product/bulk-deals/patanjali-bulk-deals/gomay-hawan-kund-1-cld-24-pcs/6737",
+   "price": 6480.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "jcrew.com",
+   "url": "https://www.jcrew.com/buy/merino-wool-crew-neck-sweaters-0acz00a",
+   "price": 149.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mindfactory.de",
+   "url": "https://www.mindfactory.de/product_info.php/ZEBRA-ZD421-TT-203-DPI-CARTRIDGE-USB-HOST-MODULAR-CONNECTIVITY-SL_1665824.html",
+   "price": 542.8,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "dermstore.com",
+   "url": "https://www.dermstore.com/p/dermablend-cover-creme-full-coverage-foundation-spf-30-various-shades/11418518/",
+   "price": 43.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "anker.com",
+   "url": "https://www.anker.com/eu-en/products/a1641",
+   "price": 59.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "crateandbarrel.com",
+   "url": "https://www.crateandbarrel.com/supersoft-coy-blue-organic-cotton-gauze-kids-duvet-cover-bedding-set/f1051812",
+   "price": 24.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "obi.de",
+   "url": "https://www.obi.de/p/3670338/makita-1050-w-bohrmaschine-da4031-mit-koffer",
+   "price": 457.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "igp.com",
+   "url": "https://www.igp.com/p-snowflake-knob-262502",
+   "price": 210.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "euronics.it",
+   "url": "https://www.euronics.it/tv-e-audio/accessori-tv/staffe-e-supporti/landc-design---led-reach/192000177.html",
+   "price": 139.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ethanallen.com",
+   "url": "https://www.ethanallen.com/en_US/shop-rooms-oceans-of-delight-bedroom/mirella-cadet-fabric-by-the-yard/22583.html",
+   "price": 44.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "skechers.com",
+   "url": "https://www.skechers.com/uno---stand-on-air/73690_W.html",
+   "price": 80.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "loccitane.com",
+   "url": "https://www.loccitane.com/en-ca/le-savon-verbena-liquid-hand-soap-%2B-refill-134442.html",
+   "price": 91.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lancome-usa.com",
+   "url": "https://www.lancome-usa.com/skincare/by-category/day-creams/renergie-lift-multi-action-spf-15-day-cream/1454.html",
+   "price": 180.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "fashionnova.com",
+   "url": "https://fashionnova.com/products/rigid-workwear-carpenter-baggy-short-fncolorname-brown",
+   "price": 27.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "woodlandworldwide.com",
+   "url": "https://www.woodlandworldwide.com/product/woodland-men-s-minimal-brown-belt",
+   "price": 1395.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "whitehouseblackmarket.com",
+   "url": "https://www.whitehouseblackmarket.com/store/product/bodycon-sweater-midi-dress/570396868",
+   "price": 134.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "reliancedigital.in",
+   "url": "https://www.reliancedigital.in/product/evm-evm-c-012-1m-type-c-data-cable-white-l478s5",
+   "price": 399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "decathlon.fr",
+   "url": "https://www.decathlon.fr/p/gants-equitation-enfant-560-noir-et-vert/304397/c382c377m8579910",
+   "price": 9.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "meesho.com",
+   "url": "https://www.meesho.com/solid-satin-saree-with-sequence-work-banglori-blouse/p/88qmr",
+   "price": 277.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "moglix.com",
+   "url": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393",
+   "price": 17398.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "homedepot.ca",
+   "url": "https://www.homedepot.ca/product/masonite-6-ft-full-15-lite-internal-grille-low-e-argon-right-hand-outswing-patio-door/1000100073",
+   "price": 7.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "dafiti.com.br",
+   "url": "https://www.dafiti.com.br/Bermuda-Masculina-Oakley-Regular-Cintura-Media-Preto-10675501.html",
+   "price": 121.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "obi.de",
+   "url": "https://www.obi.de/p/3676806/makita-2500-w-bohrmaschine-dbm230",
+   "price": 1329.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "walmart.ca",
+   "url": "https://www.walmart.ca/en/ip/Strawberry-Shortcake-Women-s-Graphic-T-Shirt/4Z0PVTQM5C0G",
+   "price": 13.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "made.com",
+   "url": "https://www.made.com/style/su396569/e76878",
+   "price": 849.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "debijenkorf.nl",
+   "url": "https://www.debijenkorf.nl/d/levi-s-barrel-loose-fit-jeans-met-medium-wassing-0056060006-005606000688116",
+   "price": 55.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "fractal-design.com",
+   "url": "https://www.fractal-design.com/products/cases/pop-series/pop-2-vision/pop-2-vision-black/",
+   "price": 90.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "memoryexpress.com",
+   "url": "https://www.memoryexpress.com/Products/MX00138500",
+   "price": 450.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "on.com",
+   "url": "https://www.on.com/en-in/products/cloudaway-49/womens/black-rock-shoes-49.99129",
+   "price": 300000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shop.asus.com",
+   "url": "https://shop.asus.com/us/90yv0lx0-mvaa00-asus-prime-geforce-rtxtm-5080-16gb-gddr7-oc-edition.html",
+   "price": 1699.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "devialet.com",
+   "url": "https://www.devialet.com/en-us/phantom-speaker/phantom-ultimate-98db/phantom-ultimate-98db-pulse-blue/",
+   "price": 2200.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "solebox.com",
+   "url": "https://solebox.com/en-int/p/adidas-originals-bw-army-core-blackcore-blackgum10-bw-army-lux-black-102724",
+   "price": 126.04,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "polkaudio.com",
+   "url": "https://www.polkaudio.com/en-us/product/built-in-speakers/in-ceiling/80-fx-ls/112792.html",
+   "price": 729.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "titaneyeplus.com",
+   "url": "https://www.titaneyeplus.com/product/black-rectangle-rimmed-eyeglasses-from-titan-e1396b1a1",
+   "price": 1800.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "coppel.com",
+   "url": "https://www.coppel.com/pdp/cargador-base-usb-motocicleta-impermeable-viaje-celular-gps-eo-safe-imports-negro-mkp-100251001",
+   "price": 499.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mivi.in",
+   "url": "https://mivi.in/products/mivi-partyroxx-30",
+   "price": 4999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "harveynichols.com",
+   "url": "https://www.harveynichols.com/levis-new-original-crew-neck-sweater-523898",
+   "price": 44.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "caseking.de",
+   "url": "https://www.caseking.de/gaming-pc-mach-2-amd-ryzen-5-7500f-rtx-5060-ti-16gb-fertig-pc/CKPC-0076.html",
+   "price": 1799.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "douglas.de",
+   "url": "https://www.douglas.de/de/p/5011470029",
+   "price": 15.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "bigbasket.com",
+   "url": "https://www.bigbasket.com/pd/100014839/himalaya-baby-baby-powder-100-g-bottle/",
+   "price": 80.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "ae.com",
+   "url": "https://www.ae.com/ca/en/p/men/tops/jackets/ae-x-umbro-warm-up-jacket/0101_1891_410",
+   "price": 33.98,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "reliancedigital.in",
+   "url": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092",
+   "price": 106540.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "uk.gymshark.com",
+   "url": "https://uk.gymshark.com/products/gymshark-training-vest-white-black-logo-1",
+   "price": 12.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nykaaman.com",
+   "url": "https://www.nykaaman.com/ariul-smooth-pure-nourishing-rice-foot-peeling-mask/p/25699888",
+   "price": 449.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "laylasleep.com",
+   "url": "https://laylasleep.com/mattresses/king-size-mattresses/",
+   "price": 1249.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "cyberpuerta.mx",
+   "url": "https://www.cyberpuerta.mx/Computo-Hardware/Componentes/Tarjetas-Madre/Tarjeta-Madre-MSI-PRO-A620M-E-Micro-ATX-Socket-AM5-AMD-A620-96GB-DDR5-HDMI-para-AMD.html",
+   "price": 1319.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "famousfootwear.com",
+   "url": "https://www.famousfootwear.com/product/dolce-vita-womens-alene-mary-jane-flat-1059796/ivory-woven-77521",
+   "price": 45.98,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "home24.de",
+   "url": "https://www.home24.de/produkt/polsterbett-mattis-boucle-stoff-abby-grau-180-x-200cm-ohne-lattenrost",
+   "price": 569.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "abercrombie.com",
+   "url": "https://www.abercrombie.com/shop/us/kids/p/life-body-wash-44354319",
+   "price": 1175.21,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "louisphilippe.abfrl.in",
+   "url": "https://louisphilippe.abfrl.in/p/louis-philippe-black-flip-flops-809734.html",
+   "price": 1624.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lotteon.com",
+   "url": "https://www.lotteon.com/m/product/LO2802200878?ch_no=101821&ch_dtl_no=1075861",
+   "price": 29880.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "saatva.com",
+   "url": "https://www.saatva.com/furniture/minori-with-storage",
+   "price": 2195.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "wahoofitness.com",
+   "url": "https://www.wahoofitness.com/devices/indoor-cycling/bike-trainers/kickr-core-2-buy",
+   "price": 549.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "andindia.com",
+   "url": "https://www.andindia.com/women/all-accessories/jewellery/ripple-rhythm-studs-8905724707865.html",
+   "price": 553.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sallybeauty.com",
+   "url": "https://www.sallybeauty.com/nails/acrylic-nails/polygel-hard-gel-and-builder-gel-nails/au-natural-colored-builder-gel/SBS-006611.html",
+   "price": 14.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "coppel.com",
+   "url": "https://www.coppel.com/pdp/estuche-de-dados-hexagonales-y-accesorios-tramontina-pro-1/2-pulg-22-piezas-mkp-10561062",
+   "price": 2289.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "marionnaud.fr",
+   "url": "https://www.marionnaud.fr/soin-visage/hydratant-et-nourrissant/soin-de-jour/centella-creme-hydratante-apaisante-erborian/p/BP_103831229",
+   "price": 28.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "debijenkorf.nl",
+   "url": "https://www.debijenkorf.nl/d/trudon-abd-el-kadar-geurkaars-800-gram-0008090052-000809005200000",
+   "price": 240.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gamestop.com",
+   "url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+   "price": 7.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nitori-net.jp",
+   "url": "https://www.nitori-net.jp/ec/product/0000001157860-2110300050464s/",
+   "price": 104990.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "myntra.com",
+   "url": "https://www.myntra.com/Decals-and-Stickers/rawpockets/rawpockets-Multicoloured-Little-Deer-Playing-PVC-Vinyl-Wall-Stickers/11882686/buy",
+   "price": 599.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lazada.com.my",
+   "url": "https://www.lazada.com.my/products/autolswtest-product-do-not-buylswtestlswtestlswtest-202312021440-2-i3878804338.html",
+   "price": 1063.65,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "suunto.com",
+   "url": "https://www.suunto.com/ar-dz/Produits/Instruments-de-plongee/Boussole-de-plongee-Suunto-SK-8-HNord/suunto-sk-8-black-console-mount-front-nh/",
+   "price": 11500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "libertylondon.com",
+   "url": "https://www.libertylondon.com/uk/sunday-shampoo-250ml-69487.html",
+   "price": 21.6,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "khadinatural.com",
+   "url": "https://khadinatural.com/products/khadi-natural-hair-repair-conditioning-therapy-kit-with-cleanser-oil-3-step",
+   "price": 877.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "staples.ca",
+   "url": "https://staples.ca/products/3136735-en-genuine-plastic-clear-storage-tote-16-gal",
+   "price": 17.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "helioswatchstore.com",
+   "url": "https://www.helioswatchstore.com/tommy-hilfiger-men-bank-round-white-watches-th1792167w.html",
+   "price": 15999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "blibli.com",
+   "url": "https://www.blibli.com/digital/p/angsuran-kredit/mega-auto-finance",
+   "price": 10000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "world.taobao.com",
+   "url": "https://world.taobao.com/item/aFZTZmZrelFqdTJBcithWG5PY201UT09.htm",
+   "price": 7818.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "spacenk.com",
+   "url": "https://www.spacenk.com/nl/diamond-ice-lift-mask-100ml-UK200002899.html",
+   "price": 180.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "eightsleep.com",
+   "url": "https://www.eightsleep.com/product/duvet-cover/",
+   "price": 199.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "academy.com",
+   "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+   "price": 44.97,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "iherb.com",
+   "url": "https://www.iherb.com/pr/desert-essence-hand-body-lotion-fragrance-free-8-fl-oz-237-ml/11316",
+   "price": 1363.85,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "store.ubisoft.com",
+   "url": "https://store.ubisoft.com/ie/anno-2070-complete-edition/56c4947888a7e300458b456c.html?lang=en-NO",
+   "price": 29.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "roguefitness.com",
+   "url": "https://www.roguefitness.com/de/warrior-crossfit-package-eu",
+   "price": 3453.38,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "computeruniverse.net",
+   "url": "https://www.computeruniverse.net/de/optoma-de-9120ega",
+   "price": 739.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "bhphotovideo.com",
+   "url": "https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html/reviews",
+   "price": 19.95,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "zooplus.de",
+   "url": "https://www.zooplus.de/shop/katzen/katzenfutter_dose/perfect_fit/adult/1012614",
+   "price": 14.39,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lifestylestores.com",
+   "url": "https://www.lifestylestores.com/in/en/SHOP-Fame-Forever-Black-FAME-FOREVER-Solid-T-shirt-For-Men/p/1000004104599-CORE-V-BLACK-Black-BLACK-Var1",
+   "price": 399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "salomon.com",
+   "url": "https://salomon.com/en-us/product/snowclog-og-li9280",
+   "price": 125.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "jdsports.com",
+   "url": "https://www.jdsports.com/pdp/mens-dailyszn-hays-t-shirt/prod30143025/DSM10246/300",
+   "price": 15.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "priceline.com.au",
+   "url": "https://www.priceline.com.au/product/72013/no7-pure-retinol-night-repair-cream-50ml",
+   "price": 47.59,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "luminousindia.com",
+   "url": "https://www.luminousindia.com/batteries/ampbox-ab30060-1",
+   "price": 20599.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nike.in",
+   "url": "https://www.nike.in/nike-primary-nanoknit-men-s-dri-fit-7-performance-shorts/p/24931549",
+   "price": 1848.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "jaquar.com",
+   "url": "https://www.jaquar.com/en/innovative-wellness-solutions",
+   "price": 580000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "healthkart.com",
+   "url": "https://www.healthkart.com/sv/pro360-hepa-protein/SP-103040",
+   "price": 869.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ebuyer.com",
+   "url": "https://www.ebuyer.com/nimble-watch-charger-with-stand-890565",
+   "price": 35.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "apple.com",
+   "url": "https://www.apple.com/ae/shop/buy-watch/apple-watch-ultra",
+   "price": 3199.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "kidsfootlocker.com",
+   "url": "https://www.kidsfootlocker.com/product/model/timberland-pokey-pine-fur-girls-toddler/451023.html",
+   "price": 44.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "clovia.com",
+   "url": "https://www.clovia.com/product/chic-stretchable-polymide-bra-in-red/",
+   "price": 520.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "marantz.com",
+   "url": "https://www.marantz.com/fr-fr/product/amplifiers/model-30/MOL30.html",
+   "price": 3500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "potterybarnkids.com",
+   "url": "https://www.potterybarnkids.com/products/baseball-stitch-rug/",
+   "price": 299.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "thermal-grizzly.com",
+   "url": "https://www.thermal-grizzly.com/lapping-tool/s-tg-lt-i13g",
+   "price": 18.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "carawayhome.com",
+   "url": "https://carawayhome.com/products/pot-holders",
+   "price": 40.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "davidjones.com",
+   "url": "https://davidjones.com/product/tom-ford-tobacco-chocolat-eau-de-parfum-100ml-28849999",
+   "price": 595.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "denon.com",
+   "url": "https://www.denon.com/nl-nl/product/mini-systems/d-m41/D-M41.html",
+   "price": 459.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "toom.de",
+   "url": "https://toom.de/p/spachtelset-3-tlg/1100320",
+   "price": 5.49,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "store.steampowered.com",
+   "url": "https://store.steampowered.com/sub/129576/?snr=1_4_4__tab-Specials",
+   "price": 1398.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "birchliving.com",
+   "url": "https://birchliving.com/products/birch-essential-mattress",
+   "price": 799.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "iherb.com",
+   "url": "https://www.iherb.com/pr/source-naturals-apple-cider-vinegar-500-mg-180-tablets/1001",
+   "price": 959.43,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "williams-sonoma.com",
+   "url": "https://www.williams-sonoma.com/products/breville-juice-fountain-cold/",
+   "price": 199.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "abt.com",
+   "url": "https://www.abt.com/BTI-Aqua-Solutions-Traditional-C-Spout-Hot-Cold-Polished-Nickel-Filtration-Faucet-HC2200PN/p/135582.html",
+   "price": 362.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "muscleblaze.com",
+   "url": "https://www.muscleblaze.com/sv/muscleblaze-pre-workout-200/SP-83611",
+   "price": 709.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "bose.com",
+   "url": "https://www.bose.com/p/home-theater/bose-smart-soundbar/SSB-SOUNDBAR.html",
+   "price": 549.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "elektra.mx",
+   "url": "https://www.elektra.mx/_v/segment/routing/vtex.store%402.x/product/1300612885/super-mario-party-jamboree-nintendo-switch-3024571-1300612885/p",
+   "price": 989.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lenovo.com",
+   "url": "https://www.lenovo.com/us/en/p/laptops/ideapad/ideapad-slim-series/lenovo-ideapad-slim-3x-gen-10-15-inch-snapdragon/len101i0120",
+   "price": 749.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "thermal-grizzly.com",
+   "url": "https://www.thermal-grizzly.com/kryosheet/s-tg-ks-38-38",
+   "price": 26.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "pantaloons.com",
+   "url": "https://www.pantaloons.com/p/navy-solid-slim-fit-trousers-1218855.html",
+   "price": 3599.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sonos.com",
+   "url": "https://www.sonos.com/cs-cz/shop/immersive-set-beam-ultra-sub-mini-era-100-pair",
+   "price": 39860.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "roomstogo.com",
+   "url": "https://www.roomstogo.com/furniture/product/a-day-in-mars-blue-artwork/99416743",
+   "price": 89.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "cdw.com",
+   "url": "https://www.cdw.com/product/apple-11-inch-ipad-a16-wi-fi-tablet-128-gb-silver/8285312",
+   "price": 449.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "boulanger.com",
+   "url": "https://www.boulanger.com/ref/9000601385",
+   "price": 338.55,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sportsdirect.com",
+   "url": "https://www.sportsdirect.com/asics-court-tennis-skirt-womens-635333",
+   "price": 28.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shop-apotheke.com",
+   "url": "https://www.shop-apotheke.com/arzneimittel/upmEM7PZW/alsiroyal-gut-einschlafen-melatonin-hochdosiert-30kapseln.htm",
+   "price": 17.49,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "suunto.com",
+   "url": "https://www.suunto.com/ar-dz/Produits/Bracelets/bracelet-en-microfibre-24mm-suunto-urban-5/bracelet-en-microfibre-24mm-suunto-urban-5-black-black-taille-m/",
+   "price": 4650.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "greenmangaming.com",
+   "url": "https://www.greenmangaming.com/games/alone-in-the-dark-anthology-pc/",
+   "price": 479.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sephora.com",
+   "url": "https://www.sephora.com/product/one-size-by-patrick-starrr-turn-up-base-buttersilk-concealer-P473741",
+   "price": 28.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "converse.com",
+   "url": "https://www.converse.com/shop/p/chuck-taylor-all-star-canvas-baby-toddler-high-top-shoe/7J253.html",
+   "price": 35.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "woodlandworldwide.com",
+   "url": "https://www.woodlandworldwide.com/product/black-cross-body-bag-for-men",
+   "price": 14995.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "melorra.com",
+   "url": "https://www.melorra.com/diamond-pendants/adorn-your-aura-diamond-pendants_product_30954_9/",
+   "price": 13581.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "poorvika.com",
+   "url": "https://www.poorvika.com/sony-mdr-ex15ap-earphone-black/p",
+   "price": 829.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "kohls.com",
+   "url": "https://www.kohls.com/product/prd-1107/lee-carpenter-jeans.jsp",
+   "price": 50.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "in.puma.com",
+   "url": "https://in.puma.com/in/en/pd/puma-x-salehe-bembury-hali-1-pace-basketball-shoes/314239",
+   "price": 11999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ae.com",
+   "url": "https://www.ae.com/ca/en/p/men/boxer-briefs/6-boxer-briefs/aeo-mens-food-6-flex-boxer-brief/0236_0091_233",
+   "price": 17.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "snipes.com",
+   "url": "https://www.snipes.com/de-at/p/adidas-originals-adicolor-3-stripes-slim-fleece-trainingshose-schwarz-131",
+   "price": 10.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "game.co.za",
+   "url": "https://www.game.co.za/DIY/Paint/Preparation-Products/p/000000000000000177",
+   "price": 54.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "box.co.uk",
+   "url": "https://box.co.uk/302010169-zagg-ifrogz-defence-mobile-phone-case-6-1",
+   "price": 1.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "rejuvenation.com",
+   "url": "https://www.rejuvenation.com/products/geneva-36-wall-mount-single-vanity/",
+   "price": 2098.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "peterengland.abfrl.in",
+   "url": "https://peterengland.abfrl.in/p/men-black-solid-genuine-leather-belt-39685792.html",
+   "price": 999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "wrangler.com",
+   "url": "https://www.wrangler.com/shop/boys-checotah-long-sleeve-western-snap-shirt-BC.html",
+   "price": 31.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "factory.jcrew.com",
+   "url": "https://factory.jcrew.com/p/mens/categories/clothing/shirts/casual-shirts/classic-fit-flex-casual-shirt/J5295",
+   "price": 49.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nutrabay.com",
+   "url": "https://nutrabay.com/product/absolute-nutrition-alpha-series-whey/",
+   "price": 6399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "thewhitecompany.com",
+   "url": "https://www.thewhitecompany.com/uk/Linen-Knitted-Skirt/p/A10995",
+   "price": 110.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "diy.com",
+   "url": "https://www.diy.com/departments/troy-agran-multi-matt-patterned-porcelain-indoor-wall-floor-tile-pack-of-9-l-330mm-w-330mm/8691200654081_BQ.prd",
+   "price": 20.58,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ebuyer.com",
+   "url": "https://www.ebuyer.com/subsonic-playstation-portal-protection-pack-carry-case-877915",
+   "price": 23.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "size.co.uk",
+   "url": "https://size.co.uk/products/19695880",
+   "price": 15.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "caseking.de",
+   "url": "https://www.caseking.de/en/gaming-pc-mach-2-amd-ryzen-5-7500f-rtx-5060-ti-16gb-prebuilt-pc/CKPC-0076.html",
+   "price": 1799.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "musinsa.com",
+   "url": "https://www.musinsa.com/products/5267456",
+   "price": 200000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "zivame.com",
+   "url": "https://www.zivame.com/zivame-lace-touch-half-sleeve-shaping-top-black.html",
+   "price": 1375.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "sephora.com",
+   "url": "https://www.sephora.com/product/canopy-canopy-humidifier-for-skin-hydration-2-0-P514608",
+   "price": 159.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "hoeffner.de",
+   "url": "https://www.hoeffner.de/artikel/70405112",
+   "price": 470.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "rei.com",
+   "url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+   "price": 149.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "healthkart.com",
+   "url": "https://www.healthkart.com/sv/muscleblaze-high-protein-muesli/SP-92373",
+   "price": 319.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "allmodern.com",
+   "url": "https://www.allmodern.com/lighting/pdp/24-light-sputnik-sphere-chandelier-a000759272.html",
+   "price": 729.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "unieuro.it",
+   "url": "https://www.unieuro.it/online/Accessori-cucina/Forbici-multiuso-22-cm-Cosmo-pidTSC888425",
+   "price": 6.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "ikea.com",
+   "url": "https://www.ikea.com/ee/et/p/billy-raamaturiiul-tammeimitatsioon-10508932/",
+   "price": 59.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "westelm.com",
+   "url": "https://www.westelm.com/products/through-the-marshes-wall-art-d17183/",
+   "price": 1399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "madeincookware.com",
+   "url": "https://madeincookware.com/products/dinner-plates/4-pack-white",
+   "price": 16500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "solebox.com",
+   "url": "https://solebox.com/en-int/p/vans-lx-old-skool-36-pearlized-beige-107974",
+   "price": 109.23,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "elgato.com",
+   "url": "https://www.elgato.com/ww/en/p/wave-3",
+   "price": 14117.83,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "express.com",
+   "url": "https://www.express.com/geo/a/athletic-slim-stretch-jeans-compared-with-baggy-hyper-stretch-jeans",
+   "price": 24.97,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "snipesusa.com",
+   "url": "https://www.snipesusa.com/crep-protect-cure-travel-kit-crep-protect--1003-98900012.html",
+   "price": 18.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "boxlunch.com",
+   "url": "https://www.boxlunch.com/product/the-lost-boys-classic-poster-pin/10467239.html",
+   "price": 1.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "serta.com",
+   "url": "https://serta.com/products/headboard-brackets",
+   "price": 75.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "moebel-kraft.de",
+   "url": "https://moebel-kraft.de/artikel/46010377",
+   "price": 699.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "virginmegastore.ae",
+   "url": "https://www.virginmegastore.ae/en/books/islamic-books-prayer/islamic-audio-electronics/sundus-led-quran-speaker-lamp/p/631344",
+   "price": 279.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "nykaaman.com",
+   "url": "https://www.nykaaman.com/parx-light-green-shirt/p/10011675",
+   "price": 1150.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "evanscycles.com",
+   "url": "https://www.evanscycles.com/topeak-prepstation-case-cover-857971",
+   "price": 63.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "ethanallen.com",
+   "url": "https://www.ethanallen.com/en_US/shop-decor-artwork-framed-artwork-abstract/azalea%27s-memory/073194.html",
+   "price": 2845.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "belk.com",
+   "url": "https://www.belk.com/p/miraclesuit-modern-romance-moderate-control-high-waist-briefs/21004612475.html",
+   "price": 64.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "amerisleep.com",
+   "url": "https://amerisleep.com/bedding/lift-mattress-topper/",
+   "price": 429.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "beautyrest.com",
+   "url": "https://www.beautyrest.com/products/beautyrest-hybrid-brx1000-ip-medium",
+   "price": 2199.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "indiamart.com",
+   "url": "https://www.indiamart.com/proddetail/zl-10-ckd-container-2859886453133.html",
+   "price": 22500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sonos.com",
+   "url": "https://www.sonos.com/cs-cz/shop/entertainment-set-beam-sub-4",
+   "price": 33910.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "freepeople.com",
+   "url": "https://www.freepeople.com/fpmovement/shop/boradia-wedge-sneakers/",
+   "price": 235.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gog.com",
+   "url": "https://www.gog.com/de/game/1428_shadows_over_silesia",
+   "price": 19.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "madewell.com",
+   "url": "https://www.madewell.com/p/womens/labels-we-love/birkenstock/birkenstockreg-suede-arizona-sandals-in-shearling/J8982/",
+   "price": 160.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "buywow.in",
+   "url": "https://www.buywow.in/products/wow-skin-science-darjeeling-dew-eau-de-parfum-darjeeling-dew-eau-de-unisex-parfum-wow-perf-darj-liq",
+   "price": 1299.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "pacsun.com",
+   "url": "https://www.pacsun.com/buy/hot-shorts-for-women-0acz00a",
+   "price": 25.19,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "article.com",
+   "url": "https://www.article.com/product/21024/kayra-ivory-boucle-sofa",
+   "price": 1299.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shopclues.com",
+   "url": "https://www.shopclues.com/fuson-designer-phone-back-case-cover-samsung-galaxy-j5-6-2016-beautiful-sights-product-114874663.html",
+   "price": 499.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "lazada.com.ph",
+   "url": "https://www.lazada.com.ph/products/portable-foldable-camping-stool-heavy-duty-150kg-load-capacity-outdoor-folding-chair-with-free-storage-bag-mini-fold-stool-for-fishing-beach-picnic-travel-hiking-indoor-outdoor-use-i15513914669.html",
+   "price": 277.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "xxxlutz.de",
+   "url": "https://www.xxxlutz.de/smart-home-haengeleuchten-C84C1C14C2",
+   "price": 42.84,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "levi.com",
+   "url": "https://www.levi.com/AT/de_AT/accessoires/herren/core-wendegurtel/p/771342086",
+   "price": 54.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "store.nintendo.com",
+   "url": "https://store.nintendo.com/us/store/products/nintendo-switch-2-joy-con-2-l-r-light-purple-light-green-127067/",
+   "price": 49.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "la-z-boy.com",
+   "url": "https://www.la-z-boy.com/p/liam-power-wall-reclining-loveseat-w-headrest--lumbar/_/R-32X786",
+   "price": 3749.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "extra.com",
+   "url": "https://www.extra.com/ar-bh/small-appliances/food-beverage-appliances/coffee-grinder/black-and-decker-coffee-bean-mill-60g/p/00175442",
+   "price": 4.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "biba.in",
+   "url": "https://www.biba.in/maroon-tissue-chanderi-printed-unstitched-suit-set/8909557065543.html",
+   "price": 2239.2,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "roka.com",
+   "url": "https://roka.com/products/falcon-fusion-lightweight-sunglasses",
+   "price": 280.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shopclues.com",
+   "url": "https://www.shopclues.com/mamaearth-vitamin-c-facewash-80ml-153061725.html",
+   "price": 199.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "edifier.com",
+   "url": "https://www.edifier.com/au/p/over-ear-on-ear-headphones/es850nb",
+   "price": 179.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "chicos.com",
+   "url": "https://www.chicos.com/store/product/silver-tone-drop-pendant-earrings/100022650",
+   "price": 29.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "central.co.th",
+   "url": "https://www.central.co.th/en/apple-magic-keyboard-for-ipad-pro-11-m4-english-black-mkp1739850",
+   "price": 11990.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "buydig.com",
+   "url": "https://www.buydig.com/shop/product/KDFZ55RD/Kodak-PIXPRO-FZ55-Digital-Camera-Red",
+   "price": 159.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "chicos.com",
+   "url": "https://www.chicos.com/store/product/gottex-tutti-frutti-d-cup-tankini/570403329",
+   "price": 118.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "express.com",
+   "url": "https://www.express.com/geo/a/brown-leopard-print-scarf-versus-mini-leopard-print-scarf",
+   "price": 29.97,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bebodywise.com",
+   "url": "https://bebodywise.com/product/2-salicylic-acid-face-wash",
+   "price": 232.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "thegoodguys.com.au",
+   "url": "https://www.thegoodguys.com.au/sharp-trim-kit-stainless-steel-for-r321cafst-and-r395est-ebr39st",
+   "price": 329.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mytheresa.com",
+   "url": "https://www.mytheresa.com/at/de/damen/knwls-jeansjacke-claw-blau-p00750568",
+   "price": 313.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "boxlunch.com",
+   "url": "https://www.boxlunch.com/product/marvel-avengers-endgame-pop-rocket-womens-tank-top/12115546.html",
+   "price": 28.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bonprix.de",
+   "url": "https://www.bonprix.de/produkt/abendkleid-aus-zartem-tuell-mit-spitze-dunkelblau-962235/",
+   "price": 104.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lidl.de",
+   "url": "https://www.lidl.de/p/gardena-spaten-natureline-stahl/p100347923",
+   "price": 33.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "birchlane.com",
+   "url": "https://www.birchlane.com/furniture/pdp/acer-display-stand-b100016442.html",
+   "price": 2499.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "loft.co.jp",
+   "url": "https://www.loft.co.jp/store/g/g1029385845746/",
+   "price": 351.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "raymourflanigan.com",
+   "url": "https://www.raymourflanigan.com/accents/mirrors/action-mirror-300214220",
+   "price": 617.45,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "petsmart.com",
+   "url": "https://www.petsmart.com/dog/toys/plush-toys/thrills-and-chillsandtrade-halloween-plush-pumpkin-candy-dog-toy-98198.html",
+   "price": 1.47,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "saksfifthavenue.com",
+   "url": "https://saksfifthavenue.com/product/simkhai-sirel-sleeveless-peplum-column-gown-0400027239048.html?dwvar_0400027239048_color=BLACK+FROST+MULTI",
+   "price": 1295.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "golftown.com",
+   "url": "https://www.golftown.com/fr-CA/v%C3%AAtements/v%C3%AAtements-de-golf-pour-femmes/chaussettes-et-sous-v%C3%AAtements/maggie-lane/paquet-de-3-chaussettes-footie-pour-femmes--30075899.html",
+   "price": 2.87,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "louisphilippe.abfrl.in",
+   "url": "https://louisphilippe.abfrl.in/p/men-beige-solid-crew-neck-t-shirt-40569278.html",
+   "price": 2847.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lookfantastic.com",
+   "url": "https://www.lookfantastic.com/p/omorovicza-daily-vitamin-c-serum-30ml/12000512/",
+   "price": 86.25,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "naaptol.com",
+   "url": "http://www.naaptol.com/electronics-accessories/wireless-bluetooth-earpod-with-charging-case-pocket-powerbank-free-digital-watch-earphones-wbp1/p/12611330.html",
+   "price": 699.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "yoox.com",
+   "url": "https://www.yoox.com/ae/15502248TO/item",
+   "price": 159.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "roomstogo.com",
+   "url": "https://www.roomstogo.com/furniture/product/belia-beige-5-pc-dual-power-reclining-sectional/1008993P",
+   "price": 2999.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "maccosmetics.com",
+   "url": "https://maccosmetics.com/products/extra-dimension-sepia-collection",
+   "price": 43.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "uniqlo.com",
+   "url": "https://www.uniqlo.com/au/en/products/E469836-000/00",
+   "price": 24.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "theiconic.com.au",
+   "url": "https://www.theiconic.com.au/0-05-carat-tw-round-brilliant-diamond-duo-wedding-band-in-18kt-white-gold-2681136.html",
+   "price": 2499.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "officedepot.com",
+   "url": "https://www.officedepot.com/a/products/216498/BIC-Gelocity-Quick-Dry-Retractable-Gel/",
+   "price": 20.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "westside.com",
+   "url": "https://westside.com/products/superstar-ivory-fuzzy-textured-ankle-socks-301090422",
+   "price": 199.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "shopsy.in",
+   "url": "https://www.shopsy.in/john-players-slim-men-jeans/p/itmf3vnuhnwpzmbc",
+   "price": 1999.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "zomasleep.com",
+   "url": "https://zomasleep.com/mattresses/zoma-start-mattress",
+   "price": 599.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "clarksusa.com",
+   "url": "https://www.clarksusa.com/en-us/clarks-200-book/26189848-p",
+   "price": 79.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "rossmann.de",
+   "url": "https://www.rossmann.de/de/pflege-und-duft-kneipp-badekristalle-wald-bad/p/4008233129761",
+   "price": 0.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "rossmann.de",
+   "url": "https://www.rossmann.de/de/make-up-essie-nagellack-nr-63-too-too-hot/p/0000030095656",
+   "price": 8.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "staples.com",
+   "url": "https://www.staples.com/0-5-x-3-c-channel-card-holder-white-black-lh190/product_947252",
+   "price": 23.49,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "merch.riotgames.com",
+   "url": "https://merch.riotgames.com/product/msi-2026-tee/",
+   "price": 36.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "wowskinscience.com",
+   "url": "https://wowskinscience.com/products/10-in-1-active-hair-oil",
+   "price": 311.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "theitdepot.com",
+   "url": "https://www.theitdepot.com/Graphic_Card/Radeon/RX_6000_series",
+   "price": 14185.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "evanscycles.com",
+   "url": "https://www.evanscycles.com/bruder-bruder-116-accessories-amazone-sowing-machine--737489",
+   "price": 19.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "jcrew.com",
+   "url": "https://www.jcrew.com/buy/claw-clips-1abz03d",
+   "price": 29.5,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "champssports.com",
+   "url": "https://www.champssports.com/product/model/reebok-classic-leather-ripple-boys-toddler/303878.html",
+   "price": 50.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "dermstore.com",
+   "url": "https://www.dermstore.com/p/moroccanoil-hydrating-styling-cream-300ml/10302166/",
+   "price": 36.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "selfridges.com",
+   "url": "https://www.selfridges.com/AE/en/product/giorgio-armani-stronger-with-you-sandalwood-eau-de-toilette-100ml_R04464767/",
+   "price": 103.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "richersounds.com",
+   "url": "https://www.richersounds.com/audiolab-9000a-silver/",
+   "price": 1999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "paris.cl",
+   "url": "https://www.paris.cl/cubrecama-quilt-con-sherpa-king-blanco-250-x-270-cm-j20-MK59OCRCB6.html",
+   "price": 35990.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "kaufland.de",
+   "url": "https://www.kaufland.de/product/500738501/",
+   "price": 139.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "mothercare.in",
+   "url": "https://mothercare.in/product/girls-short-sleeves-casual-dress-navy-heart-jersey-dress--navy-jnztawfttuh",
+   "price": 999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "libertylondon.com",
+   "url": "https://www.libertylondon.com/us/sunday-shampoo-250ml-69487.html",
+   "price": 30.4,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "musinsa.com",
+   "url": "https://www.musinsa.com/products/7495663",
+   "price": 9360.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "waterstones.com",
+   "url": "https://www.waterstones.com/author/patricia-cornwell/1149",
+   "price": 22.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "netshoes.com.br",
+   "url": "https://www.netshoes.com.br/p/abafador-ruido-eletronico-21db-crezt-ntk-preto-OOP-0028-006",
+   "price": 205.9,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "11st.co.kr",
+   "url": "https://www.11st.co.kr/products/3121459490",
+   "price": 10000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "next.co.uk",
+   "url": "https://www.next.co.uk/style/sv205566/100658",
+   "price": 30.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "gamestop.com",
+   "url": "https://www.gamestop.com/video-games/retro-gaming/products/resident-evil-0---gamecube/152261.html",
+   "price": 14.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "williams-sonoma.com",
+   "url": "https://www.williams-sonoma.com/products/vitamix-classic-container/",
+   "price": 179.95,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "snipes.com",
+   "url": "https://www.snipes.com/de-at/p/baggy-cord-laces-120cm-schwarz-95438",
+   "price": 9.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "discounttire.com",
+   "url": "https://www.discounttire.com/buy-wheels/fuel-wheels-blitz-d675/p/105575",
+   "price": 269.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "lego.com",
+   "url": "https://www.lego.com/en-us/product/millennium-falcon-75375",
+   "price": 84.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "manmatters.com",
+   "url": "https://manmatters.com/dp/1587",
+   "price": 249.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "meesho.com",
+   "url": "https://www.meesho.com/nisha-cream-hair-color-rich-bright-long-lasting-hair-colouring-for-ultra-soft-deep-shine-100-grey-coverage-conditioning-with-natural-herbs-120gm-each-box-natural-brown-pack-of-2-box/p/5rxs8",
+   "price": 194.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "giriasindia.com",
+   "url": "https://giriasindia.com/product/combo-offers/television-and-audio/big-combo/6ae0e0817b2661f77231b1f6",
+   "price": 114980.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "harveynorman.com.au",
+   "url": "https://harveynorman.com.au/computers-tablets/latest-technology/next-gen-ai-laptops",
+   "price": 500.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "xxxlutz.de",
+   "url": "https://www.xxxlutz.de/esstische-holz-C70C2C1?pa_solid_wood=massiv",
+   "price": 579.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "tiki.vn",
+   "url": "https://tiki.vn/yeu-mot-nguoi-la-nuoi-duong-duc-tin-p767969.html",
+   "price": 80000.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "enlightenedequipment.com",
+   "url": "https://enlightenedequipment.com/state-bird-tee/",
+   "price": 30.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "maap.cc",
+   "url": "https://maap.cc/eu/products/alt-road-glove-olive",
+   "price": 49.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "jp.mercari.com",
+   "url": "https://jp.mercari.com/item/m54293789933",
+   "price": 300.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "shop-apotheke.com",
+   "url": "https://www.shop-apotheke.com/artikel/IT973345364/crema-circolazione-idratante.htm",
+   "price": 15.28,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sleepnumber.com",
+   "url": "https://www.sleepnumber.com/products/ultrasoft-knit-sheets",
+   "price": 99.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "fabindia.com",
+   "url": "https://www.fabindia.com/grey-silk-printed-stole-20179153",
+   "price": 2999.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bewakoof.com",
+   "url": "https://www.bewakoof.com/p/mens-navy-blue-oversized-cargo-joggers",
+   "price": 949.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "11st.co.kr",
+   "url": "https://www.11st.co.kr/products/9492542876",
+   "price": 2182170.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "caratlane.com",
+   "url": "https://www.caratlane.com/jewellery/elsbeth-diamond-ring-jr06971-1yp600.html",
+   "price": 70045.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "habitat.co.uk",
+   "url": "https://www.habitat.co.uk/product/4195942",
+   "price": 10.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "gap.com",
+   "url": "https://www.gap.com/browse/product.do?pid=793968002",
+   "price": 29.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "thesouledstore.com",
+   "url": "https://www.thesouledstore.com/product/tss-originals-shades-of-cloud-women-jeans",
+   "price": 1149.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "fnp.com",
+   "url": "https://www.fnp.com/gift/mom-special-ferrero-rocher-moments",
+   "price": 599.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "jarir.com",
+   "url": "https://www.jarir.com/ae-ar/prang-oval-16-colors-and-coloring-set-27177.html",
+   "price": 83.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sastasundar.com",
+   "url": "https://sastasundar.com/order-medicine/doxy-1-l-dr-forte-capsule-10-cap-kmdlsx",
+   "price": 64.42,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "yoox.com",
+   "url": "https://www.yoox.com/ae/30133211UK/item",
+   "price": 325.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bose.com",
+   "url": "https://www.bose.com/p/accessories/sound-is-power-crewneck-sweatshirt/SIP-SHIRTCREW.html",
+   "price": 99.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "sleepnumber.com",
+   "url": "https://www.sleepnumber.com/products/vertical-channel-upholstered-headboard",
+   "price": 899.99,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "nykaa.com",
+   "url": "https://www.nykaa.com/niscka-handcrafted-american-diamond-silver-plated-combo-set/p/10012132",
+   "price": 1399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "paiinternational.in",
+   "url": "https://www.paiinternational.in/product-details/pureit-revito-pro-water-purifier-8-liters-storage/",
+   "price": 18990.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "bewakoof.com",
+   "url": "https://www.bewakoof.com/p/mens-gardenia-stamp-graphic-printed-oversized-hoodies",
+   "price": 1499.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "aritzia.com",
+   "url": "https://www.aritzia.com/fr/product/jupe-short-flame/124895.html",
+   "price": 18.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "razer.com",
+   "url": "https://www.razer.com/gaming-laptops/razer-blade-14",
+   "price": 2299.99,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "buckle.com",
+   "url": "https://www.buckle.com/wrangler-retro-trouser-stretch-jean/prd-8884012352976",
+   "price": 89.0,
+   "known": true,
+   "in_stock": false,
+   "inferred": false
+  },
+  {
+   "domain": "zara.com",
+   "url": "https://www.zara.com/ae/en/midi-check-fringed-skirt-p08038144.html",
+   "price": 249.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "definitivetechnology.com",
+   "url": "https://www.definitivetechnology.com/en-ca/product/archive-on-wall-speakers/all-weather-aw6500/112003.html",
+   "price": 399.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": true
+  },
+  {
+   "domain": "bang-olufsen.com",
+   "url": "https://www.bang-olufsen.com/da/dk/tilbehoer/beoplay-eleven-charging-case",
+   "price": 1899.0,
+   "known": true,
+   "in_stock": true,
+   "inferred": false
+  }
+ ],
+ "suspect_examples": [
+  {
+   "domain": "theitdepot.com",
+   "url": "https://www.theitdepot.com/index.php?route=product/product&product_id=8612",
+   "inferred": false
+  },
+  {
+   "domain": "sephora.com.au",
+   "url": "https://www.sephora.com.au/products/sigma-beauty-e55-eye-shading-brush",
+   "inferred": false
+  },
+  {
+   "domain": "pbteen.com",
+   "url": "https://www.pbteen.com/products/gear-up-splatter-backpack-water-bottle-bundle/",
+   "inferred": false
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "url": "https://www.barnesandnoble.com/w/a-court-of-splintered-harmony-sarah-j-maas/1151104530?ean=9781639739134",
+   "inferred": false
+  },
+  {
+   "domain": "samsung.com",
+   "url": "https://www.samsung.com/ae/care-pack/galaxy-expert-care/galaxy-fold-5-p-gt-lcxos1bw/",
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/cotton-hipster-panty/prd-25702.html",
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/chiffon-tassel-trim-duster-cover-up/prd-411189.html",
+   "inferred": false
+  },
+  {
+   "domain": "lee.com",
+   "url": "https://www.lee.com/shop/lee-x-fce-utility-design-work-pant-M1J3267.html",
+   "inferred": false
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "url": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676?ean=9781668260425",
+   "inferred": false
+  },
+  {
+   "domain": "gynoveda.com",
+   "url": "https://gynoveda.com/products/pure-himalayan-shilajit-resin-for-stamina-strength",
+   "inferred": false
+  },
+  {
+   "domain": "igp.com",
+   "url": "https://www.igp.com/p-snowflake-knob-262502",
+   "inferred": false
+  },
+  {
+   "domain": "skechers.com",
+   "url": "https://www.skechers.com/uno---stand-on-air/73690_W.html",
+   "inferred": false
+  },
+  {
+   "domain": "walmart.ca",
+   "url": "https://www.walmart.ca/en/ip/Strawberry-Shortcake-Women-s-Graphic-T-Shirt/4Z0PVTQM5C0G",
+   "inferred": false
+  },
+  {
+   "domain": "debijenkorf.nl",
+   "url": "https://www.debijenkorf.nl/d/levi-s-barrel-loose-fit-jeans-met-medium-wassing-0056060006-005606000688116",
+   "inferred": false
+  },
+  {
+   "domain": "devialet.com",
+   "url": "https://www.devialet.com/en-us/phantom-speaker/phantom-ultimate-98db/phantom-ultimate-98db-pulse-blue/",
+   "inferred": false
+  },
+  {
+   "domain": "uk.gymshark.com",
+   "url": "https://uk.gymshark.com/products/gymshark-training-vest-white-black-logo-1",
+   "inferred": false
+  },
+  {
+   "domain": "famousfootwear.com",
+   "url": "https://www.famousfootwear.com/product/dolce-vita-womens-alene-mary-jane-flat-1059796/ivory-woven-77521",
+   "inferred": false
+  },
+  {
+   "domain": "debijenkorf.nl",
+   "url": "https://www.debijenkorf.nl/d/trudon-abd-el-kadar-geurkaars-800-gram-0008090052-000809005200000",
+   "inferred": false
+  },
+  {
+   "domain": "gamestop.com",
+   "url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+   "inferred": false
+  },
+  {
+   "domain": "academy.com",
+   "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+   "inferred": false
+  },
+  {
+   "domain": "priceline.com.au",
+   "url": "https://www.priceline.com.au/product/72013/no7-pure-retinol-night-repair-cream-50ml",
+   "inferred": false
+  },
+  {
+   "domain": "thermal-grizzly.com",
+   "url": "https://www.thermal-grizzly.com/lapping-tool/s-tg-lt-i13g",
+   "inferred": true
+  },
+  {
+   "domain": "poorvika.com",
+   "url": "https://www.poorvika.com/sony-mdr-ex15ap-earphone-black/p",
+   "inferred": false
+  },
+  {
+   "domain": "wrangler.com",
+   "url": "https://www.wrangler.com/shop/boys-checotah-long-sleeve-western-snap-shirt-BC.html",
+   "inferred": false
+  },
+  {
+   "domain": "rei.com",
+   "url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+   "inferred": false
+  }
+ ],
+ "price_not_on_page_examples": [
+  {
+   "domain": "jaquar.com",
+   "url": "https://www.jaquar.com/en/innovative-wellness-solutions",
+   "price": 580000.0,
+   "why": "price not spelled out in the page"
+  }
+ ]
+}

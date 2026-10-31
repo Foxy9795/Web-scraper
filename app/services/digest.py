@@ -142,14 +142,18 @@ async def dispatch_user_digest(session: AsyncSession, user: User) -> bool:
 
     summary = build_digest_summary(items, user.full_name or "Shopper")
 
-    # Send via configured webhook if enabled
-    if user.webhook_url:
-        send_webhook_alert(
-            title=summary["subject"],
-            message=summary["markdown"],
-            price=0.0,
-            event_type="alert_digest"
-        )
+    # Send to the user's own webhook; the queue is only cleared after the receiving end confirmed it.
+    if not user.webhook_url:
+        logger.info(f"[Digest] User #{user.id} has no webhook address set: digest kept in the queue")
+        return False
+    from app.services.notify import send_digest_webhook
+    sent = await send_digest_webhook(
+        user.webhook_url, summary["subject"], summary["markdown"],
+        [{"product_title": i.product_title, "old_price": i.old_price, "new_price": i.new_price, "currency": i.currency, "store_name": i.store_name, "url": i.url, "event_type": i.event_type} for i in items],
+    )
+    if not sent:
+        logger.warning(f"[Digest] Delivery to user #{user.id} failed: digest kept in the queue")
+        return False
 
     # Purge dispatched queue
     del_stmt = delete(PendingDigestNotification).where(PendingDigestNotification.user_id == user.id)

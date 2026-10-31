@@ -70,24 +70,31 @@ export const AuthModal: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
         >
           <motion.div
-          role="dialog"
-          aria-modal="true"
-          initial={{ scale: 0.95, opacity: 0, y: 12 }}
-          animate={{ scale: 1, opacity: 1, y: 0 }}
-          exit={{ scale: 0.95, opacity: 0, y: 12 }}
-          transition={{
-            type: "spring",
-            stiffness: animationStyle === "playful" ? 420 : 340,
-            damping: animationStyle === "playful" ? 22 : 28,
-          }}
-          className="apple-glass rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative border border-white/10 overflow-hidden"
-        >
+            role="dialog"
+            aria-modal="true"
+            initial={{ scale: 0.95, opacity: 0, y: 10 }}
+            animate={{ scale: 1, opacity: 1, y: 0 }}
+            exit={{
+              scale: 0.95,
+              opacity: 0,
+              y: 8,
+              transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
+            }}
+            transition={{
+              type: "spring",
+              stiffness: animationStyle === "playful" ? 420 : 340,
+              damping: animationStyle === "playful" ? 22 : 28,
+              mass: 0.8,
+            }}
+            style={{ willChange: "transform, opacity" }}
+            className="apple-glass rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative border border-white/10 overflow-hidden"
+          >
           {/* Ambient Glow */}
           <div className="absolute -top-20 -right-20 w-60 h-60 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
 
@@ -114,7 +121,7 @@ export const AuthModal: React.FC = () => {
           </h3>
           <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
             {isLogin
-              ? "Sign in to sync your custom bundles, wishlists, and price alerts across devices."
+              ? "Sign in to sync your custom bundles and price alerts across devices."
               : "Join PriceHound to track 850+ stores with automated price alerts and custom scrapers."}
           </p>
 

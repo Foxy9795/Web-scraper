@@ -1,0 +1,137 @@
+{
+ "drill_at": "2026-10-30T13:48:17.433652+00:00",
+ "backup": "pricehound-db-20261030-112006.sqlite",
+ "backup_bytes": 2469888,
+ "backups_kept": 7,
+ "integrity_check": "ok",
+ "restored_tables": 25,
+ "tables": {
+  "addresses": {
+   "backup": 1,
+   "live_now": 1,
+   "difference": 0
+  },
+  "alembic_version": {
+   "backup": 1,
+   "live_now": 1,
+   "difference": 0
+  },
+  "deal_note_votes": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "deal_notes": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "delivery_quotes": {
+   "backup": 38,
+   "live_now": 38,
+   "difference": 0
+  },
+  "pending_digest_notifications": {
+   "backup": 2,
+   "live_now": 2,
+   "difference": 0
+  },
+  "price_alerts": {
+   "backup": 2,
+   "live_now": 2,
+   "difference": 0
+  },
+  "price_histories": {
+   "backup": 689,
+   "live_now": 697,
+   "difference": 8
+  },
+  "probe_locations": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "product_group_items": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "product_groups": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "product_weights": {
+   "backup": 6,
+   "live_now": 6,
+   "difference": 0
+  },
+  "products": {
+   "backup": 24,
+   "live_now": 23,
+   "difference": -1
+  },
+  "reviews": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "scrape_attempts": {
+   "backup": 1746,
+   "live_now": 1741,
+   "difference": -5
+  },
+  "shipping_profiles": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "spec_alerts": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "stock_events": {
+   "backup": 33,
+   "live_now": 33,
+   "difference": 0
+  },
+  "store_products": {
+   "backup": 82,
+   "live_now": 81,
+   "difference": -1
+  },
+  "stores": {
+   "backup": 850,
+   "live_now": 850,
+   "difference": 0
+  },
+  "user_purchases": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "users": {
+   "backup": 1,
+   "live_now": 1,
+   "difference": 0
+  },
+  "vault_sessions": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "watchlist_items": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  },
+  "wishlists": {
+   "backup": 0,
+   "live_now": 0,
+   "difference": 0
+  }
+ },
+ "missing_in_backup": [],
+ "ok": true
+}

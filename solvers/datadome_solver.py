@@ -83,7 +83,7 @@ class DataDomeSolver:
                     from .puzzle_solver import humanized_drag_and_drop
                     box = await slider_btn.bounding_box()
                     if box:
-                        await humanized_drag_and_drop(page, ".slider", int(offset))
+                        await humanized_drag_and_drop(page, slider_btn, int(offset))
                         await asyncio.sleep(3.0)
                         return not await self.detect_datadome_frame(page)
 

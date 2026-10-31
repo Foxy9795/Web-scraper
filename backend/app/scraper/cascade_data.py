@@ -14,7 +14,7 @@ STRICT_CHALLENGE_SIGNATURES = [
 # IMPORTANT: These are matched against VISIBLE TEXT ONLY (stripped of <script>/<style>) for large pages
 # to prevent false positives from minified JS variables like `this.blocked=!1`.
 CHALLENGE_SIGNATURES = [
-    r"<title>[^<]*(?:just a moment\.\.\.|attention required|robot check|security measure|access denied|\bblocked\b)[^<]*</title>",
+    r"<title>[^<]*(?:just a moment\.\.\.|attention required|robot check|security check|security verification|security measure|access denied|\bblocked\b)[^<]*</title>",
     r"cf-browser-verification",
     r"checking your browser before accessing",
     r"access to this page has been denied",
@@ -26,6 +26,8 @@ CHALLENGE_SIGNATURES = [
     r"sec-cpt-if",
     r"sec-if-cpt-container",   # Akamai Bot Manager behavioural-challenge interstitial (recorded: tests/fixtures/html/challenges/akamai_behavioral_macys.html)
     r"<title>[^<]*pardon our interruption[^<]*</title>",   # Imperva interstitial (recorded: tests/fixtures/html/challenges/imperva_pardon_our_interruption_boots.html)
+    r"myracloud-captcha",
+    r"bitte klicken sie.*wenn sie kein roboter sind",
 ]
 
 # Domains that consistently block plain HTTP and must skip Layer 1 directly to Layer 2 (TLS Impersonation) or Layer 4 (Headless Stealth)

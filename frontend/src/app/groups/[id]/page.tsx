@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/ConfirmHost";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -96,7 +97,7 @@ export default function GroupDetailPage() {
 
   const handleDeleteGroup = async () => {
     if (!bundle) return;
-    if (!confirm(`Are you sure you want to delete bundle "${bundle.name}"?`)) return;
+    if (!(await askConfirm(`Delete the bundle "${bundle.name}"?`))) return;
     playClickSound();
     try {
       await deleteGroup(bundle.group_id);
@@ -207,12 +208,12 @@ export default function GroupDetailPage() {
             </span>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                <span className="text-[11px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                   {bundle.item_count} {bundle.item_count === 1 ? "Product" : "Products"}
                 </span>
                 {bundle.budget_analysis && (
                   <span
-                    className={`text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${
+                    className={`text-[11px] font-mono font-bold uppercase px-2.5 py-0.5 rounded-full border ${
                       bundle.budget_analysis.status === "UNDER_BUDGET"
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
                         : "bg-rose-500/10 text-rose-400 border-rose-500/30"
@@ -348,7 +349,7 @@ export default function GroupDetailPage() {
                       <div className="text-sm font-black font-mono text-emerald-400">
                         {currencySymbol}{item.total_price.toFixed(2)}
                       </div>
-                      <div className="text-[10px] text-zinc-400">
+                      <div className="text-[11px] text-zinc-400">
                         ({currencySymbol}{item.unit_price.toFixed(2)}/ea at{" "}
                         <span className="text-zinc-300 font-medium">{item.best_store_name}</span>)
                       </div>
@@ -408,7 +409,7 @@ export default function GroupDetailPage() {
                       </div>
                       <div className="truncate">
                         <div className="text-xs font-semibold text-white truncate">{p.title}</div>
-                        <div className="text-[10px] text-zinc-400">
+                        <div className="text-[11px] text-zinc-400">
                           {p.best_price ? `${currencySymbol}${p.best_price.toFixed(2)}` : p.native_price ? `${getCurrencySymbol(p.native_currency || "USD")}${p.native_price.toFixed(2)}` : "Untracked"}
                         </div>
                       </div>

@@ -294,6 +294,12 @@ async def list_products(
 
             valid_listings = new_only        # a used or refurbished copy is never "the lowest price" while a new one is on sale
 
+        confirmed = [l for l in valid_listings if getattr(l, "availability_detail", None) != "conflicting"]
+
+        if confirmed:
+
+            valid_listings = confirmed       # a store whose own data disagrees on stock is not the reference price (the detail page applies the same rule)
+
         best_price = None
 
         best_listing = None
@@ -561,8 +567,15 @@ async def get_product_detail(
             "scrape_layer_used": l.scrape_layer_used,
 
             "scrape_error": l.scrape_error,      # set when the LATEST attempt failed; the listing still shows its last good price
+            "variant_status": __import__("app.services.variant_pin", fromlist=["read_status"]).read_status(l.variants_json)[0],   # confirmed | unconfirmed | mismatch | null (no variant pinned)
+            "variant_label": __import__("app.services.variant_pin", fromlist=["read_status"]).read_status(l.variants_json)[1],
+            "variant_note": __import__("app.services.variant_pin", fromlist=["read_note"]).read_note(l.variants_json),
+            "size_options": __import__("app.services.variant_pin", fromlist=["read_sizes"]).read_sizes(l.variants_json)[0],     # the sizes this store page offered (owner browser read)
+            "pinned_size": __import__("app.services.variant_pin", fromlist=["read_sizes"]).read_sizes(l.variants_json)[1],       # the size this listing is tracked at
 
             "price_source": l.price_source,
+            # a price only a third-party reader or a search card reported (a reader can pick up a sponsored item's price; a card is not the product page): shown, labelled, never the best price
+            "price_unverified": l.price_source in ("THIRD_PARTY_READER", "SEARCH_CARD"),
 
             "price_corroboration": l.price_corroboration,
 
@@ -572,6 +585,7 @@ async def get_product_detail(
 
             # delivery as the page showed it in the user's own browser (null when never read there), with when; never computed
 
+            "market": __import__("app.services.market_views", fromlist=["read_market"]).read_market(l),
             "delivery_text": l.delivery_text,
 
             "delivery_location_text": l.delivery_location_text,
@@ -579,7 +593,9 @@ async def get_product_detail(
             "delivery_observed_at": format_utc_iso(l.delivery_observed_at) if l.delivery_observed_at else None,
 
             "ships_to_postal": l.ships_to_postal,
-
+            # the server read: false = the page said it cannot be delivered to location_used (not an out-of-stock statement); null = unknown
+            "ships_to_location": l.ships_to_location,
+            "location_used": l.location_used,
             **{k: getattr(l, k) for k in offer_details.OFFER_DETAIL_FIELDS},
 
             # shipping is only added when the page stated it; coupons are shown as "if the coupon applies", never folded into the price
@@ -602,7 +618,13 @@ async def get_product_detail(
 
 
 
-        for h in trusted_histories(l.price_histories):      # a reading held as an anomaly is not shown as a real price point (same rule as lows/highs)
+        if l.price_source in ("THIRD_PARTY_READER", "SEARCH_CARD") or l.availability_detail == "conflicting":
+            skip_history = True   # an unverified listing (not read from the store's own page) draws no line on the chart
+        else:
+            skip_history = False
+        for h in ([] if skip_history else trusted_histories(l.price_histories)):      # a reading held as an anomaly is not shown as a real price point (same rule as lows/highs)
+            if getattr(h, "scrape_layer", None) == "L5_EDGE_READER":
+                continue      # read through a third-party reader: unverified, not drawn
 
             all_histories_out.append({
 
@@ -660,7 +682,7 @@ async def get_product_detail(
 
     is_new = lambda l: (l.get("condition") or "new") not in ("used", "refurbished")  # noqa: E731
 
-    in_stock_prices = [l["converted_price"] for l in listings_out if l.get("in_stock") and l.get("converted_price") and is_new(l)]
+    in_stock_prices = [l["converted_price"] for l in listings_out if l.get("in_stock") and l.get("converted_price") and is_new(l) and not l.get("price_unverified") and l.get("availability_detail") != "conflicting"]
 
     if not in_stock_prices:
 
@@ -876,7 +898,7 @@ class CompareLinksSchema(BaseModel):
 
 @limiter.limit("6/minute")
 
-async def compare_store_links(request: Request, req: CompareLinksSchema, _current_user: User = Depends(get_current_user)):
+async def compare_store_links(request: Request, req: CompareLinksSchema, _current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
 
     """
 
@@ -916,7 +938,31 @@ async def compare_store_links(request: Request, req: CompareLinksSchema, _curren
 
 
 
+    # A link that is already tracked is answered from what was stored (price, stock, shipping, read time): no store page is requested for it.
+    stored_rows: Dict[str, Dict[str, Any]] = {}
+    tracked = (await db.execute(
+        select(StoreProduct).options(selectinload(StoreProduct.product), selectinload(StoreProduct.store)).where(StoreProduct.url.in_(urls))
+    )).scalars().all()
+    for l in tracked:
+        if not l.current_price or l.current_price <= 0 or l.url in stored_rows:
+            continue
+        ship = l.shipping_cost
+        known_stock = l.in_stock if (l.stock_status or "") != "unknown" else None
+        stored_rows[l.url] = {
+            "url": l.url, "store_domain": extract_domain_from_url(l.url), "ok": True, "title": (l.product.title if l.product else None) or "",
+            "currency": l.currency, "price": l.current_price, "image_url": l.product.image_url if l.product else None, "layer_used": l.scrape_layer_used or "stored",
+            "price_converted": convert_currency(l.current_price, l.currency, target), "in_stock": known_stock,
+            "shipping_stated": ship is not None, "shipping": ship,
+            "shipping_converted": convert_currency(ship, l.currency, target) if ship is not None else None,
+            "from_stored": True, "stored_at": format_utc_iso(l.last_scraped_at) if l.last_scraped_at else None,
+        }
+        r = stored_rows[l.url]
+        r["landed_converted"] = round(r["price_converted"] + r["shipping_converted"], 2) if (ship is not None and r["price_converted"] is not None and r["shipping_converted"] is not None) else None
+        r["landed"] = round(l.current_price + ship, 2) if ship is not None else None
+
     async def read(url: str) -> Dict[str, Any]:
+        if url in stored_rows:
+            return stored_rows[url]
 
         async with gate:
 
@@ -1148,6 +1194,23 @@ async def get_live_variants(
 
 
 
+
+
+@router.get("/{product_id}/archive")
+@limiter.limit("60/minute")
+async def get_product_archive(
+    request: Request,
+    product_id: int,
+    include_history: bool = Query(True, description="Include every stored price reading of every store"),
+    _current_user: User = Depends(get_current_user),
+):
+    """The permanent per-product data archive (DATA_DIR/products/<id>-<slug>/), straight from disk: identity, specs, weight, images, events (stock changes,
+    discovery decisions with reasons), and per store the listing, price history, delivery, reviews and the names of the stored raw pages. Never touches a store."""
+    from app.services import product_archive
+    data = await asyncio.to_thread(product_archive.read_product_archive, product_id, None, include_history)
+    if data is None:
+        raise HTTPException(status_code=404, detail="This product has no archive yet. It is written after the product's first scrape.")
+    return data
 
 
 @router.post("/{product_id}/discover")
@@ -1533,6 +1596,33 @@ async def link_store_to_product(
 
 
 
+class VariantPinBody(BaseModel):
+    size: Optional[str] = Field(None, max_length=16, description="The size the person wants this product tracked at; null clears it")
+
+
+@router.patch("/{product_id}/variant-pin")
+async def set_variant_pin(
+    product_id: int,
+    body: VariantPinBody,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Sets (or clears) the size this product is tracked at. The price of a sized product depends on the size selected on the store page, so a later reading that
+    shows another size is held and the price of the chosen size is kept. Applies to every store listing of the product."""
+    from app.services import variant_pin
+
+    listings = (await db.execute(select(StoreProduct).where(StoreProduct.product_id == product_id))).scalars().all()
+    if not listings:
+        raise HTTPException(status_code=404, detail="Product not found or it has no store listings")
+    size = variant_pin.norm_size(body.size)
+    for l in listings:
+        l.variants_json = variant_pin.set_pinned_size(l.variants_json, size)
+        if l.scrape_error and str(l.scrape_error).startswith("Variant changed"):
+            l.scrape_error = None
+    await db.commit()
+    return {"product_id": product_id, "pinned_size": size}
+
+
 @router.delete("/{product_id}/listings/{listing_id}")
 async def unlink_store_listing(
     product_id: int,
@@ -1782,9 +1872,23 @@ async def bulk_import_urls(
     }
 
 
+@router.post("/{product_id}/reorder-images")
+@limiter.limit("20/minute")
+async def reorder_product_images(request: Request, product_id: int, _current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """Puts the front product shot first in the stored gallery (no network, no rescrape). The product page calls it once per product, not on every render."""
+    from app.services.image_resolver import reorder_stored_product_images
+    product = (await db.execute(select(Product).where(Product.id == product_id))).scalar_one_or_none()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    changed = reorder_stored_product_images(product)
+    if changed:
+        await db.commit()
+    return {"changed": changed, "image_url": product.image_url, "images": product.images_list}
+
+
 
 @router.get("/{product_id}/ghost-pricing")
-async def get_ghost_pricing(product_id: int, db: AsyncSession = Depends(get_db)):
+async def get_ghost_pricing(product_id: int, db: AsyncSession = Depends(get_db), _current_user: User = Depends(get_current_user)):
     """Audits dynamic device/channel price discrimination across Desktop, Mobile iOS Safari, and Clean Incognito."""
     product = (await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))).scalar_one_or_none()
     if not product:
@@ -1804,46 +1908,31 @@ async def get_ghost_pricing(product_id: int, db: AsyncSession = Depends(get_db))
 
 
 @router.get("/{product_id}/geo-arbitrage")
-async def get_geo_arbitrage(product_id: int, target_currency: str = "USD", db: AsyncSession = Depends(get_db)):
-    """Computes international price arbitrage across foreign storefront listings."""
-    product = (await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))).scalar_one_or_none()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    from app.antigravity_port.geo_arbitrage import calculate_geo_arbitrage
-    listings_data = [
-        {"store": l.store_name, "price": float(l.current_price or 0.0), "currency": l.currency or product.currency or "USD", "url": l.url}
-        for l in (product.listings or []) if l.current_price and l.current_price > 0
-    ]
-    return calculate_geo_arbitrage(listings_data, target_currency=target_currency)
+async def get_geo_arbitrage(product_id: int, target_currency: str = "USD", _current_user: User = Depends(get_current_user)):
+    """Disabled on purpose. The ported calculator builds "import quotes" for markets with no stored listing from fixed shipping and tariff tables, i.e. estimates
+    presented as a deal. The stores actually tracked in each country are listed on the product page (market views and the landed-cost estimate)."""
+    raise HTTPException(status_code=501, detail="Modelled import quotes are not offered: only prices read from stores are shown. See the product page market views.")
 
 
 @router.get("/{product_id}/depreciation")
-async def get_depreciation(product_id: int, db: AsyncSession = Depends(get_db)):
-    """Calculates 12m/24m resale value and TCO projection from authentic market prices."""
-    product = (await db.execute(select(Product).where(Product.id == product_id))).scalar_one_or_none()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    from app.antigravity_port.depreciation import calculate_tco_and_depreciation
-    price = float(product.current_price or 0.0)
-    if price <= 0:
-        return {"error": "Product has no valid price"}
-    return calculate_tco_and_depreciation(
-        product_title=product.title,
-        category=product.category or "Electronics",
-        original_price=price,
-        currency=product.currency or "USD"
-    )
-
-
-@router.get("/{product_id}/price-match")
-async def get_price_match(product_id: int, db: AsyncSession = Depends(get_db)):
-    """Evaluates retailer price-match policies against competing store listings."""
+async def get_depreciation(product_id: int, db: AsyncSession = Depends(get_db), _current_user: User = Depends(get_current_user)):
+    """A MODELLED resale-retention estimate (typical curves by product type, is_estimate=true with its own disclaimer) from the cheapest in-stock stored price. Not shown on the product page."""
     product = (await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))).scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
-    from app.antigravity_port.price_match import generate_price_match_dossier
-    listings_data = [
-        {"store": l.store_name, "price": float(l.current_price or 0.0), "currency": l.currency or product.currency or "USD", "url": l.url}
-        for l in (product.listings or []) if l.current_price and l.current_price > 0
-    ]
-    return generate_price_match_dossier(product.title, listings_data)
+    from app.antigravity_port.depreciation import calculate_tco_and_depreciation
+    priced = [l for l in product.listings if l.current_price and l.current_price > 0 and l.in_stock is not False and (l.condition or "new") not in ("used", "refurbished")]
+    if not priced:
+        return {"error": "No in-stock new-condition price is stored for this product"}
+    best = min(priced, key=lambda l: convert_currency(l.current_price, l.currency or "USD", "USD") or 1e18)
+    return calculate_tco_and_depreciation(product.title, product.brand or "", float(best.current_price), best.currency or "USD", product.category or "")
+
+
+@router.get("/{product_id}/price-match")
+async def get_price_match(product_id: int, currency: str = "USD", db: AsyncSession = Depends(get_db), _current_user: User = Depends(get_current_user)):
+    """Evidence for a retailer price-match claim, from stored listings only (services/price_match_dossier.py; markdown export: /insights/product/{id}/price-match)."""
+    product = (await db.execute(select(Product).options(selectinload(Product.listings).selectinload(StoreProduct.store)).where(Product.id == product_id))).scalar_one_or_none()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    from app.services.price_match_dossier import build_dossier
+    return build_dossier(product, list(product.listings), currency)

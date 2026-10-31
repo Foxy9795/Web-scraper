@@ -134,7 +134,7 @@ export default function ArchivePage() {
                 <tr>
                   <th className="py-2 pr-3">Store</th>
                   <th className="pr-3">Latest outcome</th>
-                  <th className="pr-3">Layer that worked</th>
+                  <th className="pr-3">How it was read</th>
                   <th className="pr-3 text-right">Readings</th>
                   <th className="pr-3 text-right">Products</th>
                   <th>Raw pages</th>
@@ -158,7 +158,7 @@ export default function ArchivePage() {
                 ))}
               </tbody>
             </table>
-            {shownStores.length === 0 && <p className={`${muted} py-6`}>No stores archived yet. Stores appear here once their prices have been read.</p>}
+            {shownStores.length === 0 && <p className={`${muted} py-6`}>Nothing is saved in this app&apos;s data folder yet. Copies of store pages are kept here as tracked products are read again; the catalog and the store list do not depend on this page.</p>}
           </div>
         )}
 

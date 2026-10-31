@@ -99,6 +99,17 @@ VERIFY_CONCURRENCY = 12
 BACKGROUND_VERIFY_CONCURRENCY = 4
 BACKGROUND_VERIFY_TIMEOUT_SECONDS = 60.0
 _BACKGROUND_TASKS: set = set()      # strong references so a verification still running in the background is not garbage collected
+_BACKGROUND_BY_PRODUCT: Dict[int, set] = {}      # the same tasks by product, so "Stop searching" can end them too
+
+
+def cancel_background(product_id: int) -> int:
+    """Ends the page checks that a discovery of this product left running in the background; returns how many were stopped."""
+    stopped = 0
+    for task in list(_BACKGROUND_BY_PRODUCT.pop(product_id, set())):
+        if not task.done():
+            task.cancel()
+            stopped += 1
+    return stopped
 
 
 async def _cheap_verify(url: str, hint: Optional[Dict[str, Any]] = None) -> Optional[Any]:
@@ -219,7 +230,13 @@ async def _verify_candidates(
 
     tasks = {u: asyncio.ensure_future(one(u)) for u in urls}
     if tasks:
-        await asyncio.wait(list(tasks.values()), timeout=window)
+        try:
+            await asyncio.wait(list(tasks.values()), timeout=window)
+        except asyncio.CancelledError:
+            # `asyncio.wait` does not cancel what it waits for when the waiter is cancelled (the "Stop searching" button): the page checks would keep running alone
+            for t in tasks.values():
+                t.cancel()
+            raise
         for u, t in tasks.items():
             if not t.done():
                 t.cancel()
@@ -332,7 +349,9 @@ async def _verify_in_background(product_id: int, items: List[Dict[str, Any]], em
 def _start_background_verification(product_id: int, items: List[Dict[str, Any]], emit: Callable[[Dict[str, Any]], None]) -> None:
     task = asyncio.ensure_future(_verify_in_background(product_id, items, emit))
     _BACKGROUND_TASKS.add(task)
+    _BACKGROUND_BY_PRODUCT.setdefault(product_id, set()).add(task)
     task.add_done_callback(_BACKGROUND_TASKS.discard)
+    task.add_done_callback(lambda t, pid=product_id: _BACKGROUND_BY_PRODUCT.get(pid, set()).discard(t))
 
 
 async def auto_discover_competitors_for_product(

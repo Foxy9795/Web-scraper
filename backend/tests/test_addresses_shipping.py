@@ -65,8 +65,8 @@ async def test_landed_options_use_only_stated_shipping_and_the_users_own_forward
     await db_session.commit()
     body = (await client.get("/api/v1/shipping/landed", params={"product_id": product.id, "weight_kg": 2})).json()
     via = next(o for o in body["options"] if o["profile"])
-    assert via["total"] == 141.0 and "YOUR entry" in via["note"]                               # shipping stated (free): 100 + 0 + 41
-    assert "use only figures a store page stated" in body["disclaimer"] and "ESTIMATE" in body["disclaimer"]
+    assert via["total"] is None and "YOUR entry" in via["note"]            # a US store page's shipping is not a figure for delivery to India: no total
+    assert "use only figures a store page stated" in body["disclaimer"] and "estimated" in body["disclaimer"]
 
 
 def test_return_window_and_delivery_time_come_only_from_the_stores_structured_data():

@@ -132,6 +132,11 @@ def is_listing_url(url: str) -> bool:
     host = (urlparse(url or "").netloc or "").lower()
     if "esteelauder." in host and "/product-catalog/" in path:
         return True
+    if re.match(r"(?:www\.)?alternate\.(?:de|nl|at|be|ch|es|it|fr|co\.uk)$", host) and "/product/" not in path and "/html/product/" not in path:
+        return True   # alternate.de "/Apple/iPhone-17-Pro" is a category page: its product pages carry ".../html/product/<id>"
+    # measured on the owner's saved pages: breuninger ".../anniversary/anniversary-campaign-women/" and umart "/product-keyword/10000mAh" were priced from a tile
+    if not re.search(r"\d{6,}", path) and (any(re.search(r"(?:^|[-_])campaign(?:[-_]|$)", seg) for seg in segments) or "product-keyword" in segments or "keyword" in segments):
+        return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):
         return False
     if re.search(r"/shop/wd/[^/]+/?$|/shop/customer-picks/", path):
@@ -277,7 +282,8 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
                   or (getattr(data, "ships_to_location", None) is False and not data.price))
     if is_homepage_url(url):
         return None, TrustVerdict(False, "URL is a store/locale homepage, not a product page")
-    if is_listing_url(url):
+    target_url = getattr(data, "resolved_url", None) or url
+    if is_listing_url(target_url):
         return None, TrustVerdict(False, "URL is a category/listing page, not a single product")
     if is_generic_title(getattr(data, "title", None), domain):
         return None, TrustVerdict(False, f"title is a page/brand title, not a product: {getattr(data, 'title', None)!r}")
@@ -314,8 +320,21 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
     # over the silent USD default (this is what labelled Indian stores as USD).
     expected = currency_for_domain(domain)
     if expected and cur != expected and source not in (PAGE_STRUCTURED, OFFICIAL_API):
+        is_browser = ("BROWSER_EXTENSION" in str(source) or "BROWSER_EXTENSION" in str(getattr(data, "resolution_layer", "")) or "BROWSER_EXTENSION" in str(getattr(data, "price_source", "")))
         if cur == "USD":
             data.currency = expected
+        elif is_browser:
+            from app.services.currency import convert_currency
+            converted_price = convert_currency(data.price, cur, expected)
+            if converted_price and converted_price > 0:
+                data.price = round(converted_price, 2)
+                if data.original_price:
+                    converted_orig = convert_currency(data.original_price, cur, expected)
+                    if converted_orig and converted_orig > 0:
+                        data.original_price = round(converted_orig, 2)
+                data.currency = expected
+            else:
+                return None, TrustVerdict(False, f"currency {cur} contradicts the {domain} storefront ({expected})")
         else:
             return None, TrustVerdict(False, f"currency {cur} contradicts the {domain} storefront ({expected})")
 

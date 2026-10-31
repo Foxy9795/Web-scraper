@@ -509,8 +509,8 @@ class EnterpriseApiResolvers:
             located_html, located_meta = None, {}
             try:
                 from app.services import market_views as _mv
-                _defaults = await _mv.cached_default_locations()
-                _probes = _mv.load_probe_locations()
+                _defaults = await _mv.scrape_default_locations()      # the owner's PIN is not sent to a store by a price read
+                _probes: list = []           # no postcode of any kind goes to a store from a price read
                 if _defaults or _probes:
                     _loc = await _mv.read_amazon_for_user(pdp_url, _defaults, _probes, want_html=True)
                     if _loc.get("status") == "ok" and _loc.get("html"):
@@ -1369,7 +1369,7 @@ class EnterpriseApiResolvers:
         pin = ""
         try:
             from app.services import market_views as _mv
-            pin = next((p for c, p in await _mv.cached_default_locations() if c == "IN" and p), "")
+            pin = next((p for c, p in await _mv.scrape_default_locations() if c == "IN" and p), "")
         except Exception:
             logger.debug("enterprise_api_resolvers.resolve_flipkart: default PIN unavailable", exc_info=True)
         try:

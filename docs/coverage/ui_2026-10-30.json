@@ -1,0 +1,132 @@
+{
+ "base": "http://localhost:3010",
+ "pages": {
+  "/": {
+   "dom_content_loaded_ms": 881,
+   "load_ms": 1256,
+   "lcp_ms": 2164,
+   "cls": 0.007,
+   "during_load": {
+    "long_tasks": 3,
+    "total_blocking_ms": 208,
+    "worst_task_ms": 218
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 93,
+   "wall_s": 6.1,
+   "title": "PriceHound | Price Comparison, Re-engineered"
+  },
+  "/products/1": {
+   "dom_content_loaded_ms": 602,
+   "load_ms": 628,
+   "lcp_ms": 2340,
+   "cls": 0.051,
+   "during_load": {
+    "long_tasks": 3,
+    "total_blocking_ms": 269,
+    "worst_task_ms": 250
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 61,
+   "wall_s": 5.5,
+   "title": "ASUS Prime GeForce RTX 5060 Ti 16GB GDDR7 OC Edition Gaming "
+  },
+  "/new-arrivals": {
+   "dom_content_loaded_ms": 332,
+   "load_ms": 521,
+   "lcp_ms": 2668,
+   "cls": 0.022,
+   "during_load": {
+    "long_tasks": 2,
+    "total_blocking_ms": 83,
+    "worst_task_ms": 129
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 45,
+   "wall_s": 5.3,
+   "title": "PriceHound | Multi-store price tracker"
+  },
+  "/search": {
+   "dom_content_loaded_ms": 301,
+   "load_ms": 911,
+   "lcp_ms": 1280,
+   "cls": 0.003,
+   "during_load": {
+    "long_tasks": 2,
+    "total_blocking_ms": 203,
+    "worst_task_ms": 223
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 42,
+   "wall_s": 5.7,
+   "title": "PriceHound | Multi-store price tracker"
+  },
+  "/compare": {
+   "dom_content_loaded_ms": 344,
+   "load_ms": 655,
+   "lcp_ms": 684,
+   "cls": 0.004,
+   "during_load": {
+    "long_tasks": 2,
+    "total_blocking_ms": 198,
+    "worst_task_ms": 230
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 44,
+   "wall_s": 5.5,
+   "title": "PriceHound | Multi-store price tracker"
+  },
+  "/settings": {
+   "dom_content_loaded_ms": 389,
+   "load_ms": 399,
+   "lcp_ms": 784,
+   "cls": 0.003,
+   "during_load": {
+    "long_tasks": 2,
+    "total_blocking_ms": 186,
+    "worst_task_ms": 186
+   },
+   "during_scroll": {
+    "long_tasks": 0,
+    "total_blocking_ms": 0,
+    "worst_task_ms": 0
+   },
+   "script_kb": 0,
+   "image_kb": 0,
+   "requests": 54,
+   "wall_s": 5.2,
+   "title": "PriceHound | Multi-store price tracker"
+  }
+ },
+ "browser": "msedge headless"
+}

@@ -25,7 +25,7 @@ from app.scraper import browser_setup
 
 logger = logging.getLogger("pricehound.browser_tools")
 
-DEFAULT_ORDER = ("antigravity_stealth,seleniumbase,botright,patchright,selenium_driverless,edge,camoufox,voidcrawl,scout,botasaurus,crawlee,crawl4ai,scrapling_dynamic,moli,zendriver,"
+DEFAULT_ORDER = ("selenium_driverless,edge,camoufox,seleniumbase,voidcrawl,scout,botasaurus,crawlee,patchright,crawl4ai,scrapling_dynamic,moli,zendriver,botright,antigravity_stealth,"
                  "brimp,scrapling_http,rebrowser,scrapling_stealth,wreq,drissionpage,pydoll,nodriver,playwright")
 _WAIT_ROUNDS = 7
 
@@ -139,6 +139,12 @@ async def _patchright_family(module: str, url, proxy, is_challenge) -> ToolResul
                     "platform": "Windows", "platformVersion": "15.0.0", "architecture": "x86", "model": "", "mobile": False, "bitness": "64", "wow64": False}
             await cdp.send("Emulation.setUserAgentOverride", {"userAgent": ua, "platform": "Win32", "userAgentMetadata": meta})
         await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        if settings.ENABLE_CAPTCHA_SOLVING:
+            try:
+                from app.scraper.solvers.captcha_manager import captcha_manager
+                await captcha_manager.solve_page(page, timeout_seconds=15.0)
+            except Exception as e:
+                logger.debug(f"[browser_tools: {module}] CAPTCHA solving attempt error: {e}")
         html = await _poll(page.content, is_challenge)
         cookies = {c["name"]: c["value"] for c in await ctx.cookies()}
         return ToolResult(html, page.url, cookies)

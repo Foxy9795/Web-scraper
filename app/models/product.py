@@ -35,7 +35,8 @@ class Product(Base, TimestampMixin):
                 import json
                 parsed = json.loads(self.images)
                 if isinstance(parsed, list) and parsed:
-                    return [str(u) for u in parsed if u]
+                    from app.services.image_resolver import clean_gallery
+                    return clean_gallery([str(u) for u in parsed if u])    # stored galleries from older reads may hold logos, icons and other items' photos
             except Exception:
                 logger.debug("product.images_list: ignored error", exc_info=True)
         return [self.image_url] if self.image_url else []

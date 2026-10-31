@@ -35,19 +35,19 @@ export const StorePricingTable: React.FC<StorePricingTableProps> = ({ prices }) 
     const pct = Math.round(score * 100);
     if (pct >= 90) {
       return (
-        <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+        <span className="text-[11px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
           {pct}% Match
         </span>
       );
     } else if (pct >= 75) {
       return (
-        <span className="text-[10px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
+        <span className="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full">
           {pct}% Match
         </span>
       );
     } else {
       return (
-        <span className="text-[10px] font-mono font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
+        <span className="text-[11px] font-mono font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
           <ShieldAlert className="w-3 h-3" /> {pct}% (Review)
         </span>
       );
@@ -79,7 +79,7 @@ export const StorePricingTable: React.FC<StorePricingTableProps> = ({ prices }) 
                       <div className="flex items-center gap-2">
                         <span className="capitalize">{p.store_domain.replace(".com", "").replace(".in", "")}</span>
                         {idx === 0 && (
-                          <span className="text-[10px] font-bold bg-emerald-500 text-black px-1.5 py-0.2 rounded font-sans uppercase">
+                          <span className="text-[11px] font-bold bg-emerald-500 text-black px-1.5 py-0.2 rounded font-sans uppercase">
                             Best Deal
                           </span>
                         )}

@@ -1,4 +1,6 @@
 import logging
+import re
+from urllib.parse import urlparse
 from datetime import datetime, timezone
 from typing import Tuple, Optional
 from sqlalchemy import select, or_
@@ -90,6 +92,10 @@ class ProductIngestionService:
         same rules: no title or price -> nothing is stored; an implausible jump is flagged and never replaces the price; offer details and stock are
         stored only when the page stated them.
         """
+        from app.services.stock_inference import assume_in_stock
+        from app.services import data_hoard
+        data_hoard.note_record(url, domain, scraped_data, layer_used)      # only when Store all scraped data is on
+        assume_in_stock(scraped_data, domain)      # a clean page price with no unavailability signal is a purchasable item (owner's rule)
         has_valid_price = bool(
             scraped_data
             and (
@@ -111,6 +117,7 @@ class ProductIngestionService:
                 existing.other_offer_price = getattr(scraped_data, "other_offer_price", None)
                 existing.scrape_layer_used = layer_used
                 existing.scrape_error = None
+                existing.price_source = getattr(scraped_data, "price_source", None) or "STORE_DIRECT"
                 existing.last_scraped_at = datetime.now(timezone.utc)
                 await db.commit()
                 await db.refresh(existing)
@@ -145,17 +152,33 @@ class ProductIngestionService:
             image_url = await resolve_fallback_product_image(scraped_data.title, brand_inferred)
 
 
-        # Entity resolution with O(k) candidate pre-filtering
-        product, confidence = await resolve_or_create_product(
-            db=db,
-            scraped_title=scraped_data.title,
-            category=cat_inferred,
-            brand=brand_inferred,
-            gtin=getattr(scraped_data, "gtin", None),
-            mpn=getattr(scraped_data, "mpn", None),
-            image_url=image_url or scraped_data.image_url,
-            image_candidates=scraped_data.image_candidates
-        )
+        # An Amazon page is the same product page whatever its address adds (?th=1&psc=1, /ref=..., another title slug): the same store and the same ASIN is the
+        # listing already tracked (the extension opened .../dp/B0FLL7CY91?th=1 and made a second "Xbox Series X" next to the one that held .../dp/B0FLL7CY91).
+        same_asin_product = None
+        # A listing this exact address already belongs to is that product's, whatever the page's title says (a German or shortened title used to match no product and
+        # made a new, empty one next to the tracked product: the verifier and the extension both hit it).
+        tracked_here = (await db.execute(select(StoreProduct).where(StoreProduct.store_id == store.id, or_(StoreProduct.url == url, StoreProduct.url == (scraped_data.resolved_url or url))).limit(1))).scalars().first()
+        if tracked_here is not None:
+            same_asin_product = (await db.execute(select(Product).where(Product.id == tracked_here.product_id))).scalars().first()
+        asin_match = re.search(r"/(?:dp|gp/product)/([A-Za-z0-9]{10})(?:[/?]|$)", urlparse(url).path + "/")
+        if same_asin_product is None and asin_match and "amazon." in domain:
+            like = f"%/dp/{asin_match.group(1)}%"
+            hit = (await db.execute(select(StoreProduct).where(StoreProduct.store_id == store.id, StoreProduct.url.ilike(like)).limit(1))).scalars().first()
+            if hit is not None:
+                same_asin_product = (await db.execute(select(Product).where(Product.id == hit.product_id))).scalars().first()
+        if same_asin_product is not None:
+            product, confidence = same_asin_product, 1.0
+        else:
+            product, confidence = await resolve_or_create_product(
+                db=db,
+                scraped_title=scraped_data.title,
+                category=cat_inferred,
+                brand=brand_inferred,
+                gtin=getattr(scraped_data, "gtin", None),
+                mpn=getattr(scraped_data, "mpn", None),
+                image_url=image_url or scraped_data.image_url,
+                image_candidates=scraped_data.image_candidates
+            )
 
         try:      # additive archive hook: every image this store showed for the product, in its order (images/index.json: url, store, rank, hash)
             from app.services import archive_hooks
@@ -181,18 +204,33 @@ class ProductIngestionService:
         )
         listing = (await db.execute(stmt_sp)).scalars().first()
 
+        # A page that states a price per size (Flight Club: $94 at 4.5, $150 at 9.5): the sizes it offers are remembered, and a listing pinned to a size takes THAT size's
+        # price from the page's own data, whatever size the page happened to show first.
+        size_prices = getattr(scraped_data, "size_prices", None)
+        if listing is not None and size_prices:
+            listing.variants_json = variant_pin.set_size_options(listing.variants_json, [v.get("label") or k for k, v in size_prices.items()])
+            pinned = (variant_pin.read_pin(listing.variants_json) or {}).get("size")
+            row = size_prices.get(pinned) if pinned else None
+            if row and row.get("available") and row.get("price"):
+                scraped_data.price = row["price"]
+                scraped_data.selected_size = pinned
+                if row.get("currency"):
+                    scraped_data.currency = row["currency"]
+                scraped_data.in_stock = True
+
         effective_price = scraped_data.price if (scraped_data.price and scraped_data.price > 0) else (scraped_data.original_price or 0.0)
 
         # Evaluate price anomaly vs historic listing price
         is_anomalous = False
-        if listing and is_price_anomalous(listing.current_price, effective_price, await recent_trusted_prices(db, listing.id)):
+        currency_changed = bool(listing and scraped_data.currency and listing.currency and scraped_data.currency != listing.currency)      # INR on amazon.co.uk after GBP: new baseline, not a jump
+        if listing and not currency_changed and is_price_anomalous(listing.current_price, effective_price, await recent_trusted_prices(db, listing.id)):
             is_anomalous = True
             logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} flagged as FLAGGED_ANOMALY.")
 
         # A page that now shows another variant than the one this listing was tracked with is held exactly like an implausible jump: flagged, never stored as its price.
         v_state, v_why = ("confirmed", "")
         if listing:
-            v_state, v_why = variant_pin.verdict(variant_pin.read_pin(listing.variants_json), scraped_data.title, canonical_url)
+            v_state, v_why = variant_pin.verdict(variant_pin.read_pin(listing.variants_json), scraped_data.title, canonical_url, getattr(scraped_data, "selected_size", None))
             if v_state == "mismatch":
                 is_anomalous = True
                 listing.variants_json = variant_pin.set_status(listing.variants_json, "mismatch", v_why)
@@ -216,7 +254,7 @@ class ProductIngestionService:
                 **{k: getattr(scraped_data, k, None) for k in offer_details.OFFER_DETAIL_FIELDS},
                 price_corroboration=getattr(scraped_data, "price_corroboration", None),
                 price_witness=witness_to_json(getattr(scraped_data, "price_witness", None)),
-                variants_json=variant_pin.with_pin(getattr(scraped_data, "variants_json", None), scraped_data.title, canonical_url),
+                variants_json=variant_pin.with_pin(getattr(scraped_data, "variants_json", None), scraped_data.title, canonical_url, getattr(scraped_data, "selected_size", None)),
                 ships_to_location=getattr(scraped_data, "ships_to_location", None),
                 location_used=getattr(scraped_data, "location_used", None),
                 last_scraped_at=datetime.now(timezone.utc),
@@ -233,6 +271,8 @@ class ProductIngestionService:
             # An implausible jump is recorded (flagged) in the history but never replaces the listing's price.
             if effective_price and effective_price > 0 and not is_anomalous:
                 listing.current_price = effective_price
+                if scraped_data.currency:
+                    listing.currency = scraped_data.currency      # the price and the currency it was read in always travel together
             variant_held = v_state == "mismatch"      # stock / list price of ANOTHER variant must not be applied either
             if scraped_data.original_price and not variant_held:
                 listing.original_price = scraped_data.original_price
@@ -240,7 +280,10 @@ class ProductIngestionService:
                 listing.in_stock = scraped_data.in_stock
                 await note_stock(db, listing.id, scraped_data.in_stock, getattr(scraped_data, "availability_detail", None) if not scraped_data.in_stock else None)
             if not variant_held:
-                listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
+                if getattr(scraped_data, "in_stock_known", True):
+                    listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
+                else:
+                    listing.stock_status = listing.stock_status or "unknown"      # a silent read (no stock stated) never erases a known answer, e.g. the browser's "Currently unavailable"
             if not is_anomalous:
                 listing.data_source = item_data_source
             if not variant_held:
@@ -254,7 +297,7 @@ class ProductIngestionService:
                 pin = variant_pin.read_pin(listing.variants_json)
                 listing.variants_json = variant_pin.carry_pin(getattr(scraped_data, "variants_json", None) or listing.variants_json, listing.variants_json, v_state)
                 if pin is None:
-                    listing.variants_json = variant_pin.with_pin(listing.variants_json, scraped_data.title, canonical_url)
+                    listing.variants_json = variant_pin.with_pin(listing.variants_json, scraped_data.title, canonical_url, getattr(scraped_data, "selected_size", None))
                 elif v_state != "confirmed":
                     listing.variants_json = variant_pin.set_status(listing.variants_json, v_state, v_why)
             listing.last_scraped_at = datetime.now(timezone.utc)
@@ -288,4 +331,10 @@ class ProductIngestionService:
             db.add(history)
             await db.commit()
 
+        try:      # the front picture first for the new / re-read product (a banner or a back-of-box card must not lead): background, own session
+            from app.api.integrations import _spawn_background
+            from app.services.image_front_pick import fix_product_in_background
+            _spawn_background(fix_product_in_background(product.id))
+        except Exception:
+            logger.debug("front-picture check not scheduled", exc_info=True)
         return product, listing, layer_used

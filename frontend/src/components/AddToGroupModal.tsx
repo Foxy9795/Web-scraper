@@ -1,5 +1,6 @@
 "use client";
 
+import { popProps } from "@/lib/originRect";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Plus, FolderPlus, Check, Sparkles, AlertCircle, ShoppingBag } from "lucide-react";
@@ -145,17 +146,18 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
           key="add-to-group-modal-root"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
           transition={{ duration: 0.15 }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
           role="dialog"
           aria-modal="true"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            initial={popProps().initial}
+            animate={popProps().animate}
+            exit={popProps().exit}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            style={{ willChange: "transform, opacity" }}
             className="relative w-full max-w-lg rounded-3xl bg-zinc-950 border border-zinc-800 shadow-2xl p-6 overflow-hidden"
           >
           {/* Header */}
@@ -251,7 +253,7 @@ export const AddToGroupModal: React.FC<AddToGroupModalProps> = ({
                       <span className="text-xl">{g.icon || "📦"}</span>
                       <div className="truncate">
                         <div className="text-xs font-bold text-white truncate">{g.name}</div>
-                        <div className="text-[10px] text-zinc-400">
+                        <div className="text-[11px] text-zinc-400">
                           {g.item_count} {g.item_count === 1 ? "item" : "items"} • Total: {currencySymbol}
                           {g.best_split_total.toFixed(2)}
                         </div>

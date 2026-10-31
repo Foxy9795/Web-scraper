@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/ConfirmHost";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { POSTAL_HINT, REGIONS, allCountries } from "@/lib/countries";
 import { MapPin, Plus, Star, Trash2, Truck, ExternalLink } from "lucide-react";
@@ -95,7 +96,7 @@ export function AddressBook() {
       setPForm(null);
       await loadProfiles();
     } catch (err) {
-      setPError(err instanceof Error ? err.message : "Could not save");
+      setPError(err instanceof Error ? err.message.replace(/^Value error,\s*/i, "") : "Could not save");
     }
   };
 
@@ -104,24 +105,29 @@ export function AddressBook() {
       <section>
         <div className="flex items-center justify-between gap-3 mb-3">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2"><MapPin className="w-4 h-4" /> Delivery addresses</h3>
-            <p className="text-xs text-zinc-400 mt-1">Save as many as you need (home, office, family). Pick the one you are shopping for on any product page.</p>
+            <h3 className="text-base font-bold text-white flex items-center gap-2"><MapPin className="w-4 h-4" /> Where to deliver</h3>
+            <p className="text-xs text-zinc-400 mt-1 max-w-2xl">
+              PriceHound asks each store about your <strong className="text-zinc-200">main address</strong> first, then your other addresses (nearest first), and last the capital city of the store&apos;s country. A capital-city answer is never counted as the price to you. Your PIN is sent to a public PIN lookup service (to find your city) and to a store only when you press &ldquo;Read delivery from the stores now&rdquo;.
+            </p>
           </div>
-          <button type="button" onClick={() => startEdit()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 text-white hover:bg-white/5">
+          <button type="button" onClick={() => startEdit()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 text-white hover:bg-white/5 whitespace-nowrap shrink-0">
             <Plus className="w-3.5 h-3.5" /> Add address
           </button>
         </div>
+        <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-2">
+          1. main address{addresses.length > 1 ? " · 2. your other addresses, nearest first" : ""} · last: capital city of the store&apos;s country (automatic)
+        </p>
 
         {addresses.length === 0 && editingId === null && <p className="text-sm text-zinc-400 rounded-xl border border-dashed border-white/10 p-6 text-center">No address saved yet.</p>}
 
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {addresses.map((a) => (
+          {[...addresses].sort((x, y) => Number(y.is_default) - Number(x.is_default)).map((a) => (
             <li key={a.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white flex items-center gap-2">
                     {a.label}
-                    {a.is_default && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Default</span>}
+                    {a.is_default && <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Main</span>}
                   </p>
                   <p className="text-xs text-zinc-400 mt-1">
                     {[a.recipient, a.line1, a.line2, [a.city, a.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
@@ -130,10 +136,14 @@ export function AddressBook() {
                 </div>
                 <div className="flex items-center gap-1">
                   {!a.is_default && (
-                    <button type="button" aria-label={`Make ${a.label} the default address`} title="Make default" onClick={async () => { await setDefaultAddress(a.id); await reload(); }} className="p-1.5 rounded-full text-zinc-400 hover:text-amber-300"><Star className="w-3.5 h-3.5" /></button>
+                    <button type="button" aria-label={`Make ${a.label} the default address`} title="Make this the main address" onClick={async () => { try { await setDefaultAddress(a.id); await reload(); } catch (e) { setError(e instanceof Error ? e.message : "Could not change the main address"); } }} className="p-1.5 rounded-full text-zinc-400 hover:text-amber-300"><Star className="w-3.5 h-3.5" /></button>
                   )}
                   <button type="button" onClick={() => startEdit(a)} className="text-[11px] px-2 py-1 rounded-full text-zinc-300 hover:text-white border border-white/10">Edit</button>
-                  <button type="button" aria-label={`Delete ${a.label}`} onClick={async () => { await deleteAddress(a.id); await reload(); }} className="p-1.5 rounded-full text-zinc-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button type="button" aria-label={`Delete ${a.label}`} onClick={async () => {
+                    const msg = a.is_default && addresses.length > 1 ? `Delete ${a.label}? It is your main address: the oldest other address becomes the main one.` : `Delete ${a.label}?`;
+                    if (!(await askConfirm(msg))) return;
+                    try { await deleteAddress(a.id); await reload(); } catch (e) { setError(e instanceof Error ? e.message : "Could not delete the address"); }
+                  }} className="p-1.5 rounded-full text-zinc-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             </li>
@@ -175,15 +185,18 @@ export function AddressBook() {
         )}
       </section>
 
-      <section>
-        <div className="flex items-center justify-between gap-3 mb-1">
-          <h3 className="text-base font-bold text-white flex items-center gap-2"><Truck className="w-4 h-4" /> Shipping &amp; forwarding options</h3>
+      <details className="group" open={profiles.length > 0 || pForm !== null}>
+        <summary className="cursor-pointer list-none flex items-center justify-between gap-3 mb-1">
+          <h3 className="text-base font-bold text-white flex items-center gap-2"><Truck className="w-4 h-4" /> Forwarder (optional)</h3>
+          <span className="text-xs text-zinc-400 group-open:hidden">Show</span>
+        </summary>
+        <div className="flex items-center justify-end gap-3 mb-1">
           <button type="button" onClick={() => setPForm(EMPTY_PROFILE)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border border-white/15 text-white hover:bg-white/5">
             <Plus className="w-3.5 h-3.5" /> Add option
           </button>
         </div>
         <p className="text-xs text-zinc-400 mb-3 max-w-2xl">
-          Store won&apos;t ship to you? Add a forwarder or courier (MyUS, Shipito...) and type its fees from its own rate page. PriceHound adds them to the product price, labelled &ldquo;your entry&rdquo;.
+          Add a forwarder or courier (MyUS, Shipito...) and type its fees from its own rate page. PriceHound adds them to the product price, labelled &ldquo;your entry&rdquo;.
           It never looks up its fees.
         </p>
 
@@ -197,7 +210,7 @@ export function AddressBook() {
                 </p>
                 {p.rates_url && <a href={p.rates_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-0.5">Published rates <ExternalLink className="w-3 h-3" /></a>}
               </div>
-              <button type="button" aria-label={`Delete ${p.name}`} onClick={async () => { await deleteShippingProfile(p.id); await loadProfiles(); }} className="p-1.5 rounded-full text-zinc-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
+              <button type="button" aria-label={`Delete ${p.name}`} onClick={async () => { if (!(await askConfirm(`Delete ${p.name}?`))) return; try { await deleteShippingProfile(p.id); await loadProfiles(); } catch (e) { setPError(e instanceof Error ? e.message : "Could not delete the option"); } }} className="p-1.5 rounded-full text-zinc-500 hover:text-rose-400"><Trash2 className="w-3.5 h-3.5" /></button>
             </li>
           ))}
           {profiles.length === 0 && !pForm && <li className="text-sm text-zinc-400 rounded-xl border border-dashed border-white/10 p-5 text-center">None added yet.</li>}
@@ -245,7 +258,7 @@ export function AddressBook() {
             </div>
           </form>
         )}
-      </section>
+      </details>
     </div>
   );
 }

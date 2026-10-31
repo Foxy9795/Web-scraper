@@ -105,14 +105,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => router.push("/stores"),
       },
       {
-        id: "nav-audit",
-        title: "Self-Audit Diagnostics",
-        subtitle: "8-point SQL verification and data provenance health",
-        category: "Navigation",
-        icon: ShieldCheck,
-        action: () => router.push("/audit"),
-      },
-      {
         id: "nav-settings",
         title: "System Settings",
         subtitle: "Themes, physics, tactile audio, and price alert webhooks",
@@ -304,7 +296,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
           className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4"
         >
           {/* Frosted Backdrop */}
@@ -312,7 +304,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
             onClick={onClose}
             className="fixed inset-0 bg-black/70 backdrop-blur-md"
           />
@@ -324,12 +316,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           aria-label="Quick Command Palette and Search"
           initial={{ opacity: 0, scale: 0.96, y: -12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: -12 }}
+          exit={{
+            opacity: 0,
+            scale: 0.96,
+            y: -8,
+            transition: { duration: 0.18, ease: [0.32, 0.72, 0, 1] },
+          }}
           transition={{
             type: "spring",
             stiffness: animationStyle === "playful" ? 440 : 380,
             damping: animationStyle === "playful" ? 22 : 28,
           }}
+          style={{ transformOrigin: "50% 0%", willChange: "transform, opacity" }}
           className="relative w-full max-w-2xl apple-glass rounded-3xl shadow-2xl border border-white/15 overflow-hidden flex flex-col max-h-[80vh] z-10"
         >
           {/* Header Search Input */}
@@ -353,7 +351,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 <X className="w-4 h-4" />
               </button>
             )}
-            <div className="hidden sm:flex items-center gap-1 text-[10px] font-mono text-zinc-400 bg-white/5 px-2 py-1 rounded-lg border border-white/10">
+            <div className="hidden sm:flex items-center gap-1 text-[11px] font-mono text-zinc-400 bg-white/5 px-2 py-1 rounded-lg border border-white/10">
               <span>ESC</span>
             </div>
           </div>
@@ -407,7 +405,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           </span>
                           {item.badge && (
                             <span
-                              className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full font-bold ${
+                              className={`text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-full font-bold ${
                                 item.badge === "ACTIVE"
                                   ? `${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`
                                   : "bg-white/10 text-zinc-300 border border-white/10"
@@ -424,7 +422,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-[10px] font-mono text-zinc-500 uppercase">
+                      <span className="text-[11px] font-mono text-zinc-500 uppercase">
                         {item.category}
                       </span>
                       {isSelected && (

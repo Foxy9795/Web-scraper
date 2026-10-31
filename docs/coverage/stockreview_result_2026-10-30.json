@@ -1,0 +1,102 @@
+{
+ "reader": "automated second reader on text digests of saved pages (not a human, not live)",
+ "labelled": 93,
+ "confusion_ours_vs_reader": {
+  "out_of_stock": {
+   "out_of_stock": 36,
+   "in_stock": 7
+  },
+  "in_stock": {
+   "in_stock": 23,
+   "unknown": 2
+  },
+  "in_stock_inferred": {
+   "in_stock": 7,
+   "unknown": 16,
+   "out_of_stock": 2
+  }
+ },
+ "disagreements": [
+  {
+   "id": "85",
+   "store": "arket.com",
+   "url": "https://www.arket.com/de-at/product/amber-loose-jeans-blue-1231027007/",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "low",
+   "evidence": "In den Warenkorb"
+  },
+  {
+   "id": "40",
+   "store": "buywow.in",
+   "url": "https://www.buywow.in/products/wow-skin-science-darjeeling-dew-eau-de-parfum-darjeeling-dew-eau-de-unisex-parfum-wow-perf-darj-liq",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "low",
+   "evidence": "Add to Cart"
+  },
+  {
+   "id": "19",
+   "store": "ethanallen.com",
+   "url": "https://www.ethanallen.com/en_US/shop-decor-artwork-framed-artwork-abstract/azalea%27s-memory/073194.html",
+   "ours": "in_stock_inferred",
+   "reader": "out_of_stock",
+   "confidence": "medium",
+   "evidence": "Custom made: We will contact you within"
+  },
+  {
+   "id": "91",
+   "store": "zivame.com",
+   "url": "https://www.zivame.com/zivame-lace-touch-half-sleeve-shaping-top-black.html",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "medium",
+   "evidence": "Select a size (4 available)"
+  },
+  {
+   "id": "15",
+   "store": "wowskinscience.com",
+   "url": "https://wowskinscience.com/products/10-in-1-active-hair-oil",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "medium",
+   "evidence": "In stock · dispatched in 1–4 working days."
+  },
+  {
+   "id": "43",
+   "store": "woodlandworldwide.com",
+   "url": "https://www.woodlandworldwide.com/product/woodland-men-s-minimal-brown-belt",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "medium",
+   "evidence": "Add to cart"
+  },
+  {
+   "id": "36",
+   "store": "la-z-boy.com",
+   "url": "https://www.la-z-boy.com/p/liam-power-wall-reclining-loveseat-w-headrest--lumbar/_/R-32X786",
+   "ours": "in_stock_inferred",
+   "reader": "out_of_stock",
+   "confidence": "low",
+   "evidence": "Made to Order"
+  },
+  {
+   "id": "7",
+   "store": "memoryexpress.com",
+   "url": "https://www.memoryexpress.com/Products/MX00138500",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "low",
+   "evidence": "Add To Cart"
+  },
+  {
+   "id": "68",
+   "store": "aritzia.com",
+   "url": "https://www.aritzia.com/fr/product/jupe-short-flame/124895.html",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "confidence": "low",
+   "evidence": "Add to Bag"
+  }
+ ]
+}

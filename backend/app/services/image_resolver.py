@@ -48,6 +48,8 @@ REJECT_PATTERNS = [
     r"/icons?/",
     r"icon\.(?:png|jpe?g|webp|gif)",
     r"favicon",
+    r"[-_/]seal[-_][a-z]+\.(?:png|gif|jpe?g|webp)",   # BBB / security seals (buydig.com/Assets/Images/seal-bbb.gif)
+    r"accredit|trust[-_]?seal|security[-_]?badge|why[-_]do[-_]i[-_]need|certificate|guarantee[-_]?(?:badge|seal)",
     r"(?:social|share)[-_](?:fb|tw|pn|in|yt|ig|li|facebook|twitter|pinterest|instagram|youtube|linkedin)\b[-_]?\d*\.(?:png|gif|jpe?g|webp|svg)",
     r"logo[-_](?:tagline|color|colour|full|text)\b",
     r"sprite[-_]?sheet|/sprites?\.(?:png|jpe?g|gif|webp|svg)|/sprites?/",
@@ -440,11 +442,12 @@ def extract_amazon_gallery(html: str, limit: int = 24) -> List[str]:
 
 
 def merge_gallery(data_image_url: Optional[str], candidates: List[str], gallery: List[str]) -> List[str]:
-    """Gallery images first (page order), then whatever was already collected; the current main image stays first when it is part of the gallery or alone."""
+    """The store's own gallery first (page order), then the parser's main image, then whatever else was collected: the gallery's first picture is the store's main picture."""
     if not gallery:
         return candidates
     merged: List[str] = []
-    for url in ([data_image_url] if data_image_url else []) + gallery + list(candidates or []):
+    # the store's own first gallery picture is its main picture (a CPU's front); the parser's image_url used to jump ahead of it and could be the back of the box
+    for url in gallery + ([data_image_url] if data_image_url else []) + list(candidates or []):
         cleaned = upgrade_cdn_image_url(url) if url else ""
         if cleaned:
             merged.append(cleaned)
@@ -468,10 +471,47 @@ def _family(url: str):
     return (parsed.netloc.lower(), m.group("stem").lower(), int(m.group("n"))) if m else None
 
 
+_INFOGRAPHIC_HINTS = re.compile(r"infographic|comparison|compare|size-?guide|size-?chart|aplus|a\+|which-|pick-your|choose-your|feature-?(?:grid|table|chart)|(?<![a-z])vs-|-vs(?![a-z])", re.I)
+
+
+def drop_infographics(urls: List[str]) -> List[str]:
+    """Store marketing pictures (comparison charts, 'pick your model' banners, A+ content) are not shots of the product: dropped when real shots remain."""
+    real = [u for u in urls if not _INFOGRAPHIC_HINTS.search(urllib.parse.unquote(u))]
+    return real or urls
+
+
 def clean_gallery(urls: List[str]) -> List[str]:
     """What the product page should show of a stored gallery: only addresses that can be a picture of the product, in the product's own shot order."""
+    # s7.vitaminshoppe.com answers servers with 403: a stored gallery that still names it would lose its front shot and the card would fall through to the next picture
+    # (the nutrition panel). The same pictures are on s7d2.scene7.com.
+    urls = [re.sub(r"^https?://s7\.vitaminshoppe\.com/", "https://s7d2.scene7.com/", u, flags=re.I) if isinstance(u, str) else u for u in urls]
     kept = [u for u in urls if u and is_valid_product_image_url(u)]
-    return coherent_gallery(kept) or urls[:1]
+    kept = drop_infographics(_one_product(_without_size_variants(kept)))
+    out = coherent_gallery(kept) or urls[:1]
+    return out
+
+
+def _without_size_variants(urls: List[str]) -> List[str]:
+    """The same picture requested at another size (`?odnWidth=1000`, `?w=600`) is one picture."""
+    seen, out = set(), []
+    for u in urls:
+        key = u.split("?", 1)[0]
+        if key not in seen:
+            seen.add(key)
+            out.append(u)
+    return out
+
+
+_SEO_SLUG = re.compile(r"/seo/([^/_]+?)_[0-9a-f-]{20,}", re.I)
+
+
+def _one_product(urls: List[str]) -> List[str]:
+    """Walmart-style `/seo/<product-name>_<id>` addresses name the product they show: a picture of another product (a bundle, a "customers also viewed" item) is dropped."""
+    slugs = [m.group(1).lower() for m in (_SEO_SLUG.search(u) for u in urls) if m]
+    if len(slugs) < 2:
+        return urls
+    own = slugs[0]
+    return [u for u in urls if not (_SEO_SLUG.search(u) and _SEO_SLUG.search(u).group(1).lower() != own)]
 
 
 def coherent_gallery(candidates: List[str]) -> List[str]:
@@ -497,7 +537,8 @@ def coherent_gallery(candidates: List[str]) -> List[str]:
     for c, f in zip(candidates, fams):
         if f and (f[0], f[1]) == key and f[2] not in by_number:
             by_number[f[2]] = c
-    return [by_number[n] for n in sorted(by_number)]
+    # Newegg numbers its shots differently from the common `-01` = front rule: -02 is the front box, -01 the specs card on the back (the Ryzen card showed that card)
+    return [by_number[n] for n in sorted(by_number, key=lambda k: (_newegg_rank(by_number[k]), k))]
 
 
 def _identity_tokens(page_url: str) -> List[str]:
@@ -870,6 +911,8 @@ def expand_and_prioritize_images(candidates: List[str]) -> List[str]:
     upgraded_candidates = dedupe_images([upgrade_cdn_image_url(c) for c in candidates if c and isinstance(c, str)])
     upgraded_candidates = [u for u in upgraded_candidates if is_valid_product_image_url(u)]
 
+    if upgraded_candidates and "media-amazon.com/images/" in upgraded_candidates[0]:
+        return upgraded_candidates      # Amazon's picture order is the store's own: its first picture is the main one
     if any(_newegg_rank(u) != 9 for u in upgraded_candidates):
         return sorted(upgraded_candidates, key=_newegg_rank)
     if any(_WEAK_IMAGE_HINTS.search(urllib.parse.unquote(u).lower()) or _FRONT_IMAGE_HINTS.search(urllib.parse.unquote(u).lower()) for u in upgraded_candidates):

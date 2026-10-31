@@ -4,6 +4,7 @@ Uses browserforge to generate mathematically consistent, realistic fingerprints
 and headers across Chrome, Firefox, Safari, Windows, macOS, Linux, and iOS.
 """
 
+from app.scraper.browser_identity import CHROME_WIN_UA
 import random
 import logging
 from typing import Optional, Dict, Any, List
@@ -45,7 +46,7 @@ class FingerprintFactory:
 
         # Fallback static headers
         return {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
             "Sec-Ch-Ua": '"Chromium";v="124", "Google Chrome";v="124", "Not-A.Brand";v="99"',
@@ -90,7 +91,7 @@ class FingerprintFactory:
 
         # Default fallback
         return {
-            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "user_agent": CHROME_WIN_UA,
             "viewport": {"width": 1920, "height": 1080},
             "locale": "en-US",
             "timezone_id": "America/New_York",

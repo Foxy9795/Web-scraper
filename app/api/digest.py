@@ -62,7 +62,7 @@ async def get_pending_digest(
 
 
 @router.put("/preferences", response_model=Dict[str, Any])
-@limiter.limit("15/minute")
+@limiter.limit("60/minute")
 async def update_digest_frequency(
     request: Request,
     req: DigestPreferenceSchema,
@@ -106,5 +106,6 @@ async def trigger_send_digest_now(
         "success": ok,
         "dispatched": ok,
         "items_count": len(items),
-        "message": f"Successfully compiled and dispatched digest of {len(items)} alerts."
+        "message": (f"Sent a digest of {len(items)} alerts to your webhook." if ok
+                    else "Could not send: set a webhook address under Price Alerts & Webhooks first, or check that it accepts requests. The alerts stay queued."),
     }

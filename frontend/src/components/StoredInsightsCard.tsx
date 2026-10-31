@@ -33,7 +33,7 @@ export const StoredInsightsCard: React.FC<{ productId: number; listingCount: num
   if (!hasAny) return null;
 
   return (
-    <section className="mt-12" aria-labelledby="stored-insights-heading">
+    <section className="mt-6" aria-labelledby="stored-insights-heading">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
           <Tags className="w-5 h-5 text-accent" />
@@ -52,7 +52,7 @@ export const StoredInsightsCard: React.FC<{ productId: number; listingCount: num
             }
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-accent hover:brightness-110 text-[var(--pill-active-text)] transition"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Price-match dossier (.md)
+            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Price comparison summary (download)
           </button>
         )}
       </div>

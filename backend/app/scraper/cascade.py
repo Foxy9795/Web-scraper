@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
-from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available
+from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page, visible_evidence_overrides_schema_out_of_stock
 from app.scraper.provenance import build_price_witness
 from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
@@ -229,7 +229,7 @@ class ScraperCascade:
         _LAST_HTML.set(value or "")
         note_seen_page(value or "")
 
-    def extract_from_rendered_html(self, html: str, url: str) -> Tuple[Optional[ScrapedData], str]:
+    def extract_from_rendered_html(self, html: str, url: str, other_offers: Optional[list] = None) -> Tuple[Optional[ScrapedData], str]:
         """
         Extraction for a page the USER'S OWN browser already rendered (the extension): the same pipeline and trust gate as a server scrape, no network.
         A store that blocks our server is reachable this way because the user's browser has already passed whatever the store asks of a human.
@@ -244,6 +244,18 @@ class ScraperCascade:
             # vitaminshoppe.com -> a brand's own store): it is not read as the requested product.
             return None, "REDIRECTED_AWAY"
         data, tag = self._extract_product_from_html(html, url, domain, get_parser_for_url(url), "BROWSER_EXTENSION")
+        if other_offers and (data is None or not data.price):
+            # "See All Buying Options": the pipeline drops a priceless page, so the store parser's own title/stock record is taken and given the cheapest NEW offer of the panel
+            # the extension opened (that panel is part of the page), before the trust gate.
+            from app.scraper.buying_options import apply_offer_price
+            if data is None:
+                try:
+                    data = get_parser_for_url(url).parse(html, url)
+                except Exception:
+                    logger.debug("cascade.extract_from_rendered_html: store parser failed for the offers read", exc_info=True)
+                    data = None
+            if apply_offer_price(data, other_offers) and not getattr(data, "price_source", None):
+                data.price_source = PAGE_DOM
         data = self._gate(data, url, domain)
         if data is not None:
             self._finalize_images_locally(data, html, url)
@@ -267,7 +279,10 @@ class ScraperCascade:
                         data.image_candidates.append(candidate)
             except Exception:
                 logger.debug("cascade._finalize_images_locally: ignored error", exc_info=True)
-        data.image_candidates = coherent_gallery(rank_image_candidates(data.image_candidates, url))
+        if is_amazon_host(url) and data.image_candidates and extract_amazon_gallery(html):
+            data.image_url = data.image_candidates[0]      # Amazon: the store's own first picture, never re-ranked
+        else:
+            data.image_candidates = coherent_gallery(rank_image_candidates(data.image_candidates, url))
         if data.image_candidates and data.image_url not in data.image_candidates:
             data.image_url = data.image_candidates[0]   # the page's first picture was a banner, an ad or another item
         if not data.image_url and data.image_candidates:
@@ -322,6 +337,10 @@ class ScraperCascade:
 
         from app.services.store_registry import unwrap_tracking_url
         url = unwrap_tracking_url(url)
+        from app.services import store_ban
+        if store_ban.is_banned(url):
+            logger.info("[Cascade] %s banned this address: not contacted", url[:100])
+            return None, "BANNED"
 
         # SSRF guard: only public http(s) hosts may be scraped (blocks localhost, RFC1918, cloud metadata, ...).
         if not await is_safe_url_host_async(url):
@@ -616,6 +635,8 @@ class ScraperCascade:
         # Ensure upgraded studio CDN image
         if data.image_url:
             data.image_url = upgrade_cdn_image_url(data.image_url)
+
+
         return data
 
     @staticmethod
@@ -639,6 +660,8 @@ class ScraperCascade:
         if clean is None:
             logger.info(f"[Cascade TrustGate REJECT] {domain} ({data.resolution_layer or source}): {verdict.reason}")
             return None
+        from app.services.stock_inference import assume_in_stock
+        assume_in_stock(clean, domain)      # one shared place for every layer: a clean store-page price with no unavailability signal is a purchasable item
         return clean
 
     @staticmethod
@@ -669,6 +692,44 @@ class ScraperCascade:
         return extract_from_html(html, url, domain, parser)
 
     def _extract_product_from_html(
+        self,
+        html: str,
+        url: str,
+        domain: str,
+        parser: BaseStoreParser,
+        layer_label: str,
+    ) -> Tuple[Optional[ScrapedData], str]:
+        """The extraction below, plus stock read from what the page shows when the markup stated none (a priced page with a working add-to-cart control is in stock; the
+        shop's own out-of-stock wording with no such control is out of stock), in the shop's own language."""
+        data, tag = self._extract_product_from_html_priced(html, url, domain, parser, layer_label)
+        try:
+            if data is not None and not data.in_stock_known and data.price:
+                seen = infer_stock_from_page(html)
+                if seen is not None:
+                    data.in_stock = seen
+        except Exception:
+            logger.debug("[Cascade] stock inference skipped", exc_info=True)
+        try:
+            # stale structured data: schema says OutOfStock, the visible page has a working buy button and says "in stock" (strict rule, measured: stock_signals)
+            if (data is not None and data.price and data.in_stock_known and data.in_stock is False and getattr(data, "availability_detail", None) in (None, "", "out_of_stock")
+                    and re.search(r'"availability"\s*:\s*"?(?:https?:)?(?://schema.org/)?(?:OutOfStock|SoldOut)', html[:2_000_000], re.I)
+                    and visible_evidence_overrides_schema_out_of_stock(html)):
+                data.in_stock = True
+                data.availability_detail = None
+                logger.info("[Cascade] %s: schema.org says out of stock but the page shows a buy button and 'in stock'; read as in stock", url[:100])
+        except Exception:
+            logger.debug("[Cascade] stock override skipped", exc_info=True)
+        try:
+            if data is not None and data.price:
+                from app.services.size_prices import read_size_prices
+                sizes = read_size_prices(html)
+                if sizes:
+                    object.__setattr__(data, "size_prices", sizes)      # persist_scraped picks the tracked size's price from it
+        except Exception:
+            logger.debug("[Cascade] size prices skipped", exc_info=True)
+        return data, tag
+
+    def _extract_product_from_html_priced(
         self,
         html: str,
         url: str,
@@ -712,7 +773,7 @@ class ScraperCascade:
             if guard is not None and not guard(html, data.price):
                 logger.info(f"[Cascade ProductArea] {domain}: DOM price {data.price} is not in the product's own area of the page; refused ({url[:120]})")
                 return None, tag
-        if data is not None and data.price and data.price_source == PAGE_DOM and page_type.looks_like_listing(html, url):
+        if data is not None and data.price and data.price_source == PAGE_DOM and not (domain.startswith("amazon.") and re.search(r"^/(?:[^/]+/)*(?:dp|gp/product)/[A-Z0-9]{10}(?:[/?]|$)", urlparse(url or "").path)) and page_type.looks_like_listing(html, url):      # an Amazon /dp/<ASIN> address is one product, whatever its carousels' buy buttons look like
             logger.info(f"[Cascade PageType] {domain}: DOM price {data.price} on a page with many buy buttons and no product markup: a listing ({url[:120]})")
             return None, tag
         if data is not None and (data.price or data.is_member_only):
@@ -814,7 +875,11 @@ class ScraperCascade:
                 soup_pre = BeautifulSoup(html, "html.parser")
                 if page_says_not_yet_available(soup_pre):
                     jsonld_quick.in_stock = False
-                    jsonld_quick.availability_detail = "coming_soon"
+                    # "Email me when it's back in stock" next to a plain "Out of stock" (Currys) is out of stock, not "available soon"
+                    if not page_says_unavailable(soup_pre, ["out of stock", "sold out", "currently unavailable"]):
+                        jsonld_quick.availability_detail = "coming_soon"
+                elif data_says_unavailable(html):
+                    jsonld_quick.in_stock = False
             if not jsonld_quick.original_price:
                 jsonld_quick.original_price = jsonld_quick.price
             jsonld_quick.resolution_layer = f"{layer_label}_JSONLD"
@@ -878,6 +943,16 @@ class ScraperCascade:
             # Prefer the currency the page itself declares over the domain/default guess (labelled .com Indian stores USD).
             page_cur = detect_page_currency(html)
             if page_cur and page_cur != (data.currency or "").upper():
+                old_cur = (data.currency or "").upper()
+                if old_cur and old_cur != "USD" and old_cur != page_cur and data.price:
+                    from app.services.currency import convert_currency
+                    converted = convert_currency(data.price, old_cur, page_cur)
+                    if converted and converted > 0:
+                        data.price = round(converted, 2)
+                        if data.original_price:
+                            c_orig = convert_currency(data.original_price, old_cur, page_cur)
+                            if c_orig and c_orig > 0:
+                                data.original_price = round(c_orig, 2)
                 data.currency = page_cur
                 data.price_source = PAGE_STRUCTURED
             data = self._gate(data, url, domain, PAGE_DOM)
@@ -1016,9 +1091,14 @@ class ScraperCascade:
                     last_wall_vendor = vendor
 
         # Only use custom/system proxies if explicitly configured or geo-required
-        if proxy_manager.requires_us_proxy(domain):
+        is_walled = bool(settings.WALL_MEMORY_HOURS and session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS))
+        if (
+            proxy_manager.requires_us_proxy(domain)
+            or proxy_manager.should_route_through_proxy(domain, is_walled=is_walled)
+        ):
             proxy = await proxy_manager.get_working_proxy(for_domain=domain)
-            _PROXY_USED.set(proxy)
+            if proxy:
+                _PROXY_USED.set(proxy)
 
                 # ── LAYER 0-MOBILE: Enterprise Mobile Microservices (TargetApp/23.4.1 iOS, Walmart Orchestra, Best Buy, Newegg) ──
         try:
@@ -1245,6 +1325,10 @@ class ScraperCascade:
 
         # ── LAYER 4: Heavy Browser Escalation (Camoufox C++ Stealth -> Playwright) ───
         if settings.ENABLE_BROWSER_FALLBACK:
+            if not proxy and proxy_manager.has_proxies and (observed_failure or session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS)):
+                proxy = await proxy_manager.get_working_proxy(for_domain=domain)
+                if proxy:
+                    _PROXY_USED.set(proxy)
             zendriver_done = False
 
             async def _try_zendriver() -> Optional[Tuple[ScrapedData, str]]:
@@ -2523,54 +2607,128 @@ class ScraperCascade:
                 continue
         return None
 
-    # ── Helper: Extract product from __NEXT_DATA__ (Next.js SPAs like Nike) ──
+    # ── Helper: Extract product from Next.js, Nuxt, Remix, and RSC Embedded State ──
     def _extract_next_data_product(self, html: str, domain: str) -> Optional[ScrapedData]:
-        """Extracts product data from __NEXT_DATA__ JSON embedded in Next.js pages (Nike, etc.)."""
+        """Extracts product data from __NEXT_DATA__, RSC self.__next_f, Nuxt, and Remix state."""
         from app.services.currency import infer_currency_from_domain_or_text
 
+        json_blobs = []
+        
+        # 1. Next.js __NEXT_DATA__
         m = re.search(r'<script\s+id="__NEXT_DATA__"\s+type="application/json">(.*?)</script>', html, re.DOTALL)
-        if not m:
+        if m:
+            try:
+                json_blobs.append(json.loads(m.group(1)))
+            except Exception:
+                pass
+
+        # 2. Next.js App Router RSC streaming chunks (self.__next_f.push)
+        for rsc_match in re.finditer(r'self\.__next_f\.push\(\[1,\s*"([^"]+)"\]\)', html):
+            raw_chunk = rsc_match.group(1)
+            # Unescape stringified JSON inside chunk
+            try:
+                unescaped = raw_chunk.encode("utf-8").decode("unicode_escape")
+                # Look for JSON product structures
+                for sub_json in re.finditer(r'\{[^{}]*"(?:price|currentPrice|salePrice|product)"[^{}]*\}', unescaped):
+                    try:
+                        json_blobs.append(json.loads(sub_json.group(0)))
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        # 3. Nuxt state or Remix context
+        nuxt_m = re.search(r'window\.__NUXT__\s*=\s*(\{.*?\});', html, re.DOTALL)
+        if nuxt_m:
+            try:
+                json_blobs.append(json.loads(nuxt_m.group(1)))
+            except Exception:
+                pass
+
+        if not json_blobs:
             return None
 
-        try:
-            data = json.loads(m.group(1))
-        except json.JSONDecodeError:
-            return None
-
-        # Walk the JSON tree looking for product-like structures
         def find_product(obj, depth=0):
-            if depth > 8 or not isinstance(obj, (dict, list)):
+            if depth > 10 or not isinstance(obj, (dict, list)):
                 return None
             if isinstance(obj, list):
-                for item in obj[:10]:
+                for item in obj[:25]:
                     result = find_product(item, depth + 1)
                     if result:
                         return result
                 return None
-            # Look for keys that suggest a product
-            if "fullPrice" in obj or "currentPrice" in obj:
-                title = obj.get("title") or obj.get("name") or obj.get("productTitle", "")
-                price = parse_numeric_price(obj.get("currentPrice") or obj.get("fullPrice"))
-                orig = parse_numeric_price(obj.get("fullPrice")) if obj.get("currentPrice") else None
-                img = obj.get("imageUrl") or obj.get("portraitURL") or obj.get("squarishURL", "")
-                if title and price and price > 0:
-                    curr = infer_currency_from_domain_or_text(domain, "")
+
+            # Keys that suggest a product title/name
+            title = (
+                obj.get("title") or obj.get("name") or obj.get("productTitle")
+                or obj.get("productName") or obj.get("headline") or obj.get("displayName")
+            )
+            
+            # Keys that suggest price
+            price_cand = (
+                obj.get("currentPrice") or obj.get("salePrice") or obj.get("price")
+                or obj.get("offerPrice") or obj.get("unitPrice") or obj.get("priceValue")
+                or obj.get("finalPrice") or obj.get("fullPrice") or obj.get("regularPrice")
+                or obj.get("listPrice")
+            )
+            if isinstance(price_cand, dict):
+                price_cand = price_cand.get("value") or price_cand.get("amount") or price_cand.get("raw")
+
+            if title and price_cand is not None:
+                price = parse_numeric_price(price_cand)
+                if price and price > 0:
+                    orig_cand = (
+                        obj.get("fullPrice") or obj.get("regularPrice") or obj.get("listPrice")
+                        or obj.get("originalPrice") or obj.get("msrp") or obj.get("wasPrice")
+                        or obj.get("compareAtPrice")
+                    )
+                    if isinstance(orig_cand, dict):
+                        orig_cand = orig_cand.get("value") or orig_cand.get("amount")
+                    orig = parse_numeric_price(orig_cand) if orig_cand else price
+
+                    img_cand = (
+                        obj.get("imageUrl") or obj.get("image") or obj.get("portraitURL")
+                        or obj.get("squarishURL") or obj.get("primaryImage") or obj.get("mainImage")
+                    )
+                    if isinstance(img_cand, list) and img_cand:
+                        img_cand = img_cand[0]
+                    if isinstance(img_cand, dict):
+                        img_cand = img_cand.get("url") or img_cand.get("src")
+                    img_str = str(img_cand) if img_cand else None
+
+                    in_stock = True
+                    stock_cand = obj.get("inStock") or obj.get("available") or obj.get("isAvailable")
+                    if stock_cand is not None and not stock_cand:
+                        in_stock = False
+
+                    curr = (
+                        obj.get("currency") or obj.get("currencyCode") or obj.get("priceCurrency")
+                        or infer_currency_from_domain_or_text(domain, str(title))
+                    )
+
                     return ScrapedData(
-                        title=str(title),
+                        title=str(title).strip(),
                         price=price,
                         original_price=orig,
-                        currency=curr,
-                        image_url=img if img else None,
-                        in_stock=True,
-                        image_candidates=[img] if img else [],
+                        currency=str(curr).upper(),
+                        image_url=img_str,
+                        in_stock=in_stock,
+                        image_candidates=[img_str] if img_str else [],
+                        price_source="PAGE_STRUCTURED",
                     )
+
             for v in obj.values():
-                result = find_product(v, depth + 1)
-                if result:
-                    return result
+                if isinstance(v, (dict, list)):
+                    result = find_product(v, depth + 1)
+                    if result:
+                        return result
             return None
 
-        return find_product(data)
+        for blob in json_blobs:
+            res = find_product(blob)
+            if res:
+                return res
+        return None
 
     def _parse_rendered_dom_for_price(self, soup: BeautifulSoup, domain: str) -> Optional[ScrapedData]:
         """Extracts title and price from rendered browser DOM elements."""
@@ -2598,7 +2756,31 @@ class ScraperCascade:
             return None
 
         # 2. Extract price
+        # Check high-confidence metadata tags first
+        meta_price_tag = soup.select_one(
+            "meta[property='product:price:amount'], meta[property='og:price:amount'], "
+            "meta[itemprop='price'], meta[name='price'], meta[property='product:price']"
+        )
+        if meta_price_tag and meta_price_tag.get("content"):
+            m_val = parse_numeric_price(meta_price_tag["content"])
+            if m_val and m_val > 0:
+                price_val = m_val
+                price_text = str(m_val)
+
         price_sels = [
+            ".price-component__price",
+            ".buy-box__price",
+            ".price-component",
+            ".price-map-wrapper",
+            "[data-testid*='price' i]",
+            "[data-testid*='Price' i]",
+            "[data-test*='price' i]",
+            "[data-qa*='price' i]",
+            "[data-cy*='price' i]",
+            "[data-automation*='price' i]",
+            "[class*='price__current' i]",
+            "[class*='sale-price' i]",
+            "[class*='pdp-price' i]",
             "[data-test-id='PricingFull-leadPrice']",       # Wayfair: the buy box's own price (ad tiles above it carry PriceDisplay too)
             "[data-test='product-price']",
             "div[data-test='@web/Price/PriceFull'] span",
@@ -2795,6 +2977,11 @@ class ScraperCascade:
                     logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 return content
         except Exception as e:
+            err_str = str(e).lower()
+            if proxy and any(p_err in err_str for p_err in ["proxy", "net_reset", "connection_refused", "10061"]):
+                logger.warning(f"[L4A] Proxy {proxy} failed ({e}); immediately retrying Camoufox directly...")
+                proxy_manager.report_failure(proxy)
+                return await self._layer_4_camoufox(url, None)
             _log_layer_error("L4A", f"Camoufox launch/run for {url}", e)
             return None
 
@@ -2936,6 +3123,11 @@ class ScraperCascade:
                                     )
 
         except Exception as e:
+            err_str = str(e).lower()
+            if proxy and any(p_err in err_str for p_err in ["proxy", "net_reset", "connection_refused", "10061"]):
+                logger.warning(f"[L4B] Proxy {proxy} failed ({e}); immediately retrying Playwright directly...")
+                proxy_manager.report_failure(proxy)
+                return await self._layer_4_playwright(url, None)
             _log_layer_error("L4B", f"Chromium launch/run for {url}", e)
             return None
 

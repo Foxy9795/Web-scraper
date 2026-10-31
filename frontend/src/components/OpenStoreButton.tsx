@@ -30,7 +30,7 @@ export function OpenStoreButton({ listingId, url, storeName, readInBrowser, onRe
   const base =
     variant === "button"
       ? "inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-h-10 px-4 rounded-full bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 text-xs font-semibold transition-colors"
-      : "text-accent underline";
+      : "text-accent underline inline-flex items-center py-3 md:py-0";
   return (
     <a
       href={href}

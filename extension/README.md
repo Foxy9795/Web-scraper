@@ -5,11 +5,11 @@ overlay on supported retailers.
 
 ## Install (30 seconds): Chrome, Edge, Brave
 
-Chrome and Edge are both Chromium and take the same Manifest V3 package (version 6.3.0, Chrome/Edge 110 or newer).
+Chrome and Edge are both Chromium and take the same Manifest V3 package (version 6.4.0, Chrome/Edge 110 or newer).
 
 1. Open `chrome://extensions/` (Chrome / Brave) or `edge://extensions/` (Edge).
 2. Enable **Developer mode** (Edge: the "Developer mode" switch in the left column).
-3. Click **Load unpacked** and select this `extension/` folder (or unzip `dist/pricehound-extension-6.3.0.zip` and select that folder).
+3. Click **Load unpacked** and select this `extension/` folder (or unzip `dist/pricehound-extension-6.4.0.zip` and select that folder).
 4. Pin the **PriceHound** icon.
 
 Build the zip (also what the Chrome Web Store and Edge Add-ons accept): `python extension/tools/build_extension.py all`

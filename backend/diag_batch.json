@@ -1,0 +1,89 @@
+{
+ "counts": {
+  "JS_SHELL": 1,
+  "NO_PRICE_SIGNALS": 1
+ },
+ "platforms_of_non_wall_failures": {},
+ "stores": [
+  {
+   "domain": "dsw.com",
+   "name": "DSW",
+   "outcome": "NO_PRICE",
+   "verdict": "JS_SHELL",
+   "pages": [
+    {
+     "url": "https://www.dsw.com/product/aerosoles-micah-boot/522597",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 38866,
+     "title": "Shoes: Women's, Men's & Kids Shoes from Top Brands | DSW",
+     "visible_text_chars": 133,
+     "scripts": 50,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.dsw.com/product/blowfish-malibu-martina-too-slip-on-sneaker---womens/602700?activeColor=022",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "JS_SHELL",
+     "bytes": 38554,
+     "title": "Shoes: Women's, Men's & Kids Shoes from Top Brands | DSW",
+     "visible_text_chars": 133,
+     "scripts": 50,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  },
+  {
+   "domain": "bedbathandbeyond.com",
+   "name": "Bed Bath & Beyond",
+   "outcome": "NO_PRICE",
+   "verdict": "NO_PRICE_SIGNALS",
+   "pages": [
+    {
+     "url": "https://www.bedbathandbeyond.com/Bedding-Bath/Classic-240-Threadcount-Lightweight-All-season-White-Down-Comforter/39296/product.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 115209,
+     "title": "Bed Bath & Beyond | The Best Deals Online: Furniture, Bedding, Rugs, Kitchen Essentials & Moree",
+     "visible_text_chars": 227,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    },
+    {
+     "url": "https://www.bedbathandbeyond.com/Home-Garden/Copper-Grove-Ixia-Rustic-Oak-and-Slate-Tile-Coffee-Table/6483860/product.html",
+     "fetch_layer": "SAVED_FROM_SCRAPE",
+     "verdict": "NO_PRICE_SIGNALS",
+     "bytes": 115209,
+     "title": "Bed Bath & Beyond | The Best Deals Online: Furniture, Bedding, Rugs, Kitchen Essentials & Moree",
+     "visible_text_chars": 227,
+     "scripts": 1,
+     "jsonld_product_price": false,
+     "meta_price": false,
+     "state_blobs": [],
+     "state_price_keys": 0,
+     "price_tokens_in_text": 0,
+     "listing_url": false,
+     "platforms": []
+    }
+   ]
+  }
+ ]
+}

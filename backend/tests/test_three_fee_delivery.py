@@ -180,7 +180,7 @@ async def test_magento_estimate_shipping_methods():
 
 
 def test_page_stated_and_amazon_quotes_and_not_stated_reasons():
-    L = types.SimpleNamespace(currency="USD", shipping_cost=None, shipping_note=None, free_shipping_threshold=50.0, current_price=60.0)
+    L = types.SimpleNamespace(url="https://www.walmart.com/ip/1", currency="USD", shipping_cost=None, shipping_note=None, free_shipping_threshold=50.0, current_price=60.0)
     assert dq.quote_page_stated(L, "store_to_dest", "US", "97201")["amount"] == 0.0           # price meets the free-shipping threshold
     L.current_price = 20.0
     q = dq.quote_page_stated(L, "store_to_dest", "US", "97201")
@@ -193,7 +193,7 @@ def test_page_stated_and_amazon_quotes_and_not_stated_reasons():
 
 @pytest.mark.asyncio
 async def test_chain_falls_back_to_page_stated_and_lists_reasons(monkeypatch):
-    L = types.SimpleNamespace(url="https://plain.example/item/1", currency="USD", shipping_cost=7.0, shipping_note=None, free_shipping_threshold=None, current_price=20.0)
+    L = types.SimpleNamespace(url="https://www.walmart.com/ip/1", currency="USD", shipping_cost=7.0, shipping_note=None, free_shipping_threshold=None, current_price=20.0)
     q = await dq.quote_store_leg(L, "US", "97201", "store_to_forwarder", session=FakeSession({}))
     assert q["basis"] == "STORE_PAGE_STATED" and q["amount"] == 7.0
     L.shipping_cost = None
@@ -233,7 +233,7 @@ def test_three_fees_total_and_comparison_with_local():
     assert comps["store_to_forwarder"]["basis"] == "STORE_CART_QUOTE" and comps["forwarder_fee"]["basis"] == "RATE_CARD" and comps["intl_leg"]["basis"] == "RATE_CARD"
     assert comps["intl_leg"]["amount_native"] == 28.0                       # 0.8 kg falls in the 1 kg band
     assert comps["intl_leg"]["observed_at"].startswith("2026-10-01")        # dated by the card's capture date
-    assert comps["duties"]["state"] == "not_stated" and "not recognised" in comps["duties"]["reason"]     # unknown goods class: no duty rate is assumed
+    assert comps["duties"]["state"] == "not_stated" and "not looked up" in comps["duties"]["reason"]     # no duty or tax is ever looked up or estimated
     assert not fwd["complete"] and fwd["total"] is None and fwd["total_known"] > 0                          # the total is incomplete, never invented
     assert any("Duties" in m for m in fwd["missing"])
     assert direct["components"]["store_to_forwarder"]["state"] == "na"
@@ -248,11 +248,11 @@ def test_phone_duty_makes_routes_complete_and_compares_with_local():
     local = {"sp": _sp(2, 15000.0, "INR"), "store_name": "Desi Shop", "store_country": "IN", "direct_quote": _q("store_to_dest", 0.0, "INR"), "location_used": None, "quotes": {}}
     out = landed_routes.build_store_rows(listings=[us, local], title="Acme Smartphone X", category=None, dest=DEST, dest_cur="INR", weight=WEIGHT, cards=[_card()], profiles=[])
     routes = {r["kind"]: r for r in out["stores"][0]["routes"]}
-    assert routes["direct"]["complete"] and routes["forwarder"]["complete"]
-    assert routes["direct"]["components"]["duties"]["basis"] == "POLICY_TABLE"
-    assert routes["forwarder"]["vs_local"]["state"] == "compared"
-    assert out["stores"][0]["cheapest_route_id"] in ("direct", "fwd:fw") and out["stores"][0]["route_diff"] is not None
-    assert out["summary"]["cheapest"] is not None
+    # duty and tax are never computed (owner's decision, 2026-10-21): every route that would need them stays incomplete, with the reason
+    assert not routes["direct"]["complete"] and not routes["forwarder"]["complete"]
+    assert routes["direct"]["components"]["duties"]["state"] == "not_stated"
+    assert routes["direct"]["total"] is None and routes["forwarder"]["total"] is None
+    assert out["summary"]["cheapest"]["kind"] == "local"      # only the domestic store has a complete total
 
 
 def test_unknown_store_shipping_and_missing_weight_are_listed_not_filled():
@@ -271,7 +271,7 @@ def test_blocked_direct_route_and_example_card_never_counts_as_a_real_quote():
     out = landed_routes.build_store_rows(listings=[us], title="Acme Smartphone X", category=None, dest=DEST, dest_cur="INR", weight=WEIGHT, cards=[_card(captured=None)], profiles=[])
     direct, fwd = out["stores"][0]["routes"]
     assert direct["blocked"] and "no shipping" in direct["blocked"]
-    assert fwd["unverified_example"] and fwd["complete"]
+    assert not fwd["complete"] and "not entered" in fwd["label"]      # an example card (no capture date) adds no usable route
     assert out["stores"][0]["cheapest_route_id"] is None and out["summary"]["cheapest"] is None       # example rates are not real quotes
 
 
@@ -291,7 +291,7 @@ def test_user_entered_profile_route_is_marked_user_entered():
     us = {"sp": _sp(1, 100.0, shipping_cost=5.0), "store_name": "US Shop", "store_country": "US", "direct_quote": _q("store_to_dest", 30.0), "location_used": None, "quotes": {}}
     out = landed_routes.build_store_rows(listings=[us], title="Acme Smartphone X", category=None, dest=DEST, dest_cur="INR", weight=WEIGHT, cards=[], profiles=[prof])
     r = next(r for r in out["stores"][0]["routes"] if r["id"] == "profile:9")
-    assert r["components"]["forwarder_fee"]["basis"] == "USER_ENTERED" and r["components"]["intl_leg"]["amount_native"] == 8.0 and r["complete"]
+    assert r["components"]["forwarder_fee"]["basis"] == "USER_ENTERED" and r["components"]["intl_leg"]["amount_native"] == 8.0 and not r["complete"]      # duties stay "not stated"
 
 
 # ── persistence + archive mirror + API ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -360,13 +360,14 @@ async def test_landed_endpoint_returns_three_fee_rows(client, db_session, monkey
     st = next(s for s in body["stores"] if s["store_name"] == "US Shop")
     kinds = {r["kind"] for r in st["routes"]}
     assert {"direct", "forwarder"} <= kinds
-    fwd = next(r for r in st["routes"] if r["kind"] == "forwarder" and r["rate_card"] and r["rate_card"]["unverified_example"])
+    fwd = next(r for r in st["routes"] if r["kind"] == "forwarder")
+    assert "not entered" in fwd["label"]
     assert set(fwd["components"]) == {"store_to_dest", "store_to_forwarder", "forwarder_fee", "intl_leg", "duties"}
-    assert fwd["components"]["forwarder_fee"]["basis"] == "RATE_CARD" and fwd["unverified_example"]
+    assert fwd["components"]["forwarder_fee"]["state"] == "not_stated"      # no forwarder rates entered: no amounts
     assert all(c["state"] in ("amount", "not_stated", "na", "blocked") for r in st["routes"] for c in r["components"].values())
     desi = next(s for s in body["stores"] if s["store_name"] == "Desi Shop")
     assert desi["routes"][0]["kind"] == "local" and desi["routes"][0]["complete"]
-    assert body["summary"]["local_best"]["store"] == "Desi Shop" and body["rate_cards"] and body["options"]
+    assert body["summary"]["local_best"]["store"] == "Desi Shop" and body["options"]
     # the weight override is optional and wins over the automatic value
     over = (await client.get("/api/v1/shipping/landed", params={"product_id": product.id, "weight_kg": 1.7})).json()
     assert over["weight"]["status"] == "override" and over["weight_kg"] == 1.7
@@ -386,3 +387,60 @@ async def test_landed_endpoint_without_address_uses_the_fallback_probe_and_says_
     desi = next(s for s in body["stores"] if s["store_name"] == "Desi Shop")
     assert desi["location_used"]["kind"] == "none"
     assert all(not r["complete"] for s in body["stores"] for r in s["routes"])
+
+
+@pytest.mark.asyncio
+async def test_a_refused_pin_shows_the_labelled_fallback_answer_and_keeps_it_out_of_totals(client, db_session, monkeypatch):
+    async def _no_network(*a, **k):
+        return 0
+    monkeypatch.setattr("app.services.store_delivery.refresh_listings", _no_network)
+    monkeypatch.setattr("app.services.delivery_quotes.refresh_quotes", _no_network)
+
+    async def _geo(country, postcode, **k):
+        return {"found": True, "place": "Hyderabad", "state": "Telangana", "source": "test"}
+    monkeypatch.setattr("app.services.geo.lookup_postcode", _geo)
+    product, a, b = await _seed(db_session)
+    refused = dq.make_quote("store_to_dest", "Shopify cart", basis="STORE_CART_QUOTE", ships=False, reason="the store's cart offers no shipping to IN 500032")
+    await dq.save_quotes(db_session, a.id, "IN-500032", [refused])
+    other = dq.make_quote("store_to_dest", "Shopify cart", amount=9.0, currency="USD", basis="STORE_CART_QUOTE", ships=True,
+                          inputs={"address_kind": "fallback_capital", "address_label": "capital city of the store's country"})
+    await dq.save_quotes(db_session, a.id, "US-20500", [other])
+    await client.post("/api/v1/addresses", json={"label": "Home", "postal_code": "500032", "country": "IN"})
+    body = (await client.get("/api/v1/shipping/landed", params={"product_id": product.id})).json()
+    st = next(s for s in body["stores"] if s["store_name"] == "US Shop")
+    assert st["fallback"]["kind"] == "fallback_capital" and st["fallback"]["amount"] == 9.0 and st["fallback"]["postcode"] == "20500"
+    direct = next(r for r in st["routes"] if r["kind"] == "direct")
+    assert direct["total"] is None and direct["blocked"]                         # the refusal stands: the other place's answer is not this address's price
+    assert all(c.get("amount_native") != 9.0 for r in st["routes"] for c in r["components"].values())
+    desi = next(s for s in body["stores"] if s["store_name"] == "Desi Shop")
+    assert desi["fallback"] is None
+
+
+@pytest.mark.asyncio
+async def test_woocommerce_item_added_answers_201_and_still_gives_the_quote():
+    cart = {"items": [{"key": "k1"}], "totals": {"currency_code": "INR", "currency_minor_unit": 2},
+            "shipping_rates": [{"shipping_rates": [{"name": "Courier 2-4 days", "price": "9900", "currency_code": "INR", "currency_minor_unit": 2}]}]}
+    s = FakeSession({("GET", "/products"): Resp(200, [{"id": 5}]), ("GET", "/cart"): Resp(200, cart, {"Nonce": "n"}), ("POST", "add-item"): Resp(201, {}),
+                     ("POST", "update-customer"): Resp(200, cart)})
+    q = await dq.quote_woocommerce(s, "https://shop.example/product/widget/", "IN", "500032", None, "store_to_dest")
+    assert q["amount"] == 99.0 and q["currency"] == "INR" and q["ships"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_refused_pin_with_unasked_other_places_offers_the_read_button(client, db_session, monkeypatch):
+    async def _no_network(*a, **k):
+        return 0
+    monkeypatch.setattr("app.services.store_delivery.refresh_listings", _no_network)
+    monkeypatch.setattr("app.services.delivery_quotes.refresh_quotes", _no_network)
+
+    async def _geo(country, postcode, **k):
+        return {"found": True, "place": "Hyderabad", "state": "Telangana", "source": "test"}
+    monkeypatch.setattr("app.services.geo.lookup_postcode", _geo)
+    product, a, b = await _seed(db_session)
+    refused = dq.make_quote("store_to_dest", "Shopify cart", basis="STORE_CART_QUOTE", ships=False, reason="the store's cart offers no shipping to IN 500032")
+    await dq.save_quotes(db_session, a.id, "IN-500032", [refused])
+    await client.post("/api/v1/addresses", json={"label": "Home", "postal_code": "500032", "country": "IN"})
+    body = (await client.get("/api/v1/shipping/landed", params={"product_id": product.id})).json()
+    assert body["needs_refresh"] is True and body["refreshing"] is False        # nothing is contacted; the page offers the read that asks the other places
+    st = next(s for s in body["stores"] if s["store_name"] == "US Shop")
+    assert st["fallback"] is None

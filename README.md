@@ -10,7 +10,9 @@ discrimination) — with a Next.js dashboard, a FastAPI backend and a Chrome/Edg
 
 ## Quick start
 
-**Windows** — double-click `INSTALL_AND_RUN.bat`. **macOS / Linux** — `./INSTALL_AND_RUN.sh`.
+**Windows** — first time: double-click `INSTALL_AND_RUN.bat` (installs everything, then starts the app). Every time after: double-click `PriceHound.bat`
+(starts the backend on 8010 and the dashboard on http://localhost:3010 without console windows, builds the dashboard when its code changed, opens the browser;
+a copy that is already running is simply opened). `PriceHound.bat stop | restart | status | shortcut` (the last one puts a PriceHound icon on the Desktop). Logs: `backend\logs\`. **macOS / Linux** — `./INSTALL_AND_RUN.sh`.
 Both create the virtualenv, install backend + frontend dependencies and start the two servers.
 
 Manual:

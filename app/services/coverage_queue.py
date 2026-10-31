@@ -49,11 +49,47 @@ def registry_domains() -> dict:
     return {s["domain"]: s for s in CANONICAL_STORES}
 
 
+_GENERIC_TITLE_RE = re.compile(r"sorry|unavailable|access denied|not found|page not available|buy online|buy groceries|free shipping|% off|up to \d+%|advent calendar|new arrivals|gift guide", re.I)
+_OOS_PROMO_SLUG_RE = re.compile(r"(?:^|[-_/])(?:discount|discounts|offers?|sale|deals?|promo|promotions?|advent|calendars?|collections?|new-arrivals|brands?|designers?)(?:[-_.]|$)", re.I)
+
+
+def _words(text: str) -> set:
+    return {w for w in re.split(r"[^a-z0-9]+", (text or "").lower()) if len(w) >= 3 or any(c.isdigit() for c in w)}
+
+
+def oos_page_is_a_product(url: str, title: str) -> bool:
+    """
+    An out-of-stock reading proves the scraper works only when the page is a product page: its title shares a word with the product named in the address, and it is not a
+    promo / category / error page ("We're sorry! The site is currently unavailable", "UP TO 40% OFF FOR MILITARY MEMBERS", "Buy Online"). Amazon product addresses carry
+    no product name (an ASIN), so only the title tests apply to them.
+    """
+    from urllib.parse import urlsplit
+    title = (title or "").strip()
+    if len(title) < 3 or _GENERIC_TITLE_RE.search(title):
+        return False
+    if "!" in title or len(title.split()) > 30:
+        return False      # a marketing sentence ("Shop and save on everything you need ... !"), not a product name
+    parts = urlsplit(url or "")
+    segments = [s for s in parts.path.split("/") if s]
+    if not segments:
+        return False
+    if "amazon." in parts.netloc.lower():
+        return True
+    if _OOS_PROMO_SLUG_RE.search("/".join(segments[-2:])):
+        return False
+    url_words = _words(" ".join(re.sub(r"\.(?:html?|php|aspx?)$", "", s, flags=re.I).replace("_", "-") for s in segments[-3:]))
+    if url_words & _words(title):
+        return True
+    # an address that is only an id or a part code ("/p/000000000000661013", "957-15431P-101"): the title itself must read like a product name
+    named = [s for s in segments[-2:] if len(re.findall(r"[A-Za-z]{4,}", s)) >= 2]
+    return not named and len(title) >= 12 and len(title.split()) >= 3
+
+
 def oos_is_listed(row: dict) -> bool:
     """True when an OUT_OF_STOCK row rests on a page that is a real, named product listing."""
     from app.services.store_registry import is_genuine_product_pdp_url
     for p in row.get("pages", []):
-        if p.get("class") == OOS and p.get("out_of_stock") and len((p.get("title") or "").strip()) >= 3 and is_genuine_product_pdp_url(p.get("url") or ""):
+        if p.get("class") == OOS and p.get("out_of_stock") and is_genuine_product_pdp_url(p.get("url") or "") and oos_page_is_a_product(p.get("url") or "", p.get("title") or ""):
             return True
     return False
 

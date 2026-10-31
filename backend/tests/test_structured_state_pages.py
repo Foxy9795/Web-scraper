@@ -109,7 +109,7 @@ def test_asos_price_and_name_come_from_two_records_of_the_same_product_id():
     data = _extract("embedded_state/asos_stock_price_response.html", ASOS)
     assert data is not None and data.price == 9.99 and data.currency == "GBP"
     assert data.title.startswith("Pull&Bear Basic short sleeve cotton t-shirt")
-    assert data.stock_status == "unknown"                   # the price record is used for the price only
+    assert data.stock_status == "in_stock"                  # owner decision 2026-10-30: a price in the store's own structured data with no unavailability signal means in stock
 
 
 def test_nordictrack_free_shipping_value_is_not_a_price():

@@ -1,0 +1,322 @@
+{
+ "base": "http://localhost:3010",
+ "pages": {
+  "/products/1": {
+   "cls": 0.0148,
+   "shift_count": 1,
+   "shifts": [
+    {
+     "t": 2783,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/2": {
+   "cls": 0.0071,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1401,
+     "v": 0.0071,
+     "n": [
+      "div 718->759 h182->141",
+      "div.flex.items-center.gap-2.5 607->648 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->593 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/3": {
+   "cls": 0.0007,
+   "shift_count": 2,
+   "shifts": []
+  },
+  "/products/4": {
+   "cls": 0.014,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1106,
+     "v": 0.014,
+     "n": [
+      "div 718->799 h182->101",
+      "div.flex.items-center.gap-2.5 607->688 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->633 h32->32",
+      "span.font-mono.text-[11px].opacity-80 860->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/5": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1862,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/6": {
+   "cls": 0,
+   "shift_count": 1,
+   "shifts": []
+  },
+  "/products/7": {
+   "cls": 0.0148,
+   "shift_count": 1,
+   "shifts": [
+    {
+     "t": 1523,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 860->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/8": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1137,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/9": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 831,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 860->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/10": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 2520,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/11": {
+   "cls": 0.0185,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1100,
+     "v": 0.0185,
+     "n": [
+      "div 618->704 h282->196",
+      "div.h-64.sm:h-72.w-full 884->0 h17->0"
+     ]
+    }
+   ]
+  },
+  "/products/12": {
+   "cls": 0.0164,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 826,
+     "v": 0.0164,
+     "n": [
+      "div 618->694 h282->206"
+     ]
+    }
+   ]
+  },
+  "/products/13": {
+   "cls": 0.0185,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1013,
+     "v": 0.0185,
+     "n": [
+      "div 618->704 h282->196",
+      "div.h-64.sm:h-72.w-full 884->0 h17->0"
+     ]
+    }
+   ]
+  },
+  "/products/14": {
+   "cls": 0.0185,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 791,
+     "v": 0.0185,
+     "n": [
+      "div 618->704 h282->196",
+      "div.h-64.sm:h-72.w-full 884->0 h17->0"
+     ]
+    }
+   ]
+  },
+  "/products/15": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1015,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32"
+     ]
+    }
+   ]
+  },
+  "/products/16": {
+   "cls": 0,
+   "shift_count": 1,
+   "shifts": []
+  },
+  "/products/17": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 2403,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/18": {
+   "cls": 0.0077,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1134,
+     "v": 0.0076,
+     "n": [
+      "div 662->704 h238->196"
+     ]
+    }
+   ]
+  },
+  "/products/20": {
+   "cls": 0.0185,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 897,
+     "v": 0.0185,
+     "n": [
+      "div 618->704 h282->196",
+      "div.h-64.sm:h-72.w-full 884->0 h17->0"
+     ]
+    }
+   ]
+  },
+  "/products/21": {
+   "cls": 0.0185,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1034,
+     "v": 0.0185,
+     "n": [
+      "div 618->704 h282->196",
+      "div.h-64.sm:h-72.w-full 884->0 h17->0"
+     ]
+    }
+   ]
+  },
+  "/products/22": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 2210,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 862->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/23": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 946,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32",
+      "span.font-mono.text-[11px].opacity-80 860->0 h16->0"
+     ]
+    }
+   ]
+  },
+  "/products/24": {
+   "cls": 0.0148,
+   "shift_count": 2,
+   "shifts": [
+    {
+     "t": 1078,
+     "v": 0.0148,
+     "n": [
+      "div 718->804 h182->96",
+      "div.flex.items-center.gap-2.5 607->693 h88->88",
+      "div.absolute.bottom-3.5.right-4 552->638 h32->32"
+     ]
+    }
+   ]
+  }
+ }
+}

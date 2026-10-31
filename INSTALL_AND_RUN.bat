@@ -44,8 +44,14 @@ if not exist ".venv\Scripts\python.exe" goto :venv_failed
 :venv_ready
 echo    Installing the Python packages. The first run takes a few minutes ...
 ".venv\Scripts\python.exe" -m pip install -q --upgrade pip
+".venv\Scripts\python.exe" -m pip install -q --no-deps -r requirements.lock.txt
+if not errorlevel 1 goto :packages_ok
+echo    The tested package set did not install. Trying requirements.txt ...
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto :pip_failed
+:packages_ok
+".venv\Scripts\python.exe" -m pip install -q --no-deps -r requirements-optional.txt
+if errorlevel 1 echo    An optional package was skipped. The program still works.
 echo    Backend packages installed.
 echo.
 echo    Downloading the scraper browsers: Camoufox and Chromium. One time, a few hundred MB ...
@@ -63,53 +69,19 @@ if errorlevel 1 goto :npm_failed
 :frontend_ready
 echo    Frontend ready.
 
-:: ---------------------------------------------------------------- 5. Ports free?
-rem An older copy still running on these ports makes the new backend exit at once while the browser keeps talking to the OLD one.
-netstat -ano | findstr /R /C:":8010 .*LISTENING" >nul
-if not errorlevel 1 goto :port_8000_busy
-netstat -ano | findstr /R /C:":3000 .*LISTENING" >nul
-if not errorlevel 1 goto :port_3000_busy
-
 :: ---------------------------------------------------------------- 6. Launch
 echo.
 echo ==============================================================================
 echo   Launching PriceHound ...
 echo ==============================================================================
 cd /d "%~dp0"
-echo Starting the backend on http://127.0.0.1:8010 ...
-start "PriceHound Backend" /D "%~dp0backend" cmd /k ".venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010"
-echo Starting the frontend on http://localhost:3000 ...
-start "PriceHound Frontend" /D "%~dp0frontend" cmd /k "npm run dev"
+call "%~dp0PriceHound.bat" shortcut
 echo.
-echo ==============================================================================
-echo   PriceHound is starting. Open http://localhost:3000 in your browser.
-echo   To stop it, close the two server windows.
-echo ==============================================================================
-timeout /t 5 >nul
-exit /b 0
+echo A PriceHound shortcut is now on your Desktop and in the Start menu. It starts the program with no console window.
+call "%~dp0PriceHound.bat" start
+exit /b %errorlevel%
 
 :: ---------------------------------------------------------------- errors
-:port_8000_busy
-echo.
-echo [ERROR] Port 8010 is already in use, most likely by an older PriceHound window that is still running.
-echo Starting now would leave the old version answering, not this one.
-echo Close the old server windows, or stop whatever uses the port:
-echo     netstat -ano ^| findstr :8010
-echo     taskkill /PID the-number-in-the-last-column /F
-echo Then run this file again.
-pause
-exit /b 1
-
-:port_3000_busy
-echo.
-echo [ERROR] Port 3000 is already in use, most likely by an older PriceHound window that is still running.
-echo Close the old server windows, or stop whatever uses the port:
-echo     netstat -ano ^| findstr :3000
-echo     taskkill /PID the-number-in-the-last-column /F
-echo Then run this file again.
-pause
-exit /b 1
-
 :no_python
 echo.
 echo [ERROR] Python was not found.

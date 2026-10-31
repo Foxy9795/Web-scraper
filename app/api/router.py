@@ -24,12 +24,14 @@ from app.api.digest import router as digest_router
 from app.api.personal_api import router as personal_api_router
 from app.api.deal_notes import router as deal_notes_router
 from app.api.purchases import router as purchases_router
-from app.api.ai import router as ai_router
 from app.api.discover import router as discover_router
 from app.api.currency import router as currency_router
 from app.api.jobs import router as jobs_router
 from app.api.addresses import router as addresses_router
 from app.api.product_links import router as product_links_router
+from app.api.image_staging import router as image_staging_router
+from app.api.archive import router as archive_router
+from app.api.insights import router as insights_router
 
 api_router = APIRouter()
 
@@ -58,9 +60,11 @@ api_router.include_router(digest_router)
 api_router.include_router(personal_api_router)
 api_router.include_router(deal_notes_router)
 api_router.include_router(purchases_router)
-api_router.include_router(ai_router)
 api_router.include_router(discover_router)
 api_router.include_router(currency_router)
 api_router.include_router(jobs_router)
 api_router.include_router(addresses_router)
 api_router.include_router(product_links_router)
+api_router.include_router(image_staging_router)
+api_router.include_router(insights_router)
+api_router.include_router(archive_router)

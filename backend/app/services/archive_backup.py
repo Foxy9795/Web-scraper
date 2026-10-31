@@ -59,6 +59,14 @@ def _newest_source_mtime(src: Path) -> float:
 def prune(data_dir: Optional[str] = None, keep: int = 7) -> List[str]:
     """Deletes all but the newest `keep` backups (by file name, which carries the time). Only files matching the backup name pattern are ever touched."""
     removed = []
+    import time
+    for part in backups_dir(data_dir).glob("*.zip.part"):      # a half-written copy left by an interrupted backup
+        try:
+            if time.time() - part.stat().st_mtime > 3600:
+                part.unlink()
+                removed.append(part.name)
+        except OSError:
+            logger.warning("could not remove stale partial backup %s", part.name, exc_info=True)
     for row in list_backups(data_dir)[max(1, keep):]:
         try:
             (backups_dir(data_dir) / row["name"]).unlink()

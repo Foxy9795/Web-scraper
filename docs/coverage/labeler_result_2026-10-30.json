@@ -1,0 +1,76 @@
+{
+ "reader": "automated second reader (LLM on a text digest of the saved page), not a human on the live page",
+ "labelled": 60,
+ "all_labels": {
+  "rows": 60,
+  "skipped_low_confidence": 0,
+  "price_checked": 39,
+  "price_right": 37,
+  "price_accuracy_pct": 94.9,
+  "price_accuracy_95ci_pct": [
+   83.1,
+   98.6
+  ],
+  "wrong_price_examples": [
+   {
+    "id": "88",
+    "store": "JD Sports US",
+    "url": "https://www.jdsports.com/pdp/mens-dailyszn-hays-t-shirt/prod30143025/DSM10246/300",
+    "ours": 15.0,
+    "yours": 8.0
+   },
+   {
+    "id": "61",
+    "store": "Academy Sports + Outdoors",
+    "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+    "ours": 44.97,
+    "yours": 58.99
+   }
+  ],
+  "page_gone": 0,
+  "stock_checked": 44,
+  "stock_right": 44,
+  "stock_accuracy_pct": 100.0,
+  "stock_accuracy_95ci_pct": [
+   92.0,
+   100.0
+  ],
+  "stock_unknown_by_pricehound": 0
+ },
+ "confident_labels_only": {
+  "rows": 48,
+  "skipped_low_confidence": 12,
+  "price_checked": 37,
+  "price_right": 35,
+  "price_accuracy_pct": 94.6,
+  "price_accuracy_95ci_pct": [
+   82.3,
+   98.5
+  ],
+  "wrong_price_examples": [
+   {
+    "id": "88",
+    "store": "JD Sports US",
+    "url": "https://www.jdsports.com/pdp/mens-dailyszn-hays-t-shirt/prod30143025/DSM10246/300",
+    "ours": 15.0,
+    "yours": 8.0
+   },
+   {
+    "id": "61",
+    "store": "Academy Sports + Outdoors",
+    "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+    "ours": 44.97,
+    "yours": 58.99
+   }
+  ],
+  "page_gone": 0,
+  "stock_checked": 39,
+  "stock_right": 39,
+  "stock_accuracy_pct": 100.0,
+  "stock_accuracy_95ci_pct": [
+   91.0,
+   100.0
+  ],
+  "stock_unknown_by_pricehound": 0
+ }
+}

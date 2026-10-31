@@ -1,0 +1,99 @@
+"""Stock regression check: re-extracts the 93 saved pages of the stock review with TODAY's code (network blocked) and compares each stock answer with the independent reader's labels
+that were frozen when the review was made (docs/coverage/stockreview_output_*.json). Run it after ANY change to the parser, the stock rules or the visibility check:
+
+    python scripts/stock_regression.py --out ../docs/coverage/stock_regression_<date>.json
+
+It reports: wrong-in-stock rate (we say in stock, the reader says out), wrong-out-of-stock rate (we say out, the reader says in), how many answers are unknown, and the pages that changed
+since the last baseline (docs/coverage/stock_regression_baseline.json, written on the first run) so a silent regression is visible.
+"""
+import argparse
+import csv
+import gzip
+import hashlib
+import json
+import socket
+import sys
+from collections import Counter
+from pathlib import Path
+
+_rc, _gai, _LOOP = socket.socket.connect, socket.getaddrinfo, ("127.0.0.1", "::1", "localhost")
+
+
+def _block() -> None:
+    def connect(self, addr, *a, **k):
+        if (addr[0] if isinstance(addr, tuple) else str(addr)) not in _LOOP:
+            raise OSError("stock regression: network blocked")
+        return _rc(self, addr, *a, **k)
+
+    def gai(host, *a, **k):
+        if host not in _LOOP and host is not None:
+            raise OSError("stock regression: dns blocked")
+        return _gai(host, *a, **k)
+
+    socket.socket.connect, socket.getaddrinfo = connect, gai
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sheet", default="../docs/coverage/stock_review_sheet.csv")
+    ap.add_argument("--labels", nargs="*", default=["../docs/coverage/stockreview_output_1.json", "../docs/coverage/stockreview_output_2.json"])
+    ap.add_argument("--jsonl", default="coverage_2000.jsonl")
+    ap.add_argument("--baseline", default="../docs/coverage/stock_regression_baseline.json")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+    _block()
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from app.scraper.cascade import ScraperCascade
+    sheet = list(csv.DictReader(open(a.sheet, newline="", encoding="utf-8-sig")))
+    labels = {}
+    for f in a.labels:
+        for lab in json.loads(Path(f).read_text(encoding="utf-8")):
+            labels[int(lab["id"])] = lab
+    domain_of = {}
+    for line in open(a.jsonl, encoding="utf-8"):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        for pg in row.get("pages") or []:
+            if pg.get("url"):
+                domain_of[pg["url"]] = row.get("domain") or ""
+    folder = Path(a.jsonl + ".html")
+    now, table = {}, Counter()
+    for r in sheet:
+        url = r["url"]
+        stem = folder / domain_of.get(url, "") / hashlib.sha1(url.encode()).hexdigest()[:12]
+        gz, pl = Path(str(stem) + ".html.gz"), Path(str(stem) + ".html")
+        if not gz.exists() and not pl.exists():
+            continue
+        html = gzip.open(gz, "rt", encoding="utf-8", errors="replace").read() if gz.exists() else pl.read_text(encoding="utf-8", errors="replace")
+        data, _ = ScraperCascade().extract_from_rendered_html(html, url)
+        state = "no_price" if data is None or not data.price else ("unknown" if not data.in_stock_known else ("in_stock" if data.in_stock else "out_of_stock"))
+        now[int(r["id"])] = state
+        reader = labels.get(int(r["id"]), {}).get("stock", "unknown")
+        table[(state, reader)] += 1
+    ours_in = sum(v for (s, _), v in table.items() if s == "in_stock")
+    ours_out = sum(v for (s, _), v in table.items() if s == "out_of_stock")
+    wrong_in = table[("in_stock", "out_of_stock")]
+    wrong_out = table[("out_of_stock", "in_stock")]
+    report = {
+        "pages": len(now), "ours_in_stock": ours_in, "ours_out_of_stock": ours_out, "ours_unknown": sum(v for (s, _), v in table.items() if s in ("unknown", "no_price")),
+        "wrong_in_stock": wrong_in, "wrong_in_stock_pct": round(100 * wrong_in / max(1, ours_in), 1), "wrong_out_of_stock": wrong_out, "wrong_out_of_stock_pct": round(100 * wrong_out / max(1, ours_out), 1),
+        "confusion_ours_vs_reader": {f"{s} | reader {r}": v for (s, r), v in sorted(table.items())}, "reader": "LLM on text digests of saved pages (frozen labels), not a human",
+    }
+    base_path = Path(a.baseline)
+    if base_path.exists():
+        base = json.loads(base_path.read_text(encoding="utf-8")).get("answers", {})
+        report["changed_since_baseline"] = {k: [base[k], v] for k, v in ((str(i), s) for i, s in now.items()) if k in base and base[k] != v}
+    else:
+        base_path.write_text(json.dumps({"answers": {str(i): s for i, s in now.items()}}, indent=0), encoding="utf-8")
+        report["baseline_written"] = str(base_path)
+    text = json.dumps(report, indent=1)
+    if a.out:
+        Path(a.out).write_text(text, encoding="utf-8")
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

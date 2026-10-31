@@ -495,7 +495,18 @@ class TurnstileSolver:
             if clearance:
                 ua = await page.evaluate("() => navigator.userAgent")
                 self.clearance_store.put(domain, clearance, cookie_dict, ua)
-                logger.info(f"[TurnstileSolver] Harvested cf_clearance for {domain} into cache.")
+                clean_domain = domain.lower().removeprefix("www.")
+                self.clearance_store.put(clean_domain, clearance, cookie_dict, ua)
+                try:
+                    from app.services.session_vault import session_vault
+                    from app.scraper.session_manager import session_manager
+                    session_vault.save_session(clean_domain, cookies=cookie_dict, user_agent=ua)
+                    session_vault.save_session(domain, cookies=cookie_dict, user_agent=ua)
+                    session_manager.store_cookies(clean_domain, cookie_dict)
+                    session_manager.clear_walled(clean_domain)
+                except Exception:
+                    pass
+                logger.info(f"[TurnstileSolver] Harvested cf_clearance for {domain} into cache and session vault.")
         except Exception as e:
             logger.debug(f"[TurnstileSolver] Cookie harvest error: {e}")
 

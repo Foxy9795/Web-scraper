@@ -7,6 +7,15 @@ interface ProvenanceBadgeProps {
   className?: string;
 }
 
+const layerWords = (layer?: string): string | null => {
+  if (!layer) return null;
+  const l = layer.toUpperCase();
+  if (l.startsWith("L0")) return "store's own data";
+  if (l.startsWith("L1") || l.startsWith("L2")) return "page read";
+  if (l.startsWith("L4")) return "browser read";
+  return null;
+};
+
 export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
   dataSource,
   scrapeLayer,
@@ -18,13 +27,13 @@ export const ProvenanceBadge: React.FC<ProvenanceBadgeProps> = ({
     return (
       <span
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 backdrop-blur-md shadow-sm ${className}`}
-        title={`Authentic live data scraped via ${scrapeLayer || "Engine"}`}
+        title={`Authentic live data read from the store (${layerWords(scrapeLayer) ?? "page read"})`}
       >
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 stroke-[2.5]" />
         <span>LIVE SCRAPED</span>
-        {scrapeLayer && (
-          <span className="text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded-full text-emerald-300 font-mono">
-            {scrapeLayer}
+        {layerWords(scrapeLayer) && (
+          <span className="text-[11px] bg-emerald-500/20 px-2 py-0.5 rounded-full text-emerald-300 font-mono">
+            {layerWords(scrapeLayer)}
           </span>
         )}
       </span>

@@ -34,10 +34,17 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   containerClassName = "w-full h-full flex items-center justify-center p-3 relative",
   transparent = false,
   maxWidth,
+  priority,
   onFailed,
   staged,
 }) => {
   const [hasError, setHasError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = React.useRef<HTMLImageElement>(null);
+  // a cached picture can finish before React attaches onLoad
+  useEffect(() => {
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) setLoaded(true);
+  }, [src]);
   const [triedFallback, setTriedFallback] = useState(false);
   const [stagedFailed, setStagedFailed] = useState(false);
   const [stagedVersion, setStagedVersion] = useState(1);
@@ -72,7 +79,7 @@ export const ProductImage: React.FC<ProductImageProps> = ({
       <div className={containerClassName}>
         <div className="flex flex-col items-center justify-center gap-2 text-zinc-500">
           <Package className="w-10 h-10 stroke-[1.5] opacity-60" />
-          <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
             No photo available
           </span>
         </div>
@@ -86,8 +93,11 @@ export const ProductImage: React.FC<ProductImageProps> = ({
 
   return (
     <div className={containerClassName}>
+      {!loaded && <span aria-hidden="true" className="ph-skeleton absolute inset-3 rounded-xl" />}
       <img
+        ref={imgRef}
         src={imageUrl}
+        onLoad={() => setLoaded(true)}
         alt={alt || title || "Product image"}
         onError={() => {
           if (useStaged) {
@@ -101,8 +111,9 @@ export const ProductImage: React.FC<ProductImageProps> = ({
             if (src) onFailed?.(src);
           }
         }}
-        className={useStaged ? `${className} transition-opacity duration-300` : `${className} transition-all duration-300 filter drop-shadow-xl`}
-        loading="lazy"
+        className={`${useStaged ? `${className} transition-opacity duration-300` : `${className} transition-all duration-300 filter drop-shadow-xl`} ${loaded ? "opacity-100" : "opacity-0"}`}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
         decoding="async"
       />
     </div>

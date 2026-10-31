@@ -4,6 +4,7 @@ Recursively inspects robots.txt, XML sitemaps, .xml.gz compressed archives,
 and sitemap indexes to discover all product and content URLs on any domain.
 """
 
+from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA
 import gzip
 import io
 import re
@@ -43,12 +44,12 @@ class SitemapCrawler:
     def _fetch_bytes(self, url: str) -> Optional[bytes]:
         """Fetch raw bytes handling TLS and User-Agent."""
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "User-Agent": CHROME_WIN_UA,
             "Accept": "text/xml,application/xml,application/xhtml+xml,text/html;q=0.9,*/*;q=0.8",
         }
         try:
             if HAS_CURL_CFFI:
-                resp = cffi_requests.get(url, headers=headers, impersonate="chrome124", timeout=self.timeout)
+                resp = cffi_requests.get(url, headers=headers, impersonate=CHROME_TARGET, timeout=self.timeout)
                 if resp.status_code == 200:
                     return resp.content
             else:

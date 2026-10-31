@@ -1,0 +1,32 @@
+[
+ {
+  "domain": "microcenter.com",
+  "url": "https://www.microcenter.com/",
+  "vendor": "cloudflare"
+ },
+ {
+  "domain": "acehardware.com",
+  "url": "https://www.acehardware.com/best-sales-and-specials?pageSize=60&startIndex=180",
+  "vendor": "cloudflare"
+ },
+ {
+  "domain": "mediamarkt.de",
+  "url": "https://www.mediamarkt.de/",
+  "vendor": "cloudflare"
+ },
+ {
+  "domain": "autozone.com",
+  "url": "https://www.autozone.com/",
+  "vendor": "datadome"
+ },
+ {
+  "domain": "cvs.com",
+  "url": "https://www.cvs.com/",
+  "vendor": "akamai"
+ },
+ {
+  "domain": "biglots.com",
+  "url": "https://www.biglots.com/",
+  "vendor": "akamai"
+ }
+]

@@ -12,6 +12,7 @@ from curl_cffi.requests import AsyncSession
 
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.base_parser import parse_numeric_price
+from app.scraper.rating_text import card_rating
 from app.services.currency import infer_currency_from_domain_or_text
 from app.scraper.browser_identity import CHROME_TARGET, CHROME_WIN_UA, CHROME_MAC_UA
 
@@ -399,109 +400,9 @@ async def _search_amazon_once(query: str, domain: str) -> Optional[List[Dict[str
                 return None
 
             soup = BeautifulSoup(r.text, "lxml")
-            items = []
-            dp_links = soup.find_all("a", href=re.compile(r"/dp/([A-Z0-9]{10})"))
-            seen_asins = set()
-
-            for a in dp_links:
-                m = re.search(r"/dp/([A-Z0-9]{10})", a["href"])
-                if not m:
-                    continue
-                asin = m.group(1)
-                if asin in seen_asins:
-                    continue
-
-                card = a
-                for _ in range(6):
-                    if card.parent and card.parent.name not in ["body", "html"]:
-                        card = card.parent
-
-                title_el = card.select_one("h2 a span, h2 span, a span.a-text-normal, a.a-link-normal[title], img.s-image")
-                price_el = card.select_one("span.a-price:not(.a-text-price) span.a-offscreen, span.a-price span.a-offscreen")
-                orig_price_el = card.select_one("span.a-price.a-text-price span.a-offscreen")
-                img_el = card.select_one("img.s-image, img")
-                rating_el = card.select_one("span.a-icon-alt")
-                reviews_el = card.select_one("span.a-size-base.s-underline-text")
-
-                title = ""
-                if title_el:
-                    if title_el.name == "img":
-                        title = title_el.get("alt", "")
-                    else:
-                        title = title_el.get_text(strip=True)
-                if not title and a.get_text(strip=True):
-                    title = a.get_text(strip=True)
-
-                if not title or not price_el or len(title) < 5:
-                    continue
-
-                p_text = price_el.get_text(strip=True)
-                price = parse_numeric_price(p_text)
-                if not price or price <= 0:
-                    continue
-
-                curr = _amazon_card_currency(domain, p_text)
-
-                orig_price = parse_numeric_price(orig_price_el.get_text(strip=True)) if orig_price_el else None
-                if not orig_price:
-                    strike_el = card.select_one("span.a-text-strike, span[data-a-strike='true']")
-                    if strike_el:
-                        orig_price = parse_numeric_price(strike_el.get_text(strip=True))
-
-                # Sanitize original price (e.g. handle Amazon India lakh comma / decimal artifacts)
-                if orig_price and price:
-                    if orig_price > price * 3:
-                        if round(orig_price / 100, 2) >= price:
-                            orig_price = round(orig_price / 100, 2)
-                        else:
-                            orig_price = price
-                    elif orig_price < price:
-                        orig_price = price
-
-                # Check stock status
-                card_str = card.get_text(strip=True).lower()
-                in_stock = not ("currently unavailable" in card_str or "out of stock" in card_str or "temporarily out of stock" in card_str)
-
-                pdp_url = f"https://www.{domain}/dp/{asin}"
-                img_url = upgrade_cdn_image_url(img_el.get("src", "")) if img_el else None
-
-                rating = None
-                if rating_el:
-                    m_r = re.search(r"([\d.]+)\s+out of", rating_el.get_text(strip=True))
-                    if m_r:
-                        try:
-                            rating = float(m_r.group(1))
-                        except ValueError:
-                            pass
-
-                review_count = None
-                if reviews_el:
-                    m_c = re.search(r"([\d,]+)", reviews_el.get_text(strip=True))
-                    if m_c:
-                        try:
-                            review_count = int(m_c.group(1).replace(",", ""))
-                        except ValueError:
-                            pass
-
-                seen_asins.add(asin)
-                store_display = "Amazon US" if domain == "amazon.com" else ("Amazon India" if domain == "amazon.in" else f"Amazon ({domain})")
-
-                items.append({
-                    "title": title,
-                    "price": price,
-                    "original_price": orig_price,
-                    "currency": curr,
-                    "url": pdp_url,
-                    "image_url": img_url,
-                    "store_name": store_display,
-                    "domain": domain,
-                    "sku": asin,
-                    "rating": rating,
-                    "review_count": review_count,
-                    "in_stock": in_stock,
-                })
-
-            return items
+            from app.scraper.amazon_search_cards import parse_amazon_search_cards
+            carded = parse_amazon_search_cards(soup, domain, _amazon_card_currency)      # each result read from inside its own card
+            return carded      # a served page with no result cards is a search with no results; the old link-climbing reader is gone (it copied one block's data onto many products)
     except Exception as e:
         logger.debug(f"Amazon search error for '{query}': {e}")
         return None
@@ -658,6 +559,25 @@ async def search_nike_live(query: str, domain: str = "nike.com") -> List[Dict[st
         return []
 
 
+_CARD_DECIMAL_RE = re.compile(r"\$\s*(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})(?!\d)")
+_CARD_SPLIT_CENTS_RE = re.compile(r"\$\s*(\d{1,3}(?:,\d{3})*)\s+(\d{2})(?!\d)")
+
+
+def card_price_from_text(text: str) -> Optional[float]:
+    """A dollar price from a store card's text, only when the cents are shown: "$16.98", or the superscript layout "$16 98".
+    A bare whole number ("$1698") is NOT accepted: a card that draws dollars and cents in separate elements can glue them into 1698
+    and that is indistinguishable from a real USD 1,698. Unknown beats a guess."""
+    if not text:
+        return None
+    m = _CARD_DECIMAL_RE.search(text)
+    if m:
+        return float(m.group(1).replace(",", "") + "." + m.group(2))
+    m = _CARD_SPLIT_CENTS_RE.search(text)
+    if m:
+        return float(m.group(1).replace(",", "") + "." + m.group(2))
+    return None
+
+
 async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
     if not query:
         return []
@@ -690,7 +610,9 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
 
                 title = title_el.get_text(strip=True)
                 # Strip leading promotional tags like "In 500+ people's carts "
-                title = re.sub(r"^In\s+\d+\+?\s+people's\s+carts\s+", "", title, flags=re.I).strip()
+                title = re.sub(r"^In\s+\d+[KkMm]?\+?\s+people's\s+carts,?\s*", "", title, flags=re.I).strip()
+                title = re.sub(r"^\d+[KkMm]?\+?\s+bought since yesterday,?\s*", "", title, flags=re.I)            # Walmart badge text glued to the name
+                title = re.sub(r",?\s*Price\s+(?:Now\s+)?\$[\d,.]+.*$", "", title, flags=re.I).strip(" ,")                # "…, Price $1.53 10.2 ¢/oz" tail
 
                 price = None
                 orig_price = None
@@ -699,27 +621,25 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
                 ugpp = card.select_one("[data-testid='unified-global-product-price']")
                 if ugpp:
                     aria = ugpp.get("aria-label", "")
-                    m_aria = re.search(r"Price\s+\$\s*([\d,]+(?:\.\d{2})?)", aria)
-                    if m_aria:
-                        price = float(m_aria.group(1).replace(",", ""))
+                    price = card_price_from_text(aria)          # needs the cents shown: a whole-dollar "$1698" is never trusted
 
                 if not price and price_el:
-                    price = parse_numeric_price(price_el.get_text(strip=True))
+                    content = price_el.get("content")
+                    if content and re.fullmatch(r"\d+\.\d{2}", content.strip()):
+                        price = float(content)
+                    else:
+                        price = card_price_from_text(price_el.get_text(" ", strip=True))
 
                 if was_el:
-                    orig_price = parse_numeric_price(was_el.get_text(strip=True))
+                    orig_price = card_price_from_text(was_el.get_text(" ", strip=True))
 
                 if not price:
                     card_text = card.get_text(separator=" ", strip=True)
-                    decimal_prices = re.findall(r"\$\s*([\d,]+\.\d{2})", card_text)
-                    if decimal_prices:
-                        price = float(decimal_prices[0].replace(",", ""))
-                        if not orig_price and len(decimal_prices) > 1 and float(decimal_prices[1].replace(",", "")) > price:
-                            orig_price = float(decimal_prices[1].replace(",", ""))
-                    else:
-                        all_prices = re.findall(r"\$\s*([\d,]+)", card_text)
-                        if all_prices:
-                            price = float(all_prices[0].replace(",", ""))
+                    price = card_price_from_text(card_text)
+                    if price and not orig_price:
+                        prices = [float(a.replace(",", "") + "." + b) for a, b in _CARD_DECIMAL_RE.findall(card_text)]
+                        if len(prices) > 1 and prices[1] > price:
+                            orig_price = prices[1]
 
                 if not price or price <= 0 or price > 20000:
                     continue
@@ -731,6 +651,7 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
                 if not href:
                     continue   # sponsored tracking link that does not reveal a product page: not a product we can name
 
+                rating, review_count = card_rating(card)
                 img_url = upgrade_cdn_image_url(img_el.get("src", "")) if img_el else None
                 card_text_lower = card.get_text(separator=" ").lower()
                 in_stock = not any(k in card_text_lower for k in ["out of stock", "sold out", "currently unavailable", "get in-stock alert", "options from $", "available from other sellers"])
@@ -747,6 +668,7 @@ async def search_walmart_live(query: str) -> List[Dict[str, Any]]:
                     "store_name": "Walmart US",
                     "domain": "walmart.com",
                     "sku": card.get("data-item-id", ""),
+                    "rating": rating, "review_count": review_count,
                     "in_stock": in_stock,
                 })
 
@@ -892,9 +814,31 @@ def _caps_set(domain: str, platform: str) -> None:
     caps = _caps_load()
     prev = caps.get(domain.lower())
     # re-confirming the same platform only refreshes the clock; the file is rewritten at the end of a sweep, not per store
-    caps[domain.lower()] = {"platform": platform, "checked_at": time.time()}
+    entry: Dict[str, Any] = {"platform": platform, "checked_at": time.time()}
+    if prev and prev.get("render_template"):
+        entry["render_template"] = prev["render_template"]       # the search address a headless browser may render (see _render_search_one)
+    caps[domain.lower()] = entry
     if not prev or prev.get("platform") != platform or time.time() - prev.get("checked_at", 0) > 3600:
         _CAPS_DIRTY = True
+
+
+def _render_hint_set(domain: str, template: str) -> None:
+    """Remember the search address shape whose page came back as a thin shell (so a headless browser can render it later)."""
+    global _CAPS_DIRTY
+    caps = _caps_load()
+    key = (domain or "").lower()
+    e = caps.get(key)
+    if e is None:
+        e = caps[key] = {"platform": "html", "checked_at": time.time()}     # reached by the generic search after the platform probes found nothing: an ordinary storefront
+    if e.get("render_template") != template:
+        e["render_template"] = template
+        _CAPS_DIRTY = True
+
+
+def _render_hint(domain: str) -> Optional[str]:
+    e = _caps_load().get((domain or "").lower())
+    t = e.get("render_template") if e else None
+    return t if isinstance(t, str) and "{q}" in t else None
 
 
 def flush_store_capabilities() -> bool:
@@ -940,11 +884,11 @@ async def _platform_search_one(session, domain: str, query: str) -> List[Dict[st
     errored = False
     if cap in (None, "woo"):
         try:
-            r = await session.get(f"{base}/wp-json/wc/store/v1/products?search={q}&per_page=6", timeout=7, headers={"Accept": "application/json"})
+            r = await session.get(f"{base}/wp-json/wc/store/v1/products?search={q}&per_page=12", timeout=7, headers={"Accept": "application/json"})
             statuses.append(r.status_code)
             if r.status_code == 200 and r.text.lstrip().startswith("["):
                 _caps_set(domain, "woo")
-                for it in r.json()[:6]:
+                for it in r.json()[:12]:
                     prices = it.get("prices") or {}
                     try:
                         minor = int(prices.get("currency_minor_unit"))
@@ -965,8 +909,10 @@ async def _platform_search_one(session, domain: str, query: str) -> List[Dict[st
             errored = True
             logger.debug(f"[PlatformSearch] {domain} (woo): {type(exc).__name__}: {exc}")
     if cap in (None, "shopify"):
+        if cap is None:
+            await asyncio.sleep(random.uniform(0.8, 1.6))        # a pause between the two probes of one store
         try:
-            r = await session.get(f"{base}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=6", timeout=7, headers={"Accept": "application/json"})
+            r = await session.get(f"{base}/search/suggest.json?q={q}&resources[type]=product&resources[limit]=10", timeout=7, headers={"Accept": "application/json"})
             statuses.append(r.status_code)
             if r.status_code == 200 and r.text.lstrip().startswith("{"):
                 _caps_set(domain, "shopify")
@@ -975,7 +921,7 @@ async def _platform_search_one(session, domain: str, query: str) -> List[Dict[st
                     cart = await session.get(f"{base}/cart.js", timeout=7, headers={"Accept": "application/json"})
                     currency = (cart.json().get("currency") or "").upper() if cart.status_code == 200 and cart.text.lstrip().startswith("{") else ""
                     if re.match(r"^[A-Z]{3}$", currency):
-                        for it in products[:6]:
+                        for it in products[:10]:
                             price = parse_numeric_price(str(it.get("price") or ""))
                             path = it.get("url") or ""
                             if price and price > 0 and path:
@@ -997,7 +943,11 @@ async def _platform_search_one(session, domain: str, query: str) -> List[Dict[st
     return items
 
 
-_GENERIC_SEARCH_PATHS = ("/search?q={q}", "/?s={q}&post_type=product", "/catalogsearch/result/?q={q}", "/search/?q={q}")
+_GENERIC_SEARCH_PATHS = (
+    "/search?q={q}", "/?s={q}&post_type=product", "/catalogsearch/result/?q={q}", "/search/?q={q}", "/search?query={q}", "/search?keywords={q}", "/search?search={q}",
+    "/search.php?search_query={q}", "/index.php?route=product/search&search={q}", "/shop/search?q={q}", "/products?q={q}", "/s?k={q}", "/?s={q}", "/search?text={q}",
+    "/en/search?q={q}", "/catalog/search?q={q}", "/search/{q}",
+)
 _GENERIC_SEARCH_ABSENT: Dict[str, float] = {}
 SWEEP_DEADLINE_SECONDS = 420.0
 # A store with an unknown platform may need the Woo probe, the Shopify probe (+ cart.js) and up to three search pages in a row (~45 s worst case); a store whose
@@ -1018,19 +968,28 @@ def _same_site(host: str, domain: str) -> bool:
     return strip(host) == strip(domain) or strip(host).endswith("." + strip(domain))
 
 
-async def _generic_search_one(session, domain: str, query: str, max_hits: int = 3) -> List[Dict[str, Any]]:
+_SAYS_EMPTY_RE = re.compile(r"(no results|0 results|did not match|didn.t match|nothing (was )?found|no products (found|match)|no items|couldn.t find|could not find|no matches|0 items)", re.I)
+_GENERIC_TEMPLATE_OK: Dict[str, str] = {}     # the search address shape that last gave products for a store (asked first next time)
+
+
+async def _generic_search_one(session, domain: str, query: str, max_hits: int = 24, page_sink: Optional[Callable[[str, str, str], None]] = None) -> List[Dict[str, Any]]:
     """
-    A store that is neither Shopify nor WooCommerce: open its own search page (the one its search box leads to) and keep the product links whose text names this
-    product. No price is guessed from a result card: the product page is opened and read afterwards (discovery verification), so these candidates carry none.
-    Only 404 / 410 on every page tried marks the store as having no search page (6 h); timeouts and other failures do not.
+    A store that is neither Shopify nor WooCommerce: open its own search page (the one its search box leads to) and read the products from it
+    (`search_page_parser.parse_search_page`: structured data, shipped JSON, then result cards read one card at a time), with the price and picture the card shows.
+    The address shapes are tried best-first (the one that worked last time first) and at most five per store. Only 404 / 410 on every page tried marks the store
+    as having no search page (6 h); timeouts and other failures do not. `page_sink(domain, url, html)` receives every page that was read (for offline re-reading).
     """
-    from app.services.store_registry import is_genuine_product_pdp_url, find_store_by_domain
+    from app.scraper.search_page_parser import parse_search_page
+    from app.services.store_registry import find_store_by_domain
     if time.monotonic() - _GENERIC_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
         return []
     cap = store_capability(domain)
     if cap in ("js_only", "walled", "shopify", "woo"):
         return []
     templates = tuple(t for t in _GENERIC_SEARCH_PATHS if "catalogsearch" in t) if cap == "magento" else _GENERIC_SEARCH_PATHS
+    known = _GENERIC_TEMPLATE_OK.get(domain)
+    if known in templates:
+        templates = (known,) + tuple(t for t in templates if t != known)
     meta = find_store_by_domain(domain) or {}
     tries = 0
     reached = False
@@ -1038,8 +997,10 @@ async def _generic_search_one(session, domain: str, query: str, max_hits: int = 
     errored = False
     shell_pages = 0
     for template in templates:
-        if tries >= 3:
+        if tries >= 5:
             break
+        if tries:
+            await asyncio.sleep(random.uniform(0.8, 1.6))        # a pause between two requests to the same store
         tries += 1
         try:
             r = await session.get(f"https://{domain}{template.format(q=urllib.parse.quote_plus(query))}", timeout=8, allow_redirects=True,
@@ -1051,33 +1012,37 @@ async def _generic_search_one(session, domain: str, query: str, max_hits: int = 
         statuses.append(r.status_code)
         if r.status_code != 200 or len(r.text or "") < 2000:
             continue
+        final = urllib.parse.unquote(str(r.url)).casefold()
+        if not any(t in final for t in re.findall(r"\w+", query.casefold())):
+            continue           # the store sent us to its home page (it has no search at this address): not a results page
         reached = True
-        soup = BeautifulSoup(r.text, "lxml")
-        found: Dict[str, Tuple[float, str, Optional[str]]] = {}
-        anchors = soup.select("a[href]")
-        for a in anchors:
-            img = a.find("img")
-            text = (a.get_text(" ", strip=True) or a.get("title") or (img.get("alt") if img else "") or "").strip()
-            if len(text) < 8:
-                continue
-            url = urllib.parse.urljoin(str(r.url), a["href"]).split("#")[0]
-            if not _same_site(urllib.parse.urlparse(url).netloc, domain) or not is_genuine_product_pdp_url(url):
-                continue
-            score, ok = calculate_advanced_title_similarity(query, text)
-            if not ok or score < 0.5:
-                continue
-            src = (img.get("src") or img.get("data-src")) if img else None
-            if url not in found or score > found[url][0]:
-                found[url] = (score, text, urllib.parse.urljoin(url, src) if src else None)
+        if page_sink is not None:
+            try:
+                await asyncio.to_thread(page_sink, domain, str(r.url), r.text)       # disk writes never run on the server's event loop
+            except Exception:
+                logger.debug("page_sink failed", exc_info=True)
+        try:
+            found = await asyncio.wait_for(asyncio.to_thread(parse_search_page, r.text, str(r.url), domain, query, max_hits), 10)   # parsing is CPU work: off the event loop
+        except Exception:
+            found = []
         if found:
+            _GENERIC_TEMPLATE_OK[domain] = template
             _caps_set(domain, "magento" if "catalogsearch" in template else "html")
-            best = sorted(found.items(), key=lambda kv: -kv[1][0])[:max_hits]
+            currency_default = infer_currency_from_domain_or_text(domain, "") or "USD"
             return [{
-                "title": text, "price": None, "currency": infer_currency_from_domain_or_text(domain, "") or "USD", "url": url, "image_url": image,
-                "domain": domain, "store_name": meta.get("name") or domain, "in_stock": True,
-            } for url, (score, text, image) in best]
-        if len(anchors) < 8 and len(soup.find_all("script")) >= 3:
+                "title": it["title"], "price": it.get("price"), "currency": (it.get("currency") or currency_default) if it.get("price") else None, "url": it["url"], "image_url": it.get("image_url"),
+                "domain": domain, "store_name": meta.get("name") or domain, "in_stock": it.get("in_stock"),
+            } for it in found]
+        soup = BeautifulSoup(r.text, "lxml")
+        links = len(soup.select("a[href]"))
+        scripts = len(soup.find_all("script"))
+        if links < 8 and scripts >= 3:
             shell_pages += 1       # a near-empty page driven by script: results are drawn by JavaScript
+        for junk in soup(["script", "style", "noscript"]):
+            junk.extract()
+        text = soup.get_text(" ", strip=True)
+        if (links < 25 or len(text) < 600) and not _SAYS_EMPTY_RE.search(text):
+            _render_hint_set(domain, template)     # a thin page that does not say "no results": a headless browser may see what scripts draw
     if shell_pages and shell_pages == sum(1 for s in statuses if s == 200):
         _caps_set(domain, "js_only")
     elif not reached and not errored and statuses and all(s in (404, 410) for s in statuses):
@@ -1085,6 +1050,57 @@ async def _generic_search_one(session, domain: str, query: str, max_hits: int = 
     elif not reached and not errored and statuses and all(s == 403 for s in statuses):
         _caps_set(domain, "walled")
     return []
+
+
+RENDER_TOOLS = ("edge", "patchright")     # headless, one at a time per slot; never a windowed browser
+RENDER_MAX_STORES = 200
+
+
+async def _render_search_one(domain: str, query: str, max_hits: int, page_sink: Optional[Callable[[str, str, str], None]], timeout: float, base_url: Optional[str] = None) -> Optional[List[Dict[str, Any]]]:
+    """Open the store's own search address in a headless browser, wait for the scripts to draw the results, and read the products from the rendered page.
+    Returns None when no render happened (no browser, low memory, the browser failed or was refused): the plain answer then stands. A list (possibly empty)
+    means the page was rendered and read."""
+    from app.core.config import settings
+    from app.scraper import browser_tools, memory_guard
+    from app.scraper.cascade_helpers import is_challenge_page
+    from app.scraper.search_page_parser import parse_search_page
+    from app.services.store_registry import find_store_by_domain
+    template = _render_hint(domain)
+    if not template or not settings.ENABLE_BROWSER_FALLBACK or not settings.ENABLE_BROWSER_TOOLS or memory_guard.low_memory():
+        return None
+    tools = [t for t in RENDER_TOOLS if t in browser_tools.ADAPTERS and browser_tools.is_available(t)]
+    if not tools:
+        return None
+    url = f"{base_url or 'https://' + domain}{template.format(q=urllib.parse.quote_plus(query))}"      # base_url only for tests against a local page
+    result = None
+    for tool in tools:
+        try:
+            result = await browser_tools.fetch(tool, url, None, is_challenge_page, timeout=max(10.0, timeout - 3.0))
+            break
+        except Exception as exc:
+            logger.debug(f"[RenderSearch] {domain} via {tool}: {type(exc).__name__}")
+    html = getattr(result, "html", None) or ""
+    if len(html) < 2000 or await asyncio.to_thread(is_challenge_page, html):      # a regex over a whole rendered page: off the event loop
+        return None
+    if page_sink is not None:
+        try:
+            await asyncio.to_thread(page_sink, f"{domain}.rendered", getattr(result, "final_url", None) or url, html)
+        except Exception:
+            logger.debug("page_sink failed", exc_info=True)
+    try:
+        found = await asyncio.wait_for(asyncio.to_thread(parse_search_page, html, getattr(result, "final_url", None) or url, domain, query, max_hits), 10)
+    except Exception:
+        found = []
+    meta = find_store_by_domain(domain) or {}
+    currency_default = infer_currency_from_domain_or_text(domain, "") or "USD"
+    return [{
+        "title": it["title"], "price": it.get("price"), "currency": (it.get("currency") or currency_default) if it.get("price") else None, "url": it["url"], "image_url": it.get("image_url"),
+        "domain": domain, "store_name": meta.get("name") or domain, "in_stock": it.get("in_stock"),
+    } for it in found]
+
+
+def _has_dedicated_search(domain: str) -> bool:
+    return domain.startswith("amazon.") or domain in ("walmart.com", "flipkart.com", "newegg.com", "bhphotovideo.com")
 
 
 def _dedicated_search(domain: str, query: str):
@@ -1102,12 +1118,63 @@ def _dedicated_search(domain: str, query: str):
     return None
 
 
+async def _render_pass(query: str, answers: Dict[str, str], results: List[Dict[str, Any]], max_hits: int, page_sink, on_hits, on_store, budget: float, gap: float) -> None:
+    """Second tier, after the plain sweep: the stores that gave nothing although their search page looked like a script-drawn shell are opened in a headless browser,
+    at most two at a time, each within its own `budget` seconds. Script-only stores come first. Nothing here runs when no browser is installed or memory is low."""
+    from app.core.config import settings
+    cands = [d for d, st in answers.items() if st in ("needs_javascript", "no_matching_products") and _render_hint(d)]
+    cands.sort(key=lambda d: (answers[d] != "needs_javascript", d))
+    cands = cands[:RENDER_MAX_STORES]
+    if not cands:
+        return
+    slots = asyncio.Semaphore(max(1, min(2, settings.BROWSER_MAX_CONCURRENT)))
+
+    async def one(domain: str, delay: float) -> None:
+        await asyncio.sleep(delay)
+        async with slots:
+            # the headless pass is optional work: while the machine is busy (the dashboard, the plain sweep) it waits, up to 30 s, instead of competing for the processor
+            from app.scraper.memory_guard import cpu_busy
+            waited = 0.0
+            while cpu_busy() and waited < 30.0:
+                await asyncio.sleep(2.0)
+                waited += 2.0
+            started = time.monotonic()
+            try:
+                hits = await asyncio.wait_for(_render_search_one(domain, query, max_hits, page_sink, budget), budget)
+            except Exception:
+                hits = None
+            if hits is None:
+                return                     # not rendered (no browser, low memory, refused): the plain answer stands
+            if hits:
+                results.extend(hits)
+                if on_hits:
+                    try:
+                        on_hits(domain, hits)
+                    except Exception:
+                        logger.debug("on_hits callback failed", exc_info=True)
+            try:
+                on_store(domain, {"domain": domain, "path": "rendered", "status": "rendered_products" if hits else "rendered_no_matching", "products": len(hits), "seconds": round(time.monotonic() - started, 1), "replaces": answers[domain]})
+            except Exception:
+                logger.debug("on_store callback failed", exc_info=True)
+
+    tasks = [asyncio.ensure_future(one(d, i * max(gap, 0.5))) for i, d in enumerate(cands)]
+    try:
+        await asyncio.wait(tasks)
+    finally:
+        for t in tasks:
+            if not t.done():
+                t.cancel()
+
+
 async def search_platform_stores_live(
     query: str, domains: List[str], concurrency: int = 64, on_progress: Optional[Callable[[Dict[str, Any]], None]] = None, deadline: float = SWEEP_DEADLINE_SECONDS,
     partial_out: Optional[List[Dict[str, Any]]] = None, already_searched: Optional[Set[str]] = None,
+    on_hits: Optional[Callable[[str, List[Dict[str, Any]]], None]] = None, store_budget: Optional[float] = None, start_gap: float = 0.0,
+    generic_hits: int = 3, page_sink: Optional[Callable[[str, str, str], None]] = None, on_store: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+    render: bool = False,
 ) -> List[Dict[str, Any]]:
     """
-    Asks every store in `domains` to search itself, with no store left out. Stores with a dedicated searcher (Amazon sites, Walmart, Flipkart, Newegg, B&H) use it
+    Asks every store in `domains` to search itself, with no store left out. `store_budget` (seconds) replaces the per-store defaults when given (the Search page uses 60); `generic_hits` is how many products a store with only a search page may give (3 for discovery, more for the Search page); `page_sink(domain, url, html)` receives every search page read; `on_store(domain, outcome)` receives one record per store (path, status, seconds, hits). `start_gap` (seconds) spaces the start of one store after another, so the search is slow and gentle on the person's address. Stores with a dedicated searcher (Amazon sites, Walmart, Flipkart, Newegg, B&H) use it
     (Amazon behind its two-at-a-time gate), unless they are in `already_searched` (another source in the same discovery has asked them: they count as swept without
     a second request). WooCommerce and Shopify stores answer through the endpoint their own search box calls (prices are the store's own); every other store is
     asked through its search page. Each finished store is reported through `on_progress` as a `stores_progress` event, so the dashboard shows the real count.
@@ -1121,25 +1188,36 @@ async def search_platform_stores_live(
     done = 0
     answered = 0       # stores that have some kind of search we could use
     skip = {d.lower() for d in (already_searched or ())}
+    answers: Dict[str, str] = {}      # store -> how it answered (the render phase below looks at the ones that gave nothing)
 
     def finish(domain: str, hits: List[Dict[str, Any]], searchable: bool) -> None:
         nonlocal done, answered
         results.extend(hits)
+        if on_hits and hits:
+            try:
+                on_hits(domain, hits)    # each store's products are handed over the moment that store answers
+            except Exception:
+                logger.debug("on_hits callback failed", exc_info=True)
         done += 1
         if hits or searchable:
             answered += 1
         if on_progress:
             on_progress({"type": "stores_progress", "done": done, "total": total, "domain": domain, "hits": len(hits)})
 
-    async def one(session, domain: str):
+    async def one(session, domain: str, delay: float = 0.0):
+        if delay:
+            await asyncio.sleep(delay + random.uniform(0, start_gap / 2))
         if domain.lower() in skip:
             finish(domain, [], True)
             return
         hits: List[Dict[str, Any]] = []
+        started = time.monotonic()
+        path = "dedicated" if _has_dedicated_search(domain) else (store_capability(domain) or "unknown")
+        failure: Optional[str] = None
         try:
             dedicated = _dedicated_search(domain, query)
             if dedicated is not None:
-                hits = list(await asyncio.wait_for(dedicated, _store_budget(domain)) or [])
+                hits = list(await asyncio.wait_for(dedicated, max(store_budget or 0, _store_budget(domain)) if domain.startswith("amazon.") else (store_budget or _store_budget(domain))) or [])      # an Amazon site waits its turn at the two-at-a-time gate inside this time
             else:
                 async with gate:
                     async def ask() -> List[Dict[str, Any]]:
@@ -1151,25 +1229,47 @@ async def search_platform_stores_live(
                             found = await _platform_search_one(session, domain, query)
                         if found or store_capability(domain) in ("shopify", "woo"):
                             return found
-                        if cap in ("html", "magento") or time.monotonic() - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL:
-                            found = await _generic_search_one(session, domain, query)
-                        return found
-                    hits = await asyncio.wait_for(ask(), _store_budget(domain))
+                        return await _generic_search_one(session, domain, query, max_hits=generic_hits, page_sink=page_sink)    # every other store is read through its search page
+                    hits = await asyncio.wait_for(ask(), (store_budget or _store_budget(domain)))
+        except asyncio.TimeoutError:
+            failure = "timeout"
         except Exception as exc:
+            failure = "error"
             logger.debug(f"[Sweep] {domain}: {type(exc).__name__}")
         now = time.monotonic()
-        no_search = (now - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL and now - _GENERIC_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL) \
-            or store_capability(domain) in ("walled", "js_only")
+        cap_now = store_capability(domain)
+        no_search = (now - _PLATFORM_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL and now - _GENERIC_SEARCH_ABSENT.get(domain, -1e9) < _PLATFORM_SEARCH_TTL)             or cap_now in ("walled", "js_only")
+        if on_store is not None:
+            if hits:
+                status = "products"
+            elif failure:
+                status = failure
+            elif cap_now == "walled":
+                status = "blocked"
+            elif cap_now == "js_only":
+                status = "needs_javascript"
+            elif no_search:
+                status = "no_search_page"
+            else:
+                status = "no_matching_products"
+            answers[domain] = status
+            try:
+                on_store(domain, {"domain": domain, "path": path if path != "unknown" else (cap_now or "unknown"), "status": status, "products": len(hits), "seconds": round(time.monotonic() - started, 1)})
+            except Exception:
+                logger.debug("on_store callback failed", exc_info=True)
         finish(domain, hits, not no_search)
 
     async with AsyncSession(impersonate=CHROME_TARGET) as session:
-        tasks = [asyncio.ensure_future(one(session, d)) for d in domains]
+        tasks = [asyncio.ensure_future(one(session, d, i * start_gap)) for i, d in enumerate(domains)]
         try:
             await asyncio.wait(tasks, timeout=deadline)
         finally:
             for t in tasks:
                 if not t.done():
                     t.cancel()
+            flush_store_capabilities()
+        if render and on_store is not None:
+            await _render_pass(query, answers, results, generic_hits, page_sink, on_hits, on_store, store_budget or 60.0, start_gap)
             flush_store_capabilities()
     if on_progress:
         on_progress({"type": "scope", "registered": total, "searchable": answered, "without_search": max(0, total - answered)})

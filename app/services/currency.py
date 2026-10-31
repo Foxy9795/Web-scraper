@@ -111,6 +111,15 @@ CURRENCY_SYMBOLS: Dict[str, str] = {
     "PKR": "Rs",
     "BDT": "৳",
     "NGN": "₦",
+    "CZK": "Kč",
+    "HUF": "Ft",
+    "RON": "lei",
+    "KWD": "KD ",
+    "QAR": "QR ",
+    "ARS": "AR$",
+    "CLP": "CLP ",
+    "COP": "COP ",
+    "UAH": "₴",
 }
 
 
@@ -128,7 +137,7 @@ async def fetch_live_exchange_rates(force: bool = False) -> Dict[str, float]:
 
     urls = [
         "https://open.er-api.com/v6/latest/USD",
-        "https://api.frankfurter.app/latest?from=USD",
+        "https://api.frankfurter.dev/v1/latest?base=USD",
     ]
 
     async with httpx.AsyncClient(timeout=8.0) as client:

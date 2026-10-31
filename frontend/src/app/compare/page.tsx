@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AutoHeight } from "@/components/AutoHeight";
+import { useLiveRefresh } from "@/lib/liveSync";
 import Link from "next/link";
 import { Loader2, Scale, ExternalLink, CheckCircle2, AlertTriangle, XCircle, Search, RefreshCw, Zap } from "lucide-react";
 import { compareStoreLinks, CompareResponse, fetchProducts, fetchProductDetail, ProductItem, ProductDetail } from "@/lib/api";
@@ -39,7 +42,7 @@ function PasteLinksCompare() {
   return (
     <div>
       <p className="text-sm text-zinc-400 max-w-2xl mb-6">
-        Paste the links of what should be the same product at two to six stores. A link you already track uses its stored reading; any other page is read the same verified way as a tracked product. The matcher checks that they really are
+        Paste the links of what should be the same product at two to six stores. A link you already track uses its stored reading; any other page is read from the store when you press Compare (this contacts those stores). The matcher checks that they really are
         the same product, and the cheapest is shown. Nothing is saved.
       </p>
 
@@ -184,6 +187,14 @@ function TrackedCompare() {
     if (selected !== null) fetchProductDetail(selected, currency, true).then(setDetail).catch(() => {});
   }, [selected, currency]);
 
+  // follows changes made anywhere else (tracking, removing, sizes, re-reads) without a reload
+  useLiveRefresh(() => {
+    fetchProducts(currency, undefined, undefined, true)
+      .then((r) => setProducts([...r.products].sort((a, b) => (b.store_count || 0) - (a.store_count || 0))))
+      .catch(() => {});
+    reload();
+  });
+
   useEffect(() => {
     if (selected === null) return;
     let cancelled = false;
@@ -306,7 +317,7 @@ function TrackedCompare() {
                           {l.shipping_cost === null || l.shipping_cost === undefined ? <span className="text-zinc-500 text-xs">not stated</span> : l.shipping_cost === 0 ? "Free" : `${l.native_currency || ""} ${l.shipping_cost.toFixed(2)}`}
                         </td>
                         <td className="px-3 py-3 text-xs">
-                          {l.in_stock ? <span className="text-emerald-400">In stock</span> : l.in_stock === false ? <span className="text-amber-400">{STOCK_LABELS[l.availability_detail ?? ""] ?? "Not available"}</span> : <span className="text-zinc-400">Stock not stated</span>}
+                          {l.in_stock ? <span className="text-emerald-400">In stock</span> : l.in_stock === false ? <span className="text-amber-400">{STOCK_LABELS[l.availability_detail ?? ""] ?? "Out of stock"}</span> : <span className="text-zinc-400">Stock unknown</span>}
                           {l.in_stock === false && l.availability_detail === "third_party_only" && l.other_offer_price ? <div className="text-zinc-400">Third-party from {l.native_currency || ""} {l.other_offer_price.toLocaleString()}</div> : null}
                         </td>
                         <td className="px-5 py-3 text-xs text-zinc-400">
@@ -334,14 +345,27 @@ export default function ComparePage() {
         <Scale className="w-6 h-6 text-accent" />
         <h1 className="text-3xl font-bold tracking-tight text-white">Compare</h1>
       </div>
-      <div className="inline-flex rounded-full border border-white/10 bg-black/30 p-1 mb-6" role="tablist">
+      <div className="relative inline-flex rounded-full border border-[var(--border)] bg-[var(--pill-bg)] p-1 mb-6" role="tablist">
         {([["products", "Product vs product"], ["tracked", "Stores of one product"], ["links", "Paste store links"]] as const).map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`px-4 py-1.5 rounded-full text-xs font-semibold transition ${tab === id ? "bg-white text-black" : "text-zinc-400 hover:text-white"}`}>
-            {label}
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${tab === id ? "text-[var(--pill-active-text)]" : "text-zinc-400 hover:text-white"}`}>
+            {tab === id && <motion.span layoutId="compare-tab-pill" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-full bg-[var(--pill-active-bg)]" />}
+            <span className="relative">{label}</span>
           </button>
         ))}
       </div>
-      {tab === "products" ? <ProductVsProductCompare /> : tab === "tracked" ? <TrackedCompare /> : <PasteLinksCompare />}
+      <AutoHeight swapKey={tab}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div
+            key={tab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          >
+            {tab === "products" ? <ProductVsProductCompare /> : tab === "tracked" ? <TrackedCompare /> : <PasteLinksCompare />}
+          </motion.div>
+        </AnimatePresence>
+      </AutoHeight>
     </div>
   );
 }

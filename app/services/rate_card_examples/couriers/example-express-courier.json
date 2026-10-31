@@ -1,0 +1,13 @@
+{
+  "_README": "EXAMPLE ONLY: placeholder numbers, not a real courier's tariff. Edit with the courier's published rate card, then set source_url and captured_at.",
+  "name": "Example express courier (EDIT ME)",
+  "source_url": null,
+  "captured_at": null,
+  "currency": "USD",
+  "warehouses": [],
+  "fees": {},
+  "services": [
+    {"name": "Express worldwide", "to_countries": ["IN"], "from_countries": ["US", "GB"], "weight_breaks_kg": [0.5, 1, 2, 5, 10], "prices": [45, 58, 80, 140, 240],
+     "currency": "USD", "dim_divisor": 5000, "fuel_pct": 20, "min_days": 3, "max_days": 6}
+  ]
+}

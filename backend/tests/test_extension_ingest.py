@@ -111,7 +111,7 @@ async def test_quick_price_reports_where_the_price_came_from_and_when_a_browser_
     assert body["is_tracked"] is True
     assert body["source_label"] == "your browser"          # this listing only ever came from the user's own browser
     assert body["last_seen_at"]
-    assert body["needs_browser_refresh"] is False          # seen a moment ago: no need to resend the page
+    assert body["needs_browser_refresh"] is True           # owner's rule: opening a TRACKED page reads it (the extension itself throttles to once per 10 minutes per page)
 
 
 GALLERY_PAGE = """<html><head><title>Kenstar Desert Air Cooler 90L | Example Electronics</title>

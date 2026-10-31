@@ -698,7 +698,7 @@ def build_850_store_registry() -> Dict[str, StoreScraperConfig]:
         elif ".au" in domain:
             default_curr = "AUD"
         else:
-            default_curr = "USD"
+            default_curr = infer_currency_from_domain_or_text(domain)      # the store's own country domain knows its currency (.pl -> PLN, .se -> SEK ...)
 
         # Check for specific major override
         override = MAJOR_STORE_OVERRIDES.get(domain, {})

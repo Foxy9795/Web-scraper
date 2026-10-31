@@ -1,0 +1,22 @@
+{
+ "pages": 93,
+ "ours_in_stock": 39,
+ "ours_out_of_stock": 42,
+ "ours_unknown": 12,
+ "wrong_in_stock": 1,
+ "wrong_in_stock_pct": 2.6,
+ "wrong_out_of_stock": 6,
+ "wrong_out_of_stock_pct": 14.3,
+ "confusion_ours_vs_reader": {
+  "in_stock | reader in_stock": 29,
+  "in_stock | reader out_of_stock": 1,
+  "in_stock | reader unknown": 9,
+  "out_of_stock | reader in_stock": 6,
+  "out_of_stock | reader out_of_stock": 36,
+  "unknown | reader in_stock": 2,
+  "unknown | reader out_of_stock": 1,
+  "unknown | reader unknown": 9
+ },
+ "reader": "LLM on text digests of saved pages (frozen labels), not a human",
+ "baseline_written": "..\\docs\\coverage\\stock_regression_baseline.json"
+}

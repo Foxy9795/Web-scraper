@@ -858,6 +858,34 @@ CANONICAL_STORES: List[Dict[str, Any]] = [
     {"name": "Culture Kings", "domain": "culturekings.com", "slug": "culture-kings-culturekings-com", "country": CountryCode.GLOBAL, "tier": StoreTier.TIER_B},
 ]
 
+# The stores added after the first 850 (researched candidates, DNS-checked: scripts/validate_store_candidates.py -> scripts/build_extra_stores.py) live in a data file so this
+# module stays readable. Same shape as the entries above; `category` is the research hint for the vertical classifier.
+def _load_extra_stores() -> List[Dict[str, Any]]:
+    import json
+    import os
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra_stores.json")
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            rows = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    have = {s["domain"] for s in CANONICAL_STORES}
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        d = str(r.get("domain", "")).strip().lower()
+        if not d or d in have:
+            continue
+        have.add(d)
+        country = {"IN": CountryCode.IN, "US": CountryCode.US}.get(str(r.get("country", "")).upper(), CountryCode.GLOBAL)
+        out.append({"name": r.get("name") or d, "domain": d, "slug": r.get("slug") or d.replace(".", "-"), "country": country, "tier": StoreTier.TIER_B,
+                    "market": str(r.get("country", "")).upper() or None, "category": r.get("category"), "kind": r.get("kind")})
+    return out
+
+
+CANONICAL_STORES.extend(_load_extra_stores())
+
 # Map domain to canonical store definition
 _DOMAIN_INDEX: Dict[str, Dict[str, Any]] = {
     store["domain"]: store for store in CANONICAL_STORES
@@ -943,6 +971,14 @@ def classify_store_vertical(store: Dict[str, Any]) -> StoreVertical:
     d = (store.get("domain") or "").lower()
     n = (store.get("name") or "").lower()
     dn = f"{d} {n}"
+
+    hint = {
+        "electronics": StoreVertical.ELECTRONICS_COMPUTING, "fashion": StoreVertical.APPAREL_FOOTWEAR_SPORTS, "sports": StoreVertical.APPAREL_FOOTWEAR_SPORTS,
+        "home": StoreVertical.HOME_KITCHEN_APPLIANCES, "beauty": StoreVertical.BEAUTY_HEALTH, "health": StoreVertical.BEAUTY_HEALTH,
+        "grocery": StoreVertical.HYPERMARKET, "general": StoreVertical.HYPERMARKET, "auto": StoreVertical.AUTO_PARTS, "toys": StoreVertical.GAMING_ENTERTAINMENT,
+    }.get(str(store.get("category") or "").lower())      # the research hint of the stores added after the first 850
+    if hint is not None:
+        return hint
 
     if any(k in d for k in [
         "amazon.", "walmart.com", "target.com", "costco.", "samsclub.com", "bjs.com", "ebay.",
@@ -1232,6 +1268,11 @@ _STORE_PDP_RULES = tuple((re.compile(h), re.compile(p)) for h, p in (
     (r"(?:^|\.)barnesandnoble\.com$", r"^/w/"),
     (r"(?:^|\.)sangeethamobiles\.com$", r"/product-details/"),
     (r"(?:^|\.)poorvika\.com$", r"/p$|/p/"),
+    (r"(?:^|\.)(?:bedbathandbeyond|overstock)\.com$", r"/\d+/product\.html"),
+    (r"(?:^|\.)alza\.(?:cz|sk|de|at|hu|ro|co\.uk)$", r"-d\d+\.htm"),
+    (r"(?:^|\.)dsw\.com$", r"/product/[^/]+/\d+"),
+    (r"(?:^|\.)bergdorfgoodman\.com$", r"/p/.*-prod\d+"),
+    (r"(?:^|\.)mall\.cz$", r"-\d{8,}"),
 ))
 
 

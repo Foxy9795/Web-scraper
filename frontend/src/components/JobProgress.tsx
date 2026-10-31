@@ -2,8 +2,9 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Search, ShoppingBag, Sparkles, Store, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ShoppingBag, Sparkles, Store, X } from "lucide-react";
 import type { JobEvent, ScrapeJob } from "@/lib/api";
+import { ThinkingGlyph, ThinkingLine } from "@/components/Thinking";
 
 interface JobProgressProps {
   kind: "rescrape" | "discover";
@@ -33,6 +34,9 @@ const TIPS = [
   "Prices are read on each store's own page, in the store's own currency, then converted with live exchange rates.",
 ];
 
+const SEARCH_VERBS = ["Combing the shelves", "Asking the stores", "Reading search pages", "Matching products", "Comparing prices", "Sorting the finds"];
+const REREAD_VERBS = ["Reading the pages", "Checking prices", "Looking at stock", "Comparing readings"];
+
 function useElapsed(startedAt: string | undefined, running: boolean, finishedAt: string | null | undefined): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -61,23 +65,24 @@ function SmoothHeight({ children, animate, className = "" }: { children: React.R
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
-  const prev = useRef(0);
+  const animateRef = useRef(animate);
+  useLayoutEffect(() => {
+    animateRef.current = animate;
+  }, [animate]);
   useLayoutEffect(() => {
     const el = inner.current;
     if (!el || typeof ResizeObserver === "undefined") return;
     setHeight(el.offsetHeight);
     const raf = requestAnimationFrame(() => setReady(true));
-    const ro = new ResizeObserver(() => setHeight(el.offsetHeight));
+    // while a job runs the card may only grow: lines that fade in and out must never pull the page below it up and down
+    const ro = new ResizeObserver(() => setHeight((prev) => (animateRef.current ? el.offsetHeight : Math.max(prev ?? 0, el.offsetHeight))));
     ro.observe(el);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
   }, []);
-  const opening = prev.current === 0;
-  useEffect(() => {
-    prev.current = height ?? 1;
-  }, [height]);
+  const opening = !ready;   // the slide-in happens only before the first measured frame
   return (
     <div className={className} style={{ height: height ?? "auto", overflow: "hidden", transition: ready && (animate || opening) ? "height 260ms ease" : "none" }}>
       <div ref={inner} style={{ display: "flow-root" }}>{children}</div>
@@ -99,7 +104,7 @@ function Ring({ percent, done }: { percent: number; done: boolean }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="text-xl font-black tabular-nums">{Math.round(percent)}</span>
-        <span className="text-[10px] font-semibold opacity-70 mt-0.5">percent</span>
+        <span className="text-[11px] font-semibold opacity-70 mt-0.5">percent</span>
       </div>
     </div>
   );
@@ -109,6 +114,13 @@ function Ring({ percent, done }: { percent: number; done: boolean }) {
 export function JobProgress({ kind, job, events, running, finishedWhileAway, error, accentText, accentBorder, onCancel, onDismiss }: JobProgressProps) {
   const elapsed = useElapsed(job?.started_at, running, job?.finished_at);
   const [tip, setTip] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);   // hidden to a slim bar while the search keeps running
+  const [toggling, setToggling] = useState(false);       // true while the card changes between the slim bar and the full panel, so its height eases both ways
+  const toggle = (next: boolean) => {
+    setToggling(true);
+    setCollapsed(next);
+    window.setTimeout(() => setToggling(false), 420);
+  };
 
   // A finished re-read closes itself: it is a confirmation, not a report to keep. One that had problems stays a little longer so the link can be used.
   const autoClose = !running && job?.status === "done" && (kind === "rescrape" || finishedWhileAway);
@@ -140,7 +152,7 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
     const scope = events.filter((e) => e.type === "scope").pop();
     const progress = events.filter((e) => e.type === "stores_progress");
     const lastProgress = progress[progress.length - 1];
-    const recentStores = progress.slice(-6).reverse();
+    const recentStores = progress.slice(-4).reverse();
     return { searching, searched, stillSearching, found, rejected, candidates, verifying, total, storesDone, scope, lastProgress, recentStores, marketPhase };
   }, [events]);
 
@@ -179,10 +191,20 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
   else if (kind === "rescrape") headline = `Done: ${storesDone.filter((e) => !str(e.error)).length} of ${storesDone.length} stores read.`;
   else headline = found.length ? (added.length ? `Done: ${added.length} new store${added.length === 1 ? "" : "s"} added${updated.length ? `, ${updated.length} already tracked store${updated.length === 1 ? "" : "s"} refreshed` : ""}.` : `Done: nothing new. ${updated.length} already tracked store${updated.length === 1 ? "" : "s"} refreshed.`) : rejected.size > 0 ? `Done: nothing added. ${rejected.size} store${rejected.size === 1 ? "" : "s"} looked at, each with its reason below.` : "Done: no other store with this exact product was found.";
 
+  const showBar = running && collapsed;
+  const detailText = kind === "discover" ? `${clock(elapsed)} · ${storesAsked.toLocaleString()}${storesOf ? ` of ${storesOf.toLocaleString()}` : ""} stores${found.length ? ` · ${found.length} match${found.length === 1 ? "" : "es"}` : ""}` : `${clock(elapsed)}${total ? ` · ${storesDone.length} of ${total}` : ""}`;
+
   return (
-    <SmoothHeight animate={!running}>
-      {hasContent ? (
-      <div className={`apple-glass rounded-2xl mb-4 border ${accentBorder}`}>
+    <SmoothHeight animate={!running || toggling}>
+      {showBar ? (
+        <motion.div key="bar" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className={`apple-glass mb-4 flex items-center gap-3 rounded-2xl border px-4 py-2.5 ${accentBorder}`} role="status" aria-live="polite">
+          <ThinkingGlyph className="text-base text-amber-500" />
+          <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${accentText}`}>{kind === "discover" ? `Searching: ${storesAsked.toLocaleString()}${storesOf ? ` / ${storesOf.toLocaleString()}` : ""} stores` : headline} · {Math.round(percent)}%</span>
+          <button type="button" onClick={() => toggle(false)} className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs text-zinc-300 hover:text-white">Show</button>
+          <button type="button" onClick={onCancel} className="shrink-0 rounded-full border border-white/15 px-3 py-1.5 text-xs text-zinc-300 hover:text-white">Stop</button>
+        </motion.div>
+      ) : hasContent ? (
+      <motion.div key="full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.05 }} className={`apple-glass rounded-2xl mb-4 border ${accentBorder}`}>
       <div className="p-4 sm:p-5">
       <div className="flex items-start gap-4">
         <div className={accentText}>
@@ -190,28 +212,32 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
-            <p role="status" aria-live="polite" className={`text-sm sm:text-base font-semibold ${accentText}`}>{headline}</p>
+            <p role="status" aria-live="polite" className={`text-sm sm:text-base font-semibold min-h-[2.75rem] sm:min-h-[1.5rem] ${accentText}`}>{headline}</p>
             {running ? (
-              <button type="button" onClick={onCancel} className="text-xs px-3.5 py-2 rounded-full border border-white/15 text-zinc-300 hover:text-white shrink-0">Stop</button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => toggle(true)} aria-label="Hide this panel; the search keeps running" className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-2 text-xs text-zinc-300 hover:text-white">Hide <ChevronDown className="h-3 w-3" aria-hidden="true" /></button>
+                <button type="button" onClick={onCancel} className="rounded-full border border-white/15 px-3.5 py-2 text-xs text-zinc-300 hover:text-white">Stop</button>
+              </div>
             ) : (
               <button type="button" aria-label="Close this progress message" onClick={onDismiss} className="p-2.5 -m-1 rounded-full text-zinc-500 hover:text-white shrink-0"><X className="w-4 h-4" /></button>
             )}
           </div>
+          {running && <ThinkingLine className="mt-1 text-zinc-200" verbs={kind === "discover" ? SEARCH_VERBS : REREAD_VERBS} detail={detailText} />}
           {finishedWhileAway && !running && <p className="text-[11px] text-zinc-400 mt-0.5">This finished while you were away.</p>}
 
           {/* counters */}
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2">
               <div className="text-lg font-black tabular-nums text-white">{storesAsked.toLocaleString()}{storesOf ? <span className="text-xs font-semibold text-zinc-400"> / {storesOf.toLocaleString()}</span> : null}</div>
-              <div className="text-[10px] uppercase tracking-wider text-zinc-400">{kind === "discover" ? "stores searched" : "stores read"}</div>
+              <div className="text-[11px] uppercase tracking-wider text-zinc-400">{kind === "discover" ? "stores searched" : "stores read"}</div>
             </div>
             <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2">
               <div className="text-lg font-black tabular-nums text-white">{kind === "discover" ? candidates.filter((e) => !rejected.has(str(e.domain))).length + found.length : storesDone.filter((e) => !str(e.error)).length}</div>
-              <div className="text-[10px] uppercase tracking-wider text-zinc-400">{kind === "discover" ? "possible matches" : "prices updated"}</div>
+              <div className="text-[11px] uppercase tracking-wider text-zinc-400">{kind === "discover" ? "possible matches" : "prices updated"}</div>
             </div>
             <div className="rounded-xl bg-white/[0.05] border border-white/10 py-2">
               <div className="text-lg font-black tabular-nums text-white">{clock(elapsed)}</div>
-              <div className="text-[10px] uppercase tracking-wider text-zinc-400">elapsed</div>
+              <div className="text-[11px] uppercase tracking-wider text-zinc-400">elapsed</div>
             </div>
           </div>
           {kind === "discover" && scope && num(scope.without_search) ? (
@@ -220,32 +246,35 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
 
           {/* the stores read just now */}
           {running && kind === "discover" && (
-            <ul className="mt-3 space-y-1 min-h-[8.5rem]" aria-label="Stores just read">
-              <AnimatePresence initial={false}>
+            <ul className="relative mt-3 h-[6.75rem] overflow-hidden" aria-label="Stores just read">
+              <AnimatePresence initial={false} mode="popLayout">
                 {recentStores.map((e, i) => (
-                  <motion.li key={`${str(e.domain)}-${e.seq}`} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1 - i * 0.14, x: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-xs text-zinc-300">
-                    <Store className="w-3.5 h-3.5 text-zinc-500" />
-                    <span className="font-mono truncate">{str(e.domain)}</span>
-                    {(num(e.hits) ?? 0) > 0 ? <span className="text-emerald-500 font-semibold">{num(e.hits)} hit{num(e.hits) === 1 ? "" : "s"}</span> : <span className="text-zinc-500">read</span>}
+                  <motion.li
+                    key={`${str(e.domain)}-${e.seq}`}
+                    layout
+                    initial={{ opacity: 0, y: -26 }}
+                    animate={{ opacity: 1 - i * 0.18, y: 0 }}
+                    exit={{ opacity: 0, y: 26 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                    className="flex h-[1.625rem] items-center gap-2 text-xs text-zinc-300"
+                  >
+                    <Store className="h-3.5 w-3.5 text-zinc-500" />
+                    <span className="truncate font-mono">{str(e.domain)}</span>
+                    {(num(e.hits) ?? 0) > 0 ? <span className="font-semibold text-emerald-500">{num(e.hits)} hit{num(e.hits) === 1 ? "" : "s"}</span> : <span className="text-zinc-500">read</span>}
                   </motion.li>
                 ))}
               </AnimatePresence>
             </ul>
           )}
 
-          <ul className={`mt-3 space-y-1.5 ${kind === "discover" ? `overflow-y-auto pr-1 overscroll-contain ${running ? "h-56" : "max-h-64"}` : ""}`} style={{ scrollbarWidth: "thin" }}>
+          <ul className={`mt-3 space-y-1.5 ${kind === "discover" ? `overflow-y-auto pr-1 overscroll-contain ${running ? "max-h-24" : "max-h-64"}` : running ? "max-h-56 overflow-y-auto overscroll-contain" : ""}`} style={{ scrollbarWidth: "thin" }}>
             <AnimatePresence initial={false}>
-              {kind === "discover" && running && stillSearching.slice(0, 3).map((s) => (
-                <motion.li key={`s-${s}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-xs text-zinc-400">
-                  <Search className="w-3.5 h-3.5 animate-pulse" /> Searching {s}...
-                </motion.li>
-              ))}
               {kind === "discover" && verifying && running && (
                 <motion.li key="verifying" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-xs text-zinc-400">
                   <Spin className="w-3.5 h-3.5" /> Opening {num(verifying.count)} product page{num(verifying.count) === 1 ? "" : "s"} to check price and model...
                 </motion.li>
               )}
-              {kind === "discover" && candidates.map((e) => {
+              {kind === "discover" && (running ? candidates.slice(-1) : candidates).map((e) => {
                 const why = rejected.get(str(e.domain));
                 return (
                   <motion.li key={`c-${e.seq}`} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="flex items-start gap-2 text-xs text-zinc-400">
@@ -288,11 +317,13 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
           </ul>
 
           {running && (
-            <AnimatePresence mode="wait">
-              <motion.p key={tip} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-3 flex items-start gap-1.5 text-[11px] text-zinc-500 min-h-[2.25rem]">
-                <Sparkles className="w-3 h-3 mt-0.5 shrink-0 text-amber-500" />{TIPS[tip]}
-              </motion.p>
-            </AnimatePresence>
+            <div className="relative mt-3 h-8 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p key={tip} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute inset-0 flex items-start gap-1.5 text-[11px] text-zinc-500">
+                  <Sparkles className="w-3 h-3 mt-0.5 shrink-0 text-amber-500" />{TIPS[tip]}
+                </motion.p>
+              </AnimatePresence>
+            </div>
           )}
 
           {!running && kind === "discover" && telemetry && (
@@ -304,7 +335,7 @@ export function JobProgress({ kind, job, events, running, finishedWhileAway, err
         </div>
       </div>
       </div>
-      </div>
+      </motion.div>
       ) : null}
     </SmoothHeight>
   );

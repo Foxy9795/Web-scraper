@@ -1,13 +1,8 @@
 export const API_BASE =
-
   process.env.NEXT_PUBLIC_API_URL ||
-
   process.env.NEXT_PUBLIC_API_BASE_URL ||
-
   (typeof window !== "undefined"
-
     ? `${window.location.origin}/api/v1`
-
     : "http://127.0.0.1:8010/api/v1");
 
 
@@ -138,7 +133,7 @@ export interface ProductItem {
 
   deal_rating: string;
 
-  discount_percent: number;
+  discount_percent: number | null;
 
   is_lowest_in_90_days: boolean;
 
@@ -159,6 +154,9 @@ export interface MarketFacts {
   delivery_cost?: number | null;
   delivery_text?: string | null;
   ships_to_country?: boolean | null;
+  delivery_min_days?: number | null;
+  rule_v?: number | null;
+  delivery_max_days?: number | null;
   observed_at?: string | null;
   postal?: string | null;
   unavailable?: boolean;
@@ -199,7 +197,7 @@ export interface StoreListing {
 
   converted_formatted?: string;
 
-  discount_percent?: number;
+  discount_percent?: number | null;
 
   display_currency: string;
 
@@ -296,6 +294,9 @@ export interface StoreListing {
   variant_label?: string | null;
 
   variant_note?: string | null;
+  /** the sizes the store page offered (read in the owner's browser) and the size this listing is tracked at */
+  size_options?: string[];
+  pinned_size?: string | null;
 
   /** The listing's own picture when the store gave one (falls back to the product image) */
 
@@ -724,12 +725,21 @@ async function cachedFetch<T>(key: string, fetcher: () => Promise<T>, forceRefre
 
 
   // Fetch fresh data
-
-  const fresh = await fetcher();
-
-  memoryCache.set(key, { data: fresh, timestamp: Date.now() });
-
-  return fresh;
+  try {
+    const fresh = await fetcher();
+    memoryCache.set(key, { data: fresh, timestamp: Date.now() });
+    if (typeof window !== "undefined" && (key.startsWith("products_") || key.startsWith("product_"))) {
+      try {
+        window.sessionStorage.setItem(key, JSON.stringify(fresh));
+      } catch {}
+    }
+    return fresh;
+  } catch (fetchErr) {
+    if (cached?.data) {
+      return cached.data;
+    }
+    throw fetchErr;
+  }
 
 }
 
@@ -758,21 +768,26 @@ export function invalidateCache(keyPrefix?: string) {
 
 
 export function peekCachedProducts(
-
   currency = "USD",
-
   query = "",
-
   category = ""
-
 ): { products: ProductItem[]; count: number } | undefined {
-
   const cacheKey = `products_${currency}_${query}_${category}`;
-
   const entry = memoryCache.get(cacheKey);
-
-  return entry ? entry.data : undefined;
-
+  if (entry) return entry.data;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.sessionStorage.getItem(cacheKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && Array.isArray(parsed.products) && parsed.products.length > 0) {
+          memoryCache.set(cacheKey, { data: parsed, timestamp: Date.now() });
+          return parsed;
+        }
+      }
+    } catch {}
+  }
+  return undefined;
 }
 
 
@@ -805,9 +820,26 @@ export const fetchProducts = async (
 
 
 
-      const res = await fetch(`${API_BASE}/products/?${params.toString()}`);
+      const url = `${API_BASE}/products/?${params.toString()}`;
+      let res: Response;
+      try {
+        res = await fetch(url);
+      } catch {
+        // Transient network hiccup or backend reload: retry once after 350ms
+        await new Promise((r) => setTimeout(r, 350));
+        res = await fetch(url);
+      }
 
-      if (!res.ok) throw new Error("Failed to fetch products");
+      if (!res.ok) {
+        // If origin rewrite failed (e.g. Next dev server proxy hiccup), try direct backend fallback
+        if (typeof window !== "undefined" && API_BASE.includes(window.location.origin)) {
+          try {
+            const fallbackRes = await fetch(`http://127.0.0.1:8010/api/v1/products/?${params.toString()}`);
+            if (fallbackRes.ok) return fallbackRes.json();
+          } catch {}
+        }
+        throw new Error(`Failed to fetch products: ${res.status}`);
+      }
 
       return res.json();
 
@@ -820,6 +852,25 @@ export const fetchProducts = async (
 };
 
 
+
+/** The product detail already fetched (for example when the pointer reached its card), or null: lets the page open with its data instead of a spinner. */
+export const peekProductDetail = (id: number, currency = "USD"): ProductDetail | null => {
+  const hit = memoryCache.get(`product_${id}_${currency}`);
+  if (hit && Date.now() - hit.timestamp < CACHE_TTL_MS) return hit.data as ProductDetail;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.sessionStorage.getItem(`product_${id}_${currency}`);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && parsed.id === id) {
+          memoryCache.set(`product_${id}_${currency}`, { data: parsed, timestamp: Date.now() });
+          return parsed as ProductDetail;
+        }
+      }
+    } catch {}
+  }
+  return null;
+};
 
 export const fetchProductDetail = async (
 
@@ -1015,6 +1066,17 @@ export interface NewArrival {
 
   reason?: string;
 
+  /** One of the interest categories (see /discover/new-arrivals `categories`), only when the store's own product type, tags or title name one. */
+  category?: string | null;
+  category_label?: string | null;
+  /** The store's own rating, only when its data states reviews (WooCommerce does; Shopify catalogs carry none). */
+  rating?: number | null;
+  review_count?: number | null;
+  last_seen?: string | null;
+  /** [timestamp, price] pairs we recorded for this product (oldest first). */
+  history?: [string, number][];
+
+
 }
 
 
@@ -1030,6 +1092,9 @@ export interface ArrivalsSweepStatus {
   products_saved: number;
 
   last_tick?: string | null;
+  stores_with_page?: number;
+  stores_walled?: number;
+  stores_without_list?: number;
 
 }
 
@@ -1037,16 +1102,32 @@ export interface ArrivalsSweepStatus {
 
 /** The six best untracked products from the always-on sweep of all registered stores' own catalogs (saved on the server, so this is instant). */
 
-export const fetchNewArrivals = async (limit = 6): Promise<{ items: NewArrival[]; count: number; sweep?: ArrivalsSweepStatus }> => {
+export interface ArrivalCategory {
+  id: string;
+  label: string;
+}
 
-  const params = new URLSearchParams({ limit: String(Math.min(limit, 6)) });
-
+export const fetchNewArrivals = async (limit = 6, interests: string[] = []): Promise<{ items: NewArrival[]; recent?: NewArrival[]; count: number; sweep?: ArrivalsSweepStatus; categories?: ArrivalCategory[] }> => {
+  const params = new URLSearchParams({ limit: String(Math.min(limit, 24)) });
+  if (interests.length) params.set("interests", interests.join(","));
   const res = await fetch(`${API_BASE}/discover/new-arrivals?${params.toString()}`, { headers: { ...getAuthHeaders() } });
-
   if (!res.ok) throw new Error("Could not load new arrivals");
-
   return res.json();
+};
 
+/** The New arrivals categories the person chose: null = never asked, [] = asked and chose none. */
+export const fetchInterests = async (): Promise<string[] | null> => {
+  const res = await fetch(`${API_BASE}/settings`, { headers: { ...getAuthHeaders() }, cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load your settings");
+  const data = await res.json();
+  return Array.isArray(data.interests) ? data.interests : null;
+};
+
+export const saveInterests = async (interests: string[]): Promise<string[]> => {
+  const res = await fetch(`${API_BASE}/settings`, { method: "PATCH", headers: { "Content-Type": "application/json", ...getAuthHeaders() }, body: JSON.stringify({ interests }) });
+  if (!res.ok) throw new Error("Could not save your interests");
+  const data = await res.json();
+  return Array.isArray(data.interests) ? data.interests : [];
 };
 
 
@@ -1326,52 +1407,6 @@ export const api = {
   liveSearch: liveCrossStoreSearch,
 
   rescrape: triggerProductRescrape,
-
-  addToWishlist: async (productId: number, targetPrice?: number) => {
-
-    const res = await fetch(`${API_BASE}/wishlist`, {
-
-      method: "POST",
-
-      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-
-      body: JSON.stringify({ product_id: productId, target_price: targetPrice }),
-
-    });
-
-    if (!res.ok) {
-
-      const err = await res.json().catch(() => ({}));
-
-      throw new Error(err.detail || "Failed to add product to wishlist");
-
-    }
-
-    return res.json();
-
-  },
-
-  removeFromWishlist: async (productId: number) => {
-
-    const res = await fetch(`${API_BASE}/wishlist/${productId}`, {
-
-      method: "DELETE",
-
-      headers: getAuthHeaders(),
-
-    });
-
-    if (!res.ok) {
-
-      const err = await res.json().catch(() => ({}));
-
-      throw new Error(err.detail || "Failed to remove product from wishlist");
-
-    }
-
-    return res.json();
-
-  },
 
   search: async (q: string, category?: string, live?: boolean) => {
 
@@ -3193,7 +3228,10 @@ export async function updateDigestPreferences(frequency: "instant" | "daily" | "
 
   });
 
-  if (!res.ok) throw new Error("Failed to update digest cadence");
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(res.status === 429 ? "Too many changes in a row, wait a minute and try again." : (typeof body?.detail === "string" ? body.detail : `Could not save (error ${res.status})`));
+  }
 
   return res.json();
 
@@ -3221,7 +3259,10 @@ export async function triggerSendDigestNow(): Promise<{
 
   });
 
-  if (!res.ok) throw new Error("Failed to trigger immediate digest dispatch");
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(res.status === 429 ? "Too many requests, wait a minute and try again." : (typeof body?.detail === "string" ? body.detail : `Could not send (error ${res.status})`));
+  }
 
   return res.json();
 
@@ -3958,82 +3999,6 @@ export type ShippingProfileInput = Omit<ShippingProfile, "id">;
 
 
 
-export interface LandedOption {
-
-  condition?: string | null;
-
-  condition_grade?: string | null;
-
-  listing_id: number;
-
-  store_name: string;
-
-  store_country: string | null;
-
-  url: string;
-
-  price: number;
-
-  currency: string;
-
-  in_stock: boolean;
-
-  store_shipping: number | null;
-
-  store_shipping_stated: boolean;
-
-  route: string;
-
-  profile: { id: number; name: string; kind: string; rates_url?: string | null } | null;
-
-  fee: { currency: string; parts: { what: string; amount: number }[]; total: number | null; missing: string[] } | null;
-
-  total: number | null;
-
-  /** Why `total` is null: each part that is not known. */
-
-  total_missing?: string[];
-
-  /** true for rows built from the built-in estimate (courier or forwarder fee, customs duty, taxes): not a store figure. */
-
-  estimated?: boolean;
-
-  total_partial?: boolean;
-  /** the store's own quote for the address was used (not a figure on its page for nobody in particular) */
-  from_market?: boolean;
-  stock_stated?: boolean;
-  shipping_basis?: string | null;
-
-  native_price?: number | null;
-
-  native_currency?: string | null;
-
-  components?: { what: string; amount: number; estimated: boolean }[];
-
-  note: string;
-
-}
-
-export interface LandedResponse {
-  /** the backend is still reading some stores' shipping for this address; ask again in a few seconds */
-  refreshing?: boolean;
-
-  product_id: number;
-
-  address: SavedAddress | null;
-
-  weight_kg: number | null;
-
-  options: LandedOption[];
-
-  profiles: ShippingProfile[];
-
-  disclaimer: string;
-
-}
-
-
-
 async function jsonOrThrow<T>(res: Response, fallback: string): Promise<T> {
 
   if (!res.ok) {
@@ -4091,20 +4056,6 @@ export const updateShippingProfile = async (id: number, p: ShippingProfileInput)
 export const deleteShippingProfile = async (id: number): Promise<void> =>
 
   jsonOrThrow(await fetch(`${API_BASE}/shipping/profiles/${id}`, { method: "DELETE", headers: getAuthHeaders() }), "Could not delete the shipping profile");
-
-
-
-export const fetchLandedOptions = async (productId: number, addressId?: number | null, weightKg?: number | null): Promise<LandedResponse> => {
-
-  const params = new URLSearchParams({ product_id: String(productId) });
-
-  if (addressId) params.set("address_id", String(addressId));
-
-  if (weightKg) params.set("weight_kg", String(weightKg));
-
-  return jsonOrThrow(await fetch(`${API_BASE}/shipping/landed?${params.toString()}`, { headers: getAuthHeaders(), cache: "no-store" }), "Could not work out the options");
-
-};
 
 
 
@@ -4290,3 +4241,4 @@ export const fetchStoredInsights = async (productId: number, currency: string): 
 /** URL of the downloadable price-match dossier (markdown) built from the stored listings. */
 export const priceMatchDossierUrl = (productId: number, currency: string): string =>
   `${API_BASE}/insights/product/${productId}/price-match?format=markdown&currency=${encodeURIComponent(currency)}`;
+

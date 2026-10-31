@@ -151,6 +151,10 @@ class ScrapedData:
     delivery_max_days: Optional[int] = None
 
     other_offer_price: Optional[float] = None   # a third-party seller's offer when the store itself has no buy box; never the listing's price
+    # Where the page was rendered for (scraper/ship_signals.py). `ships_to_location`: False = the page says it cannot be delivered to `location_used`; None = unknown
+    # (never defaulted to True). It is NOT a stock fact: a can't-ship notice leaves stock unknown instead of marking the item out of stock.
+    ships_to_location: Optional[bool] = None
+    location_used: Optional[str] = None
 
 
 
@@ -245,6 +249,8 @@ class ScrapedData:
             "in_stock_known": self.in_stock_known,
 
             "stock_status": self.stock_status,
+            "ships_to_location": self.ships_to_location,
+            "location_used": self.location_used,
 
             "selector_status": self.selector_status,
 
@@ -354,6 +360,7 @@ class BaseStoreParser:
 
 
 
+        self._html = html
         soup = BeautifulSoup(html, "lxml")
 
         data = ScrapedData()
@@ -424,31 +431,49 @@ class BaseStoreParser:
 
         )
 
+        # An Amazon "cannot be shipped to your selected delivery location" / "no featured offers" notice is about the place the request came from,
+
+        # not about stock: record it as ships_to_location and leave stock unknown unless the same block also says the item is unavailable.
+
+        from app.scraper.ship_signals import location_notice_state, location_used_from_soup
+
+        _ships, _no_offer = location_notice_state(soup)
+
+        if _ships is False:
+
+            data.ships_to_location = False
+
+        if (_ships is False or _no_offer) and not data.location_used:
+
+            data.location_used = location_used_from_soup(soup)
+
+        if buybox_oos and (_ships is False or _no_offer) and not re.search(
+
+                r"currently unavailable|out of stock|back in stock|sold out|nicht verf", buybox_oos.get_text(" ", strip=True), re.I):
+
+            buybox_oos = None
+
         if buybox_oos:
 
             data.in_stock = False
 
-            data.stock_status = "out_of_stock"
-
         else:
 
-            from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, NOT_YET_PHRASES
+            from app.scraper.stock_signals import page_says_unavailable, NOT_YET_PHRASES
 
-            if page_says_not_yet_available(soup) or page_says_unavailable(soup, NOT_YET_PHRASES):
+            # Store-specific wording is unambiguous; the generic "out of stock / sold out / notify me" wording also appears for other variants and in related-product
+            # blocks, so it is only believed when the markup (JSON-LD / microdata) did not already state that this product is in stock.
+            explicit_in_stock = data.in_stock_known and data.in_stock
+            if page_says_unavailable(soup, (
+                "sorry, this item is out of stock",
+                "this product is currently unavailable",
+                "we don't know when or if this item will be back in stock",
+                "currently out of stock online",
+            )) or (not explicit_in_stock and page_says_unavailable(soup, NOT_YET_PHRASES)):
 
                 data.in_stock = False
 
-                data.stock_status = "out_of_stock"
-
-
-
         # When out of stock, preserve the displayed catalog price so users know what the retailer charges
-
-        if not data.in_stock and not getattr(data, "stock_status", None):
-
-            data.stock_status = "out_of_stock"
-
-
 
         # Clean title & Reject 404 / Error Page titles
 
@@ -680,7 +705,7 @@ class BaseStoreParser:
                                     break
                         if (vat_inc is False or str(vat_inc).lower() == "false") and p and p > 0:
                             from app.scraper.vat_resolver import resolve_gross_price
-                            gross_p = resolve_gross_price(p, html, self.domain, data.currency)
+                            gross_p = resolve_gross_price(p, getattr(self, "_html", "") or "", self.domain, data.currency)
                             if gross_p and gross_p > p:
                                 p = gross_p
 

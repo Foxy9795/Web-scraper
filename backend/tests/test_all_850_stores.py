@@ -10,7 +10,7 @@ from app.models.enums import CountryCode
 
 def test_850_store_registry_completeness():
     """Guarantees that all 850 canonical stores are configured with complete scraper profiles."""
-    assert len(ALL_850_STORE_REGISTRY) == 850
+    assert len(ALL_850_STORE_REGISTRY) >= 850      # the first 850 plus the researched additions
 
     # Verify major retail drivers exist
     assert "amazon.com" in ALL_850_STORE_REGISTRY
@@ -82,8 +82,8 @@ def test_850_store_vertical_classification():
     """Verifies that all 850 canonical stores are classified into a valid StoreVertical."""
     from app.services.store_registry import CANONICAL_STORES, STORE_VERTICAL_MAP, StoreVertical, get_stores_for_verticals
 
-    assert len(CANONICAL_STORES) == 850
-    assert len(STORE_VERTICAL_MAP) == 850
+    assert len(CANONICAL_STORES) >= 850
+    assert len(STORE_VERTICAL_MAP) == len(CANONICAL_STORES)
 
     for store in CANONICAL_STORES:
         dom = store["domain"]
@@ -135,3 +135,12 @@ def test_is_store_relevant_for_product_coverage():
     assert is_store_relevant_for_product("amazon.com", "AMD Ryzen 7 7800X3D Processor", "Electronics", "AMD")
     assert is_store_relevant_for_product("amazon.com", "Nike Air Zoom Pegasus 40 Shoes", "Apparel", "Nike")
 
+
+
+def test_the_registry_holds_the_researched_additions_without_overlaps():
+    from collections import Counter
+    from app.services.store_registry import CANONICAL_STORES
+    domains = [s["domain"] for s in CANONICAL_STORES]
+    assert len(domains) == len(set(domains))
+    mix = Counter("IN" if s["country"] == CountryCode.IN else "US" if s["country"] == CountryCode.US else "WORLD" for s in CANONICAL_STORES)
+    assert mix["US"] >= 500 and mix["WORLD"] >= 750 and mix["IN"] >= 740

@@ -4,6 +4,7 @@ Prepend https://r.jina.ai/ to any URL to retrieve clean, formatted LLM Markdown
 in 1-2 seconds with zero browser overhead or memory footprint.
 """
 
+from app.scraper.browser_identity import CHROME_TARGET
 import logging
 from typing import Optional, Dict, Any
 import httpx
@@ -50,7 +51,7 @@ class JinaReaderEngine:
 
         try:
             if HAS_CURL_CFFI:
-                resp = cffi_requests.get(target_endpoint, headers=headers, impersonate="chrome124", timeout=timeout)
+                resp = cffi_requests.get(target_endpoint, headers=headers, impersonate=CHROME_TARGET, timeout=timeout)
                 content = resp.text
                 status = resp.status_code
             else:

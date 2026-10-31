@@ -1,5 +1,9 @@
 "use client";
 
+import { AnimatedPrice } from "@/components/AnimatedPrice";
+import { nativeLabel } from "@/lib/nativeLabel";
+import { askConfirm } from "@/components/ConfirmHost";
+import { showAppleToast } from "@/components/AppleToast";
 import { conditionLabel } from "@/lib/condition";
 import { fmt2 } from "@/lib/format";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -8,7 +12,8 @@ import { ProductDetail, StoreListing, getOptimizedImageUrl, unlinkStoreListing }
 import { ProvenanceBadge } from "@/components/ProvenanceBadge";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { OpenStoreButton } from "@/components/OpenStoreButton";
-import { failureReason, isStale, lastReadLabel, needsOwnerBrowser, newestRead, retailerCount, sortFreshFirst } from "@/lib/listingStatus";
+import Stars from "@/components/Stars";
+import { failureReason, isBestCandidate, isStale, lastReadLabel, needsOwnerBrowser, newestRead, retailerCount, sortFreshFirst } from "@/lib/listingStatus";
 import {
   Store as StoreIcon,
   Zap,
@@ -117,7 +122,7 @@ function unavailableLabel(listing: { availability_detail?: string | null }): str
     case "preorder": return "Pre-order";
     case "third_party_only": return "Not sold by this store";
     case "backorder": return "Back-order";
-    default: return "Not available";
+    default: return "Out of stock";
   }
 }
 
@@ -206,7 +211,12 @@ export function StorePricingMatrix({
   // A store whose own data disagrees on stock is not the reference price either: the "best" row, the +amount on the others and the spread all use the same set.
   const buyableListings = newCopies.some((l) => l.availability_detail !== "conflicting") ? newCopies.filter((l) => l.availability_detail !== "conflicting") : newCopies;
   // The best row is the cheapest NEW copy that can be bought: a used copy is shown, but never highlighted as the best.
-  const bestId = displayedListings.find((l) => l.in_stock !== false && !l.price_unverified && !l.scrape_error && !isStale(l, now, newest) && l.availability_detail !== "conflicting" && !conditionLabel(l) && (l.converted_price ?? 0) > 0)?.id;
+  // the cheapest of the candidates (the table is ordered by freshness, so the first candidate is not necessarily the cheapest)
+  const bestId = displayedListings
+    .filter((l) => isBestCandidate(l, now, newest) && !conditionLabel(l))
+    .map((l) => ({ id: l.id, p: convertPrice(l.native_price ?? l.converted_price ?? 0, l.native_currency || "USD", currency) }))
+    .filter((x): x is { id: number; p: number } => x.p !== null && x.p > 0)
+    .sort((a, b) => a.p - b.p)[0]?.id;
   const convertedLivePrices = buyableListings
     .map((l) => {
       const p = l.native_price ?? l.converted_price ?? 0;
@@ -215,7 +225,10 @@ export function StorePricingMatrix({
     })
     .filter((p): p is number => p !== null && p > 0);
 
-  const minPrice = convertedLivePrices.length > 0 ? Math.min(...convertedLivePrices) : 0;
+  // The reference price is the best-marked row's own price, so "+amount" on every other row is the gap to the row that says BEST DEAL.
+  const bestRow = bestId !== undefined ? displayedListings.find((l) => l.id === bestId) : undefined;
+  const bestRowPrice = bestRow ? convertPrice(bestRow.native_price ?? bestRow.converted_price ?? 0, bestRow.native_currency || "USD", currency) : null;
+  const minPrice = bestRowPrice && bestRowPrice > 0 ? bestRowPrice : convertedLivePrices.length > 0 ? Math.min(...convertedLivePrices) : 0;
   const maxPrice = convertedLivePrices.length > 0 ? Math.max(...convertedLivePrices) : 0;
   const priceGap = maxPrice - minPrice;
   const priceGapPercent = minPrice > 0 ? Math.round(((maxPrice - minPrice) / minPrice) * 100) : 0;
@@ -223,7 +236,7 @@ export function StorePricingMatrix({
   const modelIdentity = extractModelIdentity(product.title);
 
   return (
-    <div className="mb-12">
+    <div className="mb-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -235,7 +248,7 @@ export function StorePricingMatrix({
             </h2>
           </div>
           <p className="text-xs text-zinc-400 mt-0.5">
-            Click any retailer card or image below to inspect full data source provenance & tracking telemetry.
+            Click a store row to see where its price came from. Rows marked unverified are not counted as the lowest price.
           </p>
         </div>
 
@@ -283,7 +296,7 @@ export function StorePricingMatrix({
                 isDiscovering ? "animate-spin text-amber-400" : themeConfig.accentText
               }`}
             />
-            <span>{isDiscovering ? (onCancelDiscover ? "Stop searching" : "Scanning Competitors...") : "Auto-Discover Across Stores"}</span>
+            <span>{isDiscovering ? (onCancelDiscover ? "Stop searching" : "Searching other stores...") : "Find this product in other stores"}</span>
           </motion.button>
         </div>
       </div>
@@ -328,26 +341,26 @@ export function StorePricingMatrix({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-bold text-white">Strict Specification & Model Lock Active</span>
+              <span className="font-bold text-white">Only the same model is compared</span>
               {modelIdentity ? (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${modelIdentity.badgeColor}`}>
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border ${modelIdentity.badgeColor}`}>
                   {modelIdentity.category}: {modelIdentity.model}
                 </span>
               ) : (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
                   Electronics Hardware Verified
                 </span>
               )}
             </div>
             <p className="text-[11px] text-zinc-400 mt-0.5">
-              Strict model matching is on. Conflicting suffixes (e.g. XT vs X3D vs non-X), memory variants, and tier divergence are strictly quarantined from this matrix.
+              Different versions of a product (for example XT and X3D, or different memory sizes) are kept out of this table.
             </p>
           </div>
         </div>
 
         {priceGapPercent >= 5 && (
           <div className="flex items-center gap-2 flex-shrink-0 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 font-mono text-[11px] self-start md:self-center">
-            <span className="text-zinc-400">Store Price Gap:</span>
+            <span className="text-zinc-400">Cheapest to dearest:</span>
             <span className="text-emerald-400 font-bold">
               {currencySymbol}{fmt2(priceGap)} (+{priceGapPercent}%)
             </span>
@@ -356,7 +369,7 @@ export function StorePricingMatrix({
       </div>
 
       {/* Detailed Pricing & Provenance Table */}
-      <div className="apple-glass rounded-3xl overflow-hidden border border-white/10 shadow-2xl mb-8">
+      <div className="apple-glass rounded-3xl overflow-hidden border border-white/10 shadow-sm mb-4">
         <div className="overflow-auto max-h-[80vh]">
           <table className="w-full text-left border-collapse">
             <thead className="sticky top-0 z-10 bg-zinc-950/95 backdrop-blur">
@@ -377,7 +390,7 @@ export function StorePricingMatrix({
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Clock className="w-6 h-6 text-zinc-600" />
                       <p className="text-zinc-400 font-medium">No live competitor pricing available yet.</p>
-                      <p className="text-[11px] text-zinc-600">Click &ldquo;Auto-Discover Across Stores&rdquo; above to run real-time live scraper probes.</p>
+                      <p className="text-[11px] text-zinc-600">Press &ldquo;Find this product in other stores&rdquo; above to look for it elsewhere.</p>
                     </div>
                   </td>
                 </tr>
@@ -411,14 +424,13 @@ export function StorePricingMatrix({
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-3">
                         <div
-                          className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0 border border-white/10"
-                          style={{ background: themeConfig.imageBackdropGradient }}
+                          className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center flex-shrink-0 border border-black/10 bg-white"
                         >
                           {rowImage ? (
                             <img
-                              src={getOptimizedImageUrl(rowImage, true)}
+                              src={getOptimizedImageUrl(rowImage, false, 96)}
                               alt=""
-                              className="max-h-full max-w-full object-contain filter drop-shadow-sm"
+                              className="max-h-full max-w-full object-contain"
                             />
                           ) : (
                             <ShoppingBag className="w-4 h-4 text-zinc-400" aria-hidden="true" />
@@ -428,23 +440,26 @@ export function StorePricingMatrix({
                           <div className="font-bold text-white flex items-center gap-2 flex-wrap">
                             <span>{listing.store_name}</span>
                             {conditionLabel(listing) ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/40">{conditionLabel(listing)}</span>
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/40">{conditionLabel(listing)}</span>
                             ) : null}
                             {listing.id === bestId ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                BEST DEAL
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                LOWEST PRICE
                               </span>
                             ) : null}
                             {matchBasis ? (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-white/[0.05] text-zinc-300 border border-white/10" title="How this listing was matched to the product">
+                              <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-white/[0.05] text-zinc-300 border border-white/10" title="How this listing was matched to the product">
                                 Matched: {matchBasis}
                               </span>
                             ) : null}
                           </div>
                           <div className="text-[11px] font-mono text-zinc-400">{listing.store_domain}</div>
+                          {typeof listing.rating === "number" && listing.rating > 0 ? (
+                            <div title="The store's own rating, as its page stated it"><Stars rating={listing.rating} count={listing.review_count} /></div>
+                          ) : null}
                           <div className="text-[11px] text-zinc-400 flex items-center gap-1.5 flex-wrap" title={listing.last_scraped_at ?? undefined}>
                             <span>last read {lastReadLabel(listing.last_scraped_at, now)}</span>
-                            {stale ? <span className="px-1.5 rounded border border-white/15 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">stale</span> : null}
+                            {stale ? <span className="px-1.5 rounded border border-white/15 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">stale</span> : null}
                           </div>
                         </div>
                       </div>
@@ -455,21 +470,21 @@ export function StorePricingMatrix({
                         <div className="flex flex-col">
                           <span className={listing.in_stock === false ? "text-zinc-400 font-semibold" : listing.price_unverified ? "text-zinc-400 italic font-semibold" : muted ? "text-zinc-300 font-semibold" : listing.id === bestId ? "text-emerald-400 font-black" : "text-white"}>
                             {rowSymbol}
-                            {fmt2(displayPrice)}
+                            <AnimatedPrice value={displayPrice} format={fmt2} />
                           </span>
                           {listing.in_stock === false && (
-                            <span className="text-[10px] text-zinc-400 font-normal tracking-tight">
+                            <span className="text-[11px] text-zinc-400 font-normal tracking-tight">
                               Out of stock · last seen {rowSymbol}{fmt2(displayPrice)}{listing.last_scraped_at ? ` on ${new Date(listing.last_scraped_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}` : ""}
                             </span>
                           )}
                           {listing.in_stock !== false && !muted && priceShown.converted && minPrice > 0 && displayPrice > minPrice && (
-                            <span className="text-[10px] text-amber-400 font-medium tracking-tight">
+                            <span className="text-[11px] text-amber-400 font-medium tracking-tight">
                               +{currencySymbol}{fmt2(displayPrice - minPrice)} (+{(((displayPrice - minPrice) / minPrice) * 100).toFixed(0)}%)
                             </span>
                           )}
                           {priceShown.converted && listing.native_currency && listing.native_currency !== currency && listing.native_price ? (
                             <span className="text-[11px] text-zinc-400 font-normal">
-                              {listing.native_currency} {fmt2(listing.native_price)}
+                              {nativeLabel(listing.native_currency, fmt2(listing.native_price))}
                             </span>
                           ) : null}
                         </div>
@@ -487,7 +502,7 @@ export function StorePricingMatrix({
                           </span>
                           {priceShown.converted && listing.native_currency && listing.native_currency !== currency && (listing.native_original_price || listing.native_price) ? (
                             <span className="text-[11px] text-zinc-400 font-normal">
-                              {listing.native_currency} {fmt2(listing.native_original_price ?? listing.native_price ?? 0)}
+                              {nativeLabel(listing.native_currency, fmt2(listing.native_original_price ?? listing.native_price ?? 0))}
                             </span>
                           ) : null}
                         </div>
@@ -516,7 +531,7 @@ export function StorePricingMatrix({
                       {listing.in_stock === undefined || listing.in_stock === null || (listing.in_stock && listing.stock_status === "unknown") ? (
                         <span className="inline-flex items-center gap-1.5 text-zinc-400 font-medium text-xs">
                           <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{listing.availability_detail === "conflicting" ? "Stock not confirmed: the store's own data disagrees" : "Stock not stated by the store"}</span>
+                          <span>{listing.availability_detail === "conflicting" ? "Stock not confirmed: the store's own data disagrees" : "Stock unknown"}</span>
                         </span>
                       ) : listing.in_stock ? (
                         <span className="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
@@ -552,23 +567,20 @@ export function StorePricingMatrix({
                             {reason.label}
                           </span>
                         ) : null}
-                        {listing.variant_label ? (
+                        {listing.variant_label && !/^[A-Z0-9]{10}$/.test(listing.variant_label) ? (
                           <span className="text-[11px] text-zinc-400" title="The variant this listing was tracked with">Variant: {listing.variant_label}</span>
                         ) : null}
                         {listing.price_unverified || listing.price_source === "SEARCH_CARD" ? (
                           <span
                             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-400"
-                            title={listing.price_unverified ? "This price did not come from the store's own product page, so it is not counted as the best price." : "Price from the search results; the product page has not been read yet."}
+                            title={listing.price_unverified ? "This price did not come from the store's own product page, so it is not counted as the best price. The browser extension reads the product page every few hours and then marks it verified." : "Price from the store's search results; its product page has not been read yet. The browser extension reads it every few hours and then marks it verified."}
                           >
                             <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
                             Unverified reading
                           </span>
                         ) : (stale || failed) ? (
-                          <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border border-zinc-500/40 bg-zinc-500/10 text-zinc-300"
-                            title="This row is not a current reading: it is the last price the store showed, from an earlier read."
-                          >
-                            Last read, not current
+                          <span className="text-[11px] text-zinc-400" title="This row is not a current reading: it is the last price the store showed, from an earlier read.">
+                            {reason && reason.code !== "out_of_stock" ? "Price shown is from the last read" : "Last read, not current"}
                           </span>
                         ) : (
                           <ProvenanceBadge dataSource={listing.data_source} scrapeLayer={listing.scrape_layer_used} />
@@ -590,12 +602,12 @@ export function StorePricingMatrix({
                           aria-label={`Remove ${listing.store_name} from this product`}
                           onClick={async (e) => {
                             e.stopPropagation();
-                            if (window.confirm(`Remove ${listing.store_name} from this product?`)) {
+                            if (await askConfirm(`Remove ${listing.store_name} from this product?`, { confirmLabel: "Remove" })) {
                               try {
                                 await unlinkStoreListing(product.id, listing.id);
                                 if (onReload) onReload();
                               } catch (err: any) {
-                                alert(err?.message || "Failed to remove listing");
+                                showAppleToast({ type: "error", message: err?.message || "Failed to remove listing" });
                               }
                             }
                           }}

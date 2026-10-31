@@ -60,22 +60,45 @@ def probes_for(country: str, family: str, probes: List[Dict[str, str]]) -> List[
     return [p for p in probes if p["country"] == (country or "").upper() and ("all" in p["use_for"].split(",") or family in p["use_for"].split(","))]
 
 
-def candidate_locations(domain: str, defaults: List[Tuple[str, str]], probes: List[Dict[str, str]], family: str = "amazon") -> List[Dict[str, str]]:
+# A major-city postcode per country: the last place asked when none of the person's own addresses (or their own fallback) works. The store's answer for it is a real
+# store figure for THAT place, shown as such, never as the price to the person's own address.
+CAPITAL_POSTCODE = {"IN": "110001", "US": "20500", "GB": "SW1A 1AA", "UK": "SW1A 1AA", "DE": "10115", "FR": "75001", "IT": "00184", "ES": "28001", "NL": "1012", "CA": "K1A 0B1",
+                    "AU": "2600", "JP": "100-0001", "SG": "018956", "BR": "70040-010", "MX": "06000", "KR": "04524", "SE": "111 21", "CH": "3003", "PL": "00-001"}
+
+
+def _nearness(main_postcode: str, other_postcode: str) -> int:
+    """How many leading characters two postcodes share: PINs / ZIPs of nearby places start alike, so more shared means nearer."""
+    n = 0
+    for x, y in zip((main_postcode or "").replace(" ", "").upper(), (other_postcode or "").replace(" ", "").upper()):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+def candidate_locations(domain: str, defaults: List[Tuple[str, str]], probes: List[Dict[str, str]], family: str = "amazon", store_cc: Optional[str] = None) -> List[Dict[str, str]]:
     """The ordered places to ask the store about: default addresses first (kind "default_address"), then the owner's fallback probe in the store's own country
     (kind "fallback_probe"). Duplicates are dropped."""
     out: List[Dict[str, str]] = []
     seen = set()
-    for country, postcode in defaults:
-        k = (country.upper(), (postcode or "").upper())
+    norm = lambda c, p: ((c or "").upper(), (p or "").replace(" ", "").replace("-", "").upper())  # noqa: E731
+    defaults = [d for d in defaults if d and d[0] and (d[1] or "").strip()]     # a place without a PIN cannot be asked about
+    main_country, main_postcode = (defaults[0] if defaults else ("", ""))
+    others = sorted(defaults[1:], key=lambda d: (0 if (d[0] or "").upper() == (main_country or "").upper() else 1, -_nearness(main_postcode, d[1])))
+    for i, (country, postcode) in enumerate(list(defaults[:1]) + others):
+        k = norm(country, postcode)
         if country and k not in seen:
             seen.add(k)
-            out.append({"kind": "default_address", "country": k[0], "postcode": postcode or ""})
-    store_cc = store_country_code(domain, None)
+            out.append({"kind": "default_address" if i == 0 else "saved_address", "country": k[0], "postcode": (postcode or "").upper()})
+    store_cc = (store_cc or store_country_code(domain, None))
     for p in probes_for(store_cc or "", family, probes):
-        k = (p["country"], p["postcode"])
+        k = norm(p["country"], p["postcode"])
         if k not in seen:
             seen.add(k)
             out.append({"kind": "fallback_probe", "country": p["country"], "postcode": p["postcode"], "label": p["label"]})
+    cap = CAPITAL_POSTCODE.get((store_cc or "").upper())
+    if cap and norm(store_cc, cap) not in seen:
+        out.append({"kind": "fallback_capital", "country": (store_cc or "").upper(), "postcode": cap, "label": "capital city of the store's country"})
     return out
 
 
@@ -116,7 +139,8 @@ async def destination_countries(db: AsyncSession) -> List[str]:
 
 
 async def destination_locations(db: AsyncSession) -> List[Tuple[str, str]]:
-    rows = (await db.execute(select(Address.country, Address.postal_code).where(Address.is_default.is_(True)).order_by(Address.id))).all()
+    # The main (default) address first, then the person's other saved addresses: the cascade asks the store about each until one works.
+    rows = (await db.execute(select(Address.country, Address.postal_code).order_by(Address.is_default.desc(), Address.id))).all()
     return [((c or "").upper(), (p or "").upper()) for c, p in rows if c]
 
 
@@ -135,6 +159,12 @@ async def cached_default_locations() -> List[Tuple[str, str]]:
     return list(defaults)
 
 
+async def scrape_default_locations() -> List[Tuple[str, str]]:
+    """The delivery places an ordinary (scheduled or manual) scrape may use: none. The person's own PIN is sent to a store only when they press "Read delivery from
+    the stores now" (those reads call `cached_default_locations` themselves), never as a side effect of reading a price."""
+    return []
+
+
 def forget_cached_locations() -> None:
     _loc_cache.update(at=0.0, defaults=[])
 
@@ -147,9 +177,30 @@ def read_market(listing: Any) -> Dict[str, Any]:
         return {}
 
 
+RULES_VERSION = 2      # facts and quotes saved by code that applies today's delivery rules carry this number; older ones are read again before a 0.00 charge is shown
+
+
 def storable(facts: Dict[str, Any]) -> Dict[str, Any]:
     """What goes into market_json: everything but the page itself."""
-    return {k: v for k, v in facts.items() if k != "html"}
+    return {**{k: v for k, v in facts.items() if k != "html"}, "rule_v": RULES_VERSION}
+
+
+def fallback_key(country: str, postal: str) -> str:
+    return f"{(country or '').upper()}-{(postal or '').replace(' ', '').upper()}"
+
+
+def set_fallback(market: Dict[str, Any], country: str, postal: str, fb: Dict[str, Any]) -> None:
+    """The answer a store gave for another place because it refused the person's address (country, postal): one slot per refused address, so two addresses never overwrite each other."""
+    market.setdefault("fallbacks", {})[fallback_key(country, postal)] = fb
+
+
+def clear_fallback(market: Dict[str, Any], country: str, postal: str) -> None:
+    (market.get("fallbacks") or {}).pop(fallback_key(country, postal), None)
+
+
+def get_fallback(market: Dict[str, Any], country: str, postal: str) -> Optional[Dict[str, Any]]:
+    fb = (market.get("fallbacks") or {}).get(fallback_key(country, postal))
+    return fb if isinstance(fb, dict) else None
 
 
 async def refresh_listing_market(listing: Any, countries: List[str], postals: Optional[Dict[str, str]] = None,
@@ -166,7 +217,13 @@ async def refresh_listing_market(listing: Any, countries: List[str], postals: Op
     for country in countries:
         defaults = [(country, postals.get(country, ""))]
         facts = await read_amazon_for_user(listing.url, defaults, probes, reader=reader)
-        if facts.get("status") == STATUS_OK:
+        if facts.get("status") == STATUS_OK and facts.get("location_kind") not in (None, "default_address"):
+            # the store would not deliver to the person's PIN and answered for another place: that answer is kept apart, never as this country's figures
+            market[country] = {"status": STATUS_NOT_READ, "ships_to_location": False, "ships_to_country": False, "postal": postals.get(country) or None,
+                               "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+            set_fallback(market, country, postals.get(country) or "", {**storable(facts), "location_kind": facts.get("location_kind")})
+            changed = True
+        elif facts.get("status") == STATUS_OK:
             market[country] = storable(facts)
             changed = True
         elif facts.get("status") == STATUS_OWNER_BROWSER:

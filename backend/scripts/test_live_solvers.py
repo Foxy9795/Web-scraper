@@ -189,17 +189,21 @@ async def test_google_recaptcha_demo(browser):
         submit_btn = await page.query_selector("#recaptcha-demo-submit, input[type='submit']")
         if submit_btn:
             print("  Clicking '#recaptcha-demo-submit'...")
-            await submit_btn.click()
-            await page.wait_for_timeout(3000)
-            content = await page.content()
-            if "Verification Success" in content or "Successfully" in content or anchor_checked:
-                print("  [PASS] reCAPTCHA demo verified and submitted successfully!")
-                return True
-            else:
-                print("  [INFO] Submitted form. Content response received.")
-                return anchor_checked or solve_res
+            try:
+                await submit_btn.click(timeout=5000)
+                await page.wait_for_timeout(3000)
+                content = await page.content()
+                if "Verification Success" in content or "Successfully" in content or anchor_checked:
+                    print("  [PASS] reCAPTCHA demo verified and submitted successfully!")
+                    return True
+                else:
+                    print("  [INFO] Submitted form. Content response received.")
+                    return anchor_checked
+            except Exception as e:
+                print(f"  [WARN] Submit click intercepted (challenge dialog open): {e}")
+                return anchor_checked
 
-        return anchor_checked or solve_res
+        return anchor_checked
 
     except Exception as e:
         print(f"  [ERROR] Google reCAPTCHA demo test error: {e}")

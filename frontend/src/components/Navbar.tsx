@@ -1,6 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useBrowserNeeds } from "@/hooks/useBrowserNeeds";
+import { BrowserNeedsPanel } from "@/components/BrowserNeedsPanel";
+import { Dropdown } from "@/components/Dropdown";
+import { useSearch } from "@/context/SearchContext";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -45,7 +49,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
   const [isScraping, setIsScraping] = useState(false);
   const [scrapeStage, setScrapeStage] = useState<string>("");
   const [scrapeMessage, setScrapeMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
 
   const handleScrapeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,12 +83,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
     }
   };
 
+  const { running: searchRunning, progress: searchProgress } = useSearch();
+  const browserNeeds = useBrowserNeeds();
+  const needsTotal = browserNeeds.failed + browserNeeds.unverified;
+  // ONE white pill that slides to the active item (measured), so it glides on the very first navigation too: a pill that is mounted per item (layoutId) had
+  // nothing to glide from the first time and only appeared there.
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  const [pillReady, setPillReady] = useState(false);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = navRef.current?.querySelector<HTMLElement>(`[data-nav-href="${pathname}"]`);
+      setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (navRef.current) ro.observe(navRef.current);
+    const raf = requestAnimationFrame(() => setPillReady(true));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [pathname, searchRunning, searchProgress]);
   const navLinks: { href: string; label: string; icon?: any; badge?: string }[] = [
     { href: "/", label: "Catalog" },
     { href: "/new-arrivals", label: "New arrivals" },
+    { href: "/search", label: "Search", badge: searchRunning ? (searchProgress ? `${searchProgress.done}/${searchProgress.total}` : "running") : undefined },
     { href: "/compare", label: "Compare" },
-    { href: "/stores", label: "Stores" },
-    { href: "/wishlist", label: "Wishlist" },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -110,7 +134,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
           </Link>
 
           {/* Center Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+          <nav ref={navRef} className="relative hidden md:flex items-center gap-1 p-1 rounded-full bg-white/[0.04] border border-white/[0.08]">
+            <motion.span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-1 left-0 top-1 rounded-full bg-white shadow-sm"
+              initial={false}
+              animate={{ x: pill?.x ?? 0, width: pill?.w ?? 0, opacity: pill ? 1 : 0 }}
+              transition={pillReady ? { type: "spring", stiffness: 420, damping: 28, mass: 0.9, opacity: { duration: 0.2 } } : { duration: 0 }}
+            />
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               const IconComp = link.icon;
@@ -118,17 +149,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 <Link
                   key={link.href}
                   href={link.href}
+                  data-nav-href={link.href}
                   onClick={() => playClickSound()}
-                  className={`relative px-3 lg:px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all select-none flex items-center gap-1.5 ${
+                  className={`relative px-3 lg:px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-colors duration-200 select-none flex items-center gap-1.5 ${
                     isActive
-                      ? "text-black font-bold bg-white shadow-sm"
+                      ? "text-black font-bold"
                       : "text-zinc-400 hover:text-white hover:bg-white/[0.04]"
                   }`}
                 >
-                  {IconComp && <IconComp className="w-3.5 h-3.5" />}
-                  <span>{link.label}</span>
+                  {IconComp && <IconComp className="relative w-3.5 h-3.5" />}
+                  <span className="relative">{link.label}</span>
                   {link.badge && !isActive && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-accent/10 text-accent border border-accent/20">
+                    <span className="text-[11px] font-semibold px-1.5 py-0.2 rounded-full bg-accent/10 text-accent border border-accent/20">
                       {link.badge}
                     </span>
                   )}
@@ -139,47 +171,27 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
           {/* Right Action Island */}
           <div className="flex items-center gap-2.5">
-            {/* Currency Selector Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsCurrencyOpen((prev) => !prev)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-zinc-300 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all cursor-pointer"
-              >
-                <span>{currency}</span>
-                <ChevronDown className="w-3 h-3 text-zinc-400" />
-              </button>
-
-              {isCurrencyOpen && (
+            {needsTotal > 0 && <BrowserNeedsPanel rows={browserNeeds.rows} onChanged={browserNeeds.reload} />}
+            {/* Currency Selector Dropdown: every supported currency, with a search box */}
+            <Dropdown
+              value={currency}
+              ariaLabel="Display currency"
+              searchable
+              align="right"
+              listClassName="w-64"
+              options={SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: `${c.code}  ${c.symbol.trim()}`, hint: c.name }))}
+              onChange={(c) => {
+                setCurrency(c);
+                playClickSound();
+              }}
+              renderButton={(cur) => (
                 <>
-                  <div
-                    className="fixed inset-0 z-40"
-                    onClick={() => setIsCurrencyOpen(false)}
-                  />
-                  <div className="absolute right-0 mt-1.5 w-32 rounded-xl bg-[#121215] border border-white/[0.1] shadow-2xl p-1 z-50 overflow-hidden">
-                    {["USD", "EUR", "GBP", "INR", "JPY", "AUD", "CAD"].map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => {
-                          setCurrency(c);
-                          setIsCurrencyOpen(false);
-                          playClickSound();
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
-                          currency === c
-                            ? "bg-accent/10 text-accent font-bold"
-                            : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
-                        }`}
-                      >
-                        <span>{c}</span>
-                        {currency === c && <span className="w-1.5 h-1.5 rounded-full bg-accent" />}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="whitespace-nowrap">{cur?.value ?? currency}</span>
+                  <ChevronDown className="w-3 h-3 text-zinc-400" />
                 </>
               )}
-            </div>
+              buttonClassName="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold text-zinc-300 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] transition-all cursor-pointer whitespace-nowrap"
+            />
 
             {/* Track Product CTA Button */}
             <button

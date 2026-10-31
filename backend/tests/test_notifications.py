@@ -80,4 +80,6 @@ async def test_alerts_api_endpoints(client, auth_headers, monkeypatch):
         headers=auth_headers,
     )
     assert test_res.status_code == 200
-    assert test_res.json()["status"] == "success"
+    # the test goes to the webhook saved on the account; with none saved it says so instead of reporting a success
+    assert test_res.json()["status"] == "error" and test_res.json()["webhook_dispatched"] is False
+    assert "No webhook address" in test_res.json()["message"]

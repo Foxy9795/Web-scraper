@@ -64,7 +64,7 @@ _EMBEDDED_PRICE_RE = re.compile(
     + r"\s*[:=]\s*(?:\{\s*" + _Q + r"(?:value|amount|price)" + _Q + r"\s*:\s*)?" + _Q + r"(\d[\d,]*(?:\.\d{1,2})?)",
     re.I,
 )
-_SCRIPT_RE = re.compile(r"<script(?![^>]*ld\+json)[^>]*>(.*?)</script>", re.S | re.I)
+_SCRIPT_RE = re.compile(r"<script\b[^>]*>(.*?)</script>", re.S | re.I)
 _WINDOW = 500
 
 
@@ -80,8 +80,8 @@ def embedded_price_agrees(price: Optional[float], html: str, title: str = "", ur
     """
     if not price or price <= 0 or not html:
         return False
-    path_tail = "/".join((url or "").split("?")[0].rstrip("/").split("/")[-2:])
-    ids = set(re.findall(r"\d{5,}", path_tail))
+    path = (url or "").split("?")[0].rstrip("/")
+    ids = set(re.findall(r"\b\d{4,}\b|[a-z]\d{5,}|\d{5,}", path.lower()))
     tokens = _title_tokens(title)
     for script in _SCRIPT_RE.findall(html[:2_000_000]):
         for match in _EMBEDDED_PRICE_RE.finditer(script):

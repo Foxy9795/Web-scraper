@@ -10,11 +10,16 @@ _CCTLD = {
 _US_DOT_COM = ("amazon.com", "walmart.com", "target.com", "newegg.com", "bestbuy.com", "bhphotovideo.com", "ebay.com", "costco.com", "microcenter.com", "adorama.com")
 
 
+_KNOWN_DOMAIN_COUNTRY = {"ldlc.com": "FR", "materiel.net": "FR", "alternate.de": "DE", "ldlc.pro": "FR", "mindfactory.de": "DE", "digitec.ch": "CH", "ozon.ru": "RU"}
+
+
 def store_country_code(domain: Optional[str], stored: Optional[str] = None) -> Optional[str]:
     """Two-letter country for a store, or None when it cannot be told (a global .com shop must not be guessed to be American)."""
     d = (domain or "").lower().strip().removeprefix("www.")
     if not d:
         return None
+    if d in _KNOWN_DOMAIN_COUNTRY:
+        return _KNOWN_DOMAIN_COUNTRY[d]
     if d.endswith(_US_DOT_COM):
         return "US"
     parts = d.split(".")

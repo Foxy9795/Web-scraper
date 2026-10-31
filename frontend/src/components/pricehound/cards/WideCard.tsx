@@ -48,7 +48,7 @@ export const WideCard: React.FC<{
           className="aspect-[4/3] sm:aspect-square w-full"
           imgClassName="p-6 transition-transform duration-700 group-hover:scale-105"
         >
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-[#0A0B0E]/90 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white ring-1 ring-white/10">
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-[#0A0B0E]/90 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-white ring-1 ring-white/10">
             {product.category || "Tech"}
           </span>
         </ProductPod>
@@ -86,7 +86,7 @@ export const WideCard: React.FC<{
 
           {/* Store Price Spread Table */}
           <div className="mt-4 space-y-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
               Verified Retailers
             </span>
             <div className="space-y-1.5">

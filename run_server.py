@@ -9,8 +9,9 @@ import sys
 import uvicorn
 from pathlib import Path
 
-# Ensure scraper package root is on sys.path
+# Ensure scraper package root and backend are on sys.path
 SCRAPER_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRAPER_ROOT / "backend"))
 sys.path.insert(0, str(SCRAPER_ROOT))
 
 def main():

@@ -27,6 +27,14 @@ from app.services import geo, landed_routes, rate_cards
 from app.services import weight as weight_svc
 from app.services.geo import dest_key
 
+# Built-in courier / forwarder / duty figures are modelled numbers, not store figures: the owner decided "no estimates" (2026-10-21), so these rows stay off.
+ESTIMATE_ROWS_ENABLED = False
+
+# Reading a store's shipping for a PIN opens its cart / page: that only starts when the person asks (refresh=true), never just because a product page was opened.
+# product_id + destination -> when the last requested read started; the page keeps asking for progress while one is under way.
+_READS_STARTED: dict = {}
+_READ_WINDOW_SECONDS = 90.0
+
 router = APIRouter(tags=["addresses and shipping"])
 
 MAX_ADDRESSES = 20
@@ -97,6 +105,8 @@ async def create_address(request: Request, body: AddressIn, user: User = Depends
     addr = Address(user_id=user.id, **{**body.model_dump(), "postal_code": postal, "is_default": make_default})
     db.add(addr)
     await db.commit()
+    from app.services.market_views import forget_cached_locations
+    forget_cached_locations()
     await db.refresh(addr)
     return _address_out(addr)
 
@@ -116,11 +126,18 @@ async def update_address(request: Request, address_id: int, body: AddressIn, use
         postal = _clean_postal(body.country, body.postal_code)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
-    if body.is_default:
+    values = {**body.model_dump(), "postal_code": postal}
+    if "is_default" not in body.model_fields_set:
+        values["is_default"] = addr.is_default      # an edit that does not mention it keeps the main-address status
+    elif not body.is_default and addr.is_default:
+        values["is_default"] = True                  # the main address stays main until another one is made main
+    if values["is_default"] and not addr.is_default:
         await db.execute(update(Address).where(Address.user_id == user.id).values(is_default=False))
-    for key, value in {**body.model_dump(), "postal_code": postal}.items():
+    for key, value in values.items():
         setattr(addr, key, value)
     await db.commit()
+    from app.services.market_views import forget_cached_locations
+    forget_cached_locations()
     return _address_out(addr)
 
 
@@ -130,6 +147,8 @@ async def make_default_address(address_id: int, user: User = Depends(get_current
     await db.execute(update(Address).where(Address.user_id == user.id).values(is_default=False))
     addr.is_default = True
     await db.commit()
+    from app.services.market_views import forget_cached_locations
+    forget_cached_locations()
     return _address_out(addr)
 
 
@@ -139,6 +158,8 @@ async def delete_address(address_id: int, user: User = Depends(get_current_user)
     was_default = addr.is_default
     await db.delete(addr)
     await db.commit()
+    from app.services.market_views import forget_cached_locations
+    forget_cached_locations()
     if was_default:
         nxt = (await db.execute(select(Address).where(Address.user_id == user.id).order_by(Address.id).limit(1))).scalar_one_or_none()
         if nxt:
@@ -300,10 +321,10 @@ def forwarder_fee(profile: ShippingProfile, price: float, price_currency: str, w
     parts = []
     missing = []
     total = 0.0
-    if profile.fee_flat:
+    if profile.fee_flat is not None:
         parts.append({"what": "flat fee", "amount": profile.fee_flat})
         total += profile.fee_flat
-    if profile.fee_percent_of_price:
+    if profile.fee_percent_of_price is not None:
         base = convert_currency(price, price_currency, profile.currency)
         if base is None:
             missing.append(f"no exchange rate from {price_currency} to {profile.currency}")
@@ -311,7 +332,7 @@ def forwarder_fee(profile: ShippingProfile, price: float, price_currency: str, w
             amount = round(base * profile.fee_percent_of_price / 100, 2)
             parts.append({"what": f"{profile.fee_percent_of_price:g}% of the price", "amount": amount})
             total += amount
-    if profile.fee_per_kg:
+    if profile.fee_per_kg is not None:
         if not weight_kg:
             missing.append("enter the item's weight (kg) to include the per-kg rate")
         else:
@@ -323,6 +344,57 @@ def forwarder_fee(profile: ShippingProfile, price: float, price_currency: str, w
     return {"currency": profile.currency, "parts": parts, "total": None if missing else round(total, 2), "missing": missing}
 
 
+_NO_OPTIONS_RE = re.compile(r"no shipping|not available|unavailable|no (?:delivery|rates|options)|cannot be shipped|does not ship", re.I)
+
+
+def _old_zero(rules: Optional[int], amount: Optional[float]) -> bool:
+    """A 0.00 charge saved by code from before the current delivery rules (no rules number, or an older one) is read again before it is shown."""
+    return amount == 0 and (rules or 0) < 2
+
+
+def _still_valid(q: Optional[dict]) -> Optional[dict]:
+    """A saved quote is re-judged against today's rules: a figure a page stated for nobody in particular, or a 0.00 next to "no shipping options", is not a delivery
+    fee (older versions of the code saved them). None sends the listing back through the current rules."""
+    if not q:
+        return q
+    if q.get("basis") == "STORE_PAGE_STATED" and (q.get("provider") or "") == "store page":
+        return None
+    if q.get("amount") == 0 and _NO_OPTIONS_RE.search(str((q.get("inputs") or {}).get("delivery_text") or "")):
+        return None
+    if q.get("amount") == 0 and (q.get("provider") or "") == "Amazon page" and not str((q.get("inputs") or {}).get("delivery_text") or "").strip():
+        return None      # an Amazon 0.00 with no delivery line is not a stated charge
+    if (q.get("provider") or "") == "Amazon page" and _old_zero((q.get("inputs") or {}).get("rules"), q.get("amount")):
+        return None
+    return q
+
+
+def _fallback_for(listing, saved_for_listing: dict, main_where) -> Optional[dict]:
+    """The store would not deliver to the person's PIN. A real store answer for another place (their other address, or the capital city of the store's country) is
+    returned so the page can show it, labelled; it never becomes the person's price or part of a total."""
+    main_key = dest_key(*main_where)
+    from app.services import market_views as _mv
+    market = _mv.get_fallback(sd._market(listing) or {}, main_where[0], main_where[1])
+    if isinstance(market, dict) and market.get("delivery_cost") is not None and market.get("ships_to_country") is not False:
+        return {"kind": market.get("location_kind") or "fallback_capital", "country": market.get("country"), "postcode": market.get("postal"), "label": market.get("label"),
+                "amount": market.get("delivery_cost"), "currency": market.get("currency"), "min_days": market.get("delivery_min_days"), "max_days": market.get("delivery_max_days"),
+                "observed_at": market.get("observed_at"), "text": market.get("delivery_text")}
+    tried = None
+    for dk, quotes in (saved_for_listing or {}).items():
+        if dk == main_key:
+            continue
+        q = dq.find(quotes, "store_to_dest")
+        kind = ((q or {}).get("inputs") or {}).get("address_kind")
+        if q and kind and tried is None and (q.get("amount") is None or q.get("ships") is False):
+            country_t, _, postcode_t = dk.partition("-")
+            tried = {"kind": kind, "country": country_t, "postcode": postcode_t, "label": q["inputs"].get("address_label"), "amount": None, "currency": None,
+                     "min_days": None, "max_days": None, "observed_at": q.get("observed_at"), "text": None, "answered": False}
+        if q and kind and q.get("ships") is not False and q.get("amount") is not None:
+            country, _, postcode = dk.partition("-")
+            return {"kind": kind, "country": country, "postcode": postcode, "label": q["inputs"].get("address_label"), "amount": q["amount"], "currency": q.get("currency"),
+                    "min_days": q.get("min_days"), "max_days": q.get("max_days"), "observed_at": q.get("observed_at"), "text": None}
+    return tried
+
+
 @router.get("/shipping/landed")
 @limiter.limit("60/minute")
 async def landed_cost(
@@ -330,6 +402,7 @@ async def landed_cost(
     product_id: int,
     address_id: Optional[int] = None,
     weight_kg: Optional[float] = Query(None, gt=0, le=500),
+    refresh: bool = Query(False, description="Read the stores' own shipping quotes now (opens each store's cart for the PIN). Without it nothing contacts a store."),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -362,9 +435,16 @@ async def landed_cost(
         from app.services.store_country import store_country_code
         store_country = store_country_code(store.domain if store else None, (store.country.value if store and getattr(store.country, "value", None) else str(store.country) if store else None)) or ""
         # What the store itself quotes for this address (read automatically from its storefront cart) beats a figure its page stated for nobody in particular.
-        ship_cost, ship_basis = l.shipping_cost, "stated on the store's page"
+        ship_cost, ship_basis = None, "stated on the store's page"
+        if address:
+            _pg = dq.quote_page_stated(l, "store_to_dest", address.country, address.postal_code, store_country or None)
+            if _pg["amount"] is not None:
+                ship_cost = _pg["amount"]
         facts = sd.facts_for(l, address.country, address.postal_code) if address else None
-        if facts and not facts.get("unavailable") and facts.get("delivery_cost") is not None:
+        if facts and "amazon." in (l.url or "").lower() and _old_zero(facts.get("rule_v"), facts.get("delivery_cost")):
+            facts = {k: v for k, v in facts.items() if k not in ("delivery_cost", "delivery_text", "delivery_min_days", "delivery_max_days")}
+        if facts and not facts.get("unavailable") and facts.get("delivery_cost") is not None and not (
+                facts.get("delivery_cost") == 0 and _NO_OPTIONS_RE.search(str(facts.get("delivery_text") or ""))):
             f_cur, l_cur = (facts.get("currency") or l.currency or "USD").upper(), (l.currency or "USD").upper()
             converted = facts["delivery_cost"] if f_cur == l_cur else convert_currency(facts["delivery_cost"], f_cur, l_cur)
             if converted is not None:
@@ -384,7 +464,7 @@ async def landed_cost(
                      "note": (f"Shipping: {ship_basis}." if ship_cost is not None else "The store does not state a shipping price we can read for this address, so the total is unknown.")
                      + (" Whether the store delivers to this address is not known unless its page said so." if address else "")
                      + (" The price comes from a search result, not the product page: treat it as unverified." if unverified else "")})
-        if address and store_country and store_country != address.country and l.in_stock is not False:
+        if ESTIMATE_ROWS_ENABLED and address and store_country and store_country != address.country and l.in_stock is not False:
             from app.services.landed_estimate import estimate_international
             for est in estimate_international(
                 price=l.current_price, price_currency=l.currency or "USD", store_shipping=ship_cost, title=product.title,
@@ -464,12 +544,15 @@ async def landed_cost(
         direct_q = None
         if where:
             facts = sd.facts_for(l, where[0], where[1])
+            if facts and "amazon." in (l.url or "").lower() and _old_zero(facts.get("rule_v"), facts.get("delivery_cost")):
+                facts = {k: v for k, v in facts.items() if k not in ("delivery_cost", "delivery_text", "delivery_min_days", "delivery_max_days")}
             if facts and not facts.get("unavailable") and (facts.get("delivery_cost") is not None or facts.get("ships_to_country") is False or facts.get("status")):
                 direct_q = (dq.quote_from_cart_facts(facts, "store_to_dest", "Shopify cart", where[0], where[1]) if facts.get("source") == "store cart"
                             else dq.quote_from_amazon_facts(facts, "store_to_dest", where[0], where[1]))
+                direct_q = _still_valid(direct_q) or dq.not_stated("store_to_dest", "store", "a figure saved by an older version no longer passes today's rules: read the store again")
                 direct_q["observed_at"] = facts.get("observed_at") or direct_q["observed_at"]
             if direct_q is None:
-                direct_q = dq.find(saved.get(l.id, {}).get(dest_key(*where)), "store_to_dest")
+                direct_q = _still_valid(dq.find(saved.get(l.id, {}).get(dest_key(*where)), "store_to_dest"))
             if direct_q is None or (direct_q["amount"] is None and direct_q["ships"] is not False):
                 page = dq.quote_page_stated(l, "store_to_dest", where[0], where[1])
                 if page["amount"] is not None:
@@ -479,20 +562,34 @@ async def landed_cost(
                 wh = rate_cards.warehouse_in(card, cc)
                 if wh and not dq.is_fresh(dq.find(saved.get(l.id, {}).get(dest_key(cc, str(wh.get("postcode") or ""))), "store_to_forwarder")):
                     need_quotes = True
-        entries.append({"sp": l, "store_name": st.name if st else "Store", "store_country": cc, "direct_quote": direct_q, "quotes": saved.get(l.id, {}), "location_used": location_used})
+        fallback = _fallback_for(l, saved.get(l.id, {}), where) if (where and direct_q is not None and direct_q.get("ships") is False) else None
+        if where and direct_q is not None and direct_q.get("ships") is False and fallback is None and "amazon." not in (l.url or "").lower() and l.in_stock is not False:
+            need_quotes = True      # the refused PIN's other places have not been asked: the read button asks them
+        entries.append({"sp": l, "store_name": st.name if st else "Store", "store_country": cc, "direct_quote": direct_q, "quotes": saved.get(l.id, {}), "location_used": location_used,
+                        "fallback": fallback})
+    import time as _time
+    needs_refresh = False
+    read_key = (product_id, dest_key(address.country, address.postal_code) if address else "none")
     if address and (stale_ids or need_quotes):
-        import asyncio as _asyncio
-        loop = _asyncio.get_running_loop()
-        if stale_ids:
-            loop.create_task(sd.refresh_listings(sorted(set(stale_ids)), address.country, address.postal_code, province))
-        loop.create_task(dq.refresh_quotes(product_id, address.country, address.postal_code, province))
+        needs_refresh = True
+        if refresh:
+            import asyncio as _asyncio
+            from app.api.integrations import _spawn_background
+            if stale_ids:
+                _spawn_background(sd.refresh_listings(sorted(set(stale_ids)), address.country, address.postal_code, province))
+            _spawn_background(dq.refresh_quotes(product_id, address.country, address.postal_code, province))
+            _READS_STARTED[read_key] = _time.monotonic()
+    if _time.monotonic() - _READS_STARTED.get(read_key, -1e9) < _READ_WINDOW_SECONDS:
         refreshing = True
     for (pc, pp), ids in probe_groups.items():
         import asyncio as _asyncio
         stale = [i for i in ids if not any(sd.is_fresh(l, pc, pp) for l in product.listings if l.id == i)]
         if stale:
-            _asyncio.get_running_loop().create_task(sd.refresh_listings(stale, pc, pp, None))
-            refreshing = True
+            needs_refresh = True
+            if refresh:
+                from app.api.integrations import _spawn_background
+                _spawn_background(sd.refresh_listings(stale, pc, pp, None))
+                refreshing = True
     if entries:
         built = landed_routes.build_store_rows(listings=entries, title=product.title, category=product.category, dest=dest, dest_cur=dest_cur or "USD", weight=weight,
                                                cards=cards, profiles=profiles, refreshing=refreshing)
@@ -501,6 +598,7 @@ async def landed_cost(
     from app.services import currency as _cur
     return {
         "refreshing": refreshing,
+        "needs_refresh": needs_refresh and not refreshing,
         "product_id": product_id,
         "address": _address_out(address) if address else None,
         "destination": ({**dest, "geo": dest_geo} if dest else None),
@@ -511,9 +609,9 @@ async def landed_cost(
         "weight": weight,
         "stores": built["stores"],
         "summary": built["summary"],
-        "rate_cards": [rate_cards.card_label(c) for c in cards],
+        "rate_cards": [rate_cards.card_label(c) for c in cards if not c.get("unverified_example")],
         "fx": {"source": "open.er-api.com with Frankfurter (ECB) as backup, via services/currency.py", "live": bool(getattr(_cur, "_FX_IS_LIVE", False))},
         "options": rows,
         "profiles": [_profile_out(p) for p in profiles],
-        "disclaimer": "Direct and forwarder rows use only figures a store page stated and figures you entered. Rows marked ESTIMATE add a courier or forwarder fee, customs duty and IGST from a built-in rate table (editable in shipping_rates.json); real quotes and taxes can differ. Delivery dates are never estimated. Every figure in the three-fee table carries its basis and date; a part that could not be read is shown as not stated with the reason, and a total with such a part is marked incomplete.",
+        "disclaimer": "Direct and forwarder rows use only figures a store page stated and figures you entered. No courier fee, customs duty or tax is estimated: a part nobody stated stays 'not stated' and the total is then incomplete; real quotes and taxes can differ. Delivery dates are never estimated. Every figure in the three-fee table carries its basis and date; a part that could not be read is shown as not stated with the reason, and a total with such a part is marked incomplete.",
     }

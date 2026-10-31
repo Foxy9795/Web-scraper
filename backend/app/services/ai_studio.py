@@ -252,14 +252,25 @@ class GoogleAIStudioService:
             advice, confidence, fake = "NEUTRAL", 0, False
             verdict = "No store has this item available right now, so there is no price to judge. It will be checked again when a store lists it."
         elif enough:
-            at_lowest = bool(lowest_price and current_price <= lowest_price * 1.02)
-            advice = "BUY NOW" if (discount_pct >= 20 or at_lowest) else "WAIT"
-            verdict = f"Priced {discount_pct}% below the store's list price, based on {history_points} price readings over {history_days:.0f} days across {store_count} store(s)."
-            confidence = 60
+            at_lowest = bool(lowest_price and current_price <= lowest_price)
             fake = bool(original_price and highest_price and original_price > highest_price * 1.15)
+            big_discount = discount_pct >= 20 and not fake
+            advice = "BUY NOW" if (big_discount or at_lowest) else "WAIT"
+            basis = f"{history_points} price readings over {history_days:.0f} days across {store_count} store(s)"
+            if at_lowest and big_discount:
+                verdict = f"At the lowest price recorded and {discount_pct}% below the store's list price, based on {basis}."
+            elif at_lowest:
+                verdict = f"At the lowest price recorded so far, based on {basis}."
+            elif big_discount:
+                verdict = f"{discount_pct}% below the store's list price, though not the lowest recorded price, based on {basis}."
+            elif discount_pct > 0:
+                verdict = f"{discount_pct}% below the store's list price but above the lowest recorded price, so no clear buy signal, based on {basis}."
+            else:
+                verdict = f"Not below the store's list price and above the lowest recorded price, so no clear buy signal, based on {basis}."
+            confidence = 60
         else:
             advice, confidence, fake = "NEUTRAL", 30, False
-            verdict = f"Only {history_points} price reading(s) over {history_days:.0f} day(s) so far: not enough history to say whether this is a good price or a real discount."
+            verdict = f"Only {history_points} price {'reading' if history_points == 1 else 'readings'} over {history_days:.0f} {'day' if round(history_days) == 1 else 'days'} so far: not enough history to say whether this is a good price or a real discount."
         return {
             "configured": self.ai_available(),
             "ai_used": False,
@@ -272,8 +283,8 @@ class GoogleAIStudioService:
             "confidence_score": confidence,
             "is_fake_discount": fake,
             "key_takeaways": [
-                "Not available in any store right now" if no_price else f"Current price: {currency} {current_price:.2f}",
-                f"Lowest recorded: {currency} {lowest_price:.2f}" if (lowest_price and not no_price) else "No price history for the stores that have it" if not no_price else "No price is shown while a store cannot sell it",
+                "Not available in any store right now" if no_price else f"Current price: {currency} {current_price:,.2f}",
+                f"Lowest ever recorded: {currency} {lowest_price:,.2f}" if (lowest_price and not no_price) else "No price history for the stores that have it" if not no_price else "No price is shown while a store cannot sell it",
                 f"Stores with a verified price: {store_count}",
             ],
             "model_used": "built-in rules",

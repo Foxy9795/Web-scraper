@@ -1,7 +1,10 @@
 "use client";
 
+import { AnimatedPrice } from "@/components/AnimatedPrice";
+import { nativeLabel } from "@/lib/nativeLabel";
 import { conditionLabel } from "@/lib/condition";
-import React, { useState } from "react";
+import React, { useState, useRef, useLayoutEffect } from "react";
+import { takeCardMorph, playCardMorph } from "@/lib/cardMorph";
 import { motion } from "framer-motion";
 import { ProductDetail, StoreListing, getOptimizedImageUrl, API_BASE, getAuthHeaders } from "@/lib/api";
 import { ProvenanceBadge } from "@/components/ProvenanceBadge";
@@ -11,7 +14,8 @@ import { reviewsLine } from "@/lib/reviews";
 import { dedupeImages } from "@/lib/imageKey";
 import { AddToGroupModal } from "@/components/AddToGroupModal";
 import { ImageZoomModal } from "@/components/ImageZoomModal";
-import { Sparkles, Flame, Info, ExternalLink, Share2, Check, ShieldCheck, FolderPlus, Heart, ChevronLeft, ChevronRight, ZoomIn, AlertCircle } from "lucide-react";
+import Stars from "@/components/Stars";
+import { Sparkles, Flame, Info, ExternalLink, Share2, Check, ShieldCheck, FolderPlus, ChevronLeft, ChevronRight, ZoomIn, AlertCircle } from "lucide-react";
 import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import { cleanStoreUrl } from "@/lib/urlUtils";
@@ -46,8 +50,6 @@ export function ProductHero({
   const [copiedShare, setCopiedShare] = useState(false);
   const [isAddToGroupOpen, setIsAddToGroupOpen] = useState(false);
   const [isZoomOpen, setIsZoomOpen] = useState(false);
-  const [inWishlist, setInWishlist] = useState(false);
-  const [wishlistLoading, setWishlistLoading] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const [failedImages, setFailedImages] = useState<string[]>([]);
@@ -56,34 +58,19 @@ export function ProductHero({
   // One entry per picture (the same photo at two sizes/qualities is one), minus the ones that could not be loaded, so "3 / 12" matches what can be seen.
   // The stored gallery is put in front-photo-first order once per product (remembered in this browser), never on every render.
   const [reordered, setReordered] = useState<string[] | null>(null);
-  React.useEffect(() => {
-    if (!product.id || (product.images?.length ?? 0) < 2) return;
-    const key = `pricehound_gallery_ordered_${product.id}`;
-    try {
-      if (localStorage.getItem(key)) return;
-    } catch {
-      /* private mode: fall through, the call is idempotent */
-    }
-    let cancelled = false;
-    fetch(`${API_BASE}/products/${product.id}/reorder-images`, { method: "POST", headers: getAuthHeaders() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!data || cancelled) return;
-        try {
-          localStorage.setItem(key, "1");
-        } catch {
-          /* ignore */
-        }
-        if (data.changed && Array.isArray(data.images) && data.images.length) setReordered(data.images);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [product.id, product.images]);
+  // Coming from a catalog card: the picture box grows out of the card's place and the details slide in (lib/cardMorph.ts).
+  const heroBoxRef = useRef<HTMLDivElement>(null);
+  const heroColumnRef = useRef<HTMLDivElement>(null);
+  const heroPriceRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const m = takeCardMorph(product.id);
+    if (m) playCardMorph(m, heroBoxRef.current, heroColumnRef.current, heroPriceRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product.id]);
 
   const images = React.useMemo(() => {
     const source = reordered ?? product.images;
+    // the stored gallery order is the order shown (the server puts the front picture first and sets image_url to it); image_url alone only when there is no gallery
     const all = source && Array.isArray(source) && source.length > 0 ? source : product.image_url ? [product.image_url] : [];
     const working = dedupeImages(all).filter((u) => !failedImages.includes(u));
     return working.length > 0 ? working.slice(0, 12) : [];
@@ -143,30 +130,6 @@ export function ProductHero({
     }
   };
 
-  const handleToggleWishlist = async () => {
-    setWishlistLoading(true);
-    try {
-      if (inWishlist) {
-        const res = await fetch(`${API_BASE}/wishlist/${product.id}`, {
-          method: "DELETE",
-          headers: getAuthHeaders(),
-        });
-        if (res.ok) setInWishlist(false);
-      } else {
-        const res = await fetch(`${API_BASE}/wishlist`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-          body: JSON.stringify({ product_id: product.id }),
-        });
-        if (res.ok) setInWishlist(true);
-      }
-    } catch (e) {
-      console.warn("Wishlist toggle error", e);
-    } finally {
-      setWishlistLoading(false);
-    }
-  };
-
   const handleShareChart = () => {
     if (typeof window !== "undefined") {
       const shareUrl = `${window.location.origin}/share/price/${product.id}`;
@@ -184,13 +147,13 @@ export function ProductHero({
   const isOutOfStock = product.in_stock === false || (!bestListing?.in_stock && !hasInStockListing);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10 pb-10 border-b border-white/5">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-6 pb-6 border-b border-white/5">
       {/* Image Showcase Column */}
       <div className="lg:col-span-5 flex flex-col gap-3">
         <motion.div
-          whileHover={animationStyle === "reduced" ? {} : { scale: 1.01 }}
-          transition={springTransition}
-          className={`${isStaged ? "rounded-3xl aspect-square border border-white/5" : "apple-glass rounded-3xl p-8 border shadow-2xl"} flex items-center justify-center relative overflow-hidden group transition-all duration-500 ${
+          ref={heroBoxRef}
+          data-hero-box
+          className={`${isStaged ? "rounded-3xl aspect-square border border-white/5" : "apple-glass rounded-3xl p-8 border shadow-xl min-h-[300px] sm:min-h-[440px]"} flex items-center justify-center relative overflow-hidden group transition-all duration-500 ${
             isStaged
               ? ""
               : isWhiteStaging
@@ -219,7 +182,7 @@ export function ProductHero({
             <div
               className="absolute inset-0 pointer-events-none rounded-3xl opacity-75 group-hover:opacity-100 transition-opacity duration-500"
               style={{
-                background: `radial-gradient(circle at 50% 50%, ${themeConfig.imageGlowColor} 0%, transparent 68%)`,
+                background: `radial-gradient(ellipse closest-side at 50% 50%, ${themeConfig.imageGlowColor} 0%, transparent 100%)`,
               }}
             />
           )}
@@ -256,8 +219,10 @@ export function ProductHero({
                 alt={`${product.title} - image ${activeImageIndex + 1}`}
                 category={product.category}
                 transparent={false}
+                maxWidth={1400}
+                priority
                 staged={isStaged ? { productId: product.id, theme, size: 960 } : undefined}
-                className={isStaged ? "w-full h-full object-cover relative z-10" : `max-h-[420px] sm:max-h-[460px] max-w-full object-contain relative z-10 group-hover:scale-105 transition-transform duration-500 ease-out ${
+                className={isStaged ? "w-full h-full object-cover relative z-10" : `max-h-[420px] sm:max-h-[460px] max-w-full object-contain relative z-10 ${
                   isWhiteStaging ? "filter-none" : "filter drop-shadow-2xl"
                 }`}
                 containerClassName="w-full h-full flex items-center justify-center relative z-10"
@@ -300,7 +265,7 @@ export function ProductHero({
 
         {/* Multi-Image Thumbnail Gallery Strip */}
         {hasMultipleImages && (
-          <div className="flex items-center gap-2.5 overflow-x-auto py-1 px-1 scrollbar-thin scrollbar-thumb-white/10">
+          <div data-stage-thumbs className="flex items-center gap-3 overflow-x-auto p-2.5 scrollbar-thin scrollbar-thumb-white/10">
             {images.map((imgUrl, idx) => (
               <button
                 key={imgUrl}
@@ -310,9 +275,9 @@ export function ProductHero({
                   playClickSound();
                   setActiveImageIndex(idx);
                 }}
-                className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border flex-shrink-0 ${isStaged ? "" : "p-1.5"} transition-all duration-200 ${
+                className={`relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border flex-shrink-0 ${isStaged ? "" : "p-1.5"} transition-colors duration-200 ${
                   idx === activeImageIndex
-                    ? "border-emerald-500 ring-2 ring-emerald-500/40 shadow-lg scale-105 bg-white/10"
+                    ? "border-emerald-500 ring-2 ring-emerald-500/40 shadow-lg bg-white/10"
                     : "border-white/10 hover:border-white/30 opacity-60 hover:opacity-100 bg-black/30"
                 }`}
               >
@@ -322,6 +287,7 @@ export function ProductHero({
                   alt={`${product.title} thumb ${idx + 1}`}
                   category={product.category}
                   transparent={false}
+                  maxWidth={240}
                   staged={isStaged ? { productId: product.id, theme, size: 160 } : undefined}
                   className={isStaged ? "w-full h-full object-cover" : "w-full h-full object-contain"}
                 />
@@ -332,7 +298,7 @@ export function ProductHero({
       </div>
 
       {/* Details & Live Best Price Column */}
-      <div className="lg:col-span-7 flex flex-col justify-between">
+      <div ref={heroColumnRef} data-hero-column className="lg:col-span-7 flex flex-col justify-between">
         <div>
           {/* Category & Brand Pills */}
           <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -364,6 +330,7 @@ export function ProductHero({
           {/* Best Price Spotlight with Price, MRP and Discount % */}
           {bestListing && (bestListing.converted_price != null || bestListing.native_price != null) ? (
             <motion.div
+              ref={heroPriceRef}
               whileHover={animationStyle === "reduced" ? {} : { scale: 1.015 }}
               transition={springTransition}
               className={`apple-glass rounded-3xl p-6 mb-6 border ${themeConfig.accentBorder} shadow-2xl relative overflow-hidden`}
@@ -377,12 +344,15 @@ export function ProductHero({
                 {isOutOfStock ? (
                   <div className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Out of Stock / Currently Unavailable</span>
+                    <span>Out of stock</span>
                   </div>
                 ) : (
                   <div className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                     <Sparkles className={`w-3.5 h-3.5 ${themeConfig.accentText}`} />
-                    <span>Lowest Tracked Price</span>
+                    <span>Cheapest in stock now</span>
+                    {(product.listings ?? []).some((l) => l.price_unverified && (l.converted_price ?? 0) > 0 && (l.converted_price ?? 0) < (bestListing?.converted_price ?? 0)) && (
+                      <span className="block w-full normal-case tracking-normal font-normal text-zinc-400">A cheaper listing from another store is not counted here because its price is not verified.</span>
+                    )}
                   </div>
                 )}
 
@@ -428,7 +398,7 @@ export function ProductHero({
                     {isOutOfStock ? (
                       <div className="flex flex-col">
                         <div className="text-3xl sm:text-4xl lg:text-5xl font-black text-amber-400 tracking-tight font-mono">
-                          Currently Unavailable
+                          Out of stock
                         </div>
                         <span className="text-xs text-zinc-500 mt-1">No store has it right now. The last listed price stays in the store table below, marked out of stock, and is not counted as a price you can pay.</span>
                       </div>
@@ -440,12 +410,12 @@ export function ProductHero({
                               {shownSymbol}
                             </span>
                             <span className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight font-mono">
-                              {displayBestPrice > 0 ? displayBestPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"}
+                              <AnimatedPrice value={displayBestPrice} format={(n) => (n > 0 ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00")} />
                             </span>
                           </div>
                           {bestShown.converted && bestListing?.native_currency && bestListing.native_currency !== currency && bestListing.native_price ? (
                             <span className="text-xs text-zinc-400 font-mono mt-0.5">
-                              {bestListing.native_currency} {bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {nativeLabel(bestListing.native_currency, bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                             </span>
                           ) : null}
                         </div>
@@ -466,7 +436,7 @@ export function ProductHero({
                           </div>
                           {bestShown.converted && bestListing?.native_currency && bestListing.native_currency !== currency && (bestListing.native_original_price || bestListing.native_price) ? (
                             <span className="text-xs text-zinc-500 font-mono mt-0.5">
-                              {bestListing.native_currency} {(bestListing.native_original_price ?? bestListing.native_price ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {nativeLabel(bestListing.native_currency, (bestListing.native_original_price ?? bestListing.native_price ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                             </span>
                           ) : null}
                         </div>)}
@@ -478,17 +448,17 @@ export function ProductHero({
 
               <div className="mt-2 text-xs font-medium text-zinc-400 flex flex-wrap items-center gap-2">
                 <span>
-                  Retailer: <strong className="text-white font-semibold">{bestListing.store_name}</strong>{conditionLabel(bestListing) ? <span className="ml-2 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/40">{conditionLabel(bestListing)}</span> : null}
+                  Retailer: <strong className="text-white font-semibold">{bestListing.store_name}</strong>{conditionLabel(bestListing) ? <span className="ml-2 px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/40">{conditionLabel(bestListing)}</span> : null}
                 </span>
                 {confidenceLabel && (
                   <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
                     • <ShieldCheck className="w-3 h-3" /> {confidenceLabel}
                   </span>
                 )}
-                <span className="text-zinc-400" title="Rating and review count as the store's page states them">{reviewsLine(bestListing.rating, bestListing.review_count)}</span>
+                <span className="text-zinc-400" title="Rating and review count as the store's page states them">{typeof bestListing.rating === "number" && bestListing.rating > 0 ? <Stars rating={bestListing.rating} count={bestListing.review_count} /> : reviewsLine(bestListing.rating, bestListing.review_count)}</span>
                 {bestListing.native_currency !== currency && bestListing.native_price && (
                   <span className="text-zinc-500 font-mono">
-                    (Native: {bestListing.native_currency} {bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
+                    (Native: {nativeLabel(bestListing.native_currency, bestListing.native_price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))})
                   </span>
                 )}
               </div>
@@ -498,20 +468,6 @@ export function ProductHero({
                   dataSource={bestListing.data_source}
                   scrapeLayer={bestListing.scrape_layer_used}
                 />
-                <button
-                  type="button"
-                  aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-                  disabled={wishlistLoading}
-                  onClick={handleToggleWishlist}
-                  className={`apple-button apple-glass-pill inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium transition-all ${
-                    inWishlist
-                      ? "text-rose-400 bg-rose-500/10 border border-rose-500/30"
-                      : "text-zinc-300 hover:text-rose-400 hover:bg-rose-500/10 border border-white/10"
-                  }`}
-                >
-                  <Heart className={`w-3.5 h-3.5 ${inWishlist ? "fill-rose-500 text-rose-500" : ""}`} />
-                  <span>{inWishlist ? "In Wishlist" : "Wishlist"}</span>
-                </button>
                 <button
                   type="button"
                   aria-label="Add product to a project bundle"

@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
-from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available
+from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page
 from app.scraper.provenance import build_price_witness
 from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
@@ -676,6 +676,34 @@ class ScraperCascade:
         parser: BaseStoreParser,
         layer_label: str,
     ) -> Tuple[Optional[ScrapedData], str]:
+        """The extraction below, plus stock read from what the page shows when the markup stated none (a priced page with a working add-to-cart control is in stock; the
+        shop's own out-of-stock wording with no such control is out of stock), in the shop's own language."""
+        data, tag = self._extract_product_from_html_priced(html, url, domain, parser, layer_label)
+        try:
+            if data is not None and not data.in_stock_known and data.price:
+                seen = infer_stock_from_page(html)
+                if seen is not None:
+                    data.in_stock = seen
+        except Exception:
+            logger.debug("[Cascade] stock inference skipped", exc_info=True)
+        try:
+            if data is not None and data.price:
+                from app.services.size_prices import read_size_prices
+                sizes = read_size_prices(html)
+                if sizes:
+                    object.__setattr__(data, "size_prices", sizes)      # persist_scraped picks the tracked size's price from it
+        except Exception:
+            logger.debug("[Cascade] size prices skipped", exc_info=True)
+        return data, tag
+
+    def _extract_product_from_html_priced(
+        self,
+        html: str,
+        url: str,
+        domain: str,
+        parser: BaseStoreParser,
+        layer_label: str,
+    ) -> Tuple[Optional[ScrapedData], str]:
         """Extraction pipeline + selector memory + offer details (shipping, seller, condition, coupons) stated on the page."""
         if page_type.served_landing_page_for_product_url(html, url):
             # The store answered a product URL with its own home / section page (a discontinued product): its tiles' prices are not this product's.
@@ -815,6 +843,8 @@ class ScraperCascade:
                 if page_says_not_yet_available(soup_pre):
                     jsonld_quick.in_stock = False
                     jsonld_quick.availability_detail = "coming_soon"
+                elif data_says_unavailable(html):
+                    jsonld_quick.in_stock = False
             if not jsonld_quick.original_price:
                 jsonld_quick.original_price = jsonld_quick.price
             jsonld_quick.resolution_layer = f"{layer_label}_JSONLD"
@@ -1016,9 +1046,14 @@ class ScraperCascade:
                     last_wall_vendor = vendor
 
         # Only use custom/system proxies if explicitly configured or geo-required
-        if proxy_manager.requires_us_proxy(domain):
+        is_walled = bool(settings.WALL_MEMORY_HOURS and session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS))
+        if (
+            proxy_manager.requires_us_proxy(domain)
+            or proxy_manager.should_route_through_proxy(domain, is_walled=is_walled)
+        ):
             proxy = await proxy_manager.get_working_proxy(for_domain=domain)
-            _PROXY_USED.set(proxy)
+            if proxy:
+                _PROXY_USED.set(proxy)
 
                 # ── LAYER 0-MOBILE: Enterprise Mobile Microservices (TargetApp/23.4.1 iOS, Walmart Orchestra, Best Buy, Newegg) ──
         try:
@@ -1245,6 +1280,10 @@ class ScraperCascade:
 
         # ── LAYER 4: Heavy Browser Escalation (Camoufox C++ Stealth -> Playwright) ───
         if settings.ENABLE_BROWSER_FALLBACK:
+            if not proxy and proxy_manager.has_proxies and (observed_failure or session_manager.recently_walled(domain, settings.WALL_MEMORY_HOURS)):
+                proxy = await proxy_manager.get_working_proxy(for_domain=domain)
+                if proxy:
+                    _PROXY_USED.set(proxy)
             zendriver_done = False
 
             async def _try_zendriver() -> Optional[Tuple[ScrapedData, str]]:
@@ -1725,6 +1764,7 @@ class ScraperCascade:
         # Check Cloudflare & Akamai Harvester caches
         from app.scraper.modules.cf_clearance_harvester import cf_clearance_harvester
         from app.scraper.modules.akamai_harvester import akamai_harvester
+        cookies = {}
         cf_tok = cf_clearance_harvester.get_token(domain)
         if cf_tok and cf_tok.get("cookies"):
             cookies.update(cf_tok["cookies"])
@@ -1779,7 +1819,6 @@ class ScraperCascade:
             profile = CHROME_TARGET
             headers = SmartHeaderGenerator.get_browser_headers(domain=domain, platform="windows")
 
-        cookies = {}
         if "amazon" in domain:
             cookies["i18n-prefs"] = "USD"
             cookies["lc-main"] = "en_US"
@@ -2795,6 +2834,11 @@ class ScraperCascade:
                     logger.debug("cascade._layer_4_camoufox: ignored error", exc_info=True)
                 return content
         except Exception as e:
+            err_str = str(e).lower()
+            if proxy and any(p_err in err_str for p_err in ["proxy", "net_reset", "connection_refused", "10061"]):
+                logger.warning(f"[L4A] Proxy {proxy} failed ({e}); immediately retrying Camoufox directly...")
+                proxy_manager.report_failure(proxy)
+                return await self._layer_4_camoufox(url, None)
             _log_layer_error("L4A", f"Camoufox launch/run for {url}", e)
             return None
 
@@ -2873,7 +2917,7 @@ class ScraperCascade:
 
                             await page.goto(url, wait_until="domcontentloaded", timeout=25000)
 
-                            # CAPTCHA / challenge solving is OFF unless the owner sets ENABLE_CAPTCHA_SOLVING=true (owner decision 2026-10-25: turn solving off)
+                            # CAPTCHA / challenge solving is ON (owner decision: automated CAPTCHA solving and bot evasion are explicitly allowed and enabled)
                             if settings.ENABLE_CAPTCHA_SOLVING:
                                 from app.scraper.solvers.captcha_manager import captcha_manager
                                 try:
@@ -2936,6 +2980,11 @@ class ScraperCascade:
                                     )
 
         except Exception as e:
+            err_str = str(e).lower()
+            if proxy and any(p_err in err_str for p_err in ["proxy", "net_reset", "connection_refused", "10061"]):
+                logger.warning(f"[L4B] Proxy {proxy} failed ({e}); immediately retrying Playwright directly...")
+                proxy_manager.report_failure(proxy)
+                return await self._layer_4_playwright(url, None)
             _log_layer_error("L4B", f"Chromium launch/run for {url}", e)
             return None
 

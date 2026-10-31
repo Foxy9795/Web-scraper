@@ -10,7 +10,7 @@ from app.services.gtin import valid_gtin
 
 _CATEGORY_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("Footwear", ("shoe", "shoes", "sneaker", "sneakers", "vomero", "air max", "runner", "running", "slides", "cleats", "boots")),
-    ("Apparel", ("shirt", "t-shirt", "hoodie", "jacket", "pants", "shorts", "dress", "trousers", "jeans", "apparel", "bra", "leggings")),
+    ("Apparel", ("shirt", "t-shirt", "hoodie", "jacket", "pants", "shorts", "dress", "trousers", "jeans", "apparel", "bra", "leggings", "sock", "socks", "sweater", "coat", "skirt", "underwear", "tee", "hat", "cap")),
     ("Accessories", ("cable", "charger", "adapter", "strap", "case", "cover", "tripod", "screen protector", "power bank")),
     ("Audio", ("headphone", "headphones", "earbuds", "earphone", "soundbar", "speaker", "audio", "microphone")),
     ("Computers", ("laptop", "macbook", "desktop", "gpu", "cpu", "processor", "ram", "ssd", "motherboard", "keyboard", "mouse", "monitor", "notebook", "ryzen", "geforce", "radeon", "rtx", "graphics card", "aspire", "thinkpad", "chromebook")),

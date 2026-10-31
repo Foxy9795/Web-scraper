@@ -25,7 +25,15 @@ from solvers import (
     audio_captcha_solver,
     sidecar_bridge,
     captcha_manager,
+    turnstile_solver,
+    universal_captcha_solver,
+    universal_interactive_solver,
+    datadome_solver,
+    perimeterx_solver,
+    rotate_captcha_solver,
+    local_ocr_solver,
 )
+from modules.free_proxy_pool import free_proxy_pool
 
 
 def test_solvers():
@@ -70,10 +78,18 @@ def test_solvers():
     else:
         print("    Set ANTICAPTCHA_API_KEY environment variable to activate.")
 
-    # 5. Local / Free Solvers
-    print("[*] AmazonCaptcha (Local OCR): [ACTIVE] (100% precision local dictionary)")
+    # 5. Zero-Cost Algorithmic & Anti-Bot Solvers (100% Local / Zero API)
+    print("[*] Universal Captcha Solver (Zero-API Math, CV Notch, STT): [ACTIVE]")
+    print("[*] Universal Interactive Solver (Humanized Bezier Curves): [ACTIVE]")
+    print("[*] Turnstile Solver (Cloudflare Bezier Interceptor): [ACTIVE]")
+    print("[*] DataDome Solver (Interstitial & Slider Evasion): [ACTIVE]")
+    print("[*] PerimeterX / HUMAN Solver (Sensor Shield & Stealth): [ACTIVE]")
+    print("[*] Rotate Captcha Solver (Orientation Optimization): [ACTIVE]")
+    print("[*] AmazonCaptcha (Local OCR): [ACTIVE] (100% precision dictionary)")
     print("[*] Slider / Puzzle Solver (Humanized Bezier drag): [ACTIVE]")
     print("[*] Audio Solver (SpeechRecognition): [ACTIVE]")
+    proxy_count = free_proxy_pool.pool_size
+    print(f"[*] Free Proxy Gateway & Geo-Routing: [ACTIVE] ({proxy_count} live proxies cached)")
     sidecar_st = "[ACTIVE]" if sidecar_bridge.is_enabled else "[DISABLED]"
     print(f"[*] Local HTTP Sidecar (FlareSolverr): {sidecar_st}")
     print("=" * 60)
@@ -147,7 +163,7 @@ Examples:
     parser.add_argument("--no-captcha", action="store_true", help="Disable automated CAPTCHA resolution attempts")
     parser.add_argument(
         "--captcha-prefer",
-        choices=["auto", "nopecha", "capsolver", "twocaptcha", "anticaptcha", "amazon", "audio", "puzzle"],
+        choices=["auto", "nopecha", "capsolver", "twocaptcha", "anticaptcha", "amazon", "audio", "puzzle", "turnstile", "datadome", "perimeterx", "rotate", "universal", "interactive"],
         default="auto",
         help="Preferred solver service for CAPTCHAs",
     )

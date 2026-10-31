@@ -143,7 +143,7 @@ def compute_listing_deal_metrics(
     # crossed-out price is a claim by the store, not evidence, so on its own it never makes a "STEAL".
     if not enough_history:
         deal_rating = "NOT_ENOUGH_HISTORY"
-    elif discount_pct >= 30.0 or (is_all_time_low and discount_pct >= 20.0):
+    elif (discount_pct >= 30.0 and low_ok) or (is_all_time_low and discount_pct >= 20.0):      # the store's own crossed-out price alone is never a STEAL
         deal_rating = "STEAL"
     elif is_all_time_low or is_lowest_90d or discount_pct >= 15.0:
         deal_rating = "GREAT_DEAL"

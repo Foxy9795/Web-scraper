@@ -1,6 +1,8 @@
 "use client";
 
+import { AnimatedPrice } from "@/components/AnimatedPrice";
 import React, { useState, useMemo } from "react";
+import { rememberCard } from "@/lib/cardMorph";
 import Link from "next/link";
 import { ProductItem } from "@/lib/api";
 import { Plus, Zap, Sparkles, ChevronLeft, ChevronRight, CheckCircle2, Flame } from "lucide-react";
@@ -9,17 +11,21 @@ import { useCurrency, getCurrencySymbol } from "@/context/CurrencyContext";
 import { StoreMark } from "@/components/pricehound/atoms";
 import { ProductImage } from "./ProductImage";
 import { shouldStage } from "@/lib/stagedImage";
+import { fetchProductDetail } from "@/lib/api";
 
 interface ProductCardProps {
   product: ProductItem;
   currencySymbol: string;
   onQuickView?: (productId: number) => void;
+  /** the first cards of the catalog load their picture at once */
+  eager?: boolean;
 }
 
 const ProductCardComponent: React.FC<ProductCardProps> = ({
   product,
   currencySymbol,
   onQuickView,
+  eager = false,
 }) => {
   const { currency, convertOrNative } = useCurrency();
   const { backgroundColor, playClickSound, imageStagingStyle, theme } = useSettings();
@@ -117,7 +123,7 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
           ) : product.deal_rating === "STEAL" ? (
             <span className="flex items-center gap-1.5 rounded-full bg-rose-500/15 px-3 py-1 text-xs font-bold text-rose-300 ring-1 ring-rose-500/30">
               <Flame className="w-3.5 h-3.5 fill-rose-300 text-rose-300" />
-              <span>STEAL DROP</span>
+              <span>Big drop</span>
             </span>
           ) : isLowest ? (
             <span className="flex items-center gap-1.5 rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
@@ -135,8 +141,14 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
         {/* Studio-Clean Crisp White Product Pod Container */}
         <Link
           href={`/products/${product.id}`}
-          onClick={() => {
+          data-card-id={product.id}
+          // The product is fetched as soon as the pointer or a finger is on the card, so the page has its data when the click lands.
+          onMouseEnter={() => void fetchProductDetail(product.id, currency).catch(() => undefined)}
+          onFocus={() => void fetchProductDetail(product.id, currency).catch(() => undefined)}
+          onTouchStart={() => void fetchProductDetail(product.id, currency).catch(() => undefined)}
+          onClick={(e) => {
             playClickSound();
+            rememberCard(product.id, e.currentTarget.firstElementChild, e.currentTarget.querySelector("[data-card-price]"), e);
             if (typeof window !== "undefined") {
               sessionStorage.setItem("pricehound_catalog_scroll", String(window.scrollY));
             }
@@ -161,9 +173,10 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
                 category={product.category}
                 transparent={false}
                 maxWidth={640}
+                priority={eager}
                 onFailed={(u) => setFailedImages((prev) => (prev.includes(u) ? prev : [...prev, u]))}
                 staged={isStaged ? { productId: product.id, theme, size: 640 } : undefined}
-                className={isStaged ? "w-full h-full object-cover" : "max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"}
+                className={isStaged ? "w-full h-full object-cover" : "max-h-full max-w-full object-contain"}
                 containerClassName="w-full h-full flex items-center justify-center relative z-10"
               />
             ) : (
@@ -199,12 +212,12 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
 
           {/* Real Retailer Store Pill From Database */}
           <div className="mt-3.5 flex items-center gap-2">
-            <StoreMark id={storeSlug} size={18} />
+            <StoreMark id={storeSlug} size={24} />
             <span className="text-xs font-semibold capitalize text-slate-300">
               {storeName}
             </span>
             {product.store_count > 1 && (
-              <span className="text-[10px] text-zinc-500 font-medium">
+              <span className="text-[11px] text-zinc-500 font-medium">
                 +{product.store_count - 1} more
               </span>
             )}
@@ -216,12 +229,12 @@ const ProductCardComponent: React.FC<ProductCardProps> = ({
           </h4>
 
           {/* Price Block */}
-          <div className="mt-2 flex flex-col">
+          <div data-card-price className="mt-2 flex flex-col">
             {isOutOfStock ? (
-              <span className="text-lg sm:text-xl font-bold text-zinc-400 tracking-tight">Not available right now</span>
+              <span className="text-lg sm:text-xl font-bold text-zinc-400 tracking-tight">Out of stock</span>
             ) : (
               <span className="text-2xl sm:text-3xl font-black text-white tabular-nums tracking-tight">
-                {priceSymbol}{lowPrice > 0 ? lowPrice.toLocaleString(undefined, cheapDigits(lowPrice)) : "N/A"}
+                {priceSymbol}{lowPrice > 0 ? <AnimatedPrice value={lowPrice} format={(n) => n.toLocaleString(undefined, cheapDigits(n))} /> : "N/A"}
               </span>
             )}
             {!isOutOfStock && highPrice > lowPrice && (

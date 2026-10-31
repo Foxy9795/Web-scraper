@@ -4,7 +4,7 @@ Ultra-fast Modest/Lexbor DOM parser in C for lightning-speed CSS selector querie
 """
 
 from typing import List, Optional, Dict, Any
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 
 class FastDOMParser:

@@ -94,7 +94,7 @@ export const BundleOptimizationCard: React.FC<BundleOptimizationCardProps> = ({ 
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-1">
+              <div className="flex items-center justify-between text-[11px] text-zinc-400 mt-1">
                 <span>{budget.utilization_percent}% budget utilized</span>
                 <span>
                   {budget.remaining_budget >= 0
@@ -106,7 +106,7 @@ export const BundleOptimizationCard: React.FC<BundleOptimizationCardProps> = ({ 
           ) : (
             <div className="flex items-center justify-between h-10">
               <span className="text-xs text-zinc-400">No target budget set for this bundle</span>
-              <span className="text-[10px] font-medium px-2 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">
+              <span className="text-[11px] font-medium px-2 py-1 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-800">
                 Optional
               </span>
             </div>
@@ -135,7 +135,7 @@ export const BundleOptimizationCard: React.FC<BundleOptimizationCardProps> = ({ 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-zinc-800 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                <tr className="border-b border-zinc-800 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   <th className="pb-3">Retailer</th>
                   <th className="pb-3">Item Coverage</th>
                   <th className="pb-3">Total Basket Cost</th>
@@ -151,7 +151,7 @@ export const BundleOptimizationCard: React.FC<BundleOptimizationCardProps> = ({ 
                     <span>Optimal Multi-Store Split</span>
                   </td>
                   <td className="py-3">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                       <CheckCircle2 className="w-3 h-3" />
                       100% (All {bundle.item_count} items)
                     </span>
@@ -170,11 +170,11 @@ export const BundleOptimizationCard: React.FC<BundleOptimizationCardProps> = ({ 
                   <tr key={b.store_domain} className="hover:bg-zinc-900/40 transition-colors">
                     <td className="py-3 font-semibold text-white">
                       {b.store_name}
-                      <span className="text-[10px] font-mono text-zinc-400 block font-normal">{b.store_domain}</span>
+                      <span className="text-[11px] font-mono text-zinc-400 block font-normal">{b.store_domain}</span>
                     </td>
                     <td className="py-3">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
                           b.has_full_coverage
                             ? "bg-zinc-800 text-zinc-200 border border-zinc-700"
                             : "bg-amber-500/10 text-amber-300 border border-amber-500/30"

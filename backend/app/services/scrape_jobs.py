@@ -123,4 +123,10 @@ def cancel_job(job_id: str) -> Optional[Job]:
     job = JOBS.get(job_id)
     if job and job.status == "running" and job.task is not None:
         job.task.cancel()
+    if job and job.kind == "discover":
+        try:
+            from app.services.cross_store_discovery import cancel_background
+            cancel_background(job.product_id)      # the page checks started by this search run as separate tasks: they stop with it
+        except Exception:
+            logger.debug("could not stop the background checks", exc_info=True)
     return job

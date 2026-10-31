@@ -101,7 +101,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
     )
     ENABLE_FREE_PROXIES: bool = Field(
-        default=True,
+        default=False,
         validation_alias=AliasChoices("PRICEHOUND_ENABLE_FREE_PROXIES", "ENABLE_FREE_PROXIES"),
         description="Enables automated free rotating public proxy pool fallback for geo-restricted/walled stores."
     )
@@ -113,7 +113,7 @@ class Settings(BaseSettings):
     ENABLE_BROWSER_TOOLS: bool = True   # the registry tier at all (L4T); the cascade's own browser layers are controlled by ENABLE_BROWSER_FALLBACK
     # One scrape never spends more than this many seconds in the tool tier, and stops after this many tools returned a real page with no price in it
     # (a page that rendered fine and states no price will not gain one from a seventh tool).
-    BROWSER_TOOL_BUDGET_SECONDS: int = 240
+    BROWSER_TOOL_BUDGET_SECONDS: int = 40
     # Browser tiers raced at once on one page (the first that reads a price wins, the rest are stopped). 1 = one browser at a time: from a single address, three
     # different fingerprints within seconds look like a bot, and a measured run was WORSE with 3 than with 1. Raise it only on an address with a good reputation.
     BROWSER_TOOL_PARALLEL: int = 1

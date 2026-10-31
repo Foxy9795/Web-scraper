@@ -195,3 +195,13 @@ def test_numbers_printed_in_the_prompt_may_be_repeated():
     facts = {**THIN, "highest_price": 59.95}
     assert ground_ai_result(dict(answer), facts) is None                                   # 90 alone is not a fact
     assert ground_ai_result(dict(answer), facts, "90-Day Historical Highest: USD 59.95") is not None
+
+
+def test_buy_now_needs_a_real_reason_and_the_verdict_names_it(monkeypatch, tmp_path):
+    service = _service(monkeypatch, tmp_path)
+    flat = service.heuristic_deal(**{**FACTS, "current_price": 100.0, "original_price": 100.0, "lowest_price": 99.0})
+    assert flat["recommendation"] == "WAIT" and "no clear buy signal" in flat["verdict"] and "0.0% below" not in flat["verdict"]
+    low = service.heuristic_deal(**{**FACTS, "current_price": 78.0, "original_price": 100.0, "lowest_price": 78.0})
+    assert low["recommendation"] == "BUY NOW" and "lowest price recorded" in low["verdict"]
+    near = service.heuristic_deal(**{**FACTS, "current_price": 79.0, "original_price": 80.0, "lowest_price": 78.0})
+    assert near["recommendation"] == "WAIT"        # 1.3% above the low is not "the lowest"

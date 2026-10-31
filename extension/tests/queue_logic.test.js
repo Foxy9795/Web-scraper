@@ -86,3 +86,39 @@ test("a product address that redirects to the store's home page or to another si
   assert.equal(q.redirectedAway("https://www.shop.com/", "https://shop.com/"), false);                    // the address itself was a home page
   assert.equal(q.redirectedAway("not a url", "also not"), false);
 });
+
+test("the last-run summary counts read and failed rows, keeps at most five failures, and never a URL", () => {
+  const finishedAt = Date.parse("2026-10-28T10:00:00.000Z");
+  const results = {
+    "https://www.a.com/p/1?ref=x": { reason: "ingested", host: "a.com", at: 1 },
+    "https://www.b.com/p/1": { reason: "challenge", host: "b.com", at: 2 },
+    "https://www.c.com/p/1": { reason: "no_price", host: "c.com", at: 3 },
+    "https://www.d.com/p/1": { reason: "moved", host: "d.com", at: 4 },
+    "https://www.e.com/p/1": { reason: "unreachable", host: "e.com", at: 5 },
+    "https://www.f.com/p/1": { reason: "not_product_page", host: "f.com", at: 6 },
+    "https://www.g.com/p/1": { reason: "unreachable", host: "g.com", at: 7 },
+  };
+  const job = { items: Array.from({ length: 8 }, (_, i) => ({ url: "https://x.com/" + i })), trigger: "auto", startedAt: Date.parse("2026-10-28T09:50:00.000Z") };
+  const run = q.summarizeLastRun(job, results, finishedAt);
+  assert.deepEqual(
+    { source: run.source, total: run.total, rowsRead: run.rowsRead, rowsFailed: run.rowsFailed, startedAt: run.startedAt, finishedAt: run.finishedAt },
+    { source: "auto", total: 8, rowsRead: 1, rowsFailed: 6, startedAt: "2026-10-28T09:50:00.000Z", finishedAt: "2026-10-28T10:00:00.000Z" },
+  );
+  assert.equal(run.failures.length, q.LAST_RUN_FAILURES_MAX);
+  assert.deepEqual(run.failures[0], { host: "b.com", reason: q.REASON_LABELS.challenge });
+  assert.ok(!JSON.stringify(run).includes("http") && !JSON.stringify(run).includes("?ref"), "no URL");
+});
+
+test("a run without a saved origin is manual; an empty run is all zeros", () => {
+  const finishedAt = Date.parse("2026-10-28T10:00:00.000Z");
+  const run = q.summarizeLastRun({ items: [] }, {}, finishedAt);
+  assert.deepEqual([run.source, run.total, run.rowsRead, run.rowsFailed, run.failures], ["manual", 0, 0, 0, []]);
+  assert.equal(q.summarizeLastRun({ trigger: "auto" }, undefined, finishedAt).source, "auto");
+});
+
+test("the popup line reads 'Last run: <time>, read N, failed M' and is empty when nothing is remembered", () => {
+  assert.equal(q.formatLastRun(null), "");
+  assert.equal(q.formatLastRun({}), "");
+  const line = q.formatLastRun({ finishedAt: "2026-10-28T10:00:00.000Z", rowsRead: 5, rowsFailed: 2 });
+  assert.match(line, /^Last run: .+, read 5, failed 2$/);
+});

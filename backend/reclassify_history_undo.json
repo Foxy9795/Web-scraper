@@ -1,0 +1,90 @@
+[
+ {
+  "id": 10,
+  "listing": 4,
+  "price": 1059.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 11,
+  "listing": 4,
+  "price": 919.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 15,
+  "listing": 4,
+  "price": 1089.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 16,
+  "listing": 4,
+  "price": 139.99,
+  "median": 880.99,
+  "from": "SCRAPED_LIVE",
+  "to": "FLAGGED_ANOMALY"
+ },
+ {
+  "id": 17,
+  "listing": 4,
+  "price": 919.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 18,
+  "listing": 4,
+  "price": 859.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 19,
+  "listing": 4,
+  "price": 919.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 25,
+  "listing": 4,
+  "price": 139.99,
+  "median": 880.99,
+  "from": "SCRAPED_LIVE",
+  "to": "FLAGGED_ANOMALY"
+ },
+ {
+  "id": 27,
+  "listing": 4,
+  "price": 169.99,
+  "median": 880.99,
+  "from": "SCRAPED_LIVE",
+  "to": "FLAGGED_ANOMALY"
+ },
+ {
+  "id": 34,
+  "listing": 4,
+  "price": 979.0,
+  "median": 880.99,
+  "from": "FLAGGED_ANOMALY",
+  "to": "SCRAPED_LIVE"
+ },
+ {
+  "id": 37,
+  "listing": 4,
+  "price": 199.99,
+  "median": 880.99,
+  "from": "SCRAPED_LIVE",
+  "to": "FLAGGED_ANOMALY"
+ }
+]

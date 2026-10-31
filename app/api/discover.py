@@ -18,7 +18,8 @@ router = APIRouter(prefix="/discover", tags=["Discover"])
 @limiter.limit("30/minute")
 async def get_new_arrivals(
     request: Request,
-    limit: int = Query(6, ge=1, le=6),
+    limit: int = Query(6, ge=1, le=24),
+    interests: str = Query("", description="Comma-separated category ids the person chose; their products come first and more are shown"),
     seen: List[str] = Query(default=[], description="Product links the caller already shows, so the next call returns different products"),
     _current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -29,5 +30,8 @@ async def get_new_arrivals(
     and freshness decide the order. Prices are the store's own, in its own currency. Everything swept is saved, tracked or not.
     """
     tracked = {row[0] for row in (await db.execute(select(StoreProduct.url))).all() if row[0]}
-    items = top_feed(tracked, limit)
-    return {"items": items, "count": len(items), "sweep": sweep_status()}
+    wanted = [x for x in interests.split(",") if x.strip()]
+    # New arrivals = what the sweep found most recently (newest first), only in the kinds the person chose; with none chosen, every kind
+    items = top_feed(tracked, limit, wanted, recent=True, only_liked=True)
+    from app.services.arrivals_categories import CATEGORIES
+    return {"items": items, "count": len(items), "sweep": sweep_status(), "categories": [{"id": i, "label": l} for i, l in CATEGORIES]}

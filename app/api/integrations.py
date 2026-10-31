@@ -39,7 +39,8 @@ from app.services.scheduler import (
     get_scheduler_status,
     check_single_product,
     scrape_all_active_catalog,
-    set_global_interval
+    set_global_interval,
+    set_auto_scrape,
 )
 
 router = APIRouter(prefix="/integrations", tags=["Cloud Integrations & Scheduler"])
@@ -78,6 +79,7 @@ class DriveSettingsSchema(BaseModel):
 class SchedulerIntervalSchema(BaseModel):
     interval_hours: Optional[float] = None
     interval_seconds: Optional[int] = None
+    mode: Optional[str] = None          # "auto" (default) or "manual" (no automatic scraping)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -237,15 +239,17 @@ async def update_scheduler_interval(
     if req.interval_hours is not None:
         seconds = int(req.interval_hours * 3600)
     
-    if not seconds or seconds < 120:
-        raise HTTPException(status_code=400, detail="Minimum interval is 120 seconds (2 minutes)")
+    if req.mode == "manual":
+        return {"status": "success", "scheduler_status": set_auto_scrape("manual")}
+    if not seconds or seconds < 7200:
+        raise HTTPException(status_code=400, detail="Automatic checks cannot run more often than every 2 hours")
 
-    set_global_interval(seconds)
+    status = set_auto_scrape("auto", seconds / 3600)
     return {
         "status": "success",
         "interval_seconds": seconds,
         "interval_hours": round(seconds / 3600, 2),
-        "scheduler_status": get_scheduler_status()
+        "scheduler_status": status
     }
 
 

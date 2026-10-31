@@ -174,26 +174,23 @@ async def update_notification_settings(
 
 @router.post("/test")
 async def test_notification_dispatch(
-    _current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    toast_ok = send_desktop_toast(
-        title="PriceHound Notification Test",
-        message="Your PriceHound alert system is active and functioning properly!"
-    )
-    webhook_ok = send_webhook_alert(
-        title="PriceHound Test Product",
-        message="This is a test notification from PriceHound Gen 6 Autonomous Price Intelligence.",
-        product_url="https://pricehound.local/test",
-        price=149.99,
-        mrp=199.99,
-        discount_pct=25.0,
-        currency_code="USD",
-        store_name="PriceHound Store",
-        event_type="test"
+    """Sends a test alert to the webhook saved on the user's own account (the one real alerts use) and reports what really happened."""
+    from app.services.notify import send_webhook_alert as send_user_webhook
+    if not current_user.webhook_url:
+        return {"status": "error", "webhook_dispatched": False, "message": "No webhook address is saved yet. Paste one, press Save, then test again."}
+    ok = await send_user_webhook(
+        webhook_url=current_user.webhook_url,
+        product_title="PriceHound test alert",
+        target_price=100.0,
+        current_price=89.0,
+        store_name="PriceHound",
+        url="https://example.com/test",
+        currency="USD",
     )
     return {
-        "status": "success",
-        "desktop_toast_dispatched": toast_ok,
-        "webhook_dispatched": webhook_ok,
-        "message": "Test notification executed"
+        "status": "success" if ok else "error",
+        "webhook_dispatched": ok,
+        "message": "Test alert delivered to your webhook." if ok else "Your webhook did not accept the test (wrong address, blocked address, or the receiver answered with an error).",
     }

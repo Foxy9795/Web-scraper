@@ -46,22 +46,24 @@ class CFClearanceHarvester:
 
     def get_token(self, domain_or_url: str) -> Optional[Dict[str, Any]]:
         """Get cached clearance cookies if not expired."""
-        domain = urlparse(domain_or_url).netloc or domain_or_url
-        data = self._cache.get(domain)
-        if data:
-            # Check if token is still within TTL
-            created_at = data.get("created_at", 0)
-            if time.time() - created_at < self.ttl:
-                return data
+        raw = (urlparse(domain_or_url).netloc or domain_or_url).lower().strip()
+        candidates = [raw, raw.removeprefix("www."), f"www.{raw.removeprefix('www.')}"]
+        for domain in candidates:
+            data = self._cache.get(domain)
+            if data:
+                # Check if token is still within TTL
+                created_at = data.get("created_at", 0)
+                if time.time() - created_at < self.ttl:
+                    return data
 
-        # Check turnstile_solver clearance_store
-        try:
-            from app.scraper.solvers.turnstile_solver import clearance_store
-            ts_data = clearance_store.get(domain)
-            if ts_data:
-                return ts_data
-        except Exception:
-            pass
+            # Check turnstile_solver clearance_store
+            try:
+                from app.scraper.solvers.turnstile_solver import clearance_store
+                ts_data = clearance_store.get(domain)
+                if ts_data:
+                    return ts_data
+            except Exception:
+                pass
 
         return None
 

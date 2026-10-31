@@ -26,7 +26,9 @@ def history_summary(currency: str, histories: Optional[Iterable[Any]], now: Opti
     now = now or datetime.now(timezone.utc)
     cur = (currency or "USD").upper().strip()
     rows = []
-    for h in trusted_histories(histories):
+    # Same currency first: the outlier filter compares prices with their median, which is meaningless across currencies.
+    same = [h for h in (histories or []) if str(getattr(h, "currency", cur) or cur).upper().strip() == cur]
+    for h in trusted_histories(same):
         price, stamp = getattr(h, "price", None), _utc(getattr(h, "recorded_at", None))
         h_cur = str(getattr(h, "currency", cur) or cur).upper().strip()
         if price and price > 0 and stamp and h_cur == cur:

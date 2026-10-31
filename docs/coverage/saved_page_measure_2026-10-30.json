@@ -1,0 +1,154 @@
+{
+ "sampled": 400,
+ "seconds": 812,
+ "pages": 400,
+ "priced": 361,
+ "stock_known": 361,
+ "stock_unknown": 0,
+ "stock_inferred": 85,
+ "in_stock": 320,
+ "out_of_stock": 41,
+ "price_on_page": 360,
+ "no_price_now": 39,
+ "stock_known_pct": 100.0,
+ "stock_unknown_pct": 0.0,
+ "stock_inferred_pct": 23.5,
+ "price_on_page_pct": 99.7,
+ "suspect_in_stock": 37,
+ "suspect_in_stock_pct_of_in_stock": 11.6,
+ "suspect_examples": [
+  {
+   "domain": "breuninger.com",
+   "url": "https://www.breuninger.com/de/anniversary/anniversary-campaign-women/",
+   "inferred": true
+  },
+  {
+   "domain": "lee.com",
+   "url": "https://www.lee.com/shop/lee-x-fce-utility-design-work-pant-M1J3267.html",
+   "inferred": false
+  },
+  {
+   "domain": "samsung.com",
+   "url": "https://www.samsung.com/ae/care-pack/galaxy-expert-care/galaxy-fold-5-p-gt-lcxos1bw/",
+   "inferred": false
+  },
+  {
+   "domain": "poorvika.com",
+   "url": "https://www.poorvika.com/sony-mdr-ex15ap-earphone-black/p",
+   "inferred": false
+  },
+  {
+   "domain": "famousfootwear.com",
+   "url": "https://www.famousfootwear.com/product/dolce-vita-womens-alene-mary-jane-flat-1059796/ivory-woven-77521",
+   "inferred": false
+  },
+  {
+   "domain": "pbteen.com",
+   "url": "https://www.pbteen.com/products/gear-up-splatter-backpack-water-bottle-bundle/",
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/chiffon-tassel-trim-duster-cover-up/prd-411189.html",
+   "inferred": false
+  },
+  {
+   "domain": "nykaaman.com",
+   "url": "https://www.nykaaman.com/parx-light-green-shirt/p/10011675",
+   "inferred": false
+  },
+  {
+   "domain": "evanscycles.com",
+   "url": "https://www.evanscycles.com/topeak-prepstation-case-cover-857971",
+   "inferred": false
+  },
+  {
+   "domain": "rei.com",
+   "url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+   "inferred": false
+  },
+  {
+   "domain": "skechers.com",
+   "url": "https://www.skechers.com/uno---stand-on-air/73690_W.html",
+   "inferred": false
+  },
+  {
+   "domain": "umart.com.au",
+   "url": "https://www.umart.com.au/product-keyword/10000mAh",
+   "inferred": true
+  },
+  {
+   "domain": "11st.co.kr",
+   "url": "https://www.11st.co.kr/products/3121459490",
+   "inferred": false
+  },
+  {
+   "domain": "lanebryant.com",
+   "url": "https://www.lanebryant.com/cotton-hipster-panty/prd-25702.html",
+   "inferred": false
+  },
+  {
+   "domain": "gamestop.com",
+   "url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+   "inferred": false
+  },
+  {
+   "domain": "academy.com",
+   "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+   "inferred": false
+  },
+  {
+   "domain": "evanscycles.com",
+   "url": "https://www.evanscycles.com/bruder-bruder-116-accessories-amazone-sowing-machine--737489",
+   "inferred": false
+  },
+  {
+   "domain": "theitdepot.com",
+   "url": "https://www.theitdepot.com/index.php?route=product/product&product_id=8612",
+   "inferred": false
+  },
+  {
+   "domain": "priceline.com.au",
+   "url": "https://www.priceline.com.au/product/72013/no7-pure-retinol-night-repair-cream-50ml",
+   "inferred": false
+  },
+  {
+   "domain": "uk.gymshark.com",
+   "url": "https://uk.gymshark.com/products/gymshark-training-vest-white-black-logo-1",
+   "inferred": false
+  },
+  {
+   "domain": "focusrite.com",
+   "url": "https://focusrite.com/products/scarlett-16i16",
+   "inferred": true
+  },
+  {
+   "domain": "wrangler.com",
+   "url": "https://www.wrangler.com/shop/boys-checotah-long-sleeve-western-snap-shirt-BC.html",
+   "inferred": false
+  },
+  {
+   "domain": "barnesandnoble.com",
+   "url": "https://www.barnesandnoble.com/w/a-court-of-splintered-harmony-sarah-j-maas/1151104530?ean=9781639739134",
+   "inferred": false
+  },
+  {
+   "domain": "wrangler.com",
+   "url": "https://www.wrangler.com/shop/womens-cherry-boots-mesh-trucker-hat-CPX47.html",
+   "inferred": false
+  },
+  {
+   "domain": "thermal-grizzly.com",
+   "url": "https://www.thermal-grizzly.com/lapping-tool/s-tg-lt-i13g",
+   "inferred": true
+  }
+ ],
+ "price_not_on_page_examples": [
+  {
+   "domain": "jaquar.com",
+   "url": "https://www.jaquar.com/en/innovative-wellness-solutions",
+   "price": 580000.0,
+   "why": "price not spelled out in the page"
+  }
+ ]
+}

@@ -78,6 +78,19 @@ def third_party_only(soup) -> bool:
         return False
 
 
+_BUYING_OPTIONS_RE = re.compile(r"see all buying options|buying choices|see all buying|other sellers|options? from", re.I)
+_EXPLICIT_OOS_RE = re.compile(r"currently unavailable|out of stock|sold out|back in stock|nicht verf|indisponible|agotado|non disponibile", re.I)
+
+
+def buying_options_only(el) -> bool:
+    """Amazon's `outOfStockBuyBox` block that only offers "See All Buying Options" ("High price"): no featured offer here, other sellers exist. That is NOT out of
+    stock: the page does not say the item is unavailable, so stock stays unknown."""
+    if el is None:
+        return False
+    text = el.get_text(" ", strip=True)
+    return bool(_BUYING_OPTIONS_RE.search(text)) and not _EXPLICIT_OOS_RE.search(text)
+
+
 def location_notice_state(soup):
     """(ships_to_location, no_featured_offer) for one parsed page. A "no featured offers" line that comes with other sellers' options is NOT a location notice
     (see third_party_only), so it is reported as False here and the caller keeps treating it as unavailable."""

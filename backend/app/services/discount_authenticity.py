@@ -127,7 +127,7 @@ def analyze_discount_authenticity(
         badge_color = "slate"
         claim = f"The store advertises {advertised_discount_pct}% off its list price, which cannot be checked yet. " if advertised_discount_pct else ""
         explanation = (
-            f"{claim}Only {history_readings} earlier price reading(s) over {history_days:.0f} day(s) are on record; PriceHound needs at least 3 readings "
+            f"{claim}Only {history_readings} earlier price {'reading' if history_readings == 1 else 'readings'} over {history_days:.0f} {'day' if round(history_days) == 1 else 'days'} are on record; PriceHound needs at least 3 readings "
             f"spread over 7 days before it will call a discount real, inflated or an all-time low."
         )
     elif is_fake_discount:

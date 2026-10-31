@@ -17,8 +17,10 @@ from app.models.price_history import PriceHistory
 from app.models.product import Product
 from app.models.store_product import StoreProduct
 from app.scraper import offer_details
-from app.scraper.cascade import FORCE_FRESH, ScraperCascade
+from app.scraper.cascade import FORCE_FRESH, URL_ONLY, ScraperCascade
 from app.services.image_resolver import is_valid_product_image_url
+from app.services import variant_pin
+from app.services.price_readings import record_price_reading
 from app.services.price_sanity import is_price_anomalous, recent_trusted_prices
 from app.services.stock_events import note_stock
 
@@ -49,14 +51,21 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
         }
 
     cascade = ScraperCascade()
+    seen_pages: Dict[int, str] = {}      # listing id -> the raw page the price was read from (archive hook; filled in the scraping task, used after the reading is accepted)
 
     async def scrape_single_listing(listing_obj):
         try:
-            _fresh = FORCE_FRESH.set(True)   # the rescrape button wants the live page, not a cached copy
+            _fresh = FORCE_FRESH.set(True)
             try:
                 scraped, layer = await asyncio.wait_for(cascade.scrape(listing_obj.url), timeout=RESCRAPE_TIMEOUT_SECONDS)
             finally:
                 FORCE_FRESH.reset(_fresh)
+            try:
+                from app.services import archive_hooks
+                if archive_hooks.enabled() and scraped is not None and getattr(scraped, "price", None):
+                    seen_pages[listing_obj.id] = archive_hooks.current_scrape_page(scraped)
+            except Exception:
+                logger.debug("archive page capture failed", exc_info=True)
             return listing_obj, scraped, layer, None
         except asyncio.TimeoutError:
             return listing_obj, None, "FAILED", f"The store did not answer within {int(RESCRAPE_TIMEOUT_SECONDS)} seconds. It may block automatic reads: open its page with the PriceHound extension on to refresh the price."
@@ -105,7 +114,25 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
             })
             continue
 
+        # A re-read never downgrades a reading taken from the store's own page to one a search card or third-party reader produced.
+
+        if scraped_data and listing.price_source in ("PAGE_DOM", "PAGE_STRUCTURED", "OFFICIAL_API") and getattr(scraped_data, "price_source", None) in ("SEARCH_CARD", "THIRD_PARTY_READER"):
+
+            failed_count += 1
+
+            listing.scrape_error = "Only an unverified source answered (a search card or a third-party reader); the stored page-read price is kept"
+
+            results_detail.append({"store": listing.store.name if listing.store else "Store", "status": "failed", "reason": listing.scrape_error})
+
+            continue
+
         if scraped_data and (scraped_data.price or not scraped_data.in_stock or scraped_data.title):
+            try:      # additive archive hook: every image this store showed, in its order (images/index.json)
+                from app.services import archive_hooks
+                archive_hooks.note_images(product.id, scraped_data.image_candidates or ([scraped_data.image_url] if scraped_data.image_url else []),
+                                          store=listing.store.domain if listing.store else None, source="rescrape")
+            except Exception:
+                logger.debug("archive image hook failed", exc_info=True)
             if scraped_data.image_candidates:
                 # One store's gallery must not replace a fuller one from another store: keep the longer gallery of the two (the setter drops duplicates).
                 from app.services.image_resolver import dedupe_images
@@ -117,6 +144,24 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
                     product.image_url = scraped_data.image_url
                     if not product.images_list:
                         product.images_list = [scraped_data.image_url]
+
+            # The listing stays on the variant (colour / capacity / size) it was tracked with: a page that now shows another one is held, and one that no longer
+            # states it is kept but labelled "variant unconfirmed". A listing tracked before pins existed is pinned from its own URL only (never guessed from titles).
+            variant_state = "confirmed"
+            if scraped_data.price and scraped_data.price > 0:
+                pin = variant_pin.read_pin(listing.variants_json)
+                if pin is None:
+                    legacy = variant_pin.identity(None, listing.url)
+                    if legacy["params"] or legacy["asin"]:
+                        listing.variants_json = variant_pin.with_pin(listing.variants_json, None, listing.url)
+                        pin = variant_pin.read_pin(listing.variants_json)
+                variant_state, variant_why = variant_pin.verdict(pin, scraped_data.title, getattr(scraped_data, "resolved_url", None) or listing.url)
+                if variant_state == "mismatch":
+                    listing.variants_json = variant_pin.set_status(listing.variants_json, "mismatch", variant_why)
+                    listing.scrape_error = f"Variant changed: {variant_why}. The price of the tracked variant is kept."
+                    failed_count += 1
+                    results_detail.append({"store": listing.store.name if listing.store else "Store", "status": "failed", "reason": listing.scrape_error})
+                    continue
 
             if scraped_data.price and scraped_data.price > 0 and is_price_anomalous(listing.current_price, scraped_data.price, await recent_trusted_prices(db, listing.id)):
                 # Implausible jump (likely a parsing slip): keep the trusted price, record the reading as flagged.
@@ -138,6 +183,7 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
                 continue
 
             if scraped_data.price and scraped_data.price > 0:
+                stock_before = listing.in_stock
                 listing.current_price = scraped_data.price
                 listing.scrape_layer_used = layer_used
                 listing.currency = scraped_data.currency or listing.currency
@@ -148,19 +194,32 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
                     await note_stock(db, listing.id, scraped_data.in_stock, getattr(scraped_data, "availability_detail", None) if not scraped_data.in_stock else None)
                 listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
                 offer_details.copy_to_listing(listing, scraped_data)
-                listing.variants_json = getattr(scraped_data, "variants_json", None) or listing.variants_json
+                # where the page was rendered for, and whether it said it cannot be delivered there (a priced reading with no such notice clears an older one)
+                listing.ships_to_location = getattr(scraped_data, "ships_to_location", None)
+                listing.location_used = getattr(scraped_data, "location_used", None) or listing.location_used
+                fresh_variants = getattr(scraped_data, "variants_json", None) or listing.variants_json
+                listing.variants_json = variant_pin.carry_pin(fresh_variants, listing.variants_json, variant_state)
+                if variant_state == "unconfirmed":
+                    listing.variants_json = variant_pin.set_status(listing.variants_json, "unconfirmed", variant_why)
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
 
-                # Record new telemetry price history point
-                new_history = PriceHistory(
-                    store_product_id=listing.id,
-                    price=scraped_data.price,
-                    currency=listing.currency,
-                    scrape_layer=layer_used,
-                    recorded_at=datetime.now(timezone.utc)
+                if scraped_data.rating is not None:
+                    listing.rating = scraped_data.rating
+                if scraped_data.review_count is not None:
+                    listing.review_count = scraped_data.review_count
+
+                # Shared rule with the scheduler: a row on change or after 24 h, otherwise the last row is extended.
+                await record_price_reading(
+                    db, listing.id, scraped_data.price, listing.currency,
+                    scrape_layer=layer_used, stock_changed=(stock_before != listing.in_stock),
                 )
-                db.add(new_history)
+                try:      # additive archive hook: queued, never raises, never blocks
+                    from app.services import archive_hooks
+                    archive_hooks.note_page(product.id, listing.url, seen_pages.pop(listing.id, ""), layer=layer_used, kind="rescrape",
+                                            domain=listing.store.domain if listing.store else None, observed_at=listing.last_scraped_at.isoformat())
+                except Exception:
+                    logger.debug("archive page hook failed", exc_info=True)
             else:
                 # No price on the page. Only a page that STATES the item is unavailable makes it out of stock; a parse gap keeps the last known
                 # stock and is reported as unreadable (a missing price is not evidence of "out of stock").

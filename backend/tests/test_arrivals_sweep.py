@@ -38,7 +38,7 @@ def test_feed_is_at_most_six_two_per_store_and_skips_tracked(monkeypatch):
     assert len(feed) == 6
     assert all(sum(1 for f in feed if f["store_domain"] == h) <= 2 for h in {f["store_domain"] for f in feed})
     assert "https://s0.example/products/0" not in {f["url"] for f in feed}
-    assert "was-price" in feed[0]["reason"]
+    assert feed[0]["reason"] == "49% off"
 
 
 def test_shopify_parse_uses_available_variants_and_marks_scarcity():

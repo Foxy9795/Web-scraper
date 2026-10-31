@@ -95,6 +95,9 @@ async def shopify_shipping(session: AsyncSession, url: str, country: str, postal
                 continue
             cost, best = min(priced, key=lambda x: x[0])
             names = [str(rt.get("presentment_name") or rt.get("name") or "").strip() for _, rt in sorted(priced, key=lambda x: x[0])]
+            if cost == 0 and names and all(re.search(r"no shipping|not available|unavailable|no (?:delivery|rates|options)|cannot be shipped|does not ship", n, re.I) for n in names if n):
+                # a placeholder rate ("No shipping options available") priced 0 is the store saying it cannot ship here, not free delivery
+                return {"source": "store cart", "ships_to_country": False, "currency": currency or None}
             days = next((d for d in (_days_in(n) for n in names) if d), None)
             return {
                 "source": "store cart", "ships_to_country": True, "delivery_cost": round(cost, 2), "currency": (best.get("currency") or currency or "").upper() or None,
@@ -154,6 +157,7 @@ async def read_listing_delivery(listing: Any, country: str, postal: str, provinc
             policies = {}
     facts.update({k: v for k, v in policies.items() if v is not None})
     facts["postal"] = postal
+    facts["rule_v"] = 2
     facts["observed_at"] = datetime.now(timezone.utc).isoformat()
     return facts
 
@@ -162,7 +166,14 @@ async def read_amazon_delivery(listing: Any, country: str, postal: str) -> Optio
     """An Amazon listing's price / delivery charge / date for one address, from Amazon's own page with the delivery location set (scraper/market_view.py). The facts
     carry the postal code they were read for; a check page is saved as status "needs_owner_browser" (never solved). None when the page could not be read."""
     from app.services import market_views as mv
-    facts = await mv.read_amazon_for_user(listing.url, [(country, postal)])
+    others = [d for d in await mv.cached_default_locations() if d != (country.upper(), (postal or "").upper())]
+    facts = await mv.read_amazon_for_user(listing.url, [(country, postal)] + others)
+    if facts.get("ships_to_default") is False or facts.get("location_kind") in ("fallback_capital", "fallback_probe", "saved_address"):
+        # the store would not deliver to the person's PIN; what it said for another place is kept apart as a labelled fallback, never as this address's figure
+        refusal = {"status": "not_read", "postal": postal, "ships_to_location": False, "ships_to_country": False, "observed_at": datetime.now(timezone.utc).isoformat()}
+        if facts.get("status") == "ok" and facts.get("location_kind") in ("fallback_capital", "fallback_probe", "saved_address"):
+            refusal["fallback"] = {**mv.storable(facts), "location_kind": facts.get("location_kind")}
+        return refusal
     if facts.get("status") == "ok":
         return mv.storable(facts)
     if facts.get("status") == "needs_owner_browser":
@@ -206,6 +217,31 @@ def facts_for(listing: Any, country: str, postal: str) -> Optional[Dict[str, Any
 _inflight: set = set()
 
 
+async def _read_fallback(listing: Any, country: str, postal: str, province: Optional[str]) -> Optional[Dict[str, Any]]:
+    """The store refused the person's PIN: ask about their other saved addresses (nearest first) and last the capital city of the store's country. The first place the
+    store delivers to is returned with what kind of place it is. Nothing here is the person's own price: it is a real store figure for that other place."""
+    from app.services import market_views as mv
+    domain = urlparse(listing.url or "").netloc.lower().removeprefix("www.")
+    cands = [c for c in mv.candidate_locations(domain, await mv.cached_default_locations(), [], store_cc=_store_cc_of(listing)) if c["kind"] != "default_address"]
+    for c in cands[:3]:
+        try:
+            res = await asyncio.wait_for(read_listing_delivery(listing, c["country"], c["postcode"], None), 40)
+        except Exception:
+            res = None
+        if res and res.get("ships_to_country") is not False and res.get("ships_to_location") is not False and res.get("delivery_cost") is not None:
+            return {**res, "location_kind": c["kind"], "country": c["country"], "postal": c["postcode"], "label": c.get("label")}
+    return None
+
+
+def _store_cc_of(listing: Any) -> Optional[str]:
+    try:
+        from app.services.store_country import store_country_code
+        st = getattr(listing, "store", None)
+        return store_country_code(st.domain if st else None, (st.country.value if st and getattr(st.country, "value", None) else str(st.country)) if st else None)
+    except Exception:
+        return None
+
+
 async def refresh_listings(listing_ids: List[int], country: str, postal: str, province: Optional[str] = None) -> int:
     """Never raises: it runs as a background task, so a failure is logged and the page simply keeps showing what it had."""
     try:
@@ -233,7 +269,10 @@ async def _refresh_listings(listing_ids: List[int], country: str, postal: str, p
                     try:
                         if "amazon." in ((l.url or "").lower()):
                             return l, await asyncio.wait_for(read_amazon_delivery(l, country, postal), 90)
-                        return l, await asyncio.wait_for(read_listing_delivery(l, country, postal, province), 40)
+                        main = await asyncio.wait_for(read_listing_delivery(l, country, postal, province), 40)
+                        if main is not None and (main.get("ships_to_country") is False or main.get("ships_to_location") is False):
+                            main["fallback"] = await _read_fallback(l, country, postal, province)
+                        return l, main
                     except Exception:
                         return l, None
             for l, facts in await asyncio.gather(*(one(l) for l in listings)):
@@ -250,7 +289,14 @@ async def _refresh_listings(listing_ids: List[int], country: str, postal: str, p
                         market[country] = {"postal": postal, "observed_at": now_iso, "unavailable": True}
                 else:
                     saved += 1
+                    fb = facts.pop("fallback", None) if isinstance(facts, dict) else None
                     market[country] = facts
+                    if fb:
+                        from app.services import market_views as _mv
+                        _mv.set_fallback(market, country, postal, fb)
+                    elif not (facts.get("ships_to_country") is False or facts.get("ships_to_location") is False):
+                        from app.services import market_views as _mv
+                        _mv.clear_fallback(market, country, postal)        # the store delivers to the person's own PIN now: an old fallback answer no longer applies
                     if facts.get("return_days") and not l.return_days:
                         l.return_days, l.return_policy_text = facts["return_days"], facts.get("return_policy_text")
                     if facts.get("free_shipping_threshold") and not l.free_shipping_threshold:

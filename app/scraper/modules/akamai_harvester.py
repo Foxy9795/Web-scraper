@@ -10,6 +10,7 @@ Akamai Cookie States:
   - _abck ending in ~0~... indicates human verification passed!
 """
 
+from app.scraper.browser_identity import CHROME_WIN_UA
 import time
 import json
 import logging
@@ -83,7 +84,7 @@ class AkamaiHarvester:
         domain = urlparse(url).netloc or url
         logger.info(f"[AkamaiHarvester] Initiating sensor harvest for {domain}...")
 
-        ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        ua = CHROME_WIN_UA
 
         async with async_playwright() as p:
             browser = await p.chromium.launch(

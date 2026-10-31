@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import List, Optional
-from sqlalchemy import String, Boolean, DateTime
+from sqlalchemy import String, Boolean, DateTime, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base, TimestampMixin
 
@@ -18,6 +18,7 @@ class User(Base, TimestampMixin):
     notification_channel: Mapped[Optional[str]] = mapped_column(String(50), default="email", nullable=True)
     telegram_chat_id: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     webhook_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    interests: Mapped[Optional[str]] = mapped_column(Text, nullable=True)      # JSON list of New arrivals category ids; None = never asked
     digest_frequency: Mapped[str] = mapped_column(String(20), default="instant", nullable=False)
     api_key: Mapped[Optional[str]] = mapped_column(String(128), unique=True, index=True, nullable=True)
     api_key_created_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)

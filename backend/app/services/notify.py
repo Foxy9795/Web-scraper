@@ -143,7 +143,27 @@ async def send_webhook_alert(
     return False
 
 
-async def dispatch_alert(
+async def send_digest_webhook(webhook_url: str, subject: str, text: str, items: list) -> bool:
+    """Posts one digest (many alerts in one message) to the user's own webhook. True only when the receiving end answered with a success status."""
+    if not webhook_url:
+        return False
+    from app.services.image_resolver import is_safe_url_host
+    if not is_safe_url_host(webhook_url):
+        logger.warning("[SSRF Guard] Blocked digest dispatch to an unsafe/private webhook address")
+        return False
+    payload = {"event": "price_alert_digest", "subject": subject, "text": text, "content": text, "items": items}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(webhook_url, json=payload)
+            if 200 <= resp.status_code < 300:
+                return True
+            logger.warning(f"Digest webhook responded with {resp.status_code}")
+    except Exception as e:
+        logger.error(f"Digest webhook failed: {e}")
+    return False
+
+
+async def _dispatch_once(
     channel: str,
     product_title: str,
     target_price: float,
@@ -190,3 +210,51 @@ async def dispatch_alert(
             url=url,
             currency=currency
         )
+
+
+ALERT_RETRY_WAITS = (2.0, 10.0)      # seconds before the 2nd and 3rd attempt
+
+
+def log_alert_delivery(channel: str, product_title: str, store_name: str, attempt: int, ok: bool, error: str = "") -> None:
+    """One dated line per delivery attempt (data/alert_log/<YYYY-MM>.jsonl): channel, product, store, attempt, outcome. No address, chat id or webhook is ever written."""
+    try:
+        import json
+        import os
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        folder = os.path.dirname(settings.data_path("alert_log", "x"))
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, f"{now:%Y-%m}.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"at": now.isoformat(), "channel": (channel or "email").lower(), "product": (product_title or "")[:120], "store": (store_name or "")[:60],
+                                 "attempt": attempt, "ok": ok, "error": error[:200]}) + "\n")
+    except Exception:
+        logger.debug("could not log an alert delivery", exc_info=True)
+
+
+async def dispatch_alert(
+    channel: str,
+    product_title: str,
+    target_price: float,
+    current_price: float,
+    store_name: str,
+    url: str,
+    currency: str = "USD",
+    user_email: Optional[str] = None,
+    telegram_chat_id: Optional[str] = None,
+    webhook_url: Optional[str] = None
+) -> bool:
+    """Master router: sends the alert on the user's channel, retries a failed delivery (3 attempts), and logs every attempt."""
+    import asyncio
+    waits = (0.0,) + tuple(ALERT_RETRY_WAITS)
+    for attempt, wait in enumerate(waits, start=1):
+        if wait:
+            await asyncio.sleep(wait)
+        error = ""
+        try:
+            ok = await _dispatch_once(channel, product_title, target_price, current_price, store_name, url, currency, user_email, telegram_chat_id, webhook_url)
+        except Exception as exc:      # a channel that raises is a failed attempt, never a crash of the scheduler
+            ok, error = False, f"{type(exc).__name__}: {exc}"
+        log_alert_delivery(channel, product_title, store_name, attempt, bool(ok), error)
+        if ok:
+            return True
+    return False

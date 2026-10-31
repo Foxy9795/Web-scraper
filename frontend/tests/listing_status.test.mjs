@@ -17,6 +17,21 @@ test("failure reasons use the owner's wording", () => {
   assert.equal(failureReason(row(1, 1)), null);
 });
 
+test("the server's error codes (written with underscores) are told apart", () => {
+  const code = (e) => failureReason(row(1, 1, { scrape_error: e })).code;
+  assert.equal(code("Failed to extract valid price via FAILED (CAPTCHA_TRIGGERED)"), "blocked");
+  assert.equal(code("Failed to extract valid price via FAILED (HTTP_NON_200)"), "blocked");
+  assert.equal(code("Failed to extract valid price via FAILED (MISSING_DOM_SELECTOR)"), "price_not_found");
+  assert.equal(code("Failed to extract valid price via IDENTITY_MISMATCH"), "different_product");
+  assert.equal(code("Failed to extract valid price via UNVERIFIED_SOURCE_ONLY"), "unverified_source");
+  assert.equal(code("something unexpected"), "unreadable");
+});
+
+test("a store that cannot sell it ranks after the ones that can, whatever its price", () => {
+  const sorted = sortFreshFirst([row(1, 1, { in_stock: false }), row(2, 1, { in_stock: true }), row(3, 1, { availability_detail: "coming_soon", in_stock: false })], NOW).map((l) => l.id);
+  assert.deepEqual(sorted, [2, 1, 3]);
+});
+
 test("stale = older than the refresh interval or well behind the newest read; fresh rows sort first, price order kept", () => {
   assert.equal(isStale(row(1, 30), NOW), true);
   assert.equal(isStale(row(1, 2), NOW), false);

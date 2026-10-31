@@ -1,4 +1,5 @@
-from typing import Optional, Dict, Any
+import json
+from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -8,6 +9,14 @@ from app.core.rate_limit import limiter
 from app.api.auth import get_current_user
 from app.models.user import User
 
+def _interests_of(user: User):
+    """None = the person was never asked; a list (possibly empty) = they answered."""
+    try:
+        return json.loads(user.interests) if user.interests else None
+    except ValueError:
+        return None
+
+
 router = APIRouter(prefix="/settings", tags=["settings"])
 
 
@@ -16,6 +25,7 @@ class UserSettingsUpdate(BaseModel):
     notification_channel: Optional[str] = None  # email, telegram, webhook, push
     telegram_chat_id: Optional[str] = None
     webhook_url: Optional[str] = None
+    interests: Optional[List[str]] = None       # New arrivals categories; [] = asked, none chosen
 
 
 @router.get("", response_model=Dict[str, Any])
@@ -36,6 +46,7 @@ async def get_user_settings(
         "notification_channel": user.notification_channel,
         "telegram_chat_id": user.telegram_chat_id,
         "webhook_url": user.webhook_url,
+        "interests": _interests_of(user),
     }
 
 
@@ -68,6 +79,10 @@ async def update_user_settings(
         else:
             user.webhook_url = None
 
+    if req.interests is not None:
+        from app.services.arrivals_categories import valid
+        user.interests = json.dumps(valid(req.interests))
+
     await db.commit()
     await db.refresh(user)
 
@@ -78,4 +93,5 @@ async def update_user_settings(
         "notification_channel": user.notification_channel,
         "telegram_chat_id": user.telegram_chat_id,
         "webhook_url": user.webhook_url,
+        "interests": _interests_of(user),
     }

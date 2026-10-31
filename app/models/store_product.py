@@ -59,6 +59,7 @@ class StoreProduct(Base, TimestampMixin):
     stock_status: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
     # What the page stated besides the price (scraper/offer_details.py). NULL = not stated, never a default.
     condition: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    market_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)      # what the store showed for the person's country, by country (services/market_views.py)
     condition_grade: Mapped[Optional[str]] = mapped_column(String(24), nullable=True)      # "very good", "acceptable"... as the store words it (only for used / refurbished)
     seller_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     seller_type: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
@@ -84,6 +85,10 @@ class StoreProduct(Base, TimestampMixin):
     delivery_location_text: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     delivery_observed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     ships_to_postal: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # Server-side reading (scraper/ship_signals.py): False = the page said it cannot be delivered to `location_used` (the place the request was rendered for);
+    # NULL = unknown. It is not a stock fact: a can't-ship notice leaves stock unknown instead of marking the item out of stock.
+    ships_to_location: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    location_used: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
     variants_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)   # variants / volume tiers the page declared (services/variants_store.py)
 
     def __init__(self, **kwargs):

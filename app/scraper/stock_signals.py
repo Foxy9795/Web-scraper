@@ -88,9 +88,14 @@ NOT_YET_PHRASES = (
 )
 
 
+_GENERIC_OOS_PHRASES = frozenset({"out of stock", "sold out", "currently unavailable", "temporarily unavailable"})
+
+
 def page_says_not_yet_available(soup: BeautifulSoup) -> bool:
     """A visible "Available soon / Notify me" call to action and nothing that can be added to a cart: the price shown is not an offer to buy."""
-    return page_says_unavailable(soup, NOT_YET_PHRASES)
+    # Only coming-soon / notify-me wording: generic "out of stock" and "sold out" text also appears for other variants and related products,
+    # so it must not by itself override a product the markup says is in stock.
+    return page_says_unavailable(soup, [p for p in NOT_YET_PHRASES if p not in _GENERIC_OOS_PHRASES])
 
 
 def page_says_unavailable(soup: BeautifulSoup, phrases: Iterable[str]) -> bool:
@@ -99,3 +104,15 @@ def page_says_unavailable(soup: BeautifulSoup, phrases: Iterable[str]) -> bool:
     if not visible_text_contains(soup, phrases):
         return False
     return not has_active_purchase_control(soup)
+
+
+_STATUS_FIELD_RE = re.compile(r'"marketingStatus"\s*:\s*"(temporarily unavailable|discontinued|out of stock|sold out|end of life|unavailable)"', re.I)
+_INVENTORY_META_ZERO_RE = re.compile(r'<meta\s+name=["\']inventory["\']\s+content=["\']0["\']', re.I)
+
+
+def data_says_unavailable(html: str) -> bool:
+    """A store's OWN status field (Lenovo: `"marketingStatus":"Temporarily Unavailable"` together with `<meta name="inventory" content="0">`) says the product cannot be bought,
+    while the page's static schema.org block still says InStock (it is written once and never updated). Needs a non-empty status value; a null one says nothing."""
+    if not html:
+        return False
+    return bool(_STATUS_FIELD_RE.search(html)) and bool(_INVENTORY_META_ZERO_RE.search(html))

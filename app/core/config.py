@@ -100,6 +100,11 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("PRICEHOUND_CUSTOM_PROXIES", "CUSTOM_PROXIES"),
     )
+    ENABLE_FREE_PROXIES: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("PRICEHOUND_ENABLE_FREE_PROXIES", "ENABLE_FREE_PROXIES"),
+        description="Enables automated free rotating public proxy pool fallback for geo-restricted/walled stores."
+    )
     # Walled stores answer a headless browser with a challenge page but often serve a real, windowed Chrome: with this on, the zendriver tier launches the
     # installed Google Chrome with a visible window placed off-screen (needs a display: Windows, macOS, or Linux with DISPLAY/Xvfb). Turn it off on a server without one.
     # Headless browser/fetch tools tried on walled stores, in this order (comma list; empty = scraper/browser_tools.DEFAULT_ORDER, the measured order).
@@ -166,6 +171,15 @@ class Settings(BaseSettings):
     # Honour robots.txt (Disallow rules and Crawl-delay) before scraping a URL. Off by default: it is a policy choice, and Python's
     # robots parser does not understand the '*' / '$' wildcard extensions, so enabling it can over- or under-block some stores.
     ENFORCE_ROBOTS_TXT: bool = False
+    # Optional discovery source (services/search_discovery.py), OFF by default: candidate store URLs from a public search results page fetched with an ordinary
+    # HTTP client, robots.txt obeyed, rate limited. Candidates are only leads: each must pass the usual identity verification before it is stored.
+    ENABLE_SEARCH_DISCOVERY: bool = False
+    SEARCH_DISCOVERY_URL_TEMPLATE: str = "https://html.duckduckgo.com/html/?q={q}"
+    SEARCH_DISCOVERY_MIN_INTERVAL_SECONDS: float = 8.0
+    # Scheduled backup of the product archive (DATA_DIR/products) to DATA_DIR/backups/*.zip, newest N kept (services/archive_backup.py).
+    ENABLE_ARCHIVE_BACKUP: bool = True
+    ARCHIVE_BACKUP_KEEP: int = 7
+    ARCHIVE_BACKUP_INTERVAL_HOURS: int = 24
     # Identical scrapes within this window (extension + gateway + discovery hitting the same URL) reuse one result. The scheduler and the
     # rescrape button bypass it. 0 disables the cache.
     CACHE_TTL_SECONDS: int = 120
@@ -175,6 +189,11 @@ class Settings(BaseSettings):
     NOPECHA_API_KEY: str = ""
     NOPECHA_EXTENSION_PATH: str = ""
     CAPTCHA_SOLVER_SIDECAR_URL: str = ""
+    ENABLE_CAPTCHA_SOLVING: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("ENABLE_CAPTCHA_SOLVING", "PRICEHOUND_ENABLE_CAPTCHA_SOLVING"),
+        description="Master switch for in-browser automated CAPTCHA and challenge solving"
+    )
     REMOTE_BROWSER_WS_URL: str = ""
 
     # Email / Alerting

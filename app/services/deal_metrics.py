@@ -50,6 +50,7 @@ def compute_listing_deal_metrics(
     hist_prices_90d = []
     verified_scrapes = 0
     provenance_weights = []
+    newest_seen = None
     stamps = []   # when each stored reading was taken, to know how much real history exists
 
     for h in trusted_histories(price_histories):
@@ -92,12 +93,23 @@ def compute_listing_deal_metrics(
                 stamps.append(rec_time_aware)
                 if rec_time_aware >= ninety_days_ago:
                     hist_prices_90d.append(norm_p)
+            # The newest moment the store was seen at this reading's price (an unchanged re-read extends the row).
+            confirmed = getattr(h, "confirmed_until", None)
+            seen = confirmed or rec_time
+            if seen:
+                seen = seen.replace(tzinfo=timezone.utc) if seen.tzinfo is None else seen.astimezone(timezone.utc)
+                if newest_seen is None or seen > newest_seen:
+                    newest_seen = seen
 
     # Evidence rule (also used by discount_authenticity): a "lowest ever" claim needs at least 3 earlier readings spread over 7+ days.
     # With a single reading the current price would trivially be its own all-time low, so no such claim is made.
     history_readings = len(hist_prices_all)
     history_days = round((now - min(stamps)).total_seconds() / 86400, 1) if stamps else 0.0
     enough_history = history_readings >= 3 and history_days >= 7
+
+    # "Lowest" claims compare the current price with EARLIER readings only (never with itself).
+    earlier_all = list(hist_prices_all)
+    earlier_90d = list(hist_prices_90d)
 
     # Include current price in the historical spectrum
     hist_prices_all.append(norm_current)
@@ -109,8 +121,12 @@ def compute_listing_deal_metrics(
     min_90d = min(hist_prices_90d)
     max_90d = max(hist_prices_90d)
 
-    is_all_time_low = enough_history and norm_current <= min_all + 0.01
-    is_lowest_90d = enough_history and norm_current <= min_90d + 0.01
+    # A low needs a price that has actually moved (a flat history makes every price its own "lowest"), and a current reading that is fresh.
+    fresh = newest_seen is not None and (now - newest_seen) < timedelta(hours=48)
+    moved = (max_90d - min_90d) > max(0.01 * min_90d, 0.5)
+    low_ok = enough_history and fresh and moved
+    is_all_time_low = bool(low_ok and earlier_all and norm_current <= min(earlier_all) + 0.01 and (max(earlier_all + [norm_current]) - min(earlier_all + [norm_current])) > max(0.01 * min_all, 0.5))
+    is_lowest_90d = bool(low_ok and earlier_90d and norm_current <= min(earlier_90d) + 0.01)
 
     # Compute genuine discount percentage only if authentic original_price was scraped
     discount_pct = 0.0

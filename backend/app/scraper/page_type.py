@@ -73,9 +73,13 @@ _YEAR_RUN_RE = re.compile(r"(?:19|20)\d{2}")
 
 def _has_product_id(segment: str, strict: bool = False) -> bool:
     """
-    A digit run in a URL segment that can be a product id. Loose: any run of 4+ digits. Strict: 5+ digits, or four digits that are not a year
+    A digit run or standard alphanumeric product ID (e.g. Amazon ASIN) in a URL segment that can be a product id.
+    Loose: any run of 4+ digits or 10-char ASIN. Strict: 5+ digits, or four digits that are not a year
     ("/products/spring-sale-2024" names a sale, not a product).
     """
+    seg_clean = segment.strip().lower()
+    if re.fullmatch(r"b0[0-9a-z]{8}|[a-z0-9]{10}", seg_clean) and any(c.isdigit() for c in seg_clean) and any(c.isalpha() for c in seg_clean):
+        return True
     runs = re.findall(r"\d+", segment)
     if not strict:
         return any(len(run) >= 4 for run in runs)
@@ -83,6 +87,9 @@ def _has_product_id(segment: str, strict: bool = False) -> bool:
 
 
 def url_declares_product(url: str, strict: bool = False) -> bool:
+    u_lower = (url or "").lower()
+    if re.search(r"/(?:dp|gp/product)/([a-z0-9]{10})(?:[/?#]|$)", u_lower):
+        return True
     """
     The URL itself names one product: a product marker segment immediately followed by (or ending in) a numeric product id
     ("/products/15172/boys-sherwani", "/p/309676", "/product-detail/charminar-long-grain-rice-1234"). JavaScript storefronts often ship no

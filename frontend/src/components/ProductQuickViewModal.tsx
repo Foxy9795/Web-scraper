@@ -1,5 +1,7 @@
 "use client";
 
+import { popProps } from "@/lib/originRect";
+import { nativeLabel } from "@/lib/nativeLabel";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -41,6 +43,20 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   const { currency, currencySymbol } = useCurrency();
 
   const [detail, setDetail] = useState<ProductDetail | null>(null);
+  // The line is the recorded readings of the cheapest store that can be bought from now (values are already in the display currency).
+  const quickPoints = React.useMemo(() => {
+    const d = detail;
+    if (!d || !d.listings?.length) return { points: [] as { t: number; v: number }[], store: undefined as string | undefined };
+    const buyable = d.listings.filter((l) => l.in_stock !== false && l.converted_price != null && l.converted_price > 0);
+    const best = (buyable.length ? buyable : d.listings.filter((l) => l.converted_price != null)).sort((x, y) => (x.converted_price ?? 0) - (y.converted_price ?? 0))[0];
+    if (!best) return { points: [], store: undefined };
+    const pts = (d.price_history ?? [])
+      .filter((h) => h.store_name === best.store_name && typeof h.converted_price === "number" && h.converted_price > 0)
+      .map((h) => ({ t: Date.parse(h.recorded_at), v: h.converted_price as number }))
+      .filter((p) => Number.isFinite(p.t))
+      .sort((x, y) => x.t - y.t);
+    return { points: pts, store: best.store_name };
+  }, [detail]);
   const [isLoading, setIsLoading] = useState(false);
   const [isAlertOpen, setIsAlertOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -87,8 +103,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           key="quickview-modal-root"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.15 }}
+          exit={{ opacity: 0, transition: { duration: 0.36, ease: [0.5, 0, 0.2, 1] } }}
+          transition={{ duration: 0.25 }}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           role="dialog"
           aria-modal="true"
@@ -97,10 +113,10 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-md"
+            className="fixed inset-0 bg-black/75"
           />
 
         {/* Modal Window */}
@@ -108,20 +124,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="quickview-title"
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 16 }}
-          transition={{
-            type: "spring",
-            stiffness: animationStyle === "playful" ? 420 : 360,
-            damping: animationStyle === "playful" ? 22 : 28,
-          }}
-          className="relative w-full max-w-2xl apple-glass rounded-3xl p-6 sm:p-8 shadow-2xl border border-white/15 overflow-hidden z-10 max-h-[90vh] flex flex-col"
+          initial={popProps().initial}
+          animate={popProps().animate}
+          exit={popProps().exit}
+          style={{ willChange: "transform, opacity" }}
+          className="relative w-full max-w-2xl bg-[var(--surface)] rounded-3xl p-6 sm:p-8 shadow-2xl border border-[var(--border)] overflow-hidden z-10 max-h-[90vh] flex flex-col"
         >
           {/* Header Close Bar */}
           <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
             <div className="flex items-center gap-2">
-              <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
+              <span className={`text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
                 Quick Glance
               </span>
               <span className="text-xs text-zinc-400 font-medium">
@@ -161,7 +173,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                       ? "bg-white border-black/10 shadow-sm"
                       : imageStagingStyle === "none"
                       ? "bg-transparent border-transparent"
-                      : "apple-glass border-white/10"
+                      : "bg-[var(--surface-elevated)] border-[var(--border)]"
                   }`}
                   style={{
                     background: isWhiteStaging
@@ -206,7 +218,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
-                      <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-black/75 text-[9px] font-mono font-bold text-white/90 border border-white/10 shadow-sm">
+                      <div className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-full bg-black/75 text-[11px] font-mono font-bold text-white/90 border border-white/10 shadow-sm">
                         {activeImageIndex + 1}/{modalImages.length}
                       </div>
                     </>
@@ -255,19 +267,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
 
               {/* Interactive Price Trajectory Graph */}
               <div className="pt-1">
-                <PriceChart
-                  data={
-                    detail.price_history && detail.price_history.length > 1
-                      ? detail.price_history.map((h) => h.converted_price).filter((p): p is number => typeof p === "number" && p > 0)
-                      : undefined
-                  }
-                  currentPrice={detail.best_price ?? undefined}
-                  originalPrice={
-                    detail.listings && detail.listings[0]
-                      ? detail.listings[0].converted_original_price || detail.listings[0].converted_price || undefined
-                      : undefined
-                  }
-                />
+                <PriceChart points={quickPoints.points} storeName={quickPoints.store} />
               </div>
 
               {/* Store Pricing Table */}
@@ -287,7 +287,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                     detail.listings.map((l) => (
                       <div
                         key={l.id}
-                        className="apple-glass rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-white/5 hover:border-white/15 transition-all"
+                        className="bg-[var(--surface-elevated)] rounded-2xl p-3.5 flex items-center justify-between gap-3 border border-[var(--border)] hover:border-[var(--border-hover)] transition-all"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <StoreLogo
@@ -301,16 +301,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                                 {l.store_name}
                               </span>
                               {l.in_stock ? (
-                                <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1 rounded">
+                                <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-1 rounded">
                                   In Stock
                                 </span>
                               ) : (
-                                <span className="text-[9px] font-mono text-zinc-400 bg-white/5 px-1 rounded">
+                                <span className="text-[11px] font-mono text-zinc-400 bg-white/5 px-1 rounded">
                                   Out of Stock
                                 </span>
                               )}
                             </div>
-                            <span className="text-[10px] text-zinc-400 font-mono">
+                            <span className="text-[11px] text-zinc-400 font-mono">
                               {l.store_domain}
                             </span>
                           </div>
@@ -327,8 +327,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                               )}
                             </span>
                             {l.converted_price != null && l.native_currency !== currency && (
-                              <span className="text-[10px] text-zinc-400 font-mono">
-                                ({l.native_currency} {l.native_price?.toFixed(2)})
+                              <span className="text-[11px] text-zinc-400 font-mono">
+                                ({nativeLabel(l.native_currency, (l.native_price ?? 0).toFixed(2))})
                               </span>
                             )}
                           </div>

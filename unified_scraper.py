@@ -124,13 +124,26 @@ class UnifiedScraper:
         signatures = [
             "just a moment...",
             "cf-chl-bypass",
+            "cf-chl",
+            "challenge-platform",
             "cloudflare turnstile",
             "challenges.cloudflare.com",
             "checking your browser",
             "please verify you are human",
             "datadome",
+            "geo.captcha-delivery.com",
+            "captcha-delivery",
+            "dd_cookie_test",
             "perimeterx",
+            "px-captcha",
+            "_pxhd",
             "incapsula",
+            "_incap_",
+            "errors.edgesuite.net",
+            "_abck",
+            "robot check",
+            "are you a human",
+            "access denied",
         ]
         return any(sig in lower for sig in signatures)
 

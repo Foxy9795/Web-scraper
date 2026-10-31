@@ -107,13 +107,13 @@ export default function AuditPage() {
           <div>
             <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold apple-glass ${themeConfig.accentText} ${themeConfig.accentBorder} mb-3 shadow-sm`}>
               <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Autonomous Telemetry & Self-Audit Protocol</span>
+              <span>System health check</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
               System Audit & Scraper Health
             </h1>
             <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-xl leading-relaxed">
-              Real-time forensic telemetry across database provenance, SQL constraints, and multi-layer scraper health metrics.
+              Checks of the saved data and of how well each store can be read. This page is for troubleshooting.
             </p>
           </div>
 
@@ -161,7 +161,7 @@ export default function AuditPage() {
               className="apple-button apple-glass-pill flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-medium text-zinc-200 hover:text-white shadow-md"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? `animate-spin ${themeConfig.accentText}` : ""}`} />
-              <span>Refresh Telemetry</span>
+              <span>Run the checks again</span>
             </motion.button>
           </div>
         </div>
@@ -190,7 +190,7 @@ export default function AuditPage() {
                 <div className="text-2xl sm:text-3xl font-black text-emerald-400 mt-2">
                   {scrapeHealth?.summary?.global_success_rate ?? 0}%
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-1">
+                <div className="text-[11px] text-zinc-500 mt-1">
                   {scrapeHealth?.summary?.global_total_success ?? 0} / {scrapeHealth?.summary?.global_total_attempts ?? 0} attempts
                 </div>
               </div>
@@ -203,7 +203,7 @@ export default function AuditPage() {
                 <div className="text-2xl sm:text-3xl font-black text-white mt-2">
                   {scrapeHealth?.summary?.healthy_stores ?? 0}
                 </div>
-                <div className="text-[10px] text-emerald-400 mt-1">
+                <div className="text-[11px] text-emerald-400 mt-1">
                   &gt;= 70% probe reliability
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function AuditPage() {
                 <div className="text-2xl sm:text-3xl font-black text-amber-400 mt-2">
                   {scrapeHealth?.summary?.degraded_stores ?? 0}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-1">
+                <div className="text-[11px] text-zinc-500 mt-1">
                   Intermittent anti-bot / rate-limit
                 </div>
               </div>
@@ -229,7 +229,7 @@ export default function AuditPage() {
                 <div className="text-2xl sm:text-3xl font-black text-zinc-400 mt-2">
                   {scrapeHealth?.summary?.never_attempted_stores ?? 0}
                 </div>
-                <div className="text-[10px] text-zinc-500 mt-1">
+                <div className="text-[11px] text-zinc-500 mt-1">
                   Awaiting first product ingest
                 </div>
               </div>
@@ -258,7 +258,7 @@ export default function AuditPage() {
                   <option value="ALL">All Health Statuses</option>
                   <option value="HEALTHY">Healthy (&gt;= 70%)</option>
                   <option value="DEGRADED">Degraded</option>
-                  <option value="CRITICAL_FAIL">Critical Fail</option>
+                  <option value="CRITICAL_FAIL">Needs attention</option>
                   <option value="NEVER_ATTEMPTED">Never Attempted</option>
                 </select>
 
@@ -321,17 +321,17 @@ export default function AuditPage() {
                                 <span>{store.domain}</span>
                               </div>
                               {(store.selector_drift_events ?? 0) > 0 && (
-                                <div className="text-[10px] text-amber-300 mt-1" title="Scrapes succeeded, but the selector that read the price last time no longer matched">
+                                <div className="text-[11px] text-amber-300 mt-1" title="Scrapes succeeded, but the selector that read the price last time no longer matched">
                                   Selector drift: {store.selector_drift_events} event{store.selector_drift_events === 1 ? "" : "s"} ({store.selector_drift_rate_pct}% of successes)
                                 </div>
                               )}
                               {store.needs_attention && (
-                                <div className="text-[10px] text-rose-300 mt-0.5">Needs attention</div>
+                                <div className="text-[11px] text-rose-300 mt-0.5">Needs attention</div>
                               )}
                             </td>
 
                             <td className="py-4 px-6">
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/5 border border-white/10 text-zinc-300 font-mono">
+                              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/5 border border-white/10 text-zinc-300 font-mono">
                                 {(store.tier || "Tier B").replace("_", " ")}
                               </span>
                             </td>
@@ -364,7 +364,7 @@ export default function AuditPage() {
                                   {store.success_rate}%
                                 </span>
                               </div>
-                              <div className="text-[10px] text-zinc-500 font-mono mt-0.5">
+                              <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
                                 {store.successes} / {store.total_attempts} attempts
                               </div>
                             </td>
@@ -438,15 +438,15 @@ export default function AuditPage() {
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-lg font-bold text-white tracking-tight">Audit Status:</span>
+                          <span className="text-lg font-bold text-white tracking-tight">Result:</span>
                           <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
                             report.status?.toUpperCase() === "PASS" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
                           }`}>
-                            {report.status}
+                            {report.status?.toUpperCase() === "PASS" ? "All checks passed" : "Some checks need attention"}
                           </span>
                         </div>
                         <p className="text-xs text-zinc-400 mt-1">
-                          Autonomous database self-audit executed across 8 strict relational integrity rules.
+                          The saved data was checked against 8 consistency rules.
                         </p>
                       </div>
                     </div>
@@ -466,7 +466,7 @@ export default function AuditPage() {
                   <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Unmerged Products</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         unmergedCount === 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
                       }`}>
                         {unmergedCount === 0 ? "PASSED" : `${unmergedCount} FLAGS`}
@@ -482,7 +482,7 @@ export default function AuditPage() {
                   <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Currency Integrity</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         currencyMismatchCount === 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
                       }`}>
                         {currencyMismatchCount === 0 ? "PASSED" : `${currencyMismatchCount} FLAGS`}
@@ -498,7 +498,7 @@ export default function AuditPage() {
                   <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Rating Coverage</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300">
                         {ratingCoveragePct}%
                       </span>
                     </div>
@@ -512,7 +512,7 @@ export default function AuditPage() {
                   <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
                     <div className="flex items-center justify-between mb-4">
                       <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">AST Guardrails</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
                         guardrailCount === 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
                       }`}>
                         {guardrailCount === 0 ? "ZERO LEAKS" : `${guardrailCount} VIOLATIONS`}

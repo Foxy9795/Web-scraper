@@ -1,0 +1,13 @@
+{
+  "_README": "EXAMPLE ONLY: placeholder numbers, not a real forwarder. Edit with the forwarder's published rates, then set source_url and captured_at.",
+  "name": "Example UK forwarder (EDIT ME)",
+  "source_url": null,
+  "captured_at": null,
+  "currency": "GBP",
+  "warehouses": [{"country": "GB", "postcode": "SW1A 1AA"}],
+  "fees": {"handling": 2.5, "consolidation": 4.0, "storage_free_days": 30, "membership": 0},
+  "services": [
+    {"name": "Economy air", "to_countries": ["IN"], "from_countries": ["GB"], "weight_breaks_kg": [0.5, 1, 2, 5], "prices": [15, 22, 34, 70],
+     "currency": "GBP", "dim_divisor": 5000, "fuel_pct": 0, "min_days": 8, "max_days": 16}
+  ]
+}

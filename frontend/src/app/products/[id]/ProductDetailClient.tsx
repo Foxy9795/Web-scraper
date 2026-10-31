@@ -1,6 +1,10 @@
 "use client";
 
+import { playCardExit } from "@/lib/cardMorph";
+import { SizePicker } from "@/components/SizePicker";
+import { showAppleToast } from "@/components/AppleToast";
 import React, { useState, useEffect, useRef } from "react";
+import { isBestCandidate, newestRead } from "@/lib/listingStatus";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -18,13 +22,13 @@ const IntelligenceSuite = dynamic(() => import("@/components/IntelligenceSuite")
 });
 import { JobProgress } from "@/components/JobProgress";
 import { PossibleMatchesBanner } from "@/components/PossibleMatchesBanner";
-import { DeliveryShippingCard } from "@/components/DeliveryShippingCard";
 import { StoredInsightsCard } from "@/components/StoredInsightsCard";
 import { useScrapeJob } from "@/hooks/useScrapeJob";
 import {
   ProductDetail,
   StoreListing,
   fetchProductDetail,
+  peekProductDetail,
   deleteProduct,
   invalidateCache,
 } from "@/lib/api";
@@ -38,13 +42,16 @@ interface ProductDetailClientProps {
 
 export default function ProductDetailClient({ productId }: ProductDetailClientProps) {
   const router = useRouter();
+  useEffect(() => {
+    router.prefetch("/"); // the catalog is ready before "Catalog" is pressed, so leaving the page is instant
+  }, [router]);
   const id = productId;
   const { currency, currencySymbol, convertPrice } = useCurrency();
   const { themeConfig, animationStyle, backgroundColor, playClickSound } = useSettings();
   const isLightMode = isColorLight(backgroundColor);
 
-  const [product, setProduct] = useState<ProductDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [product, setProduct] = useState<ProductDetail | null>(() => peekProductDetail(productId, currency));
+  const [isLoading, setIsLoading] = useState(() => peekProductDetail(productId, currency) === null);
 
   // Deletion state
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -70,8 +77,25 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reload only when the product id or currency changes; adding product would refetch each time it loads.
   }, [id, currency]);
 
+  // Readings made while this page is open (the browser extension's, the scheduler's) show up without a reload: when the tab is looked at again and once a minute while it is visible.
+  useEffect(() => {
+    if (!id) return undefined;
+    const refetch = () => {
+      if (document.visibilityState === "visible") fetchProductDetail(id, currency, true).then(setProduct).catch(() => {});
+    };
+    const timer = window.setInterval(refetch, 60_000);
+    document.addEventListener("visibilitychange", refetch);
+    window.addEventListener("focus", refetch);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refetch);
+      window.removeEventListener("focus", refetch);
+    };
+  }, [id, currency]);
+
   // Re-scrape and discovery are background jobs on the server: they keep running when this page is closed, and coming back re-attaches to them.
   // A store that arrives (found / re-read) refreshes the page's data at most every 2.5 s so rows appear while the job is still going.
+  const [nowMs] = useState(() => Date.now());      // read once: the clock is not read during render
   const lastRefresh = useRef(0);
   const refreshWhileRunning = (event: { type: string }) => {
     if (!["store_found", "store_done", "finished"].includes(event.type)) return;
@@ -112,7 +136,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
     } catch (err: any) {
       console.error("Failed to delete product", err);
       setIsDeleting(false);
-      alert(err.message || "Failed to delete product");
+      showAppleToast({ type: "error", message: err.message || "Failed to delete product" });
     }
   };
 
@@ -167,11 +191,12 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
 
   // Sort store listings by in-stock status and dynamically converted price (lowest in-stock first)
   const sortedListings = [...product.listings].sort((a, b) => {
-    if (a.in_stock !== b.in_stock) {
-      return a.in_stock ? -1 : 1;
-    }
-    const aDoubtful = !!a.price_unverified || a.availability_detail === "conflicting";
-    const bDoubtful = !!b.price_unverified || b.availability_detail === "conflicting";
+    // 0 = stock confirmed, 1 = stock not stated, 2 = out of stock: a consistent order (the old test sent null-vs-false the same way in both directions)
+    const stockRank = (l: typeof a) => (l.in_stock === false ? 2 : String(l.stock_status || "").toLowerCase() === "unknown" ? 1 : 0);
+    if (stockRank(a) !== stockRank(b)) return stockRank(a) - stockRank(b);
+    // only a stock record that contradicts itself is pushed down: an unverified price still sorts by price (the cheapest in-stock store leads, as the table's LOWEST PRICE badge says)
+    const aDoubtful = a.availability_detail === "conflicting";
+    const bDoubtful = b.availability_detail === "conflicting";
     if (aDoubtful !== bDoubtful) return aDoubtful ? 1 : -1;   // a price only a third-party reader reported never leads
     const aUsed = !!a.condition && a.condition !== "new";
     const bUsed = !!b.condition && b.condition !== "new";
@@ -184,26 +209,29 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
     return aPrice - bPrice;
   });
 
-  const bestListing = sortedListings.find((l) => l.in_stock && !l.price_unverified && l.availability_detail !== "conflicting" && (l.native_price || l.converted_price)) || sortedListings.find((l) => !l.price_unverified) || sortedListings[0];
+  // the same rule as the LOWEST PRICE row of the table (listingStatus.isBestCandidate): a stale or failed row is never named the cheapest
+  const newestReadAt = newestRead(sortedListings);
+  const bestListing = sortedListings.find((l) => isBestCandidate(l, nowMs, newestReadAt)) || sortedListings.find((l) => l.in_stock && !l.price_unverified && l.availability_detail !== "conflicting" && (l.native_price || l.converted_price)) || sortedListings.find((l) => !l.price_unverified) || sortedListings[0];
 
   return (
     <>
       <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-8 selection:bg-emerald-500 selection:text-black">
         
         {/* Apple Top Actions Bar */}
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div data-stage className="flex items-center justify-between gap-4 mb-6">
           <button
             type="button"
             aria-label="Back to catalog"
             onClick={() => {
               playClickSound();
-              if (typeof window !== "undefined" && window.history.length > 1) {
-                router.back();
-              } else {
-                router.push("/");
-              }
+              const leave = () => {
+                if (typeof window !== "undefined" && window.history.length > 1) router.back();
+                else router.push("/");
+              };
+              // the picture shrinks back into its catalog card before the page is left
+              playCardExit(product.id, document.querySelector<HTMLElement>("[data-hero-box]"), document.querySelector<HTMLElement>("[data-hero-column]"), leave);
             }}
-            className="apple-button apple-glass-pill inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-zinc-300 hover:text-white shadow-sm cursor-pointer"
+            className="apple-button inline-flex bg-[var(--surface-elevated)] border border-[var(--border-hover)] text-[var(--foreground)] shadow-sm backdrop-blur items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold shadow-sm cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Catalog</span>
@@ -218,14 +246,14 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
               playClickSound();
               setShowDeleteModal(true);
             }}
-            className="apple-button apple-glass-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-rose-400 hover:text-rose-300 hover:border-rose-500/30 transition-colors shadow-sm"
+            className="apple-button inline-flex bg-[var(--pill-bg)] border border-[var(--border)] backdrop-blur items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-400 hover:text-rose-300 hover:border-rose-500/30 transition-colors shadow-sm"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Remove Product</span>
           </motion.button>
         </div>
 
-        <PossibleMatchesBanner productId={Number(id)} storeCount={product.listings.length} />
+        <div data-stage><PossibleMatchesBanner productId={Number(id)} storeCount={product.listings.length} /></div>
 
         {/* 1. Modular Product Hero (Image + Ambient Spotlight + Lowest Price Spotlight) */}
         <ProductHero
@@ -240,7 +268,10 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           onInspectListing={setSelectedListing}
         />
 
+        <SizePicker productId={Number(id)} listings={product.listings} onChanged={() => fetchProductDetail(id, currency, true).then(setProduct).catch(() => {})} />
+
         {/* 2. Modular 90-Day Price History Chart & Re-Scrape Action */}
+        <div data-stage>
         <PriceHistorySection
           priceHistory={product.price_history}
           stockEvents={product.stock_events}
@@ -265,8 +296,10 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           }
           onRescrape={handleRescrape}
         />
+        </div>
 
         {/* 3. Modular Store Comparison Matrix Table & Visual Retailer Cards */}
+        <div data-stage>
         <StorePricingMatrix
           sortedListings={sortedListings}
           product={product}
@@ -296,15 +329,13 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
           onSelectListing={setSelectedListing}
           onReload={() => fetchProductDetail(id, currency, true).then(setProduct).catch(() => {})}
         />
-
-        {/* 3.1. Delivery, returns, reviews and the total cost to a saved address (stated figures + the person's own forwarding entries) */}
-        <DeliveryShippingCard productId={Number(id)} listings={sortedListings} />
+        </div>
 
         {/* 3.2. Volume tiers, stated-coupon price, review trend, unit cost and the price-match dossier: stored data only */}
-        <StoredInsightsCard productId={Number(id)} listingCount={sortedListings.length} />
+        <div data-stage><StoredInsightsCard productId={Number(id)} listingCount={sortedListings.length} /></div>
 
         {/* 3.5. Stitch AI Intelligence Suite & Multi-Market Radars */}
-        <section className="mt-12">
+        <section data-stage className="mt-4">
           <IntelligenceSuite productId={id} />
         </section>
 

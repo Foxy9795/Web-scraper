@@ -2,7 +2,7 @@
 
 `disk_pins.json` holds the chosen addresses; nothing was merged into `pinned_pages.json`. Dropped addresses are listed with the reason.
 
-60 failing stores had candidate addresses on disk; 16 have at least one vetted product page.
+59 failing stores had candidate addresses on disk; 17 have at least one vetted product page.
 
 ## adorama.com  (8 distinct candidates, 0 chosen)
 - chosen: none
@@ -37,20 +37,19 @@
 
 ## bergdorfgoodman.com  (2 distinct candidates, 0 chosen)
 - chosen: none
-- dropped 2: already tried by a measured run / already pinned (e.g. https://media.bergdorfgoodman.com/f_auto,q_auto/w_1200,h_1500/01/bg_5044816_100258_m)
+- dropped 1: sub-site / other market (media.bergdorfgoodman.com) (e.g. https://media.bergdorfgoodman.com/f_auto,q_auto/w_1200,h_1500/01/bg_5044816_100258_m)
+- dropped 1: already tried by a measured run / already pinned (e.g. https://www.bergdorfgoodman.com/p/pat)
 
 ## biglots.com  (8 distinct candidates, 0 chosen)
 - chosen: none
 - dropped 7: fragment / Akamai path (e.g. https://www.biglots.com/akam/13/pixel_309b6314?a=dD02ZjBmMmQ2ZGFhZWM1NDVlNGMzNWIyODI4Y2IyMDM4MDVlNzg2MjFjJmpzP)
 - dropped 1: locator / help / editorial / listing section (e.g. https://www.biglots.com/emailPopup/8117)
 
-## bjs.com  (2 distinct candidates, 0 chosen)
-- chosen: none
-- dropped 2: already tried by a measured run / already pinned (e.g. https://www.bjs.com/product/kitchen-elite-95-qt-digital-air-fryer/3000000000005682247/)
-
-## brooksbrothers.com  (4 distinct candidates, 0 chosen)
-- chosen: none
-- dropped 4: already tried by a measured run / already pinned (e.g. https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728221)
+## brooksbrothers.com  (4 distinct candidates, 3 chosen)
+- chosen: https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728221
+- chosen: https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728210
+- chosen: https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728317
+- dropped 1: not selected (address-shape sampling / per-store limit) (e.g. https://brooksbrothers.com/product/oxford-solid-slim-fit-sport-shirt-96728242)
 
 ## centrecom.com.au  (8 distinct candidates, 3 chosen)
 - chosen: https://www.centrecom.com.au/sapphire-pulse-radeon-rx-550-4gb-gddr5-graphics-card
@@ -84,7 +83,7 @@
 ## cyberport.de  (6 distinct candidates, 1 chosen)
 - chosen: https://www.cyberport.de/notebook-und-tablet/notebooks/acer/pdp/1c26-ct7/acer-aspire-16-ai-oled-a16-61m-r583-16-wuxga-oled-ryzen-ai-7-350-32gb-1tb-win11.html
 - dropped 2: not selected (address-shape sampling / per-store limit) (e.g. https://www.cyberport.de/pc-und-zubehoer/monitore/pdp/6132-1D4/Lenovo-ThinkVision-T27QD-40-Monitor-68-6cm--27-)
-- dropped 1: locator / help / editorial / listing section (e.g. https://www.cyberport.de/apple-und-zubehoer/service-garantien/gutscheine/cyberport/pdp/pg01-014/digitaler-cybe)
+- dropped 1: already tried by a measured run / already pinned (e.g. https://www.cyberport.de/apple-und-zubehoer/service-garantien/gutscheine/cyberport/pdp/pg01-014/digitaler-cybe)
 - dropped 1: last segment is a short number, not a product id (e.g. https://www.cyberport.de/notebook-und-tablet/notebooks/microsoft/pdp/1c38-0sy/360)
 - dropped 1: truncated address (e.g. https://www.cyberport.de/pc-und-zubehoer/komponenten/netzteile/bis-800-watt/be-quiet-/pdp/2b05-0ax/be-)
 
@@ -187,10 +186,9 @@
 ## mercadolibre.com.mx  (8 distinct candidates, 2 chosen)
 - chosen: https://www.mercadolibre.com.mx/milwaukee-repuesto-de-hoja-para-navaja-5-piezas-48-22-1905/p/MLM27228763
 - chosen: https://www.mercadolibre.com.mx/reloj-de-cuarzo-para-hombre-con-cronografo-acero-inoxidable-y-fondo-negrorojo/p/MLM46641462
+- dropped 2: already tried by a measured run / already pinned (e.g. https://casa.mercadolibre.com.mx/MLM-4358232140-vendo-casa-en-remate-bancario-cerca-de-parque-villa-itson-2-ca)
 - dropped 1: not a product-page address (is_genuine_product_pdp_url) (e.g. https://www.mercadolibre.com.mx/relevador-relay-12v-automotriz-con-soporte-4-patas/up/MLMU461147492)
 - dropped 1: help / campaign slug (e.g. https://www.mercadolibre.com.mx/gz/account-verification?go=https%3A%2F%2Fwww.mercadolibre.com.mx%2Fmilwaukee-r)
-- dropped 1: sub-site / other market (casa.mercadolibre.com.mx) (e.g. https://casa.mercadolibre.com.mx/MLM-4358232140-vendo-casa-en-remate-bancario-cerca-de-parque-villa-itson-2-ca)
-- dropped 1: sub-site / other market (vehiculo.mercadolibre.com.mx) (e.g. https://vehiculo.mercadolibre.com.mx/MLM-5394948364-vw-autobus-15210-_JM)
 - dropped 1: sub-site / other market (articulo.mercadolibre.com.mx) (e.g. https://articulo.mercadolibre.com.mx/MLP-773707420-claqueta-de-cine-film-clap-board-ingen-acerillos_-301447788)
 - dropped 1: not selected (address-shape sampling / per-store limit) (e.g. https://www.mercadolibre.com.mx/p/MLM1986297401/add-to-cart)
 
@@ -245,10 +243,12 @@
 ## rh.com  (8 distinct candidates, 3 chosen)
 - chosen: https://rh.com/us/en/catalog/product/product.jsp/prod32202183
 - chosen: https://rh.com/us/en/catalog/product/product.jsp/prod25180900
-- chosen: https://rh.com/us/en/catalog/product/product.jsp/prod10890210
-- dropped 3: already tried by a measured run / already pinned (e.g. https://rhteen.rh.com/us/en/catalog/product/product.jsp/prod25240204)
+- chosen: https://rh.com/us/en/catalog/product/product.jsp/prod20670280
+- dropped 1: sub-site / other market (rhteen.rh.com) (e.g. https://rhteen.rh.com/us/en/catalog/product/product.jsp/prod25240204)
 - dropped 1: sub-site / other market (rhbabyandchild.rh.com) (e.g. https://rhbabyandchild.rh.com/us/en/catalog/product/product.jsp/prod28230063)
 - dropped 1: sub-site / other market (rh-mobile-frontend-v1-blue-ssr-production.rhapsody.rh.com) (e.g. https://rh-mobile-frontend-v1-blue-ssr-production.rhapsody.rh.com/fr/en/catalog/product/product.jsp/prod876015)
+- dropped 1: sub-site / other market (rh-mobile-frontend-v1-green-production.east.rhapsody.rh.com) (e.g. https://rh-mobile-frontend-v1-green-production.east.rhapsody.rh.com/us/en/catalog/product/product.jsp/prod3503)
+- dropped 1: not selected (address-shape sampling / per-store limit) (e.g. https://rh.com/us/en/catalog/product/product.jsp/prod10890210)
 
 ## riteaid.com  (0 distinct candidates, 0 chosen)
 - chosen: none
@@ -256,8 +256,9 @@
 ## sallybeauty.com  (14 distinct candidates, 1 chosen)
 - chosen: https://www.sallybeauty.com/nails/acrylic-nails/polygel-hard-gel-and-builder-gel-nails/au-natural-colored-builder-gel/SBS-006611.html
 - dropped 5: sub-site / other market (stores.sallybeauty.com) (e.g. https://stores.sallybeauty.com/ak/)
-- dropped 4: already tried by a measured run / already pinned (e.g. https://coop-ext.sallybeauty.com/vendorCoopform/e732fa8d-c3ed-477d-8bc6-5587b0e77bfc)
 - dropped 3: tracking redirect pasted into the address (e.g. https://www.sallybeauty.com/%26SubId1=13929--b1af8ccf00e2c986d486f46e602ab661%26level=1%26srcref=https:/www.lu)
+- dropped 3: already tried by a measured run / already pinned (e.g. https://coop-ext.sallybeauty.com/vendorCoopform/e732fa8d-c3ed-477d-8bc6-5587b0e77bfc)
+- dropped 1: sub-site / other market (coop-ext.sallybeauty.com) (e.g. https://coop-ext.sallybeauty.com/vendorCoopform/99ccdcde-c63b-49c2-b29f-c68345c4e89d)
 - dropped 1: home page (e.g. https://stores.sallybeauty.com)
 
 ## saturn.de  (0 distinct candidates, 0 chosen)

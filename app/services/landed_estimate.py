@@ -22,7 +22,7 @@ from app.services.currency import convert_currency
 DEFAULTS: Dict[str, Any] = {
     "courier": {"base_usd": 35.0, "per_kg_usd": 12.0},        # express door-to-door
     "forwarder": {"base_usd": 15.0, "per_kg_usd": 8.0},       # economy via a package forwarder
-    "duty": {"phone": 20.0, "computing": 0.0, "default": 20.0},   # basic customs duty (BCD) percent by kind of goods
+    "duty": {"phone": 20.0, "computing": 0.0},   # basic customs duty (BCD) percent by kind of goods; add "default" to cover other goods (none is assumed)
     "igst_percent": 18.0,
     "sws_percent_of_bcd": 10.0,
     "baggage_allowance_inr": 50000.0,
@@ -32,14 +32,12 @@ DEFAULTS: Dict[str, Any] = {
 COUNTRY_CURRENCY = {"IN": "INR", "US": "USD", "GB": "GBP", "CA": "CAD", "AU": "AUD", "NZ": "NZD", "DE": "EUR", "FR": "EUR", "IT": "EUR", "ES": "EUR", "NL": "EUR",
                     "IE": "EUR", "JP": "JPY", "SG": "SGD", "AE": "AED"}
 
-_WEIGHT_RULES = (
-    (r"\b(?:iphone|smartphone|phone|galaxy\s+s\d|pixel)\b", 0.6, "phone"),
-    (r"\b(?:laptop|notebook|macbook|chromebook)\b", 2.8, "computing"),
-    (r"\b(?:graphics\s+card|geforce|radeon|rtx|gpu)\b", 2.2, "computing"),
-    (r"\b(?:ryzen|core\s+i\d|processor|cpu)\b", 0.4, "computing"),
-    (r"\b(?:console|xbox|playstation|ps5|switch)\b", 4.5, "default"),
-    (r"\b(?:headphone|earbud|earphone|airpods|speaker)\b", 0.7, "default"),
-    (r"\b(?:watch|band)\b", 0.4, "default"),
+# Customs class of the goods from the title (for the duty table only). It says nothing about weight: weight comes from services/weight.py (what the stores publish).
+_KIND_RULES = (
+    (r"\b(?:iphone|smartphone|phone|galaxy\s+s\d|pixel)\b", "phone"),
+    (r"\b(?:laptop|notebook|macbook|chromebook)\b", "computing"),
+    (r"\b(?:graphics\s+card|geforce|radeon|rtx|gpu)\b", "computing"),
+    (r"\b(?:ryzen|core\s+i\d|processor|cpu)\b", "computing"),
 )
 
 
@@ -60,13 +58,19 @@ def _rates() -> Dict[str, Any]:
     return rates
 
 
-def guess_goods(title: str, category: Optional[str] = None) -> Dict[str, Any]:
-    """(kind of goods for duty, parcel weight in kg) from the title: a stated guess, shown as such."""
+def goods_kind(title: str, category: Optional[str] = None) -> Optional[str]:
+    """Customs class ("phone" | "computing") recognised in the title, or None when it is not recognised (then no duty rate is assumed)."""
     text = f"{title or ''} {category or ''}".lower()
-    for pattern, kg, kind in _WEIGHT_RULES:
+    for pattern, kind in _KIND_RULES:
         if re.search(pattern, text):
-            return {"kind": kind, "weight_kg": kg}
-    return {"kind": "default", "weight_kg": 1.5}
+            return kind
+    return None
+
+
+def duty_rate_percent(kind: Optional[str]) -> Optional[float]:
+    """Basic customs duty percent for a class from the editable table; None when the class is unknown and the table has no explicit `default`."""
+    table = _rates()["duty"]
+    return table.get(kind) if kind and kind in table else table.get("default")
 
 
 def _to(amount: Optional[float], src: str, dst: str) -> Optional[float]:
@@ -87,20 +91,24 @@ def estimate_international(
     item = _to(price, price_currency, dest_cur)
     if item is None:
         return []
-    goods = guess_goods(title, category)
-    kg = weight_kg or goods["weight_kg"]
+    kind = goods_kind(title, category)
+    kg = weight_kg            # from services/weight.py; None = not stated, and the per-kg fee then says so
     rates = _rates()
     ship_stated = _to(store_shipping, price_currency, dest_cur) if store_shipping is not None else None
     rows: List[Dict[str, Any]] = []
 
-    def courier_fee(kind: str) -> Optional[float]:
-        usd = rates[kind]["base_usd"] + rates[kind]["per_kg_usd"] * kg
+    def courier_fee(kind_: str) -> Optional[float]:
+        if not kg:
+            return None
+        usd = rates[kind_]["base_usd"] + rates[kind_]["per_kg_usd"] * kg
         return convert_currency(usd, "USD", dest_cur)
 
     def duties(base_value: float) -> Optional[List[Dict[str, Any]]]:
         if destination_country != "IN":
             return None
-        bcd_pct = rates["duty"].get(goods["kind"], rates["duty"]["default"])
+        bcd_pct = duty_rate_percent(kind)
+        if bcd_pct is None:
+            return None
         bcd = base_value * bcd_pct / 100
         sws = bcd * rates["sws_percent_of_bcd"] / 100
         igst = (base_value + bcd + sws) * rates["igst_percent"] / 100
@@ -109,24 +117,26 @@ def estimate_international(
             {"what": f"IGST ({rates['igst_percent']:g}%)", "amount": round(igst, 2), "estimated": True},
         ]
 
-    for route, kind in (("Courier to {c} (estimate)", "courier"), ("Package forwarder to {c} (estimate)", "forwarder")):
-        fee = courier_fee(kind)
+    for route, kind_ in (("Courier to {c} (estimate)", "courier"), ("Package forwarder to {c} (estimate)", "forwarder")):
+        fee = courier_fee(kind_)
         comps: List[Dict[str, Any]] = [{"what": "item price", "amount": round(item, 2), "estimated": False}]
         missing: List[str] = []
         if ship_stated is not None:
             comps.append({"what": "store shipping", "amount": round(ship_stated, 2), "estimated": False})
         else:
             missing.append("the store's own shipping to the courier is not stated and is not included")
+        if fee is None:
+            missing.append("the parcel weight is not stated, so the courier / forwarder fee cannot be worked out")
         if fee is not None:
-            comps.append({"what": f"{'express courier' if kind == 'courier' else 'forwarder'} fee (~{kg:g} kg)", "amount": round(fee, 2), "estimated": True})
+            comps.append({"what": f"{'express courier' if kind_ == 'courier' else 'forwarder'} fee (~{kg:g} kg)", "amount": round(fee, 2), "estimated": True})
         taxable = item + (ship_stated or 0) + (fee or 0)
         d = duties(taxable)
         if d is None:
-            missing.append(f"customs rules for {destination_country} are not built in")
+            missing.append(f"customs rules for {destination_country} are not built in, or the goods class is not recognised")
         else:
             comps.extend(d)
         total = round(sum(c["amount"] for c in comps), 2) if d is not None and fee is not None else None
-        rows.append({"route": route.format(c=destination_country), "kind": kind, "currency": dest_cur, "components": comps, "total": total,
+        rows.append({"route": route.format(c=destination_country), "kind": kind_, "currency": dest_cur, "components": comps, "total": total,
                      "total_missing": missing, "weight_kg": kg, "source": "built-in estimate"})
 
     # A person carrying it in their baggage: no courier fee; duty only above the baggage allowance, at the flat baggage rate (India).

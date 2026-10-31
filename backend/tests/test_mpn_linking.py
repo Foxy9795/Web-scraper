@@ -21,7 +21,7 @@ def test_normalize_mpn_accepts_part_numbers_and_rejects_ids_and_barcodes():
 
 def test_category_keywords_match_whole_words_only():
     assert infer_category_and_brand("Acer Aspire 5 Slim Laptop")[0] == "Computers"
-    assert infer_category_and_brand("Hoka Crew Socks 3-Pack")[0] == "General"      # "ac" inside "3-Pack" is not an air conditioner
+    assert infer_category_and_brand("Hoka Crew Socks 3-Pack")[0] == "Apparel"      # socks are apparel; "ac" inside "3-Pack" is not an air conditioner
     assert infer_category_and_brand("Daikin 1.5 Ton Split AC")[0] == "Appliances"
 
 

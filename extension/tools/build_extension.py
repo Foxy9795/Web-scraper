@@ -129,6 +129,45 @@ def package() -> Path:
     return target
 
 
+def build_tracked() -> Path:
+    """A LIGHT copy of the extension for fast reloads: only the stores that have a tracked listing in the live database, plus the must-cover list (docs/MAJOR_50.json).
+    The full extension lists every registered store (2,049 patterns) and Edge can freeze for about a minute when it is reloaded; this copy is about 100 patterns.
+    It is written to extension/dist/tracked-only/ (load THAT folder unpacked). A store you start tracking later needs `python extension/tools/build_extension.py tracked` again."""
+    import shutil
+    import sqlite3
+    domains = set()
+    db = ROOT / "backend" / "pricehound.db"
+    if db.exists():
+        con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+        try:
+            domains |= {r[0] for r in con.execute("select distinct s.domain from store_products sp join stores s on s.id = sp.store_id") if r[0]}
+        finally:
+            con.close()
+    major = ROOT / "docs" / "MAJOR_50.json"
+    if major.exists():
+        data = json.loads(major.read_text(encoding="utf-8"))
+        rows = data.get("stores", data) if isinstance(data, dict) else data
+        for row in rows:
+            dom = row.get("domain") if isinstance(row, dict) else row
+            if isinstance(dom, str) and dom:
+                domains.add(dom)
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest["content_scripts"][0]["matches"] = sorted({pattern_for(d) for d in domains})
+    manifest["name"] = manifest["name"] + " (tracked stores)"
+    out = EXT / "dist" / "tracked-only"
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "icons").mkdir(parents=True)
+    for name in FILES:
+        if name != "manifest.json" and (EXT / name).exists():
+            shutil.copyfile(EXT / name, out / name)
+    for icon in sorted((EXT / "icons").glob("*.png")):
+        shutil.copyfile(icon, out / "icons" / icon.name)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"tracked-only: {len(manifest['content_scripts'][0]['matches'])} store patterns -> {out}")
+    return out
+
+
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"
     if step in ("manifest", "all"):
@@ -137,3 +176,5 @@ if __name__ == "__main__":
         build_icons()
     if step in ("package", "all"):
         package()
+    if step == "tracked":
+        build_tracked()

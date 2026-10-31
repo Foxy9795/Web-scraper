@@ -1,5 +1,6 @@
 "use client";
 
+import { askConfirm } from "@/components/ConfirmHost";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -69,7 +70,7 @@ export default function GroupsPage() {
   const handleDeleteGroup = async (e: React.MouseEvent, id: number) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this project bundle?")) return;
+    if (!(await askConfirm("Delete this project bundle?"))) return;
     playClickSound();
     try {
       await deleteGroup(id);
@@ -109,7 +110,7 @@ export default function GroupsPage() {
               Product Groups & Bundles
             </h1>
             <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
-              Group tracked items together for custom builds, room setups, or gift lists with multi-store basket optimization and budget tracking.
+              Group tracked items together for custom builds, room setups, or gift lists and compare their prices across stores.
             </p>
           </div>
 
@@ -170,7 +171,7 @@ export default function GroupsPage() {
                 <Sparkles className="w-5 h-5 text-emerald-400" />
                 <h3 className="text-base font-bold text-white tracking-tight">Smart Auto-Group Suggestions</h3>
               </div>
-              <span className="text-[10px] uppercase font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              <span className="text-[11px] uppercase font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
                 Similar products
               </span>
             </div>
@@ -183,10 +184,10 @@ export default function GroupsPage() {
                 >
                   <div>
                     <div className="flex items-center gap-2.5 mb-2">
-                      <span className="text-2xl">{sug.icon}</span>
+                      
                       <div>
                         <h4 className="text-xs font-bold text-white">{sug.name}</h4>
-                        <span className="text-[10px] text-zinc-400">{sug.product_count} {sug.product_count === 1 ? "item" : "items"} found</span>
+                        <span className="text-[11px] text-zinc-400">{sug.product_count} {sug.product_count === 1 ? "item" : "items"} found</span>
                       </div>
                     </div>
                     <p className="text-xs text-zinc-400 line-clamp-2 mb-3">{sug.description}</p>
@@ -201,9 +202,7 @@ export default function GroupsPage() {
                         >
                           {sp.image_url ? (
                             <img src={sp.image_url} alt={sp.title} className="w-full h-full object-contain p-0.5" />
-                          ) : (
-                            <span className="text-[10px]">📦</span>
-                          )}
+                          ) : null}
                         </div>
                       ))}
                     </div>
@@ -214,7 +213,7 @@ export default function GroupsPage() {
                     onClick={() => handleAdoptSuggestion(sug)}
                     className="apple-button w-full py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-emerald-500 hover:text-black text-zinc-200 border border-zinc-800 transition-colors flex items-center justify-center gap-1.5"
                   >
-                    <span>Adopt as Project Bundle</span>
+                    <span>Save</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -240,15 +239,15 @@ export default function GroupsPage() {
 
         {filteredGroups.length === 0 ? (
           <div className="p-12 text-center rounded-3xl bg-zinc-950/60 border border-dashed border-zinc-800">
-            <div className="w-14 h-14 rounded-2xl bg-zinc-900 flex items-center justify-center mx-auto mb-3 text-2xl">
-              📦
+            <div className="w-14 h-14 rounded-2xl bg-zinc-900 flex items-center justify-center mx-auto mb-3 text-sm text-zinc-300">
+              Groups
             </div>
             <h3 className="text-base font-bold text-white">
               {!isAuthenticated ? "No Project Bundles Yet" : "No Project Bundles Found"}
             </h3>
             <p className="text-xs text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
               {!isAuthenticated
-                ? "Sign in to track split-cart prices across 850+ stores, monitor budget health, and sync your project builds."
+                ? "Create a group to put several products side by side and compare their prices across stores."
                 : "Create your first project bundle to group products together and track multi-store basket prices."}
             </p>
             <div className="flex items-center justify-center gap-3">
@@ -261,7 +260,7 @@ export default function GroupsPage() {
                   }}
                   className={`apple-button inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary}`}
                 >
-                  <span>Sign In / Join</span>
+                  <span>Sign in to keep groups across devices (optional)</span>
                 </button>
               )}
               <button
@@ -296,7 +295,7 @@ export default function GroupsPage() {
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-3xl p-2 rounded-2xl bg-zinc-900 border border-zinc-800 shrink-0">
-                        {group.icon || "📦"}
+                        {(group.name || "G").slice(0, 1).toUpperCase()}
                       </span>
                       <div className="truncate">
                         <h3 className="text-base font-bold text-white group-hover:text-emerald-400 transition-colors truncate">
@@ -344,7 +343,7 @@ export default function GroupsPage() {
                   {/* Budget Health Bar if set */}
                   {budget && (
                     <div className="mb-4">
-                      <div className="flex items-center justify-between text-[10px] font-semibold mb-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
                         <span className="text-zinc-400">Budget: {currencySymbol}{budget.target_budget.toFixed(2)}</span>
                         <span className={budget.status === "UNDER_BUDGET" ? "text-emerald-400" : "text-rose-400"}>
                           {budget.status_label}
@@ -373,9 +372,7 @@ export default function GroupsPage() {
                           >
                             {it.image_url ? (
                               <img src={it.image_url} alt={it.title} className="w-full h-full object-contain p-0.5" />
-                            ) : (
-                              <span className="text-[10px]">📦</span>
-                            )}
+                            ) : null}
                           </div>
                         ))}
                       </div>

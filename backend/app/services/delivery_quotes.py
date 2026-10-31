@@ -80,6 +80,9 @@ def quote_from_cart_facts(facts: Dict[str, Any], leg: str, provider: str, countr
                           reason=f"the store's cart offers no shipping to {country} {postal}")
     if facts.get("delivery_cost") is None:
         return not_stated(leg, provider, "the store's cart returned no price", inputs=inputs)
+    if facts.get("delivery_cost") == 0 and re.search(r"no shipping|not available|unavailable|no (?:delivery|rates|options)|cannot be shipped|does not ship", str(facts.get("delivery_text") or ""), re.I):
+        return make_quote(leg, provider, basis="STORE_CART_QUOTE", ships=False, currency=facts.get("currency"), inputs=inputs,
+                          reason=f"the store's cart lists no shipping option to {country} {postal}")
     return make_quote(leg, provider, amount=facts["delivery_cost"], currency=facts.get("currency"), basis="STORE_CART_QUOTE", ships=True,
                       min_days=facts.get("delivery_min_days"), max_days=facts.get("delivery_max_days"), inputs=inputs)
 
@@ -110,7 +113,7 @@ async def quote_woocommerce(session: Any, url: str, country: str, postal: str, p
     headers = {"Accept": "application/json", "Nonce": nonce, "Content-Type": "application/json"}
     try:
         add = await session.post(f"{base}/cart/add-item", json={"id": product.get("id"), "quantity": 1}, timeout=_T, headers=headers)
-        if add.status_code != 200:
+        if add.status_code not in (200, 201):      # the Store API answers 201 (created) for an item put in the cart on many installs
             return not_stated(leg, "WooCommerce cart", f"the product could not be put in a cart (HTTP {add.status_code}; it may need options chosen)")
         address = {"country": country.upper(), "postcode": postal, **({"state": province} if province else {})}
         upd = await session.post(f"{base}/cart/update-customer", json={"shipping_address": address, "billing_address": address}, timeout=_T, headers=headers)
@@ -139,7 +142,8 @@ async def quote_woocommerce(session: Any, url: str, country: str, postal: str, p
                           min_days=days[0] if days else None, max_days=days[1] if days else None, inputs={**inputs, "rate_name": best.get("name")})
     finally:
         try:
-            for item in (cart.json().get("items") or []) if cart.status_code == 200 else []:
+            now_cart = await session.get(f"{base}/cart", timeout=_T, headers={"Accept": "application/json"})      # the cart as it is NOW, with the item put in it
+            for item in (now_cart.json().get("items") or []) if now_cart.status_code == 200 else []:
                 await session.post(f"{base}/cart/remove-item", json={"key": item.get("key")}, timeout=_T, headers=headers)
             await session.delete(f"{base}/cart/items", timeout=_T, headers=headers)
         except Exception:
@@ -198,15 +202,21 @@ def quote_from_amazon_facts(facts: Optional[Dict[str, Any]], leg: str, country: 
                           reason=f"Amazon's page says it cannot be delivered to {country} {postal}")
     if facts.get("delivery_cost") is None:
         return not_stated(leg, "Amazon page", "Amazon's page does not show a delivery charge for this address", inputs=inputs, ships=True if facts.get("price") else None)
+    if facts["delivery_cost"] == 0 and not (facts.get("delivery_text") or "").strip():
+        return not_stated(leg, "Amazon page", "Amazon's delivery box showed no delivery line for this address, so a 0.00 charge is not accepted", inputs=inputs, ships=True if facts.get("price") else None)
     return make_quote(leg, "Amazon page", amount=facts["delivery_cost"], currency=facts.get("currency"), basis="STORE_PAGE_STATED", ships=True,
-                      inputs={**inputs, "delivery_text": facts.get("delivery_text")})
+                      inputs={**inputs, "delivery_text": facts.get("delivery_text"), "rules": facts.get("rule_v")})
 
 
 # ── page-stated ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-def quote_page_stated(listing: Any, leg: str, country: str, postal: str) -> Dict[str, Any]:
+def quote_page_stated(listing: Any, leg: str, country: str, postal: str, store_cc: Optional[str] = None) -> Dict[str, Any]:
     """Shipping the listing's page itself states (stored from its structured data / text), or a free-shipping threshold the price meets."""
     inputs = {"dest": dest_key(country, postal), "note": "stated on the store's page for nobody in particular, not priced for this address"}
     cur = listing.currency or "USD"
+    from app.services.market_views import store_country_code
+    store_cc = store_cc or store_country_code(urlparse(getattr(listing, "url", "") or "").netloc.lower().removeprefix("www."), None)
+    if not store_cc or store_cc.upper() != (country or "").upper():
+        return not_stated(leg, "store page", "the page's shipping is not stated for delivery to your country (it may only apply inside the store's own country)", inputs=inputs)
     if listing.shipping_cost is not None:
         return make_quote(leg, "store page", amount=listing.shipping_cost, currency=cur, basis="STORE_PAGE_STATED", inputs={**inputs, "shipping_note": listing.shipping_note})
     thr, price = getattr(listing, "free_shipping_threshold", None), listing.current_price
@@ -223,7 +233,7 @@ def _platform_order(url: str) -> List[str]:
     return ([first] if first else []) + [p for p in order if p != first]
 
 
-async def quote_store_leg(listing: Any, country: str, postal: str, leg: str, *, province: Optional[str] = None, session: Any = None) -> Dict[str, Any]:
+async def quote_store_leg(listing: Any, country: str, postal: str, leg: str, *, province: Optional[str] = None, session: Any = None, store_cc: Optional[str] = None) -> Dict[str, Any]:
     """The best available quote for what this store charges to deliver `listing` to country/postal. Falls through the adapters; when none prices it, the page's own
     stated shipping; when that is absent too, one NOT_STATED quote listing every reason."""
     url = listing.url or ""
@@ -255,7 +265,7 @@ async def quote_store_leg(listing: Any, country: str, postal: str, leg: str, *, 
         finally:
             if own:
                 await session.close()
-    page = quote_page_stated(listing, leg, country, postal)
+    page = quote_page_stated(listing, leg, country, postal, store_cc)
     if page["amount"] is not None:
         return page
     detail = "; ".join(reasons) if reasons else "no Shopify / WooCommerce / Magento cart API answered and the page states no shipping"
@@ -396,9 +406,26 @@ async def _refresh_quotes(product_id: int, dest_country: Optional[str], dest_pos
                     if (dk, leg) in seen:
                         continue
                     seen.add((dk, leg))
-                    if is_fresh(find(saved.get(sp.id, {}).get(dk), leg)):
-                        continue
-                    results.append((dk, await quote_store_leg(sp, c, p, leg, province=province if leg == "store_to_dest" else None)))
+                    fresh_q = find(saved.get(sp.id, {}).get(dk), leg)
+                    if is_fresh(fresh_q):
+                        q0 = fresh_q        # no new read for this place, but a refused PIN still needs its other places asked once
+                    else:
+                        q0 = await quote_store_leg(sp, c, p, leg, province=province if leg == "store_to_dest" else None, store_cc=cc)
+                        results.append((dk, q0))
+                    if leg == "store_to_dest" and q0.get("ships") is False and "amazon." not in (sp.url or "").lower():
+                        # the store will not deliver to the person's PIN: ask about their other addresses and last the capital city; the first place it delivers to is saved
+                        # under that place's own key and labelled (it is a real store figure for that place, never the person's price)
+                        from app.services.market_views import cached_default_locations, candidate_locations
+                        dom = (store.domain or "").lower().removeprefix("www.")
+                        for cand in [x for x in candidate_locations(dom, await cached_default_locations(), [], store_cc=cc) if x["kind"] != "default_address"][:3]:
+                            fdk = dest_key(cand["country"], cand["postcode"])
+                            if is_fresh(find(saved.get(sp.id, {}).get(fdk), leg)):
+                                break
+                            fq = await quote_store_leg(sp, cand["country"], cand["postcode"], leg, store_cc=cc)
+                            fq["inputs"] = {**(fq.get("inputs") or {}), "address_kind": cand["kind"], "address_label": cand.get("label")}
+                            results.append((fdk, fq))
+                            if fq.get("ships") is not False and fq.get("amount") is not None:
+                                break
                 return [(sp.id, dk, q) for dk, q in results]
         for batch in await asyncio.gather(*(one(sp, st) for sp, st in rows), return_exceptions=True):
             if isinstance(batch, Exception):

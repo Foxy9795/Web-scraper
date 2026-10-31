@@ -4,6 +4,7 @@ Bypasses Cloudflare, Akamai, and CloudFront TLS/HTTP2 fingerprints with raw HTTP
 10x-50x faster than launching a browser.
 """
 
+from app.scraper.browser_identity import CHROME_TARGET
 from typing import Optional, Dict, Any
 import warnings
 warnings.filterwarnings("ignore")
@@ -15,7 +16,7 @@ except ImportError:
 
 
 class CurlCffiEngine:
-    def __init__(self, impersonate: str = "chrome124", timeout: int = 20):
+    def __init__(self, impersonate: str = CHROME_TARGET, timeout: int = 20):
         if requests is None:
             raise ImportError("curl_cffi is not installed. Run: pip install curl_cffi")
         self.impersonate = impersonate
@@ -55,7 +56,7 @@ class CurlCffiEngine:
         }
 
 
-def scrape_with_curl_cffi(url: str, impersonate: str = "chrome124") -> Dict[str, Any]:
+def scrape_with_curl_cffi(url: str, impersonate: str = CHROME_TARGET) -> Dict[str, Any]:
     """Convenience functional interface for curl_cffi."""
     engine = CurlCffiEngine(impersonate=impersonate)
     return engine.fetch(url)

@@ -49,15 +49,20 @@ class AmazonINParser(StoreParser):
         is_unavailable = False
         oos_keywords = [
             "currently unavailable", "out of stock", "temporarily out of stock",
-            "available from these sellers", "we don't know when or if this item will be back in stock",
-            "cannot be shipped to your selected delivery location", "no featured offers available"
+            "available from these sellers", "we don't know when or if this item will be back in stock"
         ]
         if avail_el:
             avail_text = avail_el.get_text(separator=" ", strip=True).lower()
             if any(k in avail_text for k in oos_keywords):
                 is_unavailable = True
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        from app.scraper.ship_signals import location_notice_state, location_used_from_soup, third_party_only
+        ships_to, no_offer = location_notice_state(soup)
+        location_notice = ships_to is False or no_offer
+        oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
+        if oos_box is not None and (not location_notice or re.search(r"currently unavailable|out of stock|back in stock", oos_box.get_text(" ", strip=True), re.I)):
+            is_unavailable = True
+        if third_party_only(soup):
             is_unavailable = True
 
         body_sample = soup.get_text(separator=" ").lower()
@@ -70,6 +75,11 @@ class AmazonINParser(StoreParser):
         if not title_el:
             return None
         title = title_el.get_text(strip=True)
+
+        if location_notice and not is_unavailable:
+            # The page only says where it was rendered for (cannot be shipped there / no featured offer): that is recorded, stock stays unknown, nothing is priced.
+            return ScrapedData(title=title, price=None, original_price=None, currency="INR", url=url, store_domain="amazon.in", resolution_layer="layer2_amazon_dom",
+                               ships_to_location=False if ships_to is False else None, location_used=location_used_from_soup(soup))
 
         if is_unavailable:
             return ScrapedData(
@@ -130,16 +140,14 @@ class AmazonINParser(StoreParser):
                 "temporarily out of stock",
                 "available from these sellers",
                 "we don't know when or if this item will be back in stock",
-                "cannot be shipped to your selected delivery location",
-                "no featured offers available"
             ]):
                 in_stock = False
 
-        if soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']"):
+        if oos_box is not None and (not location_notice or re.search(r"currently unavailable|out of stock|back in stock", oos_box.get_text(" ", strip=True), re.I)):
             in_stock = False
 
         has_cart_button = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now"))
-        if not price and not has_cart_button:
+        if not price and not has_cart_button and not location_notice:
             in_stock = False
 
         if not in_stock:

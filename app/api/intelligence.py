@@ -1,4 +1,5 @@
 import time
+from datetime import timezone
 from typing import Optional, Dict, Any, Tuple
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
@@ -17,7 +18,6 @@ from app.services.discount_authenticity import analyze_discount_authenticity
 from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
 from app.services.price_forecast import calculate_price_forecast
 from app.services.variant_matrix import compute_variant_matrix
-from app.services.ai_studio import google_ai_studio
 from app.services.price_velocity import analyze_price_movement
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
@@ -26,6 +26,25 @@ router = APIRouter(prefix="/intelligence", tags=["intelligence"])
 _INTELLIGENCE_CACHE: Dict[Tuple[int, str], Tuple[float, Dict[str, Any]]] = {}
 _MAX_CACHE_SIZE = 500
 _CACHE_TTL_SECONDS = 180.0
+
+
+def summarize_history(histories) -> Dict[str, Any]:
+    """Real counts for one listing: stored price changes, total checks (rows plus unchanged re-reads), and the span in days."""
+    rows = [h for h in trusted_histories(list(histories or [])) if getattr(h, "recorded_at", None)]
+    if not rows:
+        return {"price_changes": 0, "checks": 0, "span_days": 0.0, "label": None}
+
+    def utc(dt):
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+
+    start = min(utc(h.recorded_at) for h in rows)
+    end = max(utc(getattr(h, "confirmed_until", None) or h.recorded_at) for h in rows)
+    checks = sum(1 + int(getattr(h, "confirm_count", 0) or 0) for h in rows)
+    days = round((end - start).total_seconds() / 86400, 1)
+    changes = max(len(rows) - 1, 0)      # the first row is the starting price, not a change
+    d = int(round(days))
+    label = f"{changes} price change{'' if changes == 1 else 's'}, checked {checks} time{'' if checks == 1 else 's'} over {d} day{'' if d == 1 else 's'}"
+    return {"price_changes": changes, "checks": checks, "span_days": days, "label": label}
 
 
 async def _get_product_with_listings(product_id: int, db: AsyncSession) -> Product:
@@ -43,6 +62,15 @@ async def _get_product_with_listings(product_id: int, db: AsyncSession) -> Produ
     product = result.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
+    # Analyses (deal check, price movement, lowest recorded) are worked out from verified readings only: a price that only a third-party reader or a search card
+    # reported, and the history points a third-party reader produced, are left out (set_committed_value: this read-only view is never written back).
+    from sqlalchemy.orm.attributes import set_committed_value
+    verified = [l for l in product.listings if l.price_source not in ("THIRD_PARTY_READER", "SEARCH_CARD")]
+    # A store whose stock data disagrees is left out while another store can be analysed; when it is the only one, its (verified) price is still analysed.
+    kept = [l for l in verified if getattr(l, "availability_detail", None) != "conflicting"] or verified
+    for l in kept:
+        set_committed_value(l, "price_histories", [h for h in l.price_histories if getattr(h, "scrape_layer", None) != "L5_EDGE_READER"])
+    set_committed_value(product, "listings", kept)
     return product
 
 
@@ -89,6 +117,8 @@ def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
                 continue        # no exchange rate: this listing cannot be compared with the others (it is reported as unconverted)
             if getattr(sp, "in_stock", None) is False or getattr(sp, "condition", None) in ("used", "refurbished"):
                 continue        # an unavailable store, or a used copy: not the price of the product has no price to quote: neither as current nor in the lows
+            if getattr(sp, "price_source", None) in ("SEARCH_CARD", "THIRD_PARTY_READER") or (getattr(sp, "scrape_error", None) or "").strip():
+                continue        # a price only a search card showed, or whose latest read failed, is not evidence for a buy call (same rule as the page's cheapest row)
             histories.extend(sp.price_histories or [])
             if best == 0.0 or converted < best:
                 best = converted
@@ -101,7 +131,7 @@ def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
         "title": product.title,
         "current_price": best,
         "original_price": best_original,
-        "lowest_price": min(readings) if readings else None,
+        "lowest_price": min(readings + ([best] if best > 0 else [])) if (readings or best > 0) else None,      # the price now is itself a reading: the "lowest" can never be above it
         "highest_price": max(readings) if readings else None,
         "store_count": priced or 1,
         "currency": user_curr,
@@ -150,7 +180,6 @@ async def get_full_intelligence_suite(
     best_original_price_user_curr = None
     best_listing_url = ""
     best_store_name = "Primary Store"
-    all_price_histories = []
 
     product_listings = getattr(product, "listings", []) or []
     # A listing that cannot be bought (out of stock, "available soon") is not the best price while another one can.
@@ -175,9 +204,6 @@ async def get_full_intelligence_suite(
                 "in_stock": sp.in_stock
             })
 
-            if sp.price_histories:
-                all_price_histories.extend(sp.price_histories)
-
             if any_purchasable and sp.in_stock is False:
                 continue
             if best_price_user_curr == 0.0 or converted < best_price_user_curr:
@@ -196,7 +222,7 @@ async def get_full_intelligence_suite(
         current_price=best_price_user_curr,
         original_price=best_original_price_user_curr,
         currency=user_curr,
-        price_histories=all_price_histories,
+        price_histories=best_listing_histories,
         store_name=best_store_name,
         pdp_url=best_listing_url,
         target_currency=user_curr
@@ -206,9 +232,14 @@ async def get_full_intelligence_suite(
     forecast_data = calculate_price_forecast(
         current_price=best_price_user_curr,
         currency=user_curr,
-        price_histories=all_price_histories,
+        price_histories=best_listing_histories,
         target_currency=user_curr
     )
+
+    # The reading count shown in the UI is real: stored rows are price changes, confirmations are unchanged re-reads of the best listing.
+    history_summary = summarize_history(best_listing_histories)
+    discount_auth_data = {**discount_auth_data, "history_summary": history_summary}
+    forecast_data = {**forecast_data, "history_summary": history_summary}
 
     # 10. Multi-Variant Matrix (Capacity, RAM, Color, Size comparison)
     variant_matrix_data = compute_variant_matrix(
@@ -225,8 +256,6 @@ async def get_full_intelligence_suite(
     )
 
     # 11. Deal dossier: built-in rules, or a cached Gemini answer if the user already asked for one. This page view never calls Gemini.
-    facts = _deal_facts(product, user_curr)
-    ai_dossier = google_ai_studio.cached_or_heuristic(**facts)
 
     # 12. Price movement (of the listing that holds the best price, never pooled across stores: a cheaper store is not a price drop): speed, volatility and unusual-price score, each only when the recorded history supports it
     movement_points = [(h.recorded_at, p)
@@ -245,8 +274,8 @@ async def get_full_intelligence_suite(
         "cross_store_arbitrage": arbitrage_data,
         "price_forecast": forecast_data,
         "variant_matrix": variant_matrix_data,
-        "ai_dossier": ai_dossier,
         "price_movement": price_movement,
+        "history_summary": history_summary,
     }
 
     # Bounded cache write with LRU eviction
@@ -257,32 +286,6 @@ async def get_full_intelligence_suite(
     _INTELLIGENCE_CACHE[cache_key] = (now, response_payload)
 
     return response_payload
-
-
-@router.post("/{product_id}/ai-dossier")
-@limiter.limit("10/minute")
-async def ask_gemini_for_dossier(
-    request: Request,
-    product_id: int,
-    currency: Optional[str] = Query(None, description="Preferred display currency"),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),  # spends Gemini quota: never anonymous (guest only in development)
-) -> Dict[str, Any]:
-    """
-    The ONLY place the product page's dossier calls Gemini, and only when the user presses "Ask Gemini". Cached per question, capped per day,
-    cheap model (see services/gemini_budget.py). Sends the product title and its prices to Google.
-    """
-    if not google_ai_studio.ai_available():
-        raise HTTPException(status_code=409, detail="No AI model is set up. Install Ollama and run `ollama pull qwen2.5:3b` (free, runs on this computer), or add GEMINI_API_KEY to backend/.env.")
-    requested_curr = (currency or "USD").upper().strip()
-    product = await _get_product_with_listings(product_id, db)
-    user_curr, _note = _analysis_currency(product, requested_curr)
-    facts = _deal_facts(product, user_curr)
-    if facts["current_price"] <= 0:
-        raise HTTPException(status_code=409, detail="No priced listing yet; there is nothing to analyse.")
-    result = await google_ai_studio.analyze_deal(use_ai=True, **facts)
-    _INTELLIGENCE_CACHE.pop((product_id, requested_curr), None)   # let the next suite load pick up the cached answer
-    return result
 
 
 @router.get("/{product_id}/forecast")
@@ -299,7 +302,7 @@ async def get_price_forecast_endpoint(
     user_curr, _note = _analysis_currency(product, user_curr)    # the listings' own currency when none has a rate to the requested one
 
     best_price = 0.0
-    all_histories = []
+    best_histories: list = []
     for sp in (product.listings or []):
         if sp.current_price and sp.current_price > 0:
             converted = convert_currency(sp.current_price, sp.currency, user_curr)
@@ -309,15 +312,14 @@ async def get_price_forecast_endpoint(
                 continue        # unavailable or used: not the price of the product
             if best_price == 0.0 or converted < best_price:
                 best_price = converted
-            if sp.price_histories:
-                all_histories.extend(sp.price_histories)
+                best_histories = list(sp.price_histories or [])     # the cheapest listing's own history: pooling stores would read a cheaper store as a price drop
 
     if not best_price:
         raise HTTPException(status_code=409, detail="No priced listing yet; a forecast needs at least one scraped price.")
     return calculate_price_forecast(
         current_price=best_price,
         currency=user_curr,
-        price_histories=all_histories,
+        price_histories=best_histories,
         target_currency=user_curr
     )
 

@@ -111,10 +111,10 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
             role="listbox"
           >
             <div className="px-2.5 py-1.5 mb-1 border-b border-white/5 flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                 Display Currency
               </span>
-              <span className="text-[9px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 {ratesAreLive && ratesAsOf ? `Rates ${new Date(ratesAsOf).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "Approximate rates"}
               </span>
             </div>
@@ -149,7 +149,7 @@ export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
                         <div className="text-xs font-semibold text-white group-hover:text-emerald-300 transition-colors">
                           {c.code}
                         </div>
-                        <div className="text-[10px] text-zinc-400 leading-tight">
+                        <div className="text-[11px] text-zinc-400 leading-tight">
                           {c.name}
                         </div>
                       </div>

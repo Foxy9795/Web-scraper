@@ -24,6 +24,23 @@ _TIMEOUT = 8.0
 _MEM: Dict[str, Dict[str, Any]] = {}
 
 
+import logging as _logging
+
+
+class _PinRedactFilter(_logging.Filter):
+    """Postcodes are personal data: the PIN lookups' request lines are not written to the log."""
+
+    def filter(self, record: _logging.LogRecord) -> bool:
+        try:
+            text = record.getMessage()
+        except Exception:
+            return True
+        return not ("postalpincode.in" in text or "zippopotam.us" in text)
+
+
+_logging.getLogger("httpx").addFilter(_PinRedactFilter())
+
+
 def dest_key(country: str, postcode: str) -> str:
     """The key used everywhere for a destination: "IN-500032" (spaces removed, upper case)."""
     compact = re.sub(r"\s+", "", postcode or "").upper()

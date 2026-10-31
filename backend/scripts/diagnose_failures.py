@@ -42,10 +42,10 @@ TARGET_OUTCOMES = {"NO_PRICE", "NO_PRODUCT_FOUND", "DOM_ONLY", "UNREACHABLE"}
 KEEP_BYTES = 120_000
 MAX_BUNDLE_BYTES = 50_000_000
 WALL_MARKERS = {
-    "AKAMAI": ("akamai", "_abck", "ak_bmsc", "bm-verify"),
+    "AKAMAI": ("akamai", "_abck", "ak_bmsc", "bm-verify", "errors.edgesuite.net"),
     "PERIMETERX": ("perimeterx", "px-captcha", "_pxhd", "px-cloud"),
     "CLOUDFLARE": ("cf-chl", "challenge-platform", "turnstile", "just a moment"),
-    "DATADOME": ("datadome", "dd_cookie_test"),
+    "DATADOME": ("datadome", "dd_cookie_test", "geo.captcha-delivery.com", "captcha-delivery"),
     "IMPERVA": ("incapsula", "_incap_", "imperva"),
     "CAPTCHA": ("captcha", "are you a human", "robot check", "verify you are human", "access denied"),
 }

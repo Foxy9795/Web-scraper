@@ -1,0 +1,44 @@
+{
+ "base": "http://127.0.0.1:8010/api/v1",
+ "calls_per_endpoint": 30,
+ "products_in_catalog": 23,
+ "endpoints": {
+  "/changes": {
+   "p50_ms": 9,
+   "p95_ms": 21,
+   "max_ms": 401,
+   "errors": 0
+  },
+  "/products": {
+   "p50_ms": 15,
+   "p95_ms": 19,
+   "max_ms": 19,
+   "errors": 0
+  },
+  "/discover/new-arrivals": {
+   "p50_ms": 222,
+   "p95_ms": 568,
+   "max_ms": 897,
+   "errors": 0
+  },
+  "/currency/rates": {
+   "p50_ms": 5,
+   "p95_ms": 7,
+   "max_ms": 8,
+   "errors": 0
+  },
+  "/stores": {
+   "p50_ms": 73,
+   "p95_ms": 104,
+   "max_ms": 119,
+   "errors": 0
+  },
+  "/products/1": {
+   "p50_ms": 35,
+   "p95_ms": 42,
+   "max_ms": 68,
+   "errors": 0
+  }
+ },
+ "worst_p95_ms": 568
+}

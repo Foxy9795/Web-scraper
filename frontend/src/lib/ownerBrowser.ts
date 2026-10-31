@@ -57,3 +57,88 @@ export function requestOwnerRead(listingId: number): Promise<boolean> {
   if (!Number.isInteger(listingId) || listingId <= 0) return Promise.resolve(false);
   return askBridge({ type: REQUEST_TYPE, listingId }, ACK_TYPE, 900);
 }
+
+export type ExtensionRun = { source: "auto" | "manual"; startedAt: string | null; finishedAt: string | null; total: number; rowsRead: number; rowsFailed: number; failures: { host: string; reason: string }[] };
+export type ExtensionStatus = { lastRun: ExtensionRun | null; autoEveryMinutes: number | null; nextAutoRunAt: string | null };
+
+/** What the extension says about its refresh runs (values only); null when it is not installed or does not answer within the time. */
+export function requestExtensionStatus(timeoutMs = 900): Promise<ExtensionStatus | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v: ExtensionStatus | null) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(v);
+    };
+    const onMessage = (ev: MessageEvent) => {
+      if (ev.source !== window || ev.origin !== window.location.origin) return;
+      const d = ev.data as { type?: string; lastRun?: ExtensionRun | null; autoEveryMinutes?: number | null; nextAutoRunAt?: string | null } | null;
+      if (d && d.type === "PRICEHOUND_STATUS_REPLY") finish({ lastRun: d.lastRun ?? null, autoEveryMinutes: d.autoEveryMinutes ?? null, nextAutoRunAt: d.nextAutoRunAt ?? null });
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    window.addEventListener("message", onMessage);
+    window.postMessage({ type: "PRICEHOUND_STATUS_REQUEST" }, window.location.origin);
+  });
+}
+
+/** Asks the extension to start its refresh queue now (the same run its popup starts); false when it is not installed, does not answer, or could not start. */
+export function requestExtensionRun(timeoutMs = 2500): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (ok: boolean) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const onMessage = (ev: MessageEvent) => {
+      if (ev.source !== window || ev.origin !== window.location.origin) return;
+      const d = ev.data as { type?: string; started?: boolean } | null;
+      if (d && d.type === "PRICEHOUND_RUN_REPLY") finish(!!d.started);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    window.addEventListener("message", onMessage);
+    window.postMessage({ type: "PRICEHOUND_RUN_REQUEST" }, window.location.origin);
+  });
+}
+
+export const MIN_EXTENSION_VERSION = "6.6.2";
+
+/** Is an extension installed and listening on this page? Resolves { version } (null when an older extension does not say) or null when nothing answers. */
+export function pingExtension(timeoutMs = 900): Promise<{ version: string | null } | null> {
+  if (typeof window === "undefined") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v: { version: string | null } | null) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(v);
+    };
+    const onMessage = (ev: MessageEvent) => {
+      if (ev.source !== window || ev.origin !== window.location.origin) return;
+      const d = ev.data as { type?: string; version?: unknown } | null;
+      if (d && d.type === "PRICEHOUND_PONG") finish({ version: typeof d.version === "string" ? d.version : null });
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    window.addEventListener("message", onMessage);
+    window.postMessage({ type: "PRICEHOUND_PING" }, window.location.origin);
+  });
+}
+
+/** True when version `a` is older than `b` (dotted numbers); an unknown version counts as older. */
+export function versionOlder(a: string | null, b: string): boolean {
+  if (!a) return true;
+  const x = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const y = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  }
+  return false;
+}

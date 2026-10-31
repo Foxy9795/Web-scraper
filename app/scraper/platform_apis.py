@@ -89,8 +89,7 @@ def parse_shopify_product_js(product: Dict[str, Any], currency: Optional[str], u
     )
     if isinstance(available, bool):
         data.in_stock, data.in_stock_known = available, True   # explicit per-variant availability
-        if not available:
-            data.price, data.original_price = None, None       # same policy as the HTML parsers: a sold-out item carries no selling price
+        # a sold-out item keeps the price the store lists (shown with its stock state, never counted as the best price), like the other platform readers
     else:
         data.in_stock_known = False
     return data
@@ -157,11 +156,18 @@ def parse_woocommerce_product(item: Dict[str, Any], url: str) -> Optional[Scrape
     in_stock = item.get("is_in_stock")
     if isinstance(in_stock, bool):
         data.in_stock, data.in_stock_known = in_stock, True
-        if not in_stock:
-            data.price, data.original_price = None, None
     else:
         data.in_stock_known = False
     return data
+
+
+_LD_BLOCK_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
+_LD_OOS_RE = re.compile(r'"availability"\s*:\s*"(?:https?://schema\.org/)?(?:OutOfStock|SoldOut|Discontinued)"', re.I)
+
+
+def page_says_out_of_stock_in_markup(html: str) -> bool:
+    """True when any schema.org JSON-LD block of the page states an offer as OutOfStock / SoldOut / Discontinued."""
+    return any(_LD_OOS_RE.search(block) for block in _LD_BLOCK_RE.findall(html or ""))
 
 
 class PlatformApis:
@@ -180,7 +186,18 @@ class PlatformApis:
                 product = resp.json()
                 cart = await get_with_retry(session, f"{origin}/cart.js", headers=API_HEADERS, timeout=12)
                 currency = (cart.json().get("currency") or "").upper() if cart.status_code == 200 and cart.text.lstrip().startswith("{") else None
-                return parse_shopify_product_js(product, currency, url)
+                data = parse_shopify_product_js(product, currency, url)
+                if data is not None and data.in_stock and data.in_stock_known:
+                    # The cart API counts a variant as available when ANY location can sell it; the page's own schema.org data can say otherwise (Staples shows
+                    # "Out of Stock" while .js says available). Contradicting evidence is not resolved by guessing: the stock is reported as not confirmed.
+                    try:
+                        page = await session.get(url, timeout=12, headers={"Accept": "text/html"})
+                        if page.status_code == 200 and page_says_out_of_stock_in_markup(page.text):
+                            data.in_stock_known = False
+                            data.availability_detail = "conflicting"
+                    except Exception:
+                        pass
+                return data
         except Exception as exc:
             logger.debug(f"[PlatformApi] {parts.netloc}: {type(exc).__name__}: {exc}")
             return None

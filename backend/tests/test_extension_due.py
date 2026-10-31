@@ -39,3 +39,23 @@ async def test_limit_is_respected_and_bounded(client, db_session, auth_headers):
         await _listing(db_session, n)
     assert len((await client.get("/api/v1/extension/due?limit=2", headers=auth_headers)).json()) == 2
     assert (await client.get("/api/v1/extension/due?limit=500", headers=auth_headers)).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_search_card_prices_are_due_after_a_few_hours_so_the_browser_can_verify_them(client, db_session, auth_headers):
+    now = datetime.now(timezone.utc)
+    await _listing(db_session, 1, last_scraped_at=now - timedelta(hours=1), price_source="SEARCH_CARD")      # too recent
+    await _listing(db_session, 2, last_scraped_at=now - timedelta(hours=5), price_source="SEARCH_CARD")      # unverified and a few hours old
+    await _listing(db_session, 3, last_scraped_at=now - timedelta(hours=5), price_source="PAGE_DOM")         # verified: not due
+    items = (await client.get("/api/v1/extension/due", headers=auth_headers)).json()
+    assert {i["url"].split("/")[-1]: i["reason"] for i in items} == {"item-2": "unverified"}
+
+
+@pytest.mark.asyncio
+async def test_a_server_side_out_of_stock_is_due_so_the_owners_own_address_can_check_it(client, db_session, auth_headers):
+    now = datetime.now(timezone.utc)
+    await _listing(db_session, 1, last_scraped_at=now - timedelta(hours=1), in_stock=False, price_source="PAGE_DOM")     # too recent
+    await _listing(db_session, 2, last_scraped_at=now - timedelta(hours=5), in_stock=False, price_source="PAGE_DOM")     # out of stock as the server saw it
+    await _listing(db_session, 3, last_scraped_at=now - timedelta(hours=5), in_stock=True, price_source="PAGE_DOM")      # in stock: not due
+    items = (await client.get("/api/v1/extension/due", headers=auth_headers)).json()
+    assert {i["url"].split("/")[-1]: i["reason"] for i in items} == {"item-2": "stock_unconfirmed"}

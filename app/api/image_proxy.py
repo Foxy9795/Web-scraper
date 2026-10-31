@@ -30,7 +30,8 @@ try:
     os.makedirs(_CACHE_DIR, exist_ok=True)
 except Exception:
     logger.debug("image_proxy.module: ignored error", exc_info=True)
-_MAX_DISK_CACHE_FILES = 2000
+_MAX_DISK_CACHE_FILES = 6000                 # pictures are small processed copies (about 36 KB each): 6000 of them stay on disk, so a product's picture survives a store being down
+_MAX_DISK_CACHE_BYTES = 400 * 1024 * 1024     # and never more than 400 MB in all
 _PRUNE_EVERY_N_WRITES = 50
 _disk_writes_since_prune = 0
 
@@ -285,17 +286,20 @@ def _write_disk_cache(path: str, data: bytes, media_type: str) -> None:
 
 
 def _prune_disk_cache() -> None:
-    """Keeps the on-disk cache bounded by evicting the least recently modified entries."""
+    """Keeps the on-disk cache bounded (file count and total bytes) by evicting the least recently modified entries first."""
     try:
-        entries = [e for e in os.scandir(_CACHE_DIR) if e.is_file() and e.name.endswith(".cache")]
-        overflow = len(entries) - _MAX_DISK_CACHE_FILES
-        if overflow > 0:
-            entries.sort(key=lambda e: e.stat().st_mtime)
-            for entry in entries[:overflow]:
-                try:
-                    os.remove(entry.path)
-                except OSError:
-                    pass
+        entries = [(e.stat().st_mtime, e.stat().st_size, e.path) for e in os.scandir(_CACHE_DIR) if e.is_file() and e.name.endswith(".cache")]
+        entries.sort()
+        count, total = len(entries), sum(size for _, size, _ in entries)
+        for _, size, path in entries:
+            if count <= _MAX_DISK_CACHE_FILES and total <= _MAX_DISK_CACHE_BYTES:
+                break
+            try:
+                os.remove(path)
+                count -= 1
+                total -= size
+            except OSError:
+                pass
     except OSError:
         pass
 

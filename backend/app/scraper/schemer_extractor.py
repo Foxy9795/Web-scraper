@@ -124,6 +124,7 @@ class SchemerExtractor:
             f"Price: {final_currency} {price_span.value} (Verbatim span: '{price_span.raw_text}')"
         )
 
+        from app.scraper.trust import PAGE_DOM
         return ScrapedData(
             title=clean_title,
             price=float(price_span.value),
@@ -132,6 +133,7 @@ class SchemerExtractor:
             image_url=image_url,
             url=url,
             store_domain=domain,
+            price_source=PAGE_DOM,
             resolution_layer="L3_SCHEMER_EXTRACTIVE",
             winning_selector="schemer:extractive_span_pointer"
         )

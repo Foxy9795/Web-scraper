@@ -57,6 +57,8 @@ def na(leg: str, why: str) -> Dict[str, Any]:
 
 def duties_component(dest_country: str, kind: Optional[str], known_cif_parts: List[Optional[float]], dest_cur: str) -> Dict[str, Any]:
     """Import duty + IGST from the editable policy table (landed_estimate.py / shipping_rates.json), on the value of the parcel as far as it is known."""
+    # Owner decision (2026-10-21): no estimates. Duty and tax are shown only when a store or the person states them; the built-in table is not used.
+    return comp_from_quote("duties", dq.not_stated("duties", "customs", "duty and tax are not looked up or estimated: the store or you must state them"), dest_cur)
     if dest_country.upper() != "IN":
         return comp_from_quote("duties", dq.not_stated("duties", "customs table", f"no customs table for {dest_country.upper()}: add one to shipping_rates.json"), dest_cur)
     pct = le.duty_rate_percent(kind)
@@ -75,6 +77,8 @@ def duties_component(dest_country: str, kind: Optional[str], known_cif_parts: Li
 
 
 def _intl_component(card: Dict[str, Any], weight: Dict[str, Any], dest_country: str, from_country: str, dest_cur: str) -> Dict[str, Any]:
+    if not card.get("captured_at"):
+        return comp_from_quote("intl_leg", dq.not_stated("intl_leg", card["name"], "this forwarder's rate card has no captured date and source page, so its prices are not used", inputs={"rate_card": rate_cards.card_label(card)}), dest_cur)
     reasons, best = [], None
     for svc in card["services"]:
         kg, how = weight_svc.chargeable_kg(weight.get("weight_kg"), weight.get("dims_cm"), svc.get("dim_divisor"))
@@ -96,6 +100,8 @@ def _intl_component(card: Dict[str, Any], weight: Dict[str, Any], dest_country: 
 
 
 def _fee_component(card: Dict[str, Any], dest_cur: str) -> Dict[str, Any]:
+    if not card.get("captured_at"):
+        return comp_from_quote("forwarder_fee", dq.not_stated("forwarder_fee", card["name"], "this forwarder's rate card has no captured date and source page, so its fees are not used", inputs={"rate_card": rate_cards.card_label(card)}), dest_cur)
     fee = rate_cards.forwarder_fee_from_card(card)
     label = rate_cards.card_label(card)
     q = dq.make_quote("forwarder_fee", card["name"], amount=fee["amount"], currency=fee["currency"], basis="RATE_CARD" if fee["amount"] is not None else "NOT_STATED", ttl=None,
@@ -177,7 +183,8 @@ def build_store_rows(*, listings: List[Dict[str, Any]], title: str, category: Op
                 "reason": None if converted is not None else f"no exchange rate from {cur} to {dest_cur}"}
         routes: List[Dict[str, Any]] = []
         dq_ = L.get("direct_quote")
-        direct = comp_from_quote("store_to_dest", dq_, dest_cur, default_reason=f"the store's shipping to {dest['country'] + ' ' + dest['postal'] if dest else 'an address'} is {pending}")
+        pend = "not read: the item is out of stock" if sp.in_stock is False else pending
+        direct = comp_from_quote("store_to_dest", dq_, dest_cur, default_reason=f"the store's shipping to {dest['country'] + ' ' + dest['postal'] if dest else 'an address'} is {pend}")
         if dest is None:
             routes.append(_route("local", "probe", f"store shipping to the fallback location ({L.get('location_used', {}).get('postcode', '?')}), not your address",
                                  None, item, {"store_to_dest": direct}))
@@ -191,7 +198,10 @@ def build_store_rows(*, listings: List[Dict[str, Any]], title: str, category: Op
             duty_parts_direct = [item["amount"], direct["amount"] if direct["state"] == "amount" else None]
             direct_comps = {"store_to_dest": direct, "duties": duties_component(dest["country"], kind, duty_parts_direct, dest_cur)}
             routes.append(_route("direct", "direct", "Direct: the store ships to your PIN", None, item, direct_comps))
+            fwd_routes_before = len(routes)
             for card in cards:
+                if card.get("unverified_example"):
+                    continue      # a placeholder card (no source page, no capture date) is not a forwarder the person can use: it adds no row
                 wh = rate_cards.warehouse_in(card, cc) if cc else None
                 if not wh or not any(dest["country"].upper() in [str(c).upper() for c in (s.get("to_countries") or [dest["country"]])] for s in card["services"]):
                     continue
@@ -216,8 +226,22 @@ def build_store_rows(*, listings: List[Dict[str, Any]], title: str, category: Op
                 duties = duties_component(dest["country"], kind, [item["amount"], s2f["amount"] if s2f["state"] == "amount" else None,
                                                                   pc["intl_leg"]["amount"] if pc["intl_leg"]["state"] == "amount" else None], dest_cur)
                 routes.append(_route("forwarder", f"profile:{p.id}", f"Via {p.name} (your entry)", p.name, item, {"store_to_forwarder": s2f, **pc, "duties": duties}))
+        if sp.price_source == "SEARCH_CARD":
+            for r in routes:
+                r["total"], r["complete"] = None, False
+                r["missing"] = list(r["missing"]) + ["item price: it comes from a search result and is not verified yet, so no total is given"]
+        if dest is not None and cc and cc != dest["country"].upper() and not any(r["kind"] == "forwarder" for r in routes):
+            why = "no forwarder rates entered yet: add your forwarder and its published rates in Settings, Where to deliver, Forwarder"
+            nf = {leg: comp_from_quote(leg, dq.not_stated(leg, "forwarder", why), dest_cur) for leg in ("store_to_forwarder", "forwarder_fee", "intl_leg")}
+            nf["duties"] = duties_component(dest["country"], kind, [item["amount"]], dest_cur)
+            routes.append(_route("forwarder", "fwd:none", "Via a forwarder: your forwarder's rates are not entered yet", None, item, nf))
+        fb = L.get("fallback")
+        if fb and fb.get("amount") is not None:
+            conv = convert_currency(fb["amount"], fb.get("currency") or cur, dest_cur)
+            fb = {**fb, "amount_dest": None if conv is None else round(conv, 2), "dest_currency": dest_cur}
+            L = {**L, "fallback": fb}
         stores.append({"listing_id": sp.id, "store_name": L["store_name"], "store_country": cc or None, "url": sp.url, "in_stock": sp.in_stock, "condition": sp.condition,
-                       "condition_grade": sp.condition_grade, "price": item, "location_used": L.get("location_used"), "routes": routes,
+                       "condition_grade": sp.condition_grade, "price": item, "location_used": L.get("location_used"), "fallback": L.get("fallback"), "routes": routes,
                        "price_unverified": sp.price_source == "SEARCH_CARD"})
 
     # local comparison and cheapest routes: only complete routes from verified sources count
@@ -231,7 +255,7 @@ def build_store_rows(*, listings: List[Dict[str, Any]], title: str, category: Op
                 r["vs_local"] = {"state": "no_address", "diff": None, "text": "no delivery address saved, so nothing can be compared"}
             elif r["kind"] == "local":
                 r["vs_local"] = {"state": "is_local", "diff": 0.0, "text": "this is the local price" if best_local and r is best_local[1] else
-                                 (f"{_money(r['total'] - best_local[1]['total'], dest_cur)} more than the cheapest local price" if r["complete"] and best_local and r["total"] > best_local[1]["total"] else "local")}
+                                 (f"{_money(r['total'] - best_local[1]['total'], dest_cur)} more than the cheapest local price" if r["complete"] and best_local and r["total"] > best_local[1]["total"] else ("local, but its shipping is not read, so it cannot be compared yet" if not r["complete"] else "local"))}
             elif not r["complete"]:
                 known_over = best_local is not None and r["total_known"] > best_local[1]["total"] and not r["unverified_example"]
                 r["vs_local"] = {"state": "incomplete", "diff": None, "known_exceeds_local": known_over,

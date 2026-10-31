@@ -1,0 +1,2001 @@
+name,domain,group,market,vertical,kind,confidence,origin
+Amazon US,amazon.com,US,,hypermarket,,original,first-850
+Walmart,walmart.com,US,,hypermarket,,original,first-850
+Target,target.com,US,,hypermarket,,original,first-850
+Costco US,costco.com,US,,hypermarket,,original,first-850
+Sam's Club,samsclub.com,US,,hypermarket,,original,first-850
+BJ's Wholesale Club,bjs.com,US,,hypermarket,,original,first-850
+eBay US,ebay.com,US,,hypermarket,,original,first-850
+Kohl's,kohls.com,US,,hypermarket,,original,first-850
+Macy's,macys.com,US,,apparel_footwear_sports,,original,first-850
+Nordstrom,nordstrom.com,US,,apparel_footwear_sports,,original,first-850
+Nordstrom Rack,nordstromrack.com,US,,apparel_footwear_sports,,original,first-850
+Bloomingdale's,bloomingdales.com,US,,apparel_footwear_sports,,original,first-850
+Saks Fifth Avenue,saksfifthavenue.com,US,,apparel_footwear_sports,,original,first-850
+Neiman Marcus,neimanmarcus.com,US,,apparel_footwear_sports,,original,first-850
+Bergdorf Goodman,bergdorfgoodman.com,US,,apparel_footwear_sports,,original,first-850
+Dillard's,dillards.com,US,,apparel_footwear_sports,,original,first-850
+Belk,belk.com,US,,apparel_footwear_sports,,original,first-850
+JCPenney,jcpenney.com,US,,apparel_footwear_sports,,original,first-850
+Bed Bath & Beyond,bedbathandbeyond.com,US,,home_kitchen_appliances,,original,first-850
+Overstock,overstock.com,US,,hypermarket,,original,first-850
+QVC,qvc.com,US,,hypermarket,,original,first-850
+HSN,hsn.com,US,,hypermarket,,original,first-850
+Woot,woot.com,US,,hypermarket,,original,first-850
+Big Lots,biglots.com,US,,hypermarket,,original,first-850
+Best Buy,bestbuy.com,US,,electronics_computing,,original,first-850
+Newegg,newegg.com,US,,electronics_computing,,original,first-850
+B&H Photo Video,bhphotovideo.com,US,,audio_photo,,original,first-850
+Micro Center,microcenter.com,US,,electronics_computing,,original,first-850
+Apple Store US,apple.com,US,,electronics_computing,,original,first-850
+Dell US,dell.com,US,,electronics_computing,,original,first-850
+Lenovo US,lenovo.com,US,,electronics_computing,,original,first-850
+HP Store US,hp.com,US,,electronics_computing,,original,first-850
+Samsung US,samsung.com,US,,electronics_computing,,original,first-850
+Sony US,sony.com,US,,electronics_computing,,original,first-850
+Adorama,adorama.com,US,,audio_photo,,original,first-850
+Crutchfield,crutchfield.com,US,,audio_photo,,original,first-850
+Monoprice,monoprice.com,US,,electronics_computing,,original,first-850
+Abt Electronics,abt.com,US,,electronics_computing,,original,first-850
+Electronic Express,electronicexpress.com,US,,electronics_computing,,original,first-850
+Beach Camera,beachcamera.com,US,,specialty_d2c,,original,first-850
+BuyDig,buydig.com,US,,electronics_computing,,original,first-850
+Focus Camera,focuscamera.com,US,,audio_photo,,original,first-850
+KEH Camera,keh.com,US,,audio_photo,,original,first-850
+MPB US,mpb.com,US,,audio_photo,,original,first-850
+CDW,cdw.com,US,,electronics_computing,,original,first-850
+PC Connection,connection.com,US,,electronics_computing,,original,first-850
+Insight US,insight.com,US,,electronics_computing,,original,first-850
+Asus US Store,shop.asus.com,US,,electronics_computing,,original,first-850
+Acer US Store,store.acer.com,US,,electronics_computing,,original,first-850
+MSI US Store,us-store.msi.com,US,,electronics_computing,,original,first-850
+Razer US Store,razer.com,US,,electronics_computing,,original,first-850
+Corsair US Store,corsair.com,US,,electronics_computing,,original,first-850
+Logitech US,logitech.com,US,,electronics_computing,,original,first-850
+Logitech G,logitechg.com,US,,electronics_computing,,original,first-850
+SteelSeries US,steelseries.com,US,,electronics_computing,,original,first-850
+HyperX US,hyperx.com,US,,electronics_computing,,original,first-850
+NZXT,nzxt.com,US,,electronics_computing,,original,first-850
+Elgato,elgato.com,US,,electronics_computing,,original,first-850
+Anker US,anker.com,US,,electronics_computing,,original,first-850
+Belkin US,belkin.com,US,,electronics_computing,,original,first-850
+Satechi,satechi.net,US,,electronics_computing,,original,first-850
+Bose US,bose.com,US,,audio_photo,,original,first-850
+Sonos US,sonos.com,US,,audio_photo,,original,first-850
+Sennheiser US,sennheiser-hearing.com,US,,audio_photo,,original,first-850
+Audio-Technica US,audio-technica.com,US,,audio_photo,,original,first-850
+JBL US,jbl.com,US,,audio_photo,,original,first-850
+GameStop,gamestop.com,US,,gaming_entertainment,,original,first-850
+PlayStation Direct US,direct.playstation.com,US,,gaming_entertainment,,original,first-850
+Xbox Gear Shop,gear.xbox.com,US,,gaming_entertainment,,original,first-850
+Nintendo Store US,store.nintendo.com,US,,gaming_entertainment,,original,first-850
+Steam Store,store.steampowered.com,WORLD,,gaming_entertainment,,original,first-850
+Epic Games Store,store.epicgames.com,WORLD,,gaming_entertainment,,original,first-850
+GOG.com,gog.com,WORLD,,gaming_entertainment,,original,first-850
+Blizzard Gear Store,gear.blizzard.com,US,,gaming_entertainment,,original,first-850
+Bethesda Gear Store,gear.bethesda.net,US,,gaming_entertainment,,original,first-850
+Ubisoft Store,store.ubisoft.com,WORLD,,gaming_entertainment,,original,first-850
+Riot Games Merch,merch.riotgames.com,WORLD,,gaming_entertainment,,original,first-850
+Secretlab US,secretlab.co,US,,gaming_entertainment,,original,first-850
+Noblechairs US,noblechairs.com,US,,gaming_entertainment,,original,first-850
+Fanatical,fanatical.com,WORLD,,gaming_entertainment,,original,first-850
+Green Man Gaming,greenmangaming.com,WORLD,,gaming_entertainment,,original,first-850
+Humble Bundle,humblebundle.com,WORLD,,gaming_entertainment,,original,first-850
+Hot Topic,hottopic.com,US,,specialty_d2c,,original,first-850
+BoxLunch,boxlunch.com,US,,specialty_d2c,,original,first-850
+FYE,fye.com,US,,specialty_d2c,,original,first-850
+Nike US,nike.com,US,,apparel_footwear_sports,,original,first-850
+Adidas US,adidas.com,US,,apparel_footwear_sports,,original,first-850
+Puma US,puma.com,US,,apparel_footwear_sports,,original,first-850
+Under Armour US,underarmour.com,US,,apparel_footwear_sports,,original,first-850
+Lululemon US,lululemon.com,US,,apparel_footwear_sports,,original,first-850
+Athleta,athleta.gap.com,US,,apparel_footwear_sports,,original,first-850
+Gymshark US,gymshark.com,US,,apparel_footwear_sports,,original,first-850
+Alo Yoga,aloyoga.com,US,,apparel_footwear_sports,,original,first-850
+Vuori,vuoriclothing.com,US,,specialty_d2c,,original,first-850
+New Balance US,newbalance.com,US,,apparel_footwear_sports,,original,first-850
+Asics US,asics.com,US,,apparel_footwear_sports,,original,first-850
+NOBULL,nobullproject.com,US,,specialty_d2c,,original,first-850
+Brooks Running US,brooksrunning.com,US,,apparel_footwear_sports,,original,first-850
+Hoka US,hoka.com,US,,apparel_footwear_sports,,original,first-850
+On Running US,on.com,US,,apparel_footwear_sports,,original,first-850
+Stance,stance.com,US,,specialty_d2c,,original,first-850
+Reebok US,reebok.com,US,,apparel_footwear_sports,,original,first-850
+Vans US,vans.com,US,,apparel_footwear_sports,,original,first-850
+Converse US,converse.com,US,,apparel_footwear_sports,,original,first-850
+Foot Locker US,footlocker.com,US,,apparel_footwear_sports,,original,first-850
+Champs Sports,champssports.com,US,,apparel_footwear_sports,,original,first-850
+Kids Foot Locker,kidsfootlocker.com,US,,apparel_footwear_sports,,original,first-850
+Finish Line,finishline.com,US,,apparel_footwear_sports,,original,first-850
+JD Sports US,jdsports.com,US,,apparel_footwear_sports,,original,first-850
+DSW,dsw.com,US,,apparel_footwear_sports,,original,first-850
+Famous Footwear,famousfootwear.com,US,,apparel_footwear_sports,,original,first-850
+Zappos,zappos.com,US,,apparel_footwear_sports,,original,first-850
+StockX,stockx.com,WORLD,,apparel_footwear_sports,,original,first-850
+GOAT,goat.com,WORLD,,apparel_footwear_sports,,original,first-850
+Flight Club,flightclub.com,US,,apparel_footwear_sports,,original,first-850
+Stadium Goods,stadiumgoods.com,US,,apparel_footwear_sports,,original,first-850
+Dick's Sporting Goods,dickssportinggoods.com,US,,apparel_footwear_sports,,original,first-850
+Academy Sports + Outdoors,academy.com,US,,apparel_footwear_sports,,original,first-850
+Bass Pro Shops,basspro.com,US,,apparel_footwear_sports,,original,first-850
+Cabela's,cabelas.com,US,,apparel_footwear_sports,,original,first-850
+REI Co-op,rei.com,US,,apparel_footwear_sports,,original,first-850
+Backcountry,backcountry.com,US,,apparel_footwear_sports,,original,first-850
+Moosejaw,moosejaw.com,US,,apparel_footwear_sports,,original,first-850
+Sierra (Sierra Trading Post),sierra.com,US,,apparel_footwear_sports,,original,first-850
+Patagonia US,patagonia.com,US,,apparel_footwear_sports,,original,first-850
+The North Face US,thenorthface.com,US,,apparel_footwear_sports,,original,first-850
+Columbia Sportswear US,columbia.com,US,,apparel_footwear_sports,,original,first-850
+Arc'teryx US,arcteryx.com,US,,apparel_footwear_sports,,original,first-850
+Salomon US,salomon.com,US,,apparel_footwear_sports,,original,first-850
+Merrell US,merrell.com,US,,apparel_footwear_sports,,original,first-850
+Timberland US,timberland.com,US,,apparel_footwear_sports,,original,first-850
+Dr. Martens US,drmartens.com,US,,apparel_footwear_sports,,original,first-850
+Birkenstock US,birkenstock.com,US,,apparel_footwear_sports,,original,first-850
+Chubbies,chubbiesshorts.com,US,,specialty_d2c,,original,first-850
+Skechers US,skechers.com,US,,apparel_footwear_sports,,original,first-850
+Clarks US,clarksusa.com,US,,apparel_footwear_sports,,original,first-850
+Cole Haan,colehaan.com,US,,apparel_footwear_sports,,original,first-850
+Steve Madden,stevemadden.com,US,,apparel_footwear_sports,,original,first-850
+Aldo US,aldoshoes.com,US,,apparel_footwear_sports,,original,first-850
+Fanatics,fanatics.com,US,,apparel_footwear_sports,,original,first-850
+NFL Shop,nflshop.com,US,,apparel_footwear_sports,,original,first-850
+NBA Store,store.nba.com,US,,apparel_footwear_sports,,original,first-850
+MLB Shop,mlbshop.com,US,,apparel_footwear_sports,,original,first-850
+NHL Shop,shop.nhl.com,US,,apparel_footwear_sports,,original,first-850
+Zara US,zara.com,US,,apparel_footwear_sports,,original,first-850
+H&M US,hm.com,US,,apparel_footwear_sports,,original,first-850
+Uniqlo US,uniqlo.com,US,,apparel_footwear_sports,,original,first-850
+Gap US,gap.com,US,,apparel_footwear_sports,,original,first-850
+Old Navy,oldnavy.gap.com,US,,apparel_footwear_sports,,original,first-850
+Banana Republic,bananarepublic.gap.com,US,,apparel_footwear_sports,,original,first-850
+Abercrombie & Fitch,abercrombie.com,US,,apparel_footwear_sports,,original,first-850
+Hollister Co.,hollisterco.com,US,,apparel_footwear_sports,,original,first-850
+American Eagle Outfitters,ae.com,US,,apparel_footwear_sports,,original,first-850
+Aerie,ae.com/aerie,US,,apparel_footwear_sports,,original,first-850
+Urban Outfitters,urbanoutfitters.com,US,,apparel_footwear_sports,,original,first-850
+Anthropologie,anthropologie.com,US,,apparel_footwear_sports,,original,first-850
+Free People,freepeople.com,US,,apparel_footwear_sports,,original,first-850
+ASOS US,asos.com,US,,apparel_footwear_sports,,original,first-850
+Revolve,revolve.com,US,,apparel_footwear_sports,,original,first-850
+FWRD,fwrd.com,US,,apparel_footwear_sports,,original,first-850
+SSENSE US,ssense.com,WORLD,,apparel_footwear_sports,,original,first-850
+Farfetch US,farfetch.com,WORLD,,apparel_footwear_sports,,original,first-850
+Net-a-Porter US,net-a-porter.com,WORLD,,apparel_footwear_sports,,original,first-850
+Mr Porter US,mrporter.com,WORLD,,apparel_footwear_sports,,original,first-850
+Mytheresa US,mytheresa.com,WORLD,,apparel_footwear_sports,,original,first-850
+Shopbop,shopbop.com,US,,apparel_footwear_sports,,original,first-850
+Mango US,mango.com,US,,apparel_footwear_sports,,original,first-850
+COS US,cos.com,US,,apparel_footwear_sports,,original,first-850
+& Other Stories,stories.com,US,,apparel_footwear_sports,,original,first-850
+Arket US,arket.com,WORLD,,apparel_footwear_sports,,original,first-850
+Massimo Dutti US,massimodutti.com,US,,apparel_footwear_sports,,original,first-850
+Levi's US,levi.com,US,,apparel_footwear_sports,,original,first-850
+Wrangler US,wrangler.com,US,,apparel_footwear_sports,,original,first-850
+Lee Jeans US,lee.com,US,,apparel_footwear_sports,,original,first-850
+Calvin Klein US,calvinklein.us,US,,apparel_footwear_sports,,original,first-850
+Tommy Hilfiger US,usa.tommy.com,US,,apparel_footwear_sports,,original,first-850
+Ralph Lauren US,ralphlauren.com,US,,apparel_footwear_sports,,original,first-850
+Brooks Brothers,brooksbrothers.com,US,,apparel_footwear_sports,,original,first-850
+J.Crew,jcrew.com,US,,apparel_footwear_sports,,original,first-850
+J.Crew Factory,factory.jcrew.com,US,,apparel_footwear_sports,,original,first-850
+Madewell,madewell.com,US,,apparel_footwear_sports,,original,first-850
+Express,express.com,US,,apparel_footwear_sports,,original,first-850
+Forever 21,forever21.com,US,,apparel_footwear_sports,,original,first-850
+PacSun,pacsun.com,US,,apparel_footwear_sports,,original,first-850
+Tillys,tillys.com,US,,apparel_footwear_sports,,original,first-850
+Zumiez,zumiez.com,US,,apparel_footwear_sports,,original,first-850
+Buckle,buckle.com,US,,apparel_footwear_sports,,original,first-850
+Chico's,chicos.com,US,,apparel_footwear_sports,,original,first-850
+White House Black Market,whitehouseblackmarket.com,US,,apparel_footwear_sports,,original,first-850
+Torrid,torrid.com,US,,apparel_footwear_sports,,original,first-850
+Lane Bryant,lanebryant.com,US,,apparel_footwear_sports,,original,first-850
+Talbots,talbots.com,US,,apparel_footwear_sports,,original,first-850
+The Home Depot,homedepot.com,US,,home_kitchen_appliances,,original,first-850
+Lowe's,lowes.com,US,,home_kitchen_appliances,,original,first-850
+Wayfair,wayfair.com,US,,home_kitchen_appliances,,original,first-850
+AllModern,allmodern.com,US,,home_kitchen_appliances,,original,first-850
+Joss & Main,jossandmain.com,US,,home_kitchen_appliances,,original,first-850
+Birch Lane,birchlane.com,US,,home_kitchen_appliances,,original,first-850
+Perigold,perigold.com,US,,home_kitchen_appliances,,original,first-850
+IKEA US,ikea.com,US,,home_kitchen_appliances,,original,first-850
+Pottery Barn,potterybarn.com,US,,home_kitchen_appliances,,original,first-850
+Pottery Barn Kids,potterybarnkids.com,US,,home_kitchen_appliances,,original,first-850
+PBteen,pbteen.com,US,,specialty_d2c,,original,first-850
+West Elm,westelm.com,US,,home_kitchen_appliances,,original,first-850
+Williams Sonoma,williams-sonoma.com,US,,home_kitchen_appliances,,original,first-850
+Crate & Barrel,crateandbarrel.com,US,,home_kitchen_appliances,,original,first-850
+CB2,cb2.com,US,,home_kitchen_appliances,,original,first-850
+Restoration Hardware (RH),rh.com,US,,electronics_computing,,original,first-850
+Ethan Allen,ethanallen.com,US,,home_kitchen_appliances,,original,first-850
+Ashley Furniture,ashleyfurniture.com,US,,home_kitchen_appliances,,original,first-850
+Rooms To Go,roomstogo.com,US,,home_kitchen_appliances,,original,first-850
+La-Z-Boy,la-z-boy.com,US,,home_kitchen_appliances,,original,first-850
+Raymour & Flanigan,raymourflanigan.com,US,,home_kitchen_appliances,,original,first-850
+Pier 1,pier1.com,US,,home_kitchen_appliances,,original,first-850
+World Market,worldmarket.com,US,,apparel_footwear_sports,,original,first-850
+Sur La Table,surlatable.com,US,,home_kitchen_appliances,,original,first-850
+Build.com (Ferguson),build.com,US,,home_kitchen_appliances,,original,first-850
+Menards,menards.com,US,,home_kitchen_appliances,,original,first-850
+Ace Hardware,acehardware.com,US,,electronics_computing,,original,first-850
+Stanley 1913,stanley1913.com,US,,home_kitchen_appliances,,original,first-850
+Harbor Freight Tools,harborfreight.com,US,,home_kitchen_appliances,,original,first-850
+Fellow Products,fellowproducts.com,US,,specialty_d2c,,original,first-850
+Grainger,grainger.com,US,,specialty_d2c,,original,first-850
+Tractor Supply Co.,tractorsupply.com,US,,specialty_d2c,,original,first-850
+Casper Sleep,casper.com,US,,specialty_d2c,,original,first-850
+Purple Mattress,purple.com,US,,specialty_d2c,,original,first-850
+Nectar Sleep,nectarsleep.com,US,,specialty_d2c,,original,first-850
+Saatva,saatva.com,US,,specialty_d2c,,original,first-850
+Tuft & Needle,tuftandneedle.com,US,,specialty_d2c,,original,first-850
+Sephora US,sephora.com,US,,beauty_health,,original,first-850
+Ulta Beauty,ulta.com,US,,beauty_health,,original,first-850
+CVS Pharmacy,cvs.com,US,,specialty_d2c,,original,first-850
+Walgreens,walgreens.com,US,,specialty_d2c,,original,first-850
+Rite Aid,riteaid.com,US,,specialty_d2c,,original,first-850
+Bath & Body Works,bathandbodyworks.com,US,,beauty_health,,original,first-850
+The Body Shop US,thebodyshop.com,US,,beauty_health,,original,first-850
+L'Occitane US,loccitane.com,US,,specialty_d2c,,original,first-850
+Kiehl's US,kiehls.com,US,,beauty_health,,original,first-850
+MAC Cosmetics US,maccosmetics.com,US,,beauty_health,,original,first-850
+Clinique US,clinique.com,US,,beauty_health,,original,first-850
+Estée Lauder US,esteelauder.com,US,,beauty_health,,original,first-850
+Lancôme US,lancome-usa.com,US,,beauty_health,,original,first-850
+Glossier,glossier.com,US,,beauty_health,,original,first-850
+Fenty Beauty,fentybeauty.com,US,,beauty_health,,original,first-850
+Rare Beauty,rarebeauty.com,US,,beauty_health,,original,first-850
+ColourPop,colourpop.com,US,,specialty_d2c,,original,first-850
+Morphe,morphe.com,US,,specialty_d2c,,original,first-850
+e.l.f. Cosmetics,elfcosmetics.com,US,,specialty_d2c,,original,first-850
+Sally Beauty,sallybeauty.com,US,,specialty_d2c,,original,first-850
+Dermstore,dermstore.com,US,,specialty_d2c,,original,first-850
+iHerb US,iherb.com,US,,specialty_d2c,,original,first-850
+GNC,gnc.com,US,,specialty_d2c,,original,first-850
+The Vitamin Shoppe,vitaminshoppe.com,US,,specialty_d2c,,original,first-850
+Chewy,chewy.com,US,,pet_care,,original,first-850
+Petco,petco.com,US,,pet_care,,original,first-850
+PetSmart,petsmart.com,US,,pet_care,,original,first-850
+PetFlow,petflow.com,US,,pet_care,,original,first-850
+BarkBox,barkbox.com,US,,specialty_d2c,,original,first-850
+AutoZone,autozone.com,US,,auto_parts,,original,first-850
+Advance Auto Parts,advanceautoparts.com,US,,auto_parts,,original,first-850
+O'Reilly Auto Parts,oreillyauto.com,US,,auto_parts,,original,first-850
+NAPA Auto Parts,napaonline.com,US,,auto_parts,,original,first-850
+RockAuto,rockauto.com,US,,auto_parts,,original,first-850
+Tire Rack,tirerack.com,US,,specialty_d2c,,original,first-850
+Discount Tire,discounttire.com,US,,specialty_d2c,,original,first-850
+CarParts.com,carparts.com,US,,auto_parts,,original,first-850
+Barnes & Noble,barnesandnoble.com,US,,specialty_d2c,,original,first-850
+Books-A-Million,booksamillion.com,US,,apparel_footwear_sports,,original,first-850
+ThriftBooks,thriftbooks.com,US,,specialty_d2c,,original,first-850
+AbeBooks,abebooks.com,US,,specialty_d2c,,original,first-850
+Etsy US,etsy.com,WORLD,,specialty_d2c,,original,first-850
+Michaels,michaels.com,US,,specialty_d2c,,original,first-850
+Hobby Lobby,hobbylobby.com,US,,specialty_d2c,,original,first-850
+Staples US,staples.com,US,,specialty_d2c,,original,first-850
+Office Depot / OfficeMax,officedepot.com,US,,specialty_d2c,,original,first-850
+Lego Store US,lego.com,US,,gaming_entertainment,,original,first-850
+Amazon India,amazon.in,IN,,hypermarket,,original,first-850
+Flipkart,flipkart.com,IN,,hypermarket,,original,first-850
+Myntra,myntra.com,IN,,apparel_footwear_sports,,original,first-850
+Ajio,ajio.com,IN,,apparel_footwear_sports,,original,first-850
+Ajio Luxe,luxe.ajio.com,IN,,apparel_footwear_sports,,original,first-850
+Tata CLiQ,tatacliq.com,IN,,hypermarket,,original,first-850
+Tata CLiQ Luxury,luxury.tatacliq.com,IN,,hypermarket,,original,first-850
+JioMart,jiomart.com,IN,,specialty_d2c,,original,first-850
+Meesho,meesho.com,IN,,specialty_d2c,,original,first-850
+Snapdeal,snapdeal.com,IN,,hypermarket,,original,first-850
+ShopClues,shopclues.com,IN,,electronics_computing,,original,first-850
+Shopsy (Flipkart),shopsy.in,IN,,specialty_d2c,,original,first-850
+Indiamart,indiamart.com,IN,,specialty_d2c,,original,first-850
+TradeIndia,tradeindia.com,IN,,specialty_d2c,,original,first-850
+Moglix,moglix.com,IN,,specialty_d2c,,original,first-850
+Industry Buying,industrybuying.com,IN,,specialty_d2c,,original,first-850
+Croma,croma.com,IN,,electronics_computing,,original,first-850
+Reliance Digital,reliancedigital.in,IN,,electronics_computing,,original,first-850
+Vijay Sales,vijaysales.com,IN,,electronics_computing,,original,first-850
+Poorvika Mobiles,poorvika.com,IN,,electronics_computing,,original,first-850
+Pai International,paiinternational.in,IN,,specialty_d2c,,original,first-850
+Girias India,giriasindia.com,IN,,specialty_d2c,,original,first-850
+boAt Lifestyle,boat-lifestyle.com,IN,,specialty_d2c,,original,first-850
+Noise,gonoise.com,IN,,specialty_d2c,,original,first-850
+Fire-Boltt,fireboltt.com,IN,,specialty_d2c,,original,first-850
+Boult Audio,boultaudio.com,IN,,beauty_health,,original,first-850
+Mivi India,mivi.in,IN,,specialty_d2c,,original,first-850
+Zebronics,zebronics.com,IN,,specialty_d2c,,original,first-850
+Portronics,portronics.com,IN,,specialty_d2c,,original,first-850
+Crossbeats,crossbeats.com,IN,,specialty_d2c,,original,first-850
+Hammer India,hammeronline.in,IN,,specialty_d2c,,original,first-850
+PTron India,ptron.in,IN,,specialty_d2c,,original,first-850
+Apple Store India,apple.com/in,IN,,electronics_computing,,original,first-850
+Samsung India,samsung.com/in,IN,,electronics_computing,,original,first-850
+OnePlus India,oneplus.in,IN,,specialty_d2c,,original,first-850
+Xiaomi India (Mi),mi.com/in,IN,,specialty_d2c,,original,first-850
+Realme India,realme.com/in,IN,,specialty_d2c,,original,first-850
+Oppo India,oppo.com/in,IN,,specialty_d2c,,original,first-850
+Asus India,asus.com/in,IN,,electronics_computing,,original,first-850
+Lenovo India,lenovo.com/in,IN,,electronics_computing,,original,first-850
+Dell India,dell.com/en-in,IN,,electronics_computing,,original,first-850
+HP India Store,hp.com/in-en/shop,IN,,electronics_computing,,original,first-850
+Acer India Store,store.acer.com/en-in,IN,,electronics_computing,,original,first-850
+MD Computers,mdcomputers.in,IN,,electronics_computing,,original,first-850
+PrimeABGB,primeabgb.com,IN,,electronics_computing,,original,first-850
+Vedant Computers,vedantcomputers.com,IN,,electronics_computing,,original,first-850
+The IT Depot,theitdepot.com,IN,,electronics_computing,,original,first-850
+Nike India,nike.in,IN,,apparel_footwear_sports,,original,first-850
+Adidas India,adidas.co.in,IN,,apparel_footwear_sports,,original,first-850
+Puma India,in.puma.com,IN,,apparel_footwear_sports,,original,first-850
+Reebok India,reebok.abfrl.in,IN,,apparel_footwear_sports,,original,first-850
+Asics India,asics.com/in,IN,,apparel_footwear_sports,,original,first-850
+Skechers India,skechers.in,IN,,apparel_footwear_sports,,original,first-850
+Under Armour India,underarmour.in,IN,,apparel_footwear_sports,,original,first-850
+Decathlon India,decathlon.in,IN,,specialty_d2c,,original,first-850
+Bata India,bata.com/in,IN,,specialty_d2c,,original,first-850
+Metro Shoes,metroshoes.com,IN,,specialty_d2c,,original,first-850
+Mochi Shoes,mochishoes.com,IN,,specialty_d2c,,original,first-850
+Red Tape India,redtape.com,IN,,specialty_d2c,,original,first-850
+Liberty Shoes,libertyshoesonline.com,IN,,specialty_d2c,,original,first-850
+Campus Shoes,campusshoes.com,IN,,specialty_d2c,,original,first-850
+Sparx Shoes (Relaxo),relaxofootwear.com,IN,,specialty_d2c,,original,first-850
+Paragon Footwear,paragonfootwear.com,IN,,specialty_d2c,,original,first-850
+Khadim's,khadims.com,IN,,specialty_d2c,,original,first-850
+Woodland India,woodlandworldwide.com,IN,,specialty_d2c,,original,first-850
+Wildcraft India,wildcraft.com,IN,,specialty_d2c,,original,first-850
+Lenskart,lenskart.com,IN,,apparel_footwear_sports,,original,first-850
+Titan Eyeplus,titaneyeplus.com,IN,,apparel_footwear_sports,,original,first-850
+Keychron,keychron.com,US,,apparel_footwear_sports,,original,first-850
+Titan India,titan.co.in,IN,,apparel_footwear_sports,,original,first-850
+Fastrack,fastrack.in,IN,,apparel_footwear_sports,,original,first-850
+Sonata Watches,sonatawatches.in,IN,,specialty_d2c,,original,first-850
+Orbitkey,orbitkey.com,WORLD,,specialty_d2c,,original,first-850
+Helios Watch Store,helioswatchstore.com,IN,,specialty_d2c,,original,first-850
+Zivame,zivame.com,IN,,specialty_d2c,,original,first-850
+Clovia,clovia.com,IN,,specialty_d2c,,original,first-850
+Enamor,enamor.co.in,IN,,specialty_d2c,,original,first-850
+Jockey India,jockey.in,IN,,specialty_d2c,,original,first-850
+Bewakoof,bewakoof.com,IN,,apparel_footwear_sports,,original,first-850
+The Souled Store,thesouledstore.com,IN,,apparel_footwear_sports,,original,first-850
+Snitch,snitch.co.in,IN,,apparel_footwear_sports,,original,first-850
+Beyoung,beyoung.in,IN,,specialty_d2c,,original,first-850
+Westside (Tata),westside.com,IN,,specialty_d2c,,original,first-850
+Pantaloons (Aditya Birla),pantaloons.com,IN,,specialty_d2c,,original,first-850
+Shoppers Stop,shoppersstop.com,IN,,specialty_d2c,,original,first-850
+Lifestyle Stores,lifestylestores.com,IN,,specialty_d2c,,original,first-850
+Max Fashion India,maxfashion.in,IN,,specialty_d2c,,original,first-850
+Fabindia,fabindia.com,IN,,specialty_d2c,,original,first-850
+Manyavar,manyavar.com,IN,,specialty_d2c,,original,first-850
+Biba India,biba.in,IN,,specialty_d2c,,original,first-850
+W for Woman,wforwoman.com,IN,,specialty_d2c,,original,first-850
+Aurelia,shopforaurelia.com,IN,,specialty_d2c,,original,first-850
+Global Desi,globaldesi.in,IN,,specialty_d2c,,original,first-850
+AND India,andindia.com,IN,,specialty_d2c,,original,first-850
+Peter England,peterengland.abfrl.in,IN,,specialty_d2c,,original,first-850
+Louis Philippe,louisphilippe.abfrl.in,IN,,specialty_d2c,,original,first-850
+Van Heusen India,vanheusenindia.abfrl.in,IN,,specialty_d2c,,original,first-850
+Allen Solly,allensolly.abfrl.in,IN,,specialty_d2c,,original,first-850
+Raymond Next,myraymond.com,IN,,specialty_d2c,,original,first-850
+Mufti Jeans,muftijeans.in,IN,,specialty_d2c,,original,first-850
+Spykar,spykar.com,IN,,specialty_d2c,,original,first-850
+Epomaker,epomaker.com,US,,specialty_d2c,,original,first-850
+Killer Jeans,killerjeans.com,IN,,specialty_d2c,,original,first-850
+Rare Rabbit,thehouseofrare.com,IN,,specialty_d2c,,original,first-850
+Ketch Online,getketch.com,IN,,specialty_d2c,,original,first-850
+Nykaa,nykaa.com,IN,,beauty_health,,original,first-850
+Nykaa Man,nykaaman.com,IN,,beauty_health,,original,first-850
+Purplle,purplle.com,IN,,beauty_health,,original,first-850
+Tira Beauty (Reliance),tirabeauty.com,IN,,specialty_d2c,,original,first-850
+Mamaearth,mamaearth.in,IN,,beauty_health,,original,first-850
+The Derma Co,thedermaco.com,IN,,specialty_d2c,,original,first-850
+Aqualogica,aqualogica.in,IN,,specialty_d2c,,original,first-850
+Dr. Sheth's,drsheths.com,IN,,specialty_d2c,,original,first-850
+WOW Skin Science,buywow.in,IN,,specialty_d2c,,original,first-850
+Sugar Cosmetics,sugarcosmetics.com,IN,,beauty_health,,original,first-850
+Plum Goodness,plumgoodness.com,IN,,beauty_health,,original,first-850
+Forest Essentials,forestessentialsindia.com,IN,,beauty_health,,original,first-850
+Kama Ayurveda,kamaayurveda.in,IN,,beauty_health,,original,first-850
+Biotique,biotique.com,IN,,specialty_d2c,,original,first-850
+Himalaya Wellness,himalayawellness.in,IN,,specialty_d2c,,original,first-850
+Patanjali Ayurved,patanjaliayurved.net,IN,,specialty_d2c,,original,first-850
+Dabur Shop,daburshop.com,IN,,specialty_d2c,,original,first-850
+mCaffeine,mcaffeine.com,IN,,beauty_health,,original,first-850
+Minimalist (Be Minimalist),beminimalist.co,IN,,specialty_d2c,,original,first-850
+Dot & Key,dotandkey.com,IN,,specialty_d2c,,original,first-850
+Foxtale,foxtale.in,IN,,specialty_d2c,,original,first-850
+Pilgrim Beauty,discoverpilgrim.com,IN,,specialty_d2c,,original,first-850
+Just Herbs,justherbs.in,IN,,specialty_d2c,,original,first-850
+Juicy Chemistry,juicychemistry.com,IN,,specialty_d2c,,original,first-850
+The Man Company,themancompany.com,IN,,specialty_d2c,,original,first-850
+Beardo,beardo.in,IN,,specialty_d2c,,original,first-850
+Bombay Shaving Company,bombayshavingcompany.com,IN,,specialty_d2c,,original,first-850
+Ustraa,ustraa.com,IN,,specialty_d2c,,original,first-850
+HealthKart,healthkart.com,IN,,specialty_d2c,,original,first-850
+MuscleBlaze,muscleblaze.com,IN,,specialty_d2c,,original,first-850
+Fast&Up India,fastandup.in,IN,,specialty_d2c,,original,first-850
+MyProtein India,myprotein.co.in,IN,,specialty_d2c,,original,first-850
+Pepperfry,pepperfry.com,IN,,home_kitchen_appliances,,original,first-850
+Urban Ladder,urbanladder.com,IN,,home_kitchen_appliances,,original,first-850
+Wakefit,wakefit.co,IN,,home_kitchen_appliances,,original,first-850
+Duroflex,duroflexworld.com,IN,,specialty_d2c,,original,first-850
+The Sleep Company,thesleepcompany.in,IN,,electronics_computing,,original,first-850
+Kurl-on,kurlon.com,IN,,apparel_footwear_sports,,original,first-850
+WoodenStreet,woodenstreet.com,IN,,specialty_d2c,,original,first-850
+Home Centre India,homecentre.in,IN,,home_kitchen_appliances,,original,first-850
+HomeTown,hometown.in,IN,,specialty_d2c,,original,first-850
+IKEA India,ikea.com/in/en,IN,,home_kitchen_appliances,,original,first-850
+D'Decor,ddecor.com,IN,,specialty_d2c,,original,first-850
+Spaces Home,spaces.in,IN,,specialty_d2c,,original,first-850
+FirstCry,firstcry.com,IN,,gaming_entertainment,,original,first-850
+Hopscotch India,hopscotch.in,IN,,gaming_entertainment,,original,first-850
+Mothercare India,mothercare.in,IN,,specialty_d2c,,original,first-850
+Hamleys India,hamleys.in,IN,,gaming_entertainment,,original,first-850
+Chicco India,chicco.in,IN,,specialty_d2c,,original,first-850
+Netmeds,netmeds.com,IN,,specialty_d2c,,original,first-850
+Tata 1mg,1mg.com,IN,,specialty_d2c,,original,first-850
+PharmEasy,pharmeasy.in,IN,,specialty_d2c,,original,first-850
+Apollo Pharmacy,apollopharmacy.in,IN,,specialty_d2c,,original,first-850
+Medplus Mart,medplusmart.com,IN,,specialty_d2c,,original,first-850
+BigBasket,bigbasket.com,IN,,specialty_d2c,,original,first-850
+Blinkit (Zomato),blinkit.com,IN,,specialty_d2c,,original,first-850
+Zepto,zeptonow.com,IN,,specialty_d2c,,original,first-850
+Swiggy Instamart,swiggy.com/instamart,IN,,specialty_d2c,,original,first-850
+DMart Ready,dmart.in,IN,,specialty_d2c,,original,first-850
+Amazon UK,amazon.co.uk,WORLD,,hypermarket,,original,first-850
+Argos UK,argos.co.uk,WORLD,,hypermarket,,original,first-850
+Currys UK,currys.co.uk,WORLD,,electronics_computing,,original,first-850
+John Lewis UK,johnlewis.com,WORLD,,specialty_d2c,,original,first-850
+Marks & Spencer UK,marksandspencer.com,WORLD,,specialty_d2c,,original,first-850
+Next UK,next.co.uk,WORLD,,specialty_d2c,,original,first-850
+ASOS UK,asos.com/gb,WORLD,,apparel_footwear_sports,,original,first-850
+Boohoo UK,boohoo.com,WORLD,,apparel_footwear_sports,,original,first-850
+PrettyLittleThing UK,prettylittlething.com,WORLD,,specialty_d2c,,original,first-850
+Gymshark UK,uk.gymshark.com,WORLD,,apparel_footwear_sports,,original,first-850
+JD Sports UK,jdsports.co.uk,WORLD,,apparel_footwear_sports,,original,first-850
+Sports Direct UK,sportsdirect.com,WORLD,,specialty_d2c,,original,first-850
+Glorious Gaming,gloriousgaming.com,US,,specialty_d2c,,original,first-850
+AO.com UK,ao.com,WORLD,,specialty_d2c,,original,first-850
+Overclockers UK,overclockers.co.uk,WORLD,,electronics_computing,,original,first-850
+NuPhy,nuphy.com,US,,specialty_d2c,,original,first-850
+Ebuyer UK,ebuyer.com,WORLD,,electronics_computing,,original,first-850
+Box.co.uk,box.co.uk,WORLD,,electronics_computing,,original,first-850
+Richer Sounds UK,richersounds.com,WORLD,,specialty_d2c,,original,first-850
+Boots UK,boots.com,WORLD,,beauty_health,,original,first-850
+Superdrug UK,superdrug.com,WORLD,,beauty_health,,original,first-850
+Lookfantastic UK,lookfantastic.com,WORLD,,beauty_health,,original,first-850
+Cult Beauty UK,cultbeauty.co.uk,WORLD,,beauty_health,,original,first-850
+Space NK UK,spacenk.com,WORLD,,beauty_health,,original,first-850
+Feelunique UK (Sephora UK),sephora.co.uk,WORLD,,beauty_health,,original,first-850
+Selfridges UK,selfridges.com,WORLD,,specialty_d2c,,original,first-850
+Harrods UK,harrods.com,WORLD,,specialty_d2c,,original,first-850
+Harvey Nichols UK,harveynichols.com,WORLD,,specialty_d2c,,original,first-850
+Liberty London,libertylondon.com,WORLD,,apparel_footwear_sports,,original,first-850
+Fortnum & Mason,fortnumandmason.com,WORLD,,apparel_footwear_sports,,original,first-850
+B&Q UK,diy.com,WORLD,,specialty_d2c,,original,first-850
+Screwfix UK,screwfix.com,WORLD,,home_kitchen_appliances,,original,first-850
+Toolstation UK,toolstation.com,WORLD,,apparel_footwear_sports,,original,first-850
+Wickes UK,wickes.co.uk,WORLD,,specialty_d2c,,original,first-850
+Halfords UK,halfords.com,WORLD,,specialty_d2c,,original,first-850
+Dunelm UK,dunelm.com,WORLD,,specialty_d2c,,original,first-850
+The White Company UK,thewhitecompany.com,WORLD,,specialty_d2c,,original,first-850
+Habitat UK,habitat.co.uk,WORLD,,specialty_d2c,,original,first-850
+Made.com,made.com,WORLD,,specialty_d2c,,original,first-850
+Article,article.com,US,,specialty_d2c,,original,first-850
+Burrow,burrow.com,US,,specialty_d2c,,original,first-850
+Waterstones UK,waterstones.com,WORLD,,specialty_d2c,,original,first-850
+Foyles UK,foyles.co.uk,WORLD,,specialty_d2c,,original,first-850
+Blackwell's UK,blackwells.co.uk,WORLD,,specialty_d2c,,original,first-850
+Floyd Home,floydhome.com,US,,specialty_d2c,,original,first-850
+Smyths Toys UK,smythstoys.com/uk,WORLD,,specialty_d2c,,original,first-850
+The Entertainer (TheToyShop),thetoyshop.com,WORLD,,specialty_d2c,,original,first-850
+Hamleys UK,hamleys.com,WORLD,,gaming_entertainment,,original,first-850
+Our Place,fromourplace.com,US,,specialty_d2c,,original,first-850
+Evans Cycles UK,evanscycles.com,WORLD,,apparel_footwear_sports,,original,first-850
+Pro:Direct Sport UK,prodirectsport.com,WORLD,,specialty_d2c,,original,first-850
+Schuh UK,schuh.co.uk,WORLD,,specialty_d2c,,original,first-850
+Made In Cookware,madeincookware.com,US,,specialty_d2c,,original,first-850
+Size? UK,size.co.uk,WORLD,,specialty_d2c,,original,first-850
+Footasylum UK,footasylum.com,WORLD,,specialty_d2c,,original,first-850
+END. Clothing UK,endclothing.com,WORLD,,specialty_d2c,,original,first-850
+Flannels UK,flannels.com,WORLD,,specialty_d2c,,original,first-850
+Cotswold Outdoor UK,cotswoldoutdoor.com,WORLD,,specialty_d2c,,original,first-850
+Amazon Germany,amazon.de,WORLD,,hypermarket,,original,first-850
+Otto Germany,otto.de,WORLD,,hypermarket,,original,first-850
+Zalando Germany,zalando.de,WORLD,,specialty_d2c,,original,first-850
+MediaMarkt Germany,mediamarkt.de,WORLD,,electronics_computing,,original,first-850
+Saturn Germany,saturn.de,WORLD,,electronics_computing,,original,first-850
+Cyberport Germany,cyberport.de,WORLD,,specialty_d2c,,original,first-850
+Caseking Germany,caseking.de,WORLD,,electronics_computing,,original,first-850
+Mindfactory Germany,mindfactory.de,WORLD,,electronics_computing,,original,first-850
+Alternate Germany,alternate.de,WORLD,,electronics_computing,,original,first-850
+Notebooksbilliger (NBB),notebooksbilliger.de,WORLD,,electronics_computing,,original,first-850
+Conrad Electronic DE,conrad.de,WORLD,,electronics_computing,,original,first-850
+Computeruniverse DE,computeruniverse.net,WORLD,,electronics_computing,,original,first-850
+Reichelt Elektronik DE,reichelt.de,WORLD,,specialty_d2c,,original,first-850
+Galaxus Germany,galaxus.de,WORLD,,specialty_d2c,,original,first-850
+Digitec Galaxus CH,digitec.ch,WORLD,,specialty_d2c,,original,first-850
+Galaxus Switzerland,galaxus.ch,WORLD,,specialty_d2c,,original,first-850
+Tchibo Germany,tchibo.de,WORLD,,specialty_d2c,,original,first-850
+Lidl Germany Online,lidl.de,WORLD,,specialty_d2c,,original,first-850
+Kaufland Germany,kaufland.de,WORLD,,specialty_d2c,,original,first-850
+BAUR Germany,baur.de,WORLD,,specialty_d2c,,original,first-850
+Mytheresa Germany,mytheresa.com/de-de,WORLD,,apparel_footwear_sports,,original,first-850
+Breuninger Germany,breuninger.com,WORLD,,specialty_d2c,,original,first-850
+About You Germany,aboutyou.de,WORLD,,specialty_d2c,,original,first-850
+Bonprix Germany,bonprix.de,WORLD,,specialty_d2c,,original,first-850
+Deichmann Germany,deichmann.com,WORLD,,specialty_d2c,,original,first-850
+Snipes Germany,snipes.com,WORLD,,specialty_d2c,,original,first-850
+BSTN Germany,bstn.com,WORLD,,specialty_d2c,,original,first-850
+Solebox Germany,solebox.com,WORLD,,specialty_d2c,,original,first-850
+Afew Store Germany,afew-store.com,WORLD,,specialty_d2c,,original,first-850
+Overkill Shop Berlin,overkillshop.com,WORLD,,specialty_d2c,,original,first-850
+Douglas Germany,douglas.de,WORLD,,specialty_d2c,,original,first-850
+Flaconi Germany,flaconi.de,WORLD,,specialty_d2c,,original,first-850
+Notino Germany,notino.de,WORLD,,specialty_d2c,,original,first-850
+Rossmann Germany,rossmann.de,WORLD,,specialty_d2c,,original,first-850
+dm-drogerie markt DE,dm.de,WORLD,,specialty_d2c,,original,first-850
+DocMorris Germany,docmorris.de,WORLD,,specialty_d2c,,original,first-850
+Shop Apotheke DE,shop-apotheke.com,WORLD,,specialty_d2c,,original,first-850
+Hornbach Germany,hornbach.de,WORLD,,specialty_d2c,,original,first-850
+OBI Germany,obi.de,WORLD,,specialty_d2c,,original,first-850
+Toom Baumarkt DE,toom.de,WORLD,,specialty_d2c,,original,first-850
+Höffner Germany,hoeffner.de,WORLD,,specialty_d2c,,original,first-850
+XXXLutz Germany,xxxlutz.de,WORLD,,specialty_d2c,,original,first-850
+Möbel Kraft DE,moebel-kraft.de,WORLD,,specialty_d2c,,original,first-850
+Home24 Germany,home24.de,WORLD,,specialty_d2c,,original,first-850
+Westwing Germany,westwing.de,WORLD,,specialty_d2c,,original,first-850
+Zooplus Germany,zooplus.de,WORLD,,pet_care,,original,first-850
+Fressnapf Germany,fressnapf.de,WORLD,,specialty_d2c,,original,first-850
+Thalia Germany,thalia.de,WORLD,,specialty_d2c,,original,first-850
+Hugendubel Germany,hugendubel.de,WORLD,,specialty_d2c,,original,first-850
+Amazon France,amazon.fr,WORLD,,hypermarket,,original,first-850
+Fnac France,fnac.com,WORLD,,specialty_d2c,,original,first-850
+Darty France,darty.com,WORLD,,specialty_d2c,,original,first-850
+Cdiscount France,cdiscount.com,WORLD,,specialty_d2c,,original,first-850
+Rue du Commerce FR,rueducommerce.fr,WORLD,,specialty_d2c,,original,first-850
+LDLC France,ldlc.com,WORLD,,electronics_computing,,original,first-850
+Materiel.net France,materiel.net,WORLD,,specialty_d2c,,original,first-850
+Boulanger France,boulanger.com,WORLD,,specialty_d2c,,original,first-850
+La Redoute France,laredoute.fr,WORLD,,specialty_d2c,,original,first-850
+ManoMano France,manomano.fr,WORLD,,specialty_d2c,,original,first-850
+Fractal Design,fractal-design.com,WORLD,,specialty_d2c,,original,first-850
+Castorama France,castorama.fr,WORLD,,specialty_d2c,,original,first-850
+Brico Dépôt France,bricodepot.fr,WORLD,,specialty_d2c,,original,first-850
+Maisons du Monde FR,maisonsdumonde.com,WORLD,,specialty_d2c,,original,first-850
+Conforama France,conforama.fr,WORLD,,specialty_d2c,,original,first-850
+Decathlon France,decathlon.fr,WORLD,,specialty_d2c,,original,first-850
+Sephora France,sephora.fr,WORLD,,beauty_health,,original,first-850
+Marionnaud France,marionnaud.fr,WORLD,,specialty_d2c,,original,first-850
+Nocibé France,nocibe.fr,WORLD,,specialty_d2c,,original,first-850
+Bol.com Netherlands,bol.com,WORLD,,hypermarket,,original,first-850
+Coolblue Netherlands,coolblue.nl,WORLD,,specialty_d2c,,original,first-850
+Coolblue Belgium,coolblue.be,WORLD,,specialty_d2c,,original,first-850
+Wehkamp Netherlands,wehkamp.nl,WORLD,,specialty_d2c,,original,first-850
+De Bijenkorf NL,debijenkorf.nl,WORLD,,specialty_d2c,,original,first-850
+Amazon Netherlands,amazon.nl,WORLD,,hypermarket,,original,first-850
+Amazon Spain,amazon.es,WORLD,,hypermarket,,original,first-850
+El Corte Inglés ES,elcorteingles.es,WORLD,,hypermarket,,original,first-850
+PC Componentes ES,pccomponentes.com,WORLD,,electronics_computing,,original,first-850
+Worten Spain,worten.es,WORLD,,specialty_d2c,,original,first-850
+MediaMarkt Spain,mediamarkt.es,WORLD,,electronics_computing,,original,first-850
+Amazon Italy,amazon.it,WORLD,,hypermarket,,original,first-850
+Unieuro Italy,unieuro.it,WORLD,,specialty_d2c,,original,first-850
+ePRICE Italy,eprice.it,WORLD,,specialty_d2c,,original,first-850
+Euronics Italy,euronics.it,WORLD,,specialty_d2c,,original,first-850
+Zalando Italy,zalando.it,WORLD,,specialty_d2c,,original,first-850
+Yoox Italy,yoox.com,WORLD,,specialty_d2c,,original,first-850
+Rinascente Italy,rinascente.it,WORLD,,specialty_d2c,,original,first-850
+Allegro Poland,allegro.pl,WORLD,,specialty_d2c,,original,first-850
+Morele.net Poland,morele.net,WORLD,,specialty_d2c,,original,first-850
+Media Expert Poland,mediaexpert.pl,WORLD,,specialty_d2c,,original,first-850
+Thermal Grizzly,thermal-grizzly.com,WORLD,,specialty_d2c,,original,first-850
+eMAG Romania,emag.ro,WORLD,,specialty_d2c,,original,first-850
+Alza Czech Republic,alza.cz,WORLD,,specialty_d2c,,original,first-850
+Mall.cz Czech,mall.cz,WORLD,,specialty_d2c,,original,first-850
+Amazon Canada,amazon.ca,WORLD,,hypermarket,,original,first-850
+Best Buy Canada,bestbuy.ca,WORLD,,audio_photo,,original,first-850
+Canadian Tire,canadiantire.ca,WORLD,,audio_photo,,original,first-850
+Walmart Canada,walmart.ca,WORLD,,audio_photo,,original,first-850
+Simons Canada,simons.ca,WORLD,,audio_photo,,original,first-850
+Memory Express CA,memoryexpress.com,WORLD,,apparel_footwear_sports,,original,first-850
+Schiit Audio,schiit.com,US,,specialty_d2c,,original,first-850
+JLab Audio,jlab.com,US,,specialty_d2c,,original,first-850
+Costco Canada,costco.ca,WORLD,,hypermarket,,original,first-850
+Shoppers Drug Mart CA,shoppersdrugmart.ca,WORLD,,specialty_d2c,,original,first-850
+Well.ca Canada,well.ca,WORLD,,audio_photo,,original,first-850
+Skullcandy,skullcandy.com,US,,specialty_d2c,,original,first-850
+Sport Chek Canada,sportchek.ca,WORLD,,audio_photo,,original,first-850
+Indigo / Chapters CA,indigo.ca,WORLD,,specialty_d2c,,original,first-850
+Staples Canada,staples.ca,WORLD,,audio_photo,,original,first-850
+Home Depot Canada,homedepot.ca,WORLD,,audio_photo,,original,first-850
+Rona Canada,rona.ca,WORLD,,audio_photo,,original,first-850
+Kanto Audio,kantoaudio.com,WORLD,,specialty_d2c,,original,first-850
+Golf Town Canada,golftown.com,WORLD,,audio_photo,,original,first-850
+Roots Canada,roots.com,WORLD,,audio_photo,,original,first-850
+Fluance,fluance.com,WORLD,,specialty_d2c,,original,first-850
+Aritzia Canada,aritzia.com,WORLD,,audio_photo,,original,first-850
+Edifier,edifier.com,US,,specialty_d2c,,original,first-850
+Sephora Canada,sephora.com/ca/en,WORLD,,audio_photo,,original,first-850
+Amazon Australia,amazon.com.au,WORLD,,hypermarket,,original,first-850
+JB Hi-Fi Australia,jbhifi.com.au,WORLD,,electronics_computing,,original,first-850
+Harvey Norman AU,harveynorman.com.au,WORLD,,electronics_computing,,original,first-850
+The Good Guys AU,thegoodguys.com.au,WORLD,,specialty_d2c,,original,first-850
+Kogan Australia,kogan.com/au,WORLD,,specialty_d2c,,original,first-850
+Kmart Australia,kmart.com.au,WORLD,,specialty_d2c,,original,first-850
+Officeworks AU,officeworks.com.au,WORLD,,specialty_d2c,,original,first-850
+Creative Labs,creative.com,US,,specialty_d2c,,original,first-850
+Bluetti,bluettipower.com,US,,specialty_d2c,,original,first-850
+Jackery,jackery.com,US,,specialty_d2c,,original,first-850
+EcoFlow,ecoflow.com,US,,specialty_d2c,,original,first-850
+Myer Australia,myer.com.au,WORLD,,specialty_d2c,,original,first-850
+David Jones Australia,davidjones.com,WORLD,,specialty_d2c,,original,first-850
+Cotton On Australia,cottonon.com/au,WORLD,,apparel_footwear_sports,,original,first-850
+The Iconic Australia,theiconic.com.au,WORLD,,specialty_d2c,,original,first-850
+PLE Computers AU,ple.com.au,WORLD,,electronics_computing,,original,first-850
+Umart Australia,umart.com.au,WORLD,,specialty_d2c,,original,first-850
+AnkerWork,ankerwork.com,US,,electronics_computing,,original,first-850
+Computer Alliance AU,computeralliance.com.au,WORLD,,electronics_computing,,original,first-850
+Focusrite,focusrite.com,WORLD,,specialty_d2c,,original,first-850
+Mwave Australia,mwave.com.au,WORLD,,specialty_d2c,,original,first-850
+Centre Com Australia,centrecom.com.au,WORLD,,specialty_d2c,,original,first-850
+Shaver Shop Australia,shavershop.com.au,WORLD,,specialty_d2c,,original,first-850
+Chemist Warehouse AU,chemistwarehouse.com.au,WORLD,,specialty_d2c,,original,first-850
+Priceline Pharmacy AU,priceline.com.au,WORLD,,specialty_d2c,,original,first-850
+Mecca Australia,mecca.com/en-au,WORLD,,specialty_d2c,,original,first-850
+Sephora Australia,sephora.com.au,WORLD,,beauty_health,,original,first-850
+Dan Murphy's AU,danmurphys.com.au,WORLD,,specialty_d2c,,original,first-850
+BWS Australia,bws.com.au,WORLD,,specialty_d2c,,original,first-850
+Amazon Japan,amazon.co.jp,WORLD,,hypermarket,,original,first-850
+Rakuten Ichiba JP,rakuten.co.jp,WORLD,,hypermarket,,original,first-850
+Yahoo Shopping Japan,shopping.yahoo.co.jp,WORLD,,specialty_d2c,,original,first-850
+Yodobashi Camera JP,yodobashi.com,WORLD,,electronics_computing,,original,first-850
+Bic Camera Japan,biccamera.com,WORLD,,electronics_computing,,original,first-850
+Sofmap Japan,sofmap.com,WORLD,,specialty_d2c,,original,first-850
+Dospara Japan,dospara.co.jp,WORLD,,specialty_d2c,,original,first-850
+e-trend Japan,e-trend.co.jp,WORLD,,specialty_d2c,,original,first-850
+DMM.com Japan,dmm.com,WORLD,,specialty_d2c,,original,first-850
+Mercari Japan,jp.mercari.com,WORLD,,specialty_d2c,,original,first-850
+ZOZOTOWN Japan,zozo.jp,WORLD,,specialty_d2c,,original,first-850
+Uniqlo Japan,uniqlo.com/jp,WORLD,,apparel_footwear_sports,,original,first-850
+GU Japan,gu-global.com/jp,WORLD,,specialty_d2c,,original,first-850
+Muji Japan,muji.com/jp,WORLD,,specialty_d2c,,original,first-850
+Nitori Japan,nitori-net.jp,WORLD,,specialty_d2c,,original,first-850
+Loft Japan,loft.co.jp,WORLD,,specialty_d2c,,original,first-850
+Coupang South Korea,coupang.com,WORLD,,specialty_d2c,,original,first-850
+Gmarket South Korea,gmarket.co.kr,WORLD,,apparel_footwear_sports,,original,first-850
+11st South Korea,11st.co.kr,WORLD,,specialty_d2c,,original,first-850
+SSG.COM South Korea,ssg.com,WORLD,,specialty_d2c,,original,first-850
+Lotte ON South Korea,lotteon.com,WORLD,,apparel_footwear_sports,,original,first-850
+Everlane,everlane.com,US,,specialty_d2c,,original,first-850
+Auction South Korea,auction.co.kr,WORLD,,specialty_d2c,,original,first-850
+Musinsa South Korea,musinsa.com,WORLD,,specialty_d2c,,original,first-850
+Olive Young South Korea,oliveyoung.co.kr,WORLD,,specialty_d2c,,original,first-850
+Shopee Singapore,shopee.sg,WORLD,,hypermarket,,original,first-850
+Lazada Singapore,lazada.sg,WORLD,,hypermarket,,original,first-850
+Amazon Singapore,amazon.sg,WORLD,,hypermarket,,original,first-850
+Shopee Malaysia,shopee.com.my,WORLD,,hypermarket,,original,first-850
+Lazada Malaysia,lazada.com.my,WORLD,,hypermarket,,original,first-850
+Shopee Indonesia,shopee.co.id,WORLD,,hypermarket,,original,first-850
+Tokopedia Indonesia,tokopedia.com,WORLD,,specialty_d2c,,original,first-850
+UNTUCKit,untuckit.com,US,,specialty_d2c,,original,first-850
+Blibli Indonesia,blibli.com,WORLD,,specialty_d2c,,original,first-850
+Shopee Philippines,shopee.ph,WORLD,,hypermarket,,original,first-850
+Lazada Philippines,lazada.com.ph,WORLD,,hypermarket,,original,first-850
+Shopee Thailand,shopee.co.th,WORLD,,hypermarket,,original,first-850
+Central Online Thailand,central.co.th,WORLD,,specialty_d2c,,original,first-850
+Tiki Vietnam,tiki.vn,WORLD,,specialty_d2c,,original,first-850
+Mack Weldon,mackweldon.com,US,,apparel_footwear_sports,,original,first-850
+Taobao Global,world.taobao.com,WORLD,,specialty_d2c,,original,first-850
+Tmall Global,tmall.com,WORLD,,specialty_d2c,,original,first-850
+Mercado Libre Brazil,mercadolivre.com.br,WORLD,,specialty_d2c,,original,first-850
+Amazon Brazil,amazon.com.br,WORLD,,hypermarket,,original,first-850
+Magazine Luiza (Magalu),magazineluiza.com.br,WORLD,,specialty_d2c,,original,first-850
+Americanas Brazil,americanas.com.br,WORLD,,specialty_d2c,,original,first-850
+Outerknown,outerknown.com,US,,specialty_d2c,,original,first-850
+tentree,tentree.com,WORLD,,specialty_d2c,,original,first-850
+KaBuM! Brazil,kabum.com.br,WORLD,,specialty_d2c,,original,first-850
+Pichau Brazil,pichau.com.br,WORLD,,specialty_d2c,,original,first-850
+Terabyteshop Brazil,terabyteshop.com.br,WORLD,,specialty_d2c,,original,first-850
+Netshoes Brazil,netshoes.com.br,WORLD,,specialty_d2c,,original,first-850
+Cotopaxi,cotopaxi.com,US,,specialty_d2c,,original,first-850
+Dafiti Brazil,dafiti.com.br,WORLD,,specialty_d2c,,original,first-850
+Mercado Libre Mexico,mercadolibre.com.mx,WORLD,,hypermarket,,original,first-850
+Amazon Mexico,amazon.com.mx,WORLD,,hypermarket,,original,first-850
+Liverpool Mexico,liverpool.com.mx,WORLD,,specialty_d2c,,original,first-850
+Topo Designs,topodesigns.com,US,,specialty_d2c,,original,first-850
+Coppel Mexico,coppel.com,WORLD,,specialty_d2c,,original,first-850
+Elektra Mexico,elektra.mx,WORLD,,specialty_d2c,,original,first-850
+Cyberpuerta Mexico,cyberpuerta.mx,WORLD,,specialty_d2c,,original,first-850
+Matador,matadorup.com,US,,specialty_d2c,,original,first-850
+Falabella Chile,falabella.com,WORLD,,specialty_d2c,,original,first-850
+Ripley Chile,simple.ripley.cl,WORLD,,specialty_d2c,,original,first-850
+Paris Chile,paris.cl,WORLD,,specialty_d2c,,original,first-850
+Noon UAE,noon.com,WORLD,,apparel_footwear_sports,,original,first-850
+Amazon UAE,amazon.ae,WORLD,,hypermarket,,original,first-850
+Amazon Saudi Arabia,amazon.sa,WORLD,,hypermarket,,original,first-850
+Sharaf DG UAE,uae.sharafdg.com,WORLD,,specialty_d2c,,original,first-850
+Virgin Megastore ME,virginmegastore.ae,WORLD,,specialty_d2c,,original,first-850
+Jarir Bookstore KSA,jarir.com,WORLD,,specialty_d2c,,original,first-850
+eXtra Stores KSA,extra.com,WORLD,,specialty_d2c,,original,first-850
+Namshi Middle East,namshi.com,WORLD,,specialty_d2c,,original,first-850
+Ounass Luxury UAE,ounass.ae,WORLD,,specialty_d2c,,original,first-850
+Jumia Africa,jumia.com,WORLD,,specialty_d2c,,original,first-850
+Takealot South Africa,takealot.com,WORLD,,specialty_d2c,,original,first-850
+Incredible Connection ZA,incredible.co.za,WORLD,,specialty_d2c,,original,first-850
+Makro South Africa,makro.co.za,WORLD,,specialty_d2c,,original,first-850
+Game South Africa,game.co.za,WORLD,,specialty_d2c,,original,first-850
+Superbalist South Africa,superbalist.com,WORLD,,specialty_d2c,,original,first-850
+Microsoft,microsoft.com,US,,specialty_d2c,,original,first-850
+Google Store,store.google.com,US,,specialty_d2c,,original,first-850
+Tesla Shop,shop.tesla.com,US,,specialty_d2c,,original,first-850
+Panasonic Global,panasonic.com,US,,specialty_d2c,,original,first-850
+Hasselblad,hasselblad.com,US,,specialty_d2c,,original,first-850
+GoPro Official,gopro.com,US,,specialty_d2c,,original,first-850
+DJI Store,dji.com,US,,specialty_d2c,,original,first-850
+Insta360,insta360.com,US,,specialty_d2c,,original,first-850
+Garmin US,garmin.com,US,,specialty_d2c,,original,first-850
+Polar Electro,polar.com,US,,specialty_d2c,,original,first-850
+Suunto,suunto.com,US,,specialty_d2c,,original,first-850
+Wahoo Fitness,wahoofitness.com,US,,specialty_d2c,,original,first-850
+Whoop,whoop.com,US,,specialty_d2c,,original,first-850
+Oura Ring,ouraring.com,US,,specialty_d2c,,original,first-850
+Withings,withings.com,US,,specialty_d2c,,original,first-850
+Therabody,therabody.com,US,,specialty_d2c,,original,first-850
+Hyperice,hyperice.com,US,,specialty_d2c,,original,first-850
+Peloton,onepeloton.com,US,,apparel_footwear_sports,,original,first-850
+NordicTrack,nordictrack.com,US,,specialty_d2c,,original,first-850
+Bowflex,bowflex.com,US,,specialty_d2c,,original,first-850
+Rogue Fitness,roguefitness.com,US,,specialty_d2c,,original,first-850
+Titan Fitness,titan.fitness,WORLD,,apparel_footwear_sports,,original,first-850
+Rep Fitness,repfitness.com,US,,specialty_d2c,,original,first-850
+Concept2,concept2.com,US,,specialty_d2c,,original,first-850
+Hydrow,hydrow.com,US,,specialty_d2c,,original,first-850
+Tonal,tonal.com,US,,specialty_d2c,,original,first-850
+Eight Sleep,eightsleep.com,US,,specialty_d2c,,original,first-850
+Sleep Number,sleepnumber.com,US,,specialty_d2c,,original,first-850
+Tempur-Pedic,tempurpedic.com,US,,specialty_d2c,,original,first-850
+Sealy,sealy.com,US,,specialty_d2c,,original,first-850
+Serta,serta.com,US,,specialty_d2c,,original,first-850
+Simmons Beautyrest,beautyrest.com,US,,specialty_d2c,,original,first-850
+Stearns & Foster,stearnsandfoster.com,US,,specialty_d2c,,original,first-850
+Avocado Green Mattress,avocadogreenmattress.com,US,,specialty_d2c,,original,first-850
+Helix Sleep,helixsleep.com,US,,specialty_d2c,,original,first-850
+Birch Living,birchliving.com,US,,specialty_d2c,,original,first-850
+Layla Sleep,laylasleep.com,US,,specialty_d2c,,original,first-850
+Bear Mattress,bearmattress.com,US,,specialty_d2c,,original,first-850
+WinkBeds,winkbeds.com,US,,specialty_d2c,,original,first-850
+Amerisleep,amerisleep.com,US,,specialty_d2c,,original,first-850
+Zoma Sleep,zomasleep.com,US,,specialty_d2c,,original,first-850
+Vaya Sleep,vayasleep.com,US,,specialty_d2c,,original,first-850
+Nest Bedding,nestbedding.com,US,,specialty_d2c,,original,first-850
+PlushBeds,plushbeds.com,US,,beauty_health,,original,first-850
+Brentwood Home,brentwoodhome.com,US,,specialty_d2c,,original,first-850
+Brooklinen,brooklinen.com,US,,specialty_d2c,,original,first-850
+Parachute Home,parachutehome.com,US,,specialty_d2c,,original,first-850
+Boll & Branch,bollandbranch.com,US,,specialty_d2c,,original,first-850
+Buffy,buffy.co,WORLD,,specialty_d2c,,original,first-850
+Cozy Earth,cozyearth.com,US,,specialty_d2c,,original,first-850
+Cariloha,cariloha.com,US,,specialty_d2c,,original,first-850
+Gravity Blankets,gravityblankets.com,US,,specialty_d2c,,original,first-850
+Sonos Official,sonos.com/shop,US,,audio_photo,,original,first-850
+Marshall Headphones,marshallheadphones.com,US,,audio_photo,,original,first-850
+Bang & Olufsen,bang-olufsen.com,US,,specialty_d2c,,original,first-850
+Bowers & Wilkins,bowerswilkins.com,US,,specialty_d2c,,original,first-850
+Master & Dynamic,masterdynamic.com,US,,specialty_d2c,,original,first-850
+Devialet,devialet.com,US,,specialty_d2c,,original,first-850
+KEF Audio,kef.com,US,,specialty_d2c,,original,first-850
+Polk Audio,polkaudio.com,US,,audio_photo,,original,first-850
+Definitive Technology,definitivetechnology.com,US,,specialty_d2c,,original,first-850
+Denon,denon.com,US,,audio_photo,,original,first-850
+Marantz,marantz.com,US,,audio_photo,,original,first-850
+Pioneer Audio,pioneerelectronics.com,US,,audio_photo,,original,first-850
+NAD Electronics,nadelectronics.com,US,,audio_photo,,original,first-850
+Cambridge Audio,cambridgeaudio.com,US,,audio_photo,,original,first-850
+Shure,shure.com,US,,audio_photo,,original,first-850
+Audio-Technica Global,audio-technica.com/en-us,US,,audio_photo,,original,first-850
+Beyerdynamic,beyerdynamic.com,US,,audio_photo,,original,first-850
+Grado Labs,gradolabs.com,US,,audio_photo,,original,first-850
+Audeze,audeze.com,US,,audio_photo,,original,first-850
+Nomadgoods,nomadgoods.com,WORLD,,specialty_d2c,,original,first-850
+Fifinemic,fifinemic.com,WORLD,,specialty_d2c,,original,first-850
+Meletrix,meletrix.com,WORLD,,specialty_d2c,,original,first-850
+Marinelayer,marinelayer.com,WORLD,,specialty_d2c,,original,first-850
+Undefeated,undefeated.com,WORLD,,specialty_d2c,,original,first-850
+Snipesusa,snipesusa.com,WORLD,,specialty_d2c,,original,first-850
+Belenka,belenka.com,WORLD,,specialty_d2c,,original,first-850
+Carawayhome,carawayhome.com,WORLD,,specialty_d2c,,original,first-850
+Spinn,spinn.com,WORLD,,specialty_d2c,,original,first-850
+Enlightenedequipment,enlightenedequipment.com,WORLD,,specialty_d2c,,original,first-850
+Ekster,ekster.com,WORLD,,specialty_d2c,,original,first-850
+July,july.com,WORLD,,specialty_d2c,,original,first-850
+Dagnedover,dagnedover.com,WORLD,,specialty_d2c,,original,first-850
+Rejuvenation,rejuvenation.com,WORLD,,apparel_footwear_sports,,original,first-850
+Farmacybeauty,farmacybeauty.com,WORLD,,specialty_d2c,,original,first-850
+Dollarshaveclub,dollarshaveclub.com,WORLD,,specialty_d2c,,original,first-850
+Brickellmensproducts,brickellmensproducts.com,WORLD,,specialty_d2c,,original,first-850
+Roka,roka.com,WORLD,,specialty_d2c,,original,first-850
+Brewwatches,brewwatches.com,WORLD,,specialty_d2c,,original,first-850
+Onyxcoffeelab,onyxcoffeelab.com,WORLD,,specialty_d2c,,original,first-850
+Flybyjing,flybyjing.com,WORLD,,specialty_d2c,,original,first-850
+Westpaw,westpaw.com,WORLD,,specialty_d2c,,original,first-850
+Bellsofsteel,bellsofsteel.us,WORLD,,specialty_d2c,,original,first-850
+Computerorbit,computerorbit.com,WORLD,,electronics_computing,,original,first-850
+Vitalydesign,vitalydesign.com,WORLD,,specialty_d2c,,original,first-850
+Sightglasscoffee,sightglasscoffee.com,WORLD,,specialty_d2c,,original,first-850
+Sonofatailor,sonofatailor.com,WORLD,,specialty_d2c,,original,first-850
+Smithoptics,smithoptics.com,WORLD,,specialty_d2c,,original,first-850
+Breville,breville.com,WORLD,,home_kitchen_appliances,,original,first-850
+Livelyroot,livelyroot.com,WORLD,,specialty_d2c,,original,first-850
+Jarrow,jarrow.com,WORLD,,specialty_d2c,,original,first-850
+Maap,maap.cc,WORLD,,specialty_d2c,,original,first-850
+Dakine,dakine.com,WORLD,,specialty_d2c,,original,first-850
+Rails,rails.com,WORLD,,specialty_d2c,,original,first-850
+Reiss,reiss.com,WORLD,,specialty_d2c,,original,first-850
+Allbirds,allbirds.com,US,,specialty_d2c,,original,first-850
+Fashion Nova,fashionnova.com,US,,specialty_d2c,,original,first-850
+Ritual,ritual.com,US,,specialty_d2c,,original,first-850
+Death Wish Coffee,deathwishcoffee.com,US,,specialty_d2c,,original,first-850
+Magic Spoon,magicspoon.com,US,,apparel_footwear_sports,,original,first-850
+Taylor Stitch,taylorstitch.com,US,,specialty_d2c,,original,first-850
+Chubbies,chubbies.com,US,,specialty_d2c,,original,first-850
+Vessi,vessi.com,WORLD,,specialty_d2c,,original,first-850
+Rothys,rothys.com,US,,specialty_d2c,,original,first-850
+Pura Vida Bracelets,puravidabracelets.com,US,,specialty_d2c,,original,first-850
+Mvmt Watches,mvmt.com,US,,specialty_d2c,,original,first-850
+Native Union,nativeunion.com,WORLD,,apparel_footwear_sports,,original,first-850
+Vollebak,vollebak.com,WORLD,,specialty_d2c,,original,first-850
+Pipsnacks,pipsnacks.com,US,,specialty_d2c,,original,first-850
+Ugmonk,ugmonk.com,US,,specialty_d2c,,original,first-850
+Princess Polly,us.princesspolly.com,US,,specialty_d2c,,original,first-850
+Rhode Skin,rhodeskin.com,US,,specialty_d2c,,original,first-850
+Nuzest,nuzest.com,WORLD,,specialty_d2c,,original,first-850
+Oodie,theoodie.com,WORLD,,specialty_d2c,,original,first-850
+Culture Kings,culturekings.com,WORLD,,specialty_d2c,,original,first-850
+AliExpress,aliexpress.com,IN,IN,hypermarket,marketplace,high,added
+Nykaa Fashion,nykaafashion.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Converse India,converse.in,IN,IN,apparel_footwear_sports,brand_store,high,added
+Lakdi,lakdi.com,IN,IN,home_kitchen_appliances,retailer,high,added
+Nature's Basket,naturesbasket.co.in,IN,IN,hypermarket,retailer,high,added
+Nutrabay,nutrabay.com,IN,IN,beauty_health,retailer,high,added
+Crossword,crossword.in,IN,IN,specialty_d2c,retailer,high,added
+Bookswagon,bookswagon.com,IN,IN,apparel_footwear_sports,retailer,high,added
+BookChor,bookchor.com,IN,IN,specialty_d2c,retailer,high,added
+MyPustak,mypustak.com,IN,IN,specialty_d2c,retailer,high,added
+Heads Up For Tails,headsupfortails.com,IN,IN,specialty_d2c,retailer,high,added
+Bajaao,bajaao.com,IN,IN,specialty_d2c,retailer,high,added
+Ferns N Petals,fnp.com,IN,IN,hypermarket,retailer,high,added
+IGP,igp.com,IN,IN,hypermarket,retailer,high,added
+Vivo India,vivo.com,IN,IN,electronics_computing,brand_store,high,added
+iQOO India,iqoo.com,IN,IN,electronics_computing,brand_store,high,added
+Lava Mobiles,lavamobiles.com,IN,IN,electronics_computing,brand_store,high,added
+Motorola India,motorola.in,IN,IN,electronics_computing,brand_store,high,added
+Havells India,havells.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Crompton Greaves Consumer,crompton.co.in,IN,IN,home_kitchen_appliances,brand_store,high,added
+Orient Electric,orientelectric.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Prestige,prestigeonline.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Philips India,philips.co.in,IN,IN,home_kitchen_appliances,brand_store,high,added
+Eureka Forbes,eurekaforbes.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Kent RO,kent.co.in,IN,IN,home_kitchen_appliances,brand_store,high,added
+Livpure,livpure.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Blue Star,bluestarindia.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Voltas,voltas.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+IFB Appliances,ifbappliances.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+V-Guard,vguard.in,IN,IN,electronics_computing,brand_store,high,added
+Luminous Power Technologies,luminousindia.com,IN,IN,electronics_computing,brand_store,high,added
+Stovekraft,stovekraft.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Hindware Homes,hindwarehomes.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Milton,miltonindia.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Borosil,borosil.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Hawkins Cookers,hawkinscookers.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Godrej Interio,godrejinterio.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Durian Furniture,durian.in,IN,IN,home_kitchen_appliances,brand_store,high,added
+Halonix,halonix.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Jaquar,jaquar.com,IN,IN,home_kitchen_appliances,brand_store,high,added
+Naaptol,naaptol.com,IN,IN,home_kitchen_appliances,retailer,high,added
+Infibeam Avenues,infibeam.com,IN,IN,hypermarket,marketplace,high,added
+WOW Skin Science,wowskinscience.com,IN,IN,beauty_health,brand_store,high,added
+Lotus Herbals,lotusherbals.com,IN,IN,beauty_health,brand_store,high,added
+Traya,traya.health,IN,IN,beauty_health,brand_store,high,added
+Bare Anatomy,bareanatomy.com,IN,IN,beauty_health,brand_store,high,added
+Man Matters,manmatters.com,IN,IN,beauty_health,brand_store,high,added
+Khadi Natural,khadinatural.com,IN,IN,beauty_health,brand_store,high,added
+Indus Valley,indusvalley.in,IN,IN,beauty_health,brand_store,high,added
+Soulflower,soulflower.com,IN,IN,beauty_health,brand_store,high,added
+Bella Vita Organic,bellavitaorganic.com,IN,IN,beauty_health,brand_store,high,added
+Shahnaz Husain,shahnazhusain.com,IN,IN,beauty_health,brand_store,high,added
+Kay Beauty,kaybeauty.com,IN,IN,beauty_health,brand_store,high,added
+MyGlamm,myglamm.com,IN,IN,beauty_health,brand_store,high,added
+The Moms Co,themomsco.com,IN,IN,beauty_health,brand_store,high,added
+Colorbar Cosmetics,colorbarcosmetics.com,IN,IN,beauty_health,brand_store,high,added
+Earth Rhythm,earthrhythm.com,IN,IN,beauty_health,brand_store,high,added
+Be Bodywise,bebodywise.com,IN,IN,beauty_health,brand_store,high,added
+Chemist At Play,chemistatplay.com,IN,IN,beauty_health,brand_store,high,added
+Pee Safe,peesafe.com,IN,IN,beauty_health,brand_store,high,added
+Kesh King,keshking.com,IN,IN,beauty_health,brand_store,high,added
+Dr Batra's,drbatras.com,IN,IN,beauty_health,brand_store,high,added
+Sri Sri Tattva,srisritattva.com,IN,IN,beauty_health,brand_store,high,added
+Gynoveda,gynoveda.com,IN,IN,beauty_health,brand_store,high,added
+Wellbeing Nutrition,wellbeingnutrition.com,IN,IN,beauty_health,brand_store,high,added
+Sastasundar,sastasundar.com,IN,IN,beauty_health,retailer,high,added
+Ajmal Perfumes,ajmalperfume.com,IN,IN,beauty_health,brand_store,high,added
+Attar Ghar,attarghar.com,IN,IN,beauty_health,retailer,high,added
+Mother Sparsh,mothersparsh.com,IN,IN,beauty_health,brand_store,high,added
+Superbottoms,superbottoms.com,IN,IN,beauty_health,brand_store,high,added
+Kushals,kushals.com,IN,IN,beauty_health,brand_store,high,added
+Tanishq,tanishq.co.in,IN,IN,apparel_footwear_sports,retailer,high,added
+Kalyan Jewellers,kalyanjewellers.net,IN,IN,apparel_footwear_sports,retailer,high,added
+Joyalukkas,joyalukkas.in,IN,IN,apparel_footwear_sports,retailer,high,added
+Senco Gold,sencogold.com,IN,IN,apparel_footwear_sports,retailer,high,added
+BlueStone,bluestone.com,IN,IN,apparel_footwear_sports,retailer,high,added
+CaratLane,caratlane.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Melorra,melorra.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Voylla,voylla.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Vincent Chase,vincentchase.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Specsmakers,specsmakers.in,IN,IN,apparel_footwear_sports,retailer,high,added
+PC Chandra Jewellers,pcchandrajewellers.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Mangatrai,mangatrai.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Nalli Silks,nallisilks.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Ritu Kumar,ritukumar.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Anita Dongre,anitadongre.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Sabyasachi,sabyasachi.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Manish Malhotra,manishmalhotra.in,IN,IN,apparel_footwear_sports,brand_store,high,added
+Raw Mango,rawmango.in,IN,IN,apparel_footwear_sports,brand_store,high,added
+Taneira,taneira.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Kalki Fashion,kalkifashion.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Samyakk,samyakk.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Jaipur Kurti,jaipurkurti.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Vastrafashion,vastrafashion.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Indian Terrain,indianterrain.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Anokhi,anokhi.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Mirraw,mirraw.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Utsav Fashion,utsavfashion.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Karagiri,karagiri.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Being Human,beinghuman.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Dennis Lingo,dennislingo.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Flying Machine,flyingmachine.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Bonkers Corner,bonkerscorner.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Rareism,rareism.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Sassafras,sassafras.in,IN,IN,apparel_footwear_sports,brand_store,high,added
+Oxolloxo,oxolloxo.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+The Label Life,thelabellife.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Cultsport,cultsport.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Pretty Secrets,prettysecrets.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Miss & Chief,missandchief.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Nauti Nati,nautinati.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Sparx Footwear,sparxfootwear.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Abraham & Thakore,abrahamandthakore.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Rust Orange,rustorange.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Hidesign,hidesign.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Baggit,baggit.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Caprese,caprese.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Lavie,lavieworld.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Skybags,skybags.in,IN,IN,apparel_footwear_sports,brand_store,high,added
+Milkbasket,milkbasket.com,IN,IN,hypermarket,retailer,high,added
+Country Delight,countrydelight.in,IN,IN,hypermarket,retailer,high,added
+Farmley,farmley.com,IN,IN,hypermarket,brand_store,high,added
+Organic Tattva,organictattva.com,IN,IN,hypermarket,brand_store,high,added
+24 Mantra Organic,24mantra.com,IN,IN,hypermarket,brand_store,high,added
+Pure & Sure,pureandsure.com,IN,IN,hypermarket,retailer,high,added
+Licious,licious.in,IN,IN,hypermarket,retailer,high,added
+FreshToHome,freshtohome.com,IN,IN,hypermarket,retailer,high,added
+Haldiram's,haldirams.com,IN,IN,hypermarket,brand_store,high,added
+Bikanervala,bikanervala.com,IN,IN,hypermarket,brand_store,high,added
+Slurrp Farm,slurrpfarm.com,IN,IN,hypermarket,brand_store,high,added
+Yogabar,yogabar.com,IN,IN,hypermarket,brand_store,high,added
+Epigamia,epigamia.com,IN,IN,hypermarket,brand_store,high,added
+Akshayakalpa,akshayakalpa.org,IN,IN,hypermarket,brand_store,high,added
+Happilo,happilo.com,IN,IN,hypermarket,brand_store,high,added
+Nutty Yogi,nuttyyogi.com,IN,IN,hypermarket,brand_store,high,added
+Tasty Nibbles,tastynibbles.com,IN,IN,hypermarket,brand_store,high,added
+Mother's Recipe,motherrecipe.com,IN,IN,hypermarket,brand_store,high,added
+Mapro,mapro.com,IN,IN,hypermarket,brand_store,high,added
+Raw Pressery,rawpressery.com,IN,IN,hypermarket,brand_store,high,added
+Bikaji,bikaji.com,IN,IN,hypermarket,brand_store,high,added
+Blue Tokai Coffee,bluetokaicoffee.com,IN,IN,hypermarket,brand_store,high,added
+Continental Coffee,continentalcoffee.com,IN,IN,hypermarket,brand_store,high,added
+Wagh Bakri,waghbakri.com,IN,IN,hypermarket,brand_store,high,added
+Vahdam Teas,vahdam.com,IN,IN,hypermarket,brand_store,high,added
+Cothas Coffee,cothas.com,IN,IN,hypermarket,brand_store,high,added
+Araku Coffee,arakucoffee.com,IN,IN,hypermarket,brand_store,high,added
+Sapna Online,sapnaonline.com,IN,IN,specialty_d2c,retailer,high,added
+Higginbothams,higginbothams.com,IN,IN,specialty_d2c,retailer,high,added
+Orient BlackSwan,orientblackswan.com,IN,IN,specialty_d2c,brand_store,high,added
+Boldfit,boldfit.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Hero Cycles,herocycles.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Firefox Bikes,firefoxbikes.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Dogspot,dogspot.in,IN,IN,specialty_d2c,retailer,high,added
+PC Jeweller,pcjeweller.com,IN,IN,apparel_footwear_sports,brand_store,high,added
+Candere,candere.com,IN,IN,apparel_footwear_sports,retailer,high,added
+Limeroad,limeroad.com,IN,IN,apparel_footwear_sports,marketplace,high,added
+Headphone Zone,headphonezone.in,IN,IN,electronics_computing,retailer,high,added
+Bata India,bata.in,IN,IN,specialty_d2c,brand_store,high,added
+Mufti Jeans,mufti.in,IN,IN,specialty_d2c,brand_store,high,added
+Pepe Jeans India,pepejeans.in,IN,IN,specialty_d2c,brand_store,high,added
+Inc.5 Shoes,inc5shoes.com,IN,IN,specialty_d2c,brand_store,high,added
+Caprese,capresebags.com,IN,IN,specialty_d2c,brand_store,high,added
+VIP Bags,vipbags.com,IN,IN,specialty_d2c,brand_store,high,added
+Skybags,skybags.co.in,IN,IN,specialty_d2c,brand_store,high,added
+Zebrs,zebrs.com,IN,IN,electronics_computing,retailer,high,added
+Sangeetha Mobiles,sangeethamobiles.com,IN,IN,electronics_computing,retailer,medium,added
+Voltas Lounge,voltaslounge.com,IN,IN,electronics_computing,brand_store,medium,added
+Whirlpool India W Store,whirlpoolindiawstore.com,IN,IN,electronics_computing,brand_store,medium,added
+Savana,savana.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Vastranand,vastranand.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Underneat,underneat.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Bacca Bucci,baccabucci.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Cava Athleisure,cavaathleisure.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Veirdo,veirdo.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Joker and Witch,jokerandwitch.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Zouk,zouk.co.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Banana Club,bananaclub.co.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Cahoot,cahoot.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Pothys,pothys.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Koovs,koovs.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Tjori,tjori.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Lakshita,lakshita.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Indya,houseofindya.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Suta,suta.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Chakori Ethnic,chakoriethnic.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Margazhi,margazhidesigns.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Jaypore,jaypore.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Craftsvilla,craftsvilla.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Soch,soch.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Chidiyaa,chidiyaa.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Libas,libas.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+TheiaScape,theiascape.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Vimor,vimor.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Ganga Fashions,gangafashions.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Aza Fashions,azafashions.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Juniper Fashion,juniperfashion.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+WowEye,woweye.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+GKB Optical,gkboptical.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Just In Time,justintime.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Earthly Jewels,earthlyjewels.co,IN,IN,apparel_footwear_sports,retailer,medium,added
+Jewellery Hat,jewelleryhat.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+ORRA,orra.co.in,IN,IN,apparel_footwear_sports,retailer,medium,added
+Fayon Kids,fayonkids.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Shyaway,shyaway.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Emma Sleep India,emma-sleep.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+My Sleepwell,mysleepwell.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Flo Mattress,flomattress.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+SleepyCat,sleepycat.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Nilkamal Furniture,nilkamalfurniture.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Hettich India Online,hettichindiaonline.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+The White Willow,thewhitewillow.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Neobest,neobest.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Spacemax,spacemax.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+West Elm India,westelm.in,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Inventaa,inventaa.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Material Depot,materialdepot.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Homesake,homesake.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Gulmohar Lane,gulmoharlane.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+INV Home,invhome.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Vaaree,vaaree.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Chumbak,chumbak.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Yellow Verandah,yellowverandah.in,IN,IN,home_kitchen_appliances,retailer,medium,added
+Freedom Tree,freedomtree.in,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Wonderchef,wonderchef.com,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Magickart,magickart.com,IN,IN,home_kitchen_appliances,retailer,medium,added
+Truemeds,truemeds.in,IN,IN,beauty_health,retailer,medium,added
+Medlife,medlife.com,IN,IN,beauty_health,retailer,medium,added
+Apollo 24|7,apollo247.com,IN,IN,beauty_health,retailer,medium,added
+The Deconstruct,thedeconstruct.in,IN,IN,beauty_health,brand_store,medium,added
+Kitabay,kitabay.com,IN,IN,specialty_d2c,retailer,medium,added
+Bookish Santa,bookishsanta.com,IN,IN,specialty_d2c,retailer,medium,added
+Clankart,clankart.com,IN,IN,specialty_d2c,retailer,medium,added
+Blossom Book House,blossombooks.com,IN,IN,specialty_d2c,retailer,medium,added
+Champaca,champaca.in,IN,IN,specialty_d2c,retailer,medium,added
+Kitab Khana,kitabkhana.com,IN,IN,specialty_d2c,retailer,medium,added
+Bahrisons Booksellers,bahrisons.com,IN,IN,specialty_d2c,retailer,medium,added
+Arihant Books,arihantbooks.com,IN,IN,specialty_d2c,retailer,medium,added
+Oswaal Books,oswaalbooks.com,IN,IN,specialty_d2c,retailer,medium,added
+Rekhta Books,rekhtabooks.com,IN,IN,specialty_d2c,retailer,medium,added
+Disha Publication,dishapublication.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+BPB Online,bpbonline.com,IN,IN,specialty_d2c,retailer,medium,added
+Westland Books,westlandonline.in,IN,IN,specialty_d2c,retailer,medium,added
+Motilal Banarsidass,motilalbanarsidass.com,IN,IN,specialty_d2c,retailer,medium,added
+Navneet Store,navneetstore.com,IN,IN,specialty_d2c,retailer,medium,added
+Allen Store,estore.allen.ac.in,IN,IN,specialty_d2c,retailer,medium,added
+Trodat Stamps,trodatstamps.in,IN,IN,specialty_d2c,retailer,medium,added
+Royal Chess Mall,royalchessmall.com,IN,IN,gaming_entertainment,retailer,medium,added
+Skillmatics,skillmatics.in,IN,IN,gaming_entertainment,retailer,medium,added
+Imagimake,imagimake.com,IN,IN,gaming_entertainment,retailer,medium,added
+Rainbow Toyz,rainbowtoyz.com,IN,IN,gaming_entertainment,retailer,medium,added
+Supertails,supertails.com,IN,IN,pet_care,retailer,medium,added
+TVS Motor Shop,shop.tvsmotor.com,IN,IN,auto_parts,brand_store,medium,added
+Ather Energy Shop,shop.atherenergy.com,IN,IN,auto_parts,brand_store,medium,added
+Yamaha Motor India Shop,shop.yamaha-motor-india.com,IN,IN,auto_parts,brand_store,medium,added
+In Lining Studio,in.lining.studio,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Nivia Sports,niviasports.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+FlowerAura,floweraura.com,IN,IN,hypermarket,retailer,medium,added
+Wishing Chair,wishingchair.in,IN,IN,hypermarket,retailer,medium,added
+Propshop24,propshop24.com,IN,IN,hypermarket,retailer,medium,added
+Bigsmall,bigsmall.in,IN,IN,hypermarket,retailer,medium,added
+Cadbury Gifting,cadburygifting.in,IN,IN,hypermarket,brand_store,medium,added
+Giva,giva.co,IN,IN,hypermarket,retailer,medium,added
+Giftcart,giftcart.com,IN,IN,hypermarket,retailer,medium,added
+Robu,robu.in,IN,IN,specialty_d2c,retailer,medium,added
+Dr Vaidya's,drvaidyas.com,IN,IN,beauty_health,brand_store,medium,added
+Big Muscles,bigmuscles.in,IN,IN,beauty_health,brand_store,medium,added
+Ultrahuman,ultrahuman.com,IN,IN,beauty_health,brand_store,medium,added
+MIA by Tanishq,miabytanishq.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Okhai,okhai.org,IN,IN,apparel_footwear_sports,retailer,medium,added
+Pernia's Pop-Up Shop,perniaspopupshop.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Walkaroo,walkaroo.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Masaba,masaba.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Da Milano,damilano.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Anveshan,anveshan.farm,IN,IN,hypermarket,brand_store,medium,added
+Amul,amul.com,IN,IN,hypermarket,brand_store,medium,added
+Milky Mist,milkymist.com,IN,IN,hypermarket,brand_store,medium,added
+Everest Spices,everestfood.com,IN,IN,hypermarket,brand_store,medium,added
+MDH Spices,mdhspices.com,IN,IN,hypermarket,brand_store,medium,added
+Fresho,fresho.in,IN,IN,hypermarket,retailer,medium,added
+Teacult,teacult.com,IN,IN,hypermarket,brand_store,medium,added
+Tea Trunk,teatrunk.com,IN,IN,hypermarket,retailer,medium,added
+Teabox,teabox.in,IN,IN,hypermarket,retailer,medium,added
+Aroma Magic,aromamagic.com,IN,IN,beauty_health,brand_store,medium,added
+Landmark Online,landmarkonthenet.com,IN,IN,specialty_d2c,retailer,medium,added
+Vedams eBooks,vedamsbooks.com,IN,IN,specialty_d2c,retailer,medium,added
+Pothi.com,pothi.com,IN,IN,specialty_d2c,retailer,medium,added
+Hachette India,hachetteindia.com,IN,IN,specialty_d2c,brand_store,medium,added
+Om Books International,ombooks.com,IN,IN,specialty_d2c,brand_store,medium,added
+Rupa Publications,rupapublications.com,IN,IN,specialty_d2c,brand_store,medium,added
+Wiley India,wileyindia.com,IN,IN,specialty_d2c,brand_store,medium,added
+Pustak Mahal,pustakmahal.com,IN,IN,specialty_d2c,retailer,medium,added
+Prabhat Prakashan,prabhatbooks.com,IN,IN,specialty_d2c,brand_store,medium,added
+Jaico Publishing,jaicobooks.com,IN,IN,specialty_d2c,brand_store,medium,added
+Vani Prakashan,vaniprakashan.in,IN,IN,specialty_d2c,brand_store,medium,added
+SAGE India,sagepub.in,IN,IN,specialty_d2c,brand_store,medium,added
+Funskool,funskool.co.in,IN,IN,gaming_entertainment,brand_store,medium,added
+Smartivity,smartivity.in,IN,IN,gaming_entertainment,brand_store,medium,added
+R for Rabbit,rforrabbit.com,IN,IN,gaming_entertainment,brand_store,medium,added
+Mee Mee,meemee.in,IN,IN,gaming_entertainment,brand_store,medium,added
+Powermax Fitness,powermaxfitness.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+SG Sports,sgcricket.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Hero Lectro,herolectro.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Avon Cycles,avoncycles.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Atlas Cycles,atlascycles.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Exide Industries,exide.co.in,IN,IN,auto_parts,brand_store,medium,added
+Okinawa Scooters,okinawascooters.com,IN,IN,auto_parts,brand_store,medium,added
+Bounce Infinity,bounceinfinity.com,IN,IN,auto_parts,brand_store,medium,added
+Royal Enfield,royalenfield.com,IN,IN,auto_parts,brand_store,medium,added
+Rynox,rynox.com,IN,IN,auto_parts,brand_store,medium,added
+Studds,studds.com,IN,IN,auto_parts,brand_store,medium,added
+Taparia,taparia.com,IN,IN,specialty_d2c,brand_store,medium,added
+Tooldunia,tooldunia.com,IN,IN,specialty_d2c,retailer,medium,added
+Drools,drools.in,IN,IN,specialty_d2c,brand_store,medium,added
+Music Bazaar,musicbazaar.com,IN,IN,specialty_d2c,retailer,medium,added
+Archies,archiesonline.com,IN,IN,specialty_d2c,brand_store,medium,added
+OyeGifts,oyegifts.com,IN,IN,specialty_d2c,retailer,medium,added
+GiftaLove,giftalove.com,IN,IN,specialty_d2c,retailer,medium,added
+Gift a Smile,giftasmile.com,IN,IN,specialty_d2c,retailer,medium,added
+Winni,winni.in,IN,IN,specialty_d2c,retailer,medium,added
+Bloomsvilla,bloomsvilla.com,IN,IN,specialty_d2c,retailer,medium,added
+MyFlowerTree,myflowertree.com,IN,IN,specialty_d2c,retailer,medium,added
+Kisna,kisna.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Joyalukkas,joyalukkas.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Sukkhi,sukkhi.com,IN,IN,apparel_footwear_sports,brand_store,medium,added
+Kalamandir,kalamandir.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+RMKV Silks,rmkv.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Kumaran Silks,kumaransilks.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+KLM Fashion Mall,klmfashionmall.com,IN,IN,apparel_footwear_sports,retailer,medium,added
+Cureka,cureka.com,IN,IN,beauty_health,retailer,medium,added
+Kerala Ayurveda,keralaayurveda.biz,IN,IN,beauty_health,brand_store,medium,added
+Bajaj Electricals,bajajelectricals.com,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Eveready,eveready.co.in,IN,IN,specialty_d2c,brand_store,medium,added
+Usha,usha.com,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Hindware,hindware.com,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Kohler India,kohler.co.in,IN,IN,home_kitchen_appliances,brand_store,medium,added
+Su-Kam,su-kam.com,IN,IN,specialty_d2c,brand_store,medium,added
+VIP Industries,vipindustries.com,IN,IN,specialty_d2c,brand_store,medium,added
+Polycab,polycab.com,IN,IN,specialty_d2c,brand_store,medium,added
+Lot Mobiles,lotmobiles.com,IN,IN,electronics_computing,retailer,low,added
+Khosla Electronics,khoslaonline.com,IN,IN,electronics_computing,retailer,low,added
+Signature Collection,signaturecollection.co.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Shoes World 11,shoesworld11.in,IN,IN,apparel_footwear_sports,retailer,low,added
+The Sneaker Junction,thesneakerjunction.com,IN,IN,apparel_footwear_sports,retailer,low,added
+The Royal Hub,theroyalshub.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Sneaker Production,sneakerproduction.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Shoppcartt,shoppcartt.in,IN,IN,apparel_footwear_sports,retailer,low,added
+The Sneaker Studio,thesneakerstudio.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Sneaker Vault,sneakervault.net.in,IN,IN,apparel_footwear_sports,retailer,low,added
+The Urban Stride,theurbanstride.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Find My Shoe,findmyshoe.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Sneakers Plug,sneakersplug.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Street Marvel,streetmarvel.co.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Squetch,squetch.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Simco Chappal,simcochappal.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Family Footwear,familyfootwear.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Shree Devpuri Sales,shreedevpurisales.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Aadi Shoes,aadishoes.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Freacksters,freacksters.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Knoos,knoos.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Sole to Soul,soletosoul.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Unistar India,unistarindia.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Whiteyana,whiteyana.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Micoti Lifestyle,micotilifestyle.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Green Sole,greensole.shop,IN,IN,apparel_footwear_sports,retailer,low,added
+Pantuffel,pantuffel.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Perfect Brand Choice,perfectbrandchoice.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Krishna Watch Company,krishnawatch.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Gargi,gargi.shop,IN,IN,apparel_footwear_sports,retailer,low,added
+Nakshatra Kids,nakshatrakids.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Greensoul,greensoul.online,IN,IN,home_kitchen_appliances,retailer,low,added
+Indian Shelf,indianshelf.in,IN,IN,home_kitchen_appliances,retailer,low,added
+Decormart,decormart.in,IN,IN,home_kitchen_appliances,retailer,low,added
+HOG Furniture,hogfurniture.co,IN,IN,home_kitchen_appliances,retailer,low,added
+Good Earth,goodearth.in,IN,IN,home_kitchen_appliances,retailer,low,added
+Nicobar,nicobar.com,IN,IN,home_kitchen_appliances,retailer,low,added
+Nestasia,nestasia.in,IN,IN,home_kitchen_appliances,retailer,low,added
+Market99,market99.com,IN,IN,home_kitchen_appliances,retailer,low,added
+Livspace,livspace.com,IN,IN,home_kitchen_appliances,retailer,low,added
+CityFurnish,cityfurnish.com,IN,IN,home_kitchen_appliances,retailer,low,added
+The House of Things,thehouseofthings.com,IN,IN,home_kitchen_appliances,retailer,low,added
+Indecrafts,indecrafts.com,IN,IN,home_kitchen_appliances,retailer,low,added
+mChemist,mchemist.com,IN,IN,beauty_health,retailer,low,added
+BookMeds,bookmeds.com,IN,IN,beauty_health,retailer,low,added
+Pharmacy Bazar,pharmacybazar.com,IN,IN,beauty_health,retailer,low,added
+Wellness Forever,wellnessforever.com,IN,IN,beauty_health,retailer,low,added
+Apex Supplements,apexsupplements.in,IN,IN,beauty_health,retailer,low,added
+HealthXP,healthxp.in,IN,IN,beauty_health,retailer,low,added
+Hyugalife,hyugalife.com,IN,IN,beauty_health,brand_store,low,added
+Healthmug,healthmug.com,IN,IN,beauty_health,brand_store,low,added
+Nutrabox,nutrabox.in,IN,IN,beauty_health,retailer,low,added
+Oziva,oziva.in,IN,IN,beauty_health,brand_store,low,added
+AS-IT-IS Nutrition,asitis.com,IN,IN,beauty_health,brand_store,low,added
+Kapiva,kapiva.in,IN,IN,beauty_health,brand_store,low,added
+Organic India,organicindia.com,IN,IN,beauty_health,brand_store,low,added
+Baidyanath,baidyanath.com,IN,IN,beauty_health,brand_store,low,added
+Optimum Nutrition,optimumnutrition.com,IN,IN,beauty_health,brand_store,low,added
+Perfume24x7,perfume24x7.com,IN,IN,beauty_health,retailer,low,added
+PerfumePalace,perfumepalace.in,IN,IN,beauty_health,retailer,low,added
+Belvish,belvish.com,IN,IN,beauty_health,retailer,low,added
+Nourish Mantra,nourishmantra.in,IN,IN,beauty_health,retailer,low,added
+Paula's Choice India,paulaschoice.in,IN,IN,beauty_health,brand_store,low,added
+Riya Lifestyle,riyalifestyle.com,IN,IN,beauty_health,retailer,low,added
+TingD2C,tingd2c.com,IN,IN,beauty_health,brand_store,low,added
+Nuvanis,nuvanis.in,IN,IN,beauty_health,brand_store,low,added
+Suyu India,suyuindia.com,IN,IN,beauty_health,brand_store,low,added
+Elitty Beauty,elittybeauty.com,IN,IN,beauty_health,brand_store,low,added
+Indinoir,indinoir.com,IN,IN,beauty_health,brand_store,low,added
+Daughter Earth,daughter.earth,IN,IN,beauty_health,brand_store,low,added
+Daily Compounds,dailycompounds.com,IN,IN,beauty_health,brand_store,low,added
+Hottest Ex,hottestex.com,IN,IN,beauty_health,brand_store,low,added
+Parfumlab,parfumlab.in,IN,IN,beauty_health,retailer,low,added
+Ayouthveda,ayouthveda.com,IN,IN,beauty_health,brand_store,low,added
+Arife Aesthetics,arifeaesthetics.co.in,IN,IN,beauty_health,brand_store,low,added
+Ayudiva,ayudiva.in,IN,IN,beauty_health,brand_store,low,added
+Miglow Store,miglowstore.in,IN,IN,beauty_health,brand_store,low,added
+Likera,likera.co.in,IN,IN,beauty_health,brand_store,low,added
+Sadhev,sadhev.com,IN,IN,beauty_health,brand_store,low,added
+Charmacy World,charmacyworld.com,IN,IN,beauty_health,retailer,low,added
+Altscents,altscents.com,IN,IN,beauty_health,retailer,low,added
+The Indian Bookstore,theindianbookstore.in,IN,IN,specialty_d2c,retailer,low,added
+Atlantic Books,atlanticbooks.com,IN,IN,specialty_d2c,retailer,low,added
+Vikas Book Depo,vikasbookdepo.com,IN,IN,specialty_d2c,retailer,low,added
+IBD Map House,ibdmaphouse.com,IN,IN,specialty_d2c,retailer,low,added
+Goyal Publishers,goyalpublisher.com,IN,IN,specialty_d2c,retailer,low,added
+VK Publications,vkpublications.com,IN,IN,specialty_d2c,retailer,low,added
+Topper's Kit,topperskit.com,IN,IN,specialty_d2c,retailer,low,added
+Rodanotes,rodanotes.com,IN,IN,specialty_d2c,retailer,low,added
+Satyam Stationers,satyamstationers.com,IN,IN,specialty_d2c,retailer,low,added
+Submarine Pens,submarinepens.com,IN,IN,specialty_d2c,retailer,low,added
+Pen Planet,penplanet.in,IN,IN,specialty_d2c,retailer,low,added
+The Pen World,thepenworld.com,IN,IN,specialty_d2c,retailer,low,added
+Papergrid,papergrid.in,IN,IN,specialty_d2c,retailer,low,added
+Every Day Organisers,everydayorganisers.com,IN,IN,specialty_d2c,retailer,low,added
+Paperit,paperit.in,IN,IN,specialty_d2c,retailer,low,added
+Swastik Penn,swastikpenn.com,IN,IN,specialty_d2c,retailer,low,added
+Bansal Stationers,bansalstationers.com,IN,IN,specialty_d2c,retailer,low,added
+Scholar Stationery,scholarstationery.com,IN,IN,specialty_d2c,retailer,low,added
+Gifts of Love,giftsoflove.in,IN,IN,specialty_d2c,retailer,low,added
+Victrix,victrixlimited.com,IN,IN,gaming_entertainment,retailer,low,added
+Space Life Store,spacelifestore.in,IN,IN,gaming_entertainment,retailer,low,added
+Make My Plush,makemyplush.com,IN,IN,gaming_entertainment,retailer,low,added
+Toy Collectors India,toycollectorsindia.com,IN,IN,gaming_entertainment,retailer,low,added
+Cubelelo,cubelelo.com,IN,IN,gaming_entertainment,retailer,low,added
+Bloon Toys,bloontoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Flying Carts,flyingcarts.in,IN,IN,gaming_entertainment,retailer,low,added
+Oye Happy,oyehappy.com,IN,IN,gaming_entertainment,retailer,low,added
+Geek Monkey,geekmonkey.in,IN,IN,gaming_entertainment,retailer,low,added
+Legend of Toys,legendoftoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Jaiman Toys,jaimantoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Pokedex,pokedex.in,IN,IN,gaming_entertainment,retailer,low,added
+Anime Mart,animemart.in,IN,IN,gaming_entertainment,retailer,low,added
+Royal Chess Mall India,royalchessmall.in,IN,IN,gaming_entertainment,retailer,low,added
+Mozaic Games,mozaicgames.com,IN,IN,gaming_entertainment,retailer,low,added
+Ozzy Toys,ozzytoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Kyara Toys,kyaratoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Miniables,miniables.com,IN,IN,gaming_entertainment,retailer,low,added
+Toy World Pune,toyworldpune.com,IN,IN,gaming_entertainment,retailer,low,added
+Blix,blix.in,IN,IN,gaming_entertainment,retailer,low,added
+Tiny Basket,tinybasket.in,IN,IN,gaming_entertainment,retailer,low,added
+Modern Toys,moderntoys.in,IN,IN,gaming_entertainment,retailer,low,added
+Crekart,crekart.com,IN,IN,gaming_entertainment,retailer,low,added
+V2 Magic Shop,v2magicshop.in,IN,IN,gaming_entertainment,retailer,low,added
+Wembley Toys,wembleytoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Toypediya,toypediya.com,IN,IN,gaming_entertainment,retailer,low,added
+Kugloo,kugloo.com,IN,IN,gaming_entertainment,retailer,low,added
+Ninjaa,ninjaa.in,IN,IN,gaming_entertainment,retailer,low,added
+Edu Toys,edu-toys.in,IN,IN,gaming_entertainment,retailer,low,added
+Okplay,okplay.in,IN,IN,gaming_entertainment,retailer,low,added
+Jupiter World,jupiterworld.in,IN,IN,gaming_entertainment,retailer,low,added
+Goudagames,goudagames.in,IN,IN,gaming_entertainment,retailer,low,added
+Toyloft,toyloft.in,IN,IN,gaming_entertainment,retailer,low,added
+Patoys,patoys.in,IN,IN,gaming_entertainment,retailer,low,added
+Kinderlogs,kinderlogs.in,IN,IN,gaming_entertainment,retailer,low,added
+Toy Intrend,toyintrend.com,IN,IN,gaming_entertainment,retailer,low,added
+Toys India,toys-india.com,IN,IN,gaming_entertainment,retailer,low,added
+Superhero Toy Store,superherotoystore.com,IN,IN,gaming_entertainment,retailer,low,added
+Toykoo,toykoo.in,IN,IN,gaming_entertainment,retailer,low,added
+ilovemy.pet,ilovemy.pet,IN,IN,specialty_d2c,retailer,low,added
+Animeal,animeal.in,IN,IN,specialty_d2c,retailer,low,added
+Absolut Pet,absolutpet.in,IN,IN,specialty_d2c,retailer,low,added
+Pure Panda,purepanda.in,IN,IN,specialty_d2c,retailer,low,added
+Fishykart,fishykart.in,IN,IN,specialty_d2c,retailer,low,added
+Goofy Tails,goofytails.com,IN,IN,specialty_d2c,retailer,low,added
+Pets World,petsworld.in,IN,IN,specialty_d2c,retailer,low,added
+Hoomans,hoomans.in,IN,IN,specialty_d2c,retailer,low,added
+Pawffles,pawffles.co.in,IN,IN,specialty_d2c,retailer,low,added
+Mr Paws,mrpaws.in,IN,IN,specialty_d2c,retailer,low,added
+Petaloons,petaloons.com,IN,IN,specialty_d2c,retailer,low,added
+Aman Pet Shop,amanpetshop.com,IN,IN,specialty_d2c,retailer,low,added
+Petwale,petwale.com,IN,IN,specialty_d2c,retailer,low,added
+Pawxpress,pawxpress.in,IN,IN,specialty_d2c,retailer,low,added
+Orange Pet,orangepet.in,IN,IN,specialty_d2c,retailer,low,added
+Pets Empire,petsempire.in,IN,IN,specialty_d2c,retailer,low,added
+Basil Pet Care,basilpetcare.com,IN,IN,specialty_d2c,retailer,low,added
+Petchef,petchef.co.in,IN,IN,specialty_d2c,retailer,low,added
+Paws India,pawsindia.com,IN,IN,specialty_d2c,retailer,low,added
+Petkonnect,petkonnect.in,IN,IN,specialty_d2c,retailer,low,added
+Aquarium Products India,aquariumproductsindia.in,IN,IN,specialty_d2c,retailer,low,added
+eAuto,eauto.co.in,IN,IN,auto_parts,retailer,low,added
+Car101,car101.in,IN,IN,auto_parts,retailer,low,added
+Mototorque,mototorque.in,IN,IN,auto_parts,retailer,low,added
+Neodrift,neodrift.in,IN,IN,auto_parts,retailer,low,added
+Underthehood,underthehood.co.in,IN,IN,auto_parts,retailer,low,added
+Kaarr,kaarr.in,IN,IN,auto_parts,retailer,low,added
+Bike Experts,bikeexperts.in,IN,IN,auto_parts,retailer,low,added
+The Spares Company,thesparescompany.com,IN,IN,auto_parts,retailer,low,added
+EG Fix,egfix.in,IN,IN,auto_parts,retailer,low,added
+Planet Car Care,planetcarcare.com,IN,IN,auto_parts,retailer,low,added
+Sans Classic Parts,sansclassicparts.com,IN,IN,auto_parts,retailer,low,added
+Car Concepts Shop,carconceptsshop.com,IN,IN,auto_parts,retailer,low,added
+Autoglam,autoglam.in,IN,IN,auto_parts,retailer,low,added
+Aux Beam,auxbeam.in,IN,IN,auto_parts,retailer,low,added
+Carplus,carplus.in,IN,IN,auto_parts,retailer,low,added
+Motorhunk,motorhunk.com,IN,IN,auto_parts,retailer,low,added
+Cult Store,cultstore.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Beast Life,beastlife.in,IN,IN,beauty_health,retailer,low,added
+SCS Sports,scssports.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Moto Central,motocentral.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Champs Kit,championskit.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Power Sports,powersports.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Shop Football,shopfootball.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Campeon Sports,campeonsports.com,IN,IN,apparel_footwear_sports,retailer,low,added
+ProKick Sports,prokicksports.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Bicycle Kart,bicyclekart.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Dika Sports,dikasports.com,IN,IN,apparel_footwear_sports,retailer,low,added
+Aerodoc,aerodoc.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Bold Edge,boldedge.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Grind Gear,grindgear.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Nomadic,nomadic.in,IN,IN,apparel_footwear_sports,retailer,low,added
+Thermacell India,thermacell.in,IN,IN,apparel_footwear_sports,brand_store,low,added
+Mystical Ankar,mysticalankar.com,IN,IN,specialty_d2c,retailer,low,added
+Guitar World,guitarworld.co.in,IN,IN,specialty_d2c,retailer,low,added
+Stompbox,stompbox.in,IN,IN,specialty_d2c,retailer,low,added
+Radhe Flutes,radheflutes.com,IN,IN,specialty_d2c,retailer,low,added
+Audio Array,audioarray.in,IN,IN,specialty_d2c,retailer,low,added
+Ace Music,acemusic.in,IN,IN,specialty_d2c,retailer,low,added
+Saptaswara,saptaswara.com,IN,IN,specialty_d2c,retailer,low,added
+Musiccircle,musiccircle.co.in,IN,IN,specialty_d2c,retailer,low,added
+Chennai Musicals,chennaimusicals.com,IN,IN,specialty_d2c,retailer,low,added
+VMT,vmt.in,IN,IN,specialty_d2c,retailer,low,added
+Sterling Music,sterlingmusic.in,IN,IN,specialty_d2c,retailer,low,added
+Music Distribution Co,musicdistributionco.com,IN,IN,specialty_d2c,retailer,low,added
+Fine Chord Music,finechordmusic.com,IN,IN,specialty_d2c,retailer,low,added
+Music Pulse Store,themusicpulsestore.com,IN,IN,specialty_d2c,retailer,low,added
+Jamsticks,jamsticks.com,IN,IN,specialty_d2c,retailer,low,added
+Rockstar World,therockstarworld.com,IN,IN,specialty_d2c,retailer,low,added
+Shivz Muzic,shivzmuzic.com,IN,IN,specialty_d2c,retailer,low,added
+Symphony Muzik,symphonymuzik.in,IN,IN,specialty_d2c,retailer,low,added
+BMG Store,bmgstore.in,IN,IN,specialty_d2c,retailer,low,added
+Exciting Lives,excitinglives.com,IN,IN,hypermarket,retailer,low,added
+The Purple Tree,thepurpletree.in,IN,IN,hypermarket,retailer,low,added
+Originone,originone.in,IN,IN,hypermarket,retailer,low,added
+The Gift Wholesalers,thegiftwholesalers.com,IN,IN,hypermarket,retailer,low,added
+Gift Palace,giftpalace.in,IN,IN,hypermarket,retailer,low,added
+Party Supplies India,partysuppliesindia.com,IN,IN,hypermarket,retailer,low,added
+Happy Giftings,happygiftings.com,IN,IN,hypermarket,retailer,low,added
+Purezento,purezento.in,IN,IN,hypermarket,retailer,low,added
+The Sparkle Story,thesparklestory.in,IN,IN,hypermarket,retailer,low,added
+Babyforest,babyforest.in,IN,IN,gaming_entertainment,retailer,low,added
+Via Ana Kids Store,viaanakidsstore.com,IN,IN,gaming_entertainment,retailer,low,added
+Spunkies,spunkies.com,IN,IN,gaming_entertainment,retailer,low,added
+Little Minds At Work,littlemindsatwork.in,IN,IN,gaming_entertainment,retailer,low,added
+Mom's Home,momshome.in,IN,IN,gaming_entertainment,retailer,low,added
+Toycra,toycra.com,IN,IN,gaming_entertainment,retailer,low,added
+Popees,popees.com,IN,IN,gaming_entertainment,retailer,low,added
+The Good Doll,thegooddoll.in,IN,IN,gaming_entertainment,retailer,low,added
+Ari Ro Toys,arirotoys.com,IN,IN,gaming_entertainment,retailer,low,added
+Joie Baby,joiebaby.co.in,IN,IN,gaming_entertainment,retailer,low,added
+Root and Soil,rootandsoil.in,IN,IN,gaming_entertainment,retailer,low,added
+Duck Duck Baby,duckduckbaby.in,IN,IN,gaming_entertainment,retailer,low,added
+All Things Baby,allthingsbaby.com,IN,IN,gaming_entertainment,retailer,low,added
+Childhood Matters,childhoodmatters.in,IN,IN,gaming_entertainment,retailer,low,added
+The Mom Store,themomstore.in,IN,IN,gaming_entertainment,retailer,low,added
+Baybee,baybee.co.in,IN,IN,gaming_entertainment,retailer,low,added
+Luvlap,luvlap.com,IN,IN,gaming_entertainment,retailer,low,added
+Art Craft Blend,artcraftblend.com,IN,IN,specialty_d2c,retailer,low,added
+Craftmate,craftmate.in,IN,IN,specialty_d2c,retailer,low,added
+Magic Needles,magicneedles.in,IN,IN,specialty_d2c,retailer,low,added
+Muez Art,muezart.com,IN,IN,specialty_d2c,retailer,low,added
+Giftcraft,giftcraft.in,IN,IN,specialty_d2c,retailer,low,added
+Tactow,tactow.in,IN,IN,specialty_d2c,retailer,low,added
+Crafty Bella,craftybella.in,IN,IN,specialty_d2c,retailer,low,added
+Craft Treat,craftreat.com,IN,IN,specialty_d2c,retailer,low,added
+Venus Tools,venus-india.com,IN,IN,specialty_d2c,retailer,low,added
+Eastman Shop,eastmanshop.com,IN,IN,specialty_d2c,retailer,low,added
+Only Screws,onlyscrews.in,IN,IN,specialty_d2c,retailer,low,added
+Namah Ropes,namahropes.com,IN,IN,specialty_d2c,retailer,low,added
+Havai,havai.in,IN,IN,specialty_d2c,retailer,low,added
+Ram Automations,ramautomations.com,IN,IN,specialty_d2c,retailer,low,added
+CampSaver,campsaver.com,US,US,apparel_footwear_sports,retailer,high,added
+Big 5 Sporting Goods,big5sportinggoods.com,US,US,apparel_footwear_sports,retailer,high,added
+AJ Madison,ajmadison.com,US,US,home_kitchen_appliances,retailer,high,added
+CraftOutlet,craftoutlet.com,US,US,specialty_d2c,retailer,high,added
+CraftDirect,craftdirect.com,US,US,specialty_d2c,retailer,high,added
+Vitacost,vitacost.com,US,US,beauty_health,retailer,high,added
+Warby Parker,warbyparker.com,US,US,apparel_footwear_sports,brand_store,high,added
+Bonobos,bonobos.com,US,US,apparel_footwear_sports,brand_store,high,added
+Lulus,lulus.com,US,US,apparel_footwear_sports,retailer,high,added
+Lands' End,landsend.com,US,US,apparel_footwear_sports,retailer,high,added
+L.L.Bean,llbean.com,US,US,apparel_footwear_sports,retailer,high,added
+Duluth Trading,duluthtrading.com,US,US,apparel_footwear_sports,retailer,high,added
+Eddie Bauer,eddiebauer.com,US,US,apparel_footwear_sports,brand_store,high,added
+Carhartt,carhartt.com,US,US,apparel_footwear_sports,brand_store,high,added
+Bombas,bombas.com,US,US,apparel_footwear_sports,brand_store,high,added
+Guess,guess.com,US,US,apparel_footwear_sports,brand_store,high,added
+Burlington,burlington.com,US,US,hypermarket,retailer,high,added
+Boscov's,boscovs.com,US,US,hypermarket,retailer,high,added
+Shoe Show,shoeshow.com,US,US,apparel_footwear_sports,retailer,high,added
+Rack Room Shoes,rackroomshoes.com,US,US,apparel_footwear_sports,retailer,high,added
+Title Nine,title9.com,US,US,apparel_footwear_sports,retailer,high,added
+Fabletics,fabletics.com,US,US,apparel_footwear_sports,brand_store,high,added
+Beyond Yoga,beyondyoga.com,US,US,apparel_footwear_sports,brand_store,high,added
+Maui Jim,mauijim.com,US,US,apparel_footwear_sports,brand_store,high,added
+Tumi,tumi.com,US,US,apparel_footwear_sports,brand_store,high,added
+Away,awaytravel.com,US,US,apparel_footwear_sports,brand_store,high,added
+Allen Edmonds,allenedmonds.com,US,US,apparel_footwear_sports,brand_store,high,added
+Kendra Scott,kendrascott.com,US,US,apparel_footwear_sports,brand_store,high,added
+Baublebar,baublebar.com,US,US,apparel_footwear_sports,brand_store,high,added
+Zales,zales.com,US,US,apparel_footwear_sports,retailer,high,added
+Fossil,fossil.com,US,US,apparel_footwear_sports,brand_store,high,added
+New Era,neweracap.com,US,US,apparel_footwear_sports,brand_store,high,added
+Red Wing Shoes,redwingshoes.com,US,US,apparel_footwear_sports,brand_store,high,added
+Sperry,sperry.com,US,US,apparel_footwear_sports,brand_store,high,added
+KEEN,keenfootwear.com,US,US,apparel_footwear_sports,brand_store,high,added
+Blundstone,blundstone.com,US,US,apparel_footwear_sports,brand_store,high,added
+Stuart Weitzman,stuartweitzman.com,US,US,apparel_footwear_sports,brand_store,high,added
+Lovesac,lovesac.com,US,US,home_kitchen_appliances,brand_store,high,added
+Ruggable,ruggable.com,US,US,home_kitchen_appliances,brand_store,high,added
+Kirkland's,kirklands.com,US,US,home_kitchen_appliances,retailer,high,added
+At Home,athome.com,US,US,home_kitchen_appliances,retailer,high,added
+The Container Store,containerstore.com,US,US,home_kitchen_appliances,retailer,high,added
+Floor & Decor,flooranddecor.com,US,US,home_kitchen_appliances,retailer,high,added
+Mattress Firm,mattressfirm.com,US,US,home_kitchen_appliances,retailer,high,added
+Havertys,havertys.com,US,US,home_kitchen_appliances,retailer,high,added
+Bassett Furniture,bassettfurniture.com,US,US,home_kitchen_appliances,retailer,high,added
+Room & Board,roomandboard.com,US,US,home_kitchen_appliances,retailer,high,added
+Grandin Road,grandinroad.com,US,US,home_kitchen_appliances,retailer,high,added
+Bob's Discount Furniture,bobsdiscountfurniture.com,US,US,home_kitchen_appliances,retailer,high,added
+Loloi Rugs,loloirugs.com,US,US,home_kitchen_appliances,brand_store,high,added
+Lamps Plus,lampsplus.com,US,US,home_kitchen_appliances,retailer,high,added
+Yankee Candle,yankeecandle.com,US,US,home_kitchen_appliances,brand_store,high,added
+Method,methodhome.com,US,US,home_kitchen_appliances,brand_store,high,added
+Mrs. Meyer's Clean Day,mrsmeyers.com,US,US,home_kitchen_appliances,brand_store,high,added
+Seventh Generation,seventhgeneration.com,US,US,home_kitchen_appliances,brand_store,high,added
+Grove Collaborative,grove.co,US,US,home_kitchen_appliances,brand_store,high,added
+Le Creuset,lecreuset.com,US,US,home_kitchen_appliances,brand_store,high,added
+All-Clad,allclad.com,US,US,home_kitchen_appliances,brand_store,high,added
+Uncommon Goods,uncommongoods.com,US,US,home_kitchen_appliances,retailer,high,added
+Vitamix,vitamix.com,US,US,home_kitchen_appliances,brand_store,high,added
+Ninja Kitchen,ninjakitchen.com,US,US,home_kitchen_appliances,brand_store,high,added
+KitchenAid,kitchenaid.com,US,US,home_kitchen_appliances,brand_store,high,added
+iRobot,irobot.com,US,US,home_kitchen_appliances,brand_store,high,added
+Shark Clean,sharkclean.com,US,US,home_kitchen_appliances,brand_store,high,added
+Paula's Choice,paulaschoice.com,US,US,beauty_health,brand_store,high,added
+Tatcha,tatcha.com,US,US,beauty_health,brand_store,high,added
+Drunk Elephant,drunkelephant.com,US,US,beauty_health,brand_store,high,added
+Olaplex,olaplex.com,US,US,beauty_health,brand_store,high,added
+The Ordinary,theordinary.com,US,US,beauty_health,brand_store,high,added
+Summer Fridays,summerfridays.com,US,US,beauty_health,brand_store,high,added
+Tarte Cosmetics,tartecosmetics.com,US,US,beauty_health,brand_store,high,added
+Thorne,thorne.com,US,US,beauty_health,brand_store,high,added
+Garden of Life,gardenoflife.com,US,US,beauty_health,brand_store,high,added
+Bodybuilding.com,bodybuilding.com,US,US,beauty_health,retailer,high,added
+Misfits Market,misfitsmarket.com,US,US,hypermarket,retailer,high,added
+Harry & David,harryanddavid.com,US,US,hypermarket,retailer,high,added
+Omaha Steaks,omahasteaks.com,US,US,hypermarket,retailer,high,added
+YETI,yeti.com,US,US,apparel_footwear_sports,brand_store,high,added
+Hydro Flask,hydroflask.com,US,US,apparel_footwear_sports,brand_store,high,added
+Osprey Packs,ospreypacks.com,US,US,apparel_footwear_sports,brand_store,high,added
+Melissa & Doug,melissaanddoug.com,US,US,gaming_entertainment,brand_store,high,added
+Fat Brain Toys,fatbraintoys.com,US,US,gaming_entertainment,retailer,high,added
+Northern Tool,northerntool.com,US,US,home_kitchen_appliances,retailer,high,added
+WeatherTech,weathertech.com,US,US,auto_parts,brand_store,high,added
+Holley,holley.com,US,US,auto_parts,brand_store,high,added
+Champion,champion.com,US,US,apparel_footwear_sports,brand_store,high,added
+Geartrade,geartrade.com,US,US,apparel_footwear_sports,retailer,medium,added
+Campmor,campmor.com,US,US,apparel_footwear_sports,retailer,medium,added
+Evo,evo.com,US,US,apparel_footwear_sports,retailer,medium,added
+OutdoorPlay,outdoorplay.com,US,US,apparel_footwear_sports,retailer,medium,added
+Eastern Mountain Sports,ems.com,US,US,apparel_footwear_sports,retailer,medium,added
+Ascent Outdoors,ascentoutdoors.com,US,US,apparel_footwear_sports,retailer,medium,added
+Elevation Outdoors,sierraelevation.com,US,US,apparel_footwear_sports,retailer,medium,added
+Neptune Mountaineering,neptunemountaineering.com,US,US,apparel_footwear_sports,retailer,medium,added
+Mountain Shop,mountainshop.net,US,US,apparel_footwear_sports,retailer,medium,added
+Piragis Northwoods Company,piragis.com,US,US,apparel_footwear_sports,retailer,medium,added
+Rutabaga Paddlesports,rutabagashop.com,US,US,apparel_footwear_sports,retailer,medium,added
+Alpenglow Sports,alpenglowsports.com,US,US,apparel_footwear_sports,retailer,medium,added
+Pack Rat Outdoor Center,packratoc.com,US,US,apparel_footwear_sports,retailer,medium,added
+The Trail Head,trailheadmontana.net,US,US,apparel_footwear_sports,retailer,medium,added
+Midwest Mountaineering,midwestmtn.com,US,US,apparel_footwear_sports,retailer,medium,added
+The Fifth Season,thefifthseason.com,US,US,apparel_footwear_sports,retailer,medium,added
+Taos Mountain Outfitters,taosmountainoutfitters.com,US,US,apparel_footwear_sports,retailer,medium,added
+URE Outfitters,ureoutfitters.com,US,US,apparel_footwear_sports,retailer,medium,added
+Online Sports,onlinesports.com,US,US,apparel_footwear_sports,retailer,medium,added
+Dunham's Sports,dunhamssports.com,US,US,apparel_footwear_sports,retailer,medium,added
+Abe's of Maine,abesofmaine.com,US,US,electronics_computing,retailer,medium,added
+Precision Camera,precision-camera.com,US,US,electronics_computing,retailer,medium,added
+Ritz Camera,ritzcamera.com,US,US,electronics_computing,retailer,medium,added
+Sears,sears.com,US,US,home_kitchen_appliances,retailer,medium,added
+Kmart,kmart.com,US,US,hypermarket,retailer,medium,added
+Goedeker's,goedekers.com,US,US,home_kitchen_appliances,retailer,medium,added
+Ballard Designs,ballarddesigns.com,US,US,home_kitchen_appliances,retailer,medium,added
+Jayson Home,jaysonhome.com,US,US,home_kitchen_appliances,retailer,medium,added
+Lulu and Georgia,luluandgeorgia.com,US,US,home_kitchen_appliances,retailer,medium,added
+Frontgate,frontgate.com,US,US,home_kitchen_appliances,retailer,medium,added
+Houzz,houzz.com,US,US,home_kitchen_appliances,marketplace,medium,added
+Plow & Hearth,plowhearth.com,US,US,home_kitchen_appliances,retailer,medium,added
+Homary,homary.com,US,US,home_kitchen_appliances,retailer,medium,added
+Albany Park,albanypark.com,US,US,home_kitchen_appliances,retailer,medium,added
+Castlery,castlery.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Joybird,joybird.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Sabai,sabai.design,US,US,home_kitchen_appliances,brand_store,medium,added
+Blu Dot,bludot.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Serena & Lily,serenaandlily.com,US,US,home_kitchen_appliances,retailer,medium,added
+Design Within Reach,dwr.com,US,US,home_kitchen_appliances,retailer,medium,added
+Arhaus,arhaus.com,US,US,home_kitchen_appliances,retailer,medium,added
+Gardener's Supply Company,gardeners.com,US,US,home_kitchen_appliances,retailer,medium,added
+Botanical Interests,botanicalinterests.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Ferry-Morse,ferrymorse.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Gemplers,gemplers.com,US,US,home_kitchen_appliances,retailer,medium,added
+Johnny's Selected Seeds,johnnyseeds.com,US,US,home_kitchen_appliances,brand_store,medium,added
+Do it Best,doitbest.com,US,US,home_kitchen_appliances,retailer,medium,added
+eBay Germany,ebay.de,WORLD,DE,hypermarket,marketplace,high,added
+Galeria,galeria.de,WORLD,DE,hypermarket,retailer,high,added
+Netto Online,netto-online.de,WORLD,DE,hypermarket,retailer,high,added
+QVC Germany,qvc.de,WORLD,DE,hypermarket,retailer,high,added
+Peek & Cloppenburg,peek-cloppenburg.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+adidas Germany,adidas.de,WORLD,DE,apparel_footwear_sports,brand_store,high,added
+BestSecret,bestsecret.com,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Lascana,lascana.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Ernstings family,ernstings-family.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+REWE Online,rewe.de,WORLD,DE,hypermarket,retailer,high,added
+medpex,medpex.de,WORLD,DE,beauty_health,retailer,high,added
+Sephora Germany,sephora.de,WORLD,DE,beauty_health,retailer,high,added
+flaschenpost,flaschenpost.de,WORLD,DE,hypermarket,retailer,high,added
+Edeka24,edeka24.de,WORLD,DE,hypermarket,retailer,high,added
+MyTime,mytime.de,WORLD,DE,beauty_health,retailer,high,added
+Medikamente-per-Klick,medikamente-per-klick.de,WORLD,DE,beauty_health,retailer,high,added
+Aponeo,aponeo.de,WORLD,DE,beauty_health,retailer,high,added
+EXPERT Germany,expert.de,WORLD,DE,electronics_computing,retailer,high,added
+Miele,miele.de,WORLD,DE,home_kitchen_appliances,brand_store,high,added
+Bosch Home,bosch-home.com,WORLD,DE,home_kitchen_appliances,brand_store,high,added
+IKEA Germany,ikea.de,WORLD,DE,home_kitchen_appliances,brand_store,high,added
+Wayfair Germany,wayfair.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Roller,roller.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Porta,porta.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Bauhaus,bauhaus.info,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Hagebau,hagebau.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Hellweg,hellweg.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Globus Baumarkt,globus-baumarkt.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Dehner,dehner.de,WORLD,DE,home_kitchen_appliances,retailer,high,added
+ManoMano Germany,manomano.de,WORLD,DE,home_kitchen_appliances,marketplace,high,added
+Butlers,butlers.com,WORLD,DE,home_kitchen_appliances,retailer,high,added
+Medimops,medimops.de,WORLD,DE,specialty_d2c,retailer,high,added
+momox,momox.de,WORLD,DE,specialty_d2c,retailer,high,added
+Rebuy,rebuy.de,WORLD,DE,electronics_computing,retailer,high,added
+Vinted Germany,vinted.de,WORLD,DE,apparel_footwear_sports,marketplace,high,added
+Booklooker,booklooker.de,WORLD,DE,specialty_d2c,marketplace,high,added
+JPC,jpc.de,WORLD,DE,hypermarket,retailer,high,added
+GameStop Germany,gamestop.de,WORLD,DE,electronics_computing,retailer,high,added
+Decathlon Germany,decathlon.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Intersport Germany,intersport.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+SportScheck,sportscheck.com,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Bergfreunde,bergfreunde.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Bergzeit,bergzeit.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Bike24,bike24.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Rose Bikes,rosebikes.de,WORLD,DE,apparel_footwear_sports,brand_store,high,added
+Canyon,canyon.com,WORLD,DE,apparel_footwear_sports,brand_store,high,added
+Tennis-Point,tennis-point.de,WORLD,DE,apparel_footwear_sports,retailer,high,added
+Bitiba,bitiba.de,WORLD,DE,specialty_d2c,retailer,high,added
+ZooRoyal,zooroyal.de,WORLD,DE,specialty_d2c,retailer,high,added
+eBay UK,ebay.co.uk,WORLD,GB,hypermarket,marketplace,high,added
+Asda,asda.com,WORLD,GB,hypermarket,retailer,high,added
+Sainsbury's,sainsburys.co.uk,WORLD,GB,hypermarket,retailer,high,added
+Tesco,tesco.com,WORLD,GB,hypermarket,retailer,high,added
+Very,very.co.uk,WORLD,GB,hypermarket,retailer,high,added
+Vinted UK,vinted.co.uk,WORLD,GB,apparel_footwear_sports,marketplace,high,added
+Boots Ireland,boots.ie,WORLD,IE,beauty_health,retailer,high,added
+Next Ireland,next.ie,WORLD,IE,apparel_footwear_sports,retailer,high,added
+Amazon Ireland,amazon.ie,WORLD,IE,hypermarket,marketplace,high,added
+Currys Ireland,currys.ie,WORLD,IE,electronics_computing,retailer,high,added
+Dunnes Stores,dunnesstores.com,WORLD,IE,hypermarket,retailer,high,added
+Tesco Ireland,tesco.ie,WORLD,IE,hypermarket,retailer,high,added
+Schuh Ireland,schuh.ie,WORLD,IE,apparel_footwear_sports,retailer,high,added
+Zalando Ireland,zalando.ie,WORLD,IE,apparel_footwear_sports,retailer,high,added
+Primark,primark.com,WORLD,IE,apparel_footwear_sports,retailer,high,added
+Easons,easons.com,WORLD,IE,specialty_d2c,retailer,high,added
+Charlie Byrne's Bookshop,charliebyrne.ie,WORLD,IE,specialty_d2c,retailer,high,added
+Kennys Bookshop,kennys.ie,WORLD,IE,specialty_d2c,retailer,high,added
+Mimi Toys,mimitoys.ie,WORLD,IE,gaming_entertainment,retailer,high,added
+Duffy's Toy World,duffystoyworld.ie,WORLD,IE,gaming_entertainment,retailer,high,added
+Irish Design Shop,irishdesignshop.com,WORLD,IE,home_kitchen_appliances,retailer,high,added
+Kilkenny Design,kilkennydesign.com,WORLD,IE,home_kitchen_appliances,retailer,high,added
+Skingredients,skingredients.com,WORLD,IE,beauty_health,brand_store,high,added
+Sock Coop,sockcoop.com,WORLD,IE,apparel_footwear_sports,brand_store,high,added
+Manley,manley.ie,WORLD,IE,apparel_footwear_sports,brand_store,high,added
+Jiminy,jiminy.ie,WORLD,IE,gaming_entertainment,retailer,high,added
+Mezze,mezze.ie,WORLD,IE,hypermarket,retailer,high,added
+Albert Heijn,ah.nl,WORLD,NL,hypermarket,retailer,high,added
+MediaMarkt Netherlands,mediamarkt.nl,WORLD,NL,electronics_computing,retailer,high,added
+HEMA,hema.nl,WORLD,NL,hypermarket,retailer,high,added
+Zalando Netherlands,zalando.nl,WORLD,NL,apparel_footwear_sports,retailer,high,added
+Jumbo,jumbo.com,WORLD,NL,hypermarket,retailer,high,added
+Lidl Netherlands,lidl.nl,WORLD,NL,hypermarket,retailer,high,added
+MediaMarkt Belgium,mediamarkt.be,WORLD,BE,electronics_computing,retailer,high,added
+Zalando Belgium,zalando.be,WORLD,BE,apparel_footwear_sports,retailer,high,added
+ALDI Belgium,aldi.be,WORLD,BE,hypermarket,retailer,high,added
+Lidl Belgium,lidl.be,WORLD,BE,hypermarket,retailer,high,added
+Colruyt,colruyt.be,WORLD,BE,hypermarket,retailer,high,added
+Carrefour Belgium,carrefour.be,WORLD,BE,hypermarket,retailer,high,added
+Delhaize,delhaize.be,WORLD,BE,hypermarket,retailer,high,added
+Vanden Borre,vandenborre.be,WORLD,BE,hypermarket,retailer,high,added
+Migros,migros.ch,WORLD,CH,hypermarket,retailer,high,added
+Coop Switzerland,coop.ch,WORLD,CH,hypermarket,retailer,high,added
+MediaMarkt Schweiz,mediamarkt.ch,WORLD,CH,electronics_computing,retailer,high,added
+Zalando Schweiz,zalando.ch,WORLD,CH,apparel_footwear_sports,retailer,high,added
+Jumbo Schweiz,jumbo.ch,WORLD,CH,hypermarket,retailer,high,added
+Landi,landi.ch,WORLD,CH,home_kitchen_appliances,retailer,high,added
+Interdiscount,interdiscount.ch,WORLD,CH,electronics_computing,retailer,high,added
+Ricardo,ricardo.ch,WORLD,CH,hypermarket,marketplace,high,added
+Manor,manor.ch,WORLD,CH,hypermarket,retailer,high,added
+MediaMarkt Austria,mediamarkt.at,WORLD,AT,electronics_computing,retailer,high,added
+Zalando Austria,zalando.at,WORLD,AT,apparel_footwear_sports,retailer,high,added
+Billa,billa.at,WORLD,AT,hypermarket,retailer,high,added
+SPAR Austria,spar.at,WORLD,AT,hypermarket,retailer,high,added
+Müller Austria,mueller.at,WORLD,AT,beauty_health,retailer,high,added
+Continente,continente.pt,WORLD,PT,hypermarket,retailer,high,added
+Worten,worten.pt,WORLD,PT,electronics_computing,retailer,high,added
+Pingo Doce,pingodoce.pt,WORLD,PT,hypermarket,retailer,high,added
+Fnac Portugal,fnac.pt,WORLD,PT,hypermarket,retailer,high,added
+Wells,wells.pt,WORLD,PT,beauty_health,retailer,high,added
+Decathlon Portugal,decathlon.pt,WORLD,PT,apparel_footwear_sports,retailer,high,added
+Carrefour Espana,carrefour.es,WORLD,ES,hypermarket,retailer,high,added
+Mercadona,mercadona.es,WORLD,ES,hypermarket,retailer,high,added
+Lidl Espana,lidl.es,WORLD,ES,hypermarket,retailer,high,added
+Leroy Merlin Espana,leroymerlin.es,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Decathlon Espana,decathlon.es,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Druni,druni.es,WORLD,ES,beauty_health,retailer,high,added
+Primor,primor.eu,WORLD,ES,beauty_health,retailer,high,added
+adidas Espana,adidas.es,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+JYSK Espana,jysk.es,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Sklum,sklum.com,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Bricodepot Espana,bricodepot.es,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Pull&Bear,pullandbear.com,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+Bershka,bershka.com,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+Lefties,lefties.com,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+Sephora Espana,sephora.es,WORLD,ES,beauty_health,retailer,high,added
+Kiabi Espana,kiabi.es,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Sprinter Sports,sprintersports.com,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Privalia,privalia.com,WORLD,ES,hypermarket,retailer,high,added
+Stradivarius,stradivarius.com,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+Bauhaus Espana,bauhaus.es,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Autodoc Espana,autodoc.es,WORLD,ES,auto_parts,retailer,high,added
+Cecotec,cecotec.es,WORLD,ES,home_kitchen_appliances,brand_store,high,added
+Miravia,miravia.es,WORLD,ES,hypermarket,marketplace,high,added
+Conforama Espana,conforama.es,WORLD,ES,home_kitchen_appliances,retailer,high,added
+Eroski,eroski.es,WORLD,ES,hypermarket,retailer,high,added
+Dia,dia.es,WORLD,ES,hypermarket,retailer,high,added
+Tradeinn,tradeinn.com,WORLD,ES,apparel_footwear_sports,retailer,high,added
+ManoMano Espana,manomano.es,WORLD,ES,home_kitchen_appliances,marketplace,high,added
+JD Sports Espana,jdsports.es,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Veepee,veepee.es,WORLD,ES,hypermarket,retailer,high,added
+Zalando Espana,zalando.es,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Vinted Espana,vinted.es,WORLD,ES,apparel_footwear_sports,marketplace,high,added
+Outlet PC,outlet-pc.es,WORLD,ES,electronics_computing,retailer,high,added
+GAME Espana,game.es,WORLD,ES,electronics_computing,retailer,high,added
+Deporvillage,deporvillage.com,WORLD,ES,apparel_footwear_sports,retailer,high,added
+Promofarma,promofarma.com,WORLD,ES,beauty_health,retailer,high,added
+Naturitas,naturitas.es,WORLD,ES,beauty_health,retailer,high,added
+MyProtein Espana,myprotein.es,WORLD,ES,beauty_health,retailer,high,added
+Womensecret,womensecret.com,WORLD,ES,apparel_footwear_sports,brand_store,high,added
+Zara Home,zarahome.com,WORLD,ES,home_kitchen_appliances,brand_store,high,added
+Mediaworld,mediaworld.it,WORLD,IT,electronics_computing,retailer,high,added
+Vinted Italia,vinted.it,WORLD,IT,apparel_footwear_sports,marketplace,high,added
+Vinted France,vinted.fr,WORLD,FR,apparel_footwear_sports,marketplace,high,added
+Carrefour France,carrefour.fr,WORLD,FR,hypermarket,retailer,high,added
+Zalando France,zalando.fr,WORLD,FR,apparel_footwear_sports,retailer,high,added
+Lidl France,lidl.fr,WORLD,FR,hypermarket,retailer,high,added
+Empik,empik.com,WORLD,PL,hypermarket,retailer,high,added
+Zalando Poland,zalando.pl,WORLD,PL,apparel_footwear_sports,retailer,high,added
+Euro.com.pl,euro.com.pl,WORLD,PL,electronics_computing,retailer,high,added
+Amazon Poland,amazon.pl,WORLD,PL,hypermarket,marketplace,high,added
+Alab,alab.pl,WORLD,PL,electronics_computing,retailer,high,added
+x-kom,x-kom.pl,WORLD,PL,electronics_computing,retailer,high,added
+Tefal Poland,tefal.pl,WORLD,PL,home_kitchen_appliances,brand_store,high,added
+Aukro,aukro.pl,WORLD,PL,hypermarket,marketplace,high,added
+ICA,ica.se,WORLD,SE,hypermarket,retailer,high,added
+Amazon Sweden,amazon.se,WORLD,SE,hypermarket,marketplace,high,added
+Biltema Sweden,biltema.se,WORLD,SE,hypermarket,retailer,high,added
+Elgiganten Sweden,elgiganten.se,WORLD,SE,electronics_computing,retailer,high,added
+Zalando Sweden,zalando.se,WORLD,SE,apparel_footwear_sports,retailer,high,added
+Coop Sweden,coop.se,WORLD,SE,hypermarket,retailer,high,added
+Netonnet,netonnet.se,WORLD,SE,electronics_computing,retailer,high,added
+Stadium,stadium.se,WORLD,SE,apparel_footwear_sports,retailer,high,added
+Gina Tricot,ginatricot.com,WORLD,SE,apparel_footwear_sports,brand_store,high,added
+Ahlens,ahlens.se,WORLD,SE,hypermarket,retailer,high,added
+Willys,willys.se,WORLD,SE,hypermarket,retailer,high,added
+Tradera,tradera.com,WORLD,SE,hypermarket,marketplace,high,added
+Mathem,mathem.se,WORLD,SE,hypermarket,retailer,high,added
+LYKO,lyko.com,WORLD,SE,beauty_health,retailer,high,added
+Sellpy,sellpy.com,WORLD,SE,apparel_footwear_sports,marketplace,high,added
+Meny,meny.no,WORLD,NO,hypermarket,retailer,high,added
+Elkjop,elkjop.no,WORLD,NO,electronics_computing,retailer,high,added
+Biltema Norway,biltema.no,WORLD,NO,hypermarket,retailer,high,added
+Power Norway,power.no,WORLD,NO,electronics_computing,retailer,high,added
+Zalando Norway,zalando.no,WORLD,NO,apparel_footwear_sports,retailer,high,added
+Europris,europris.no,WORLD,NO,hypermarket,retailer,high,added
+Coop Norway,coop.no,WORLD,NO,hypermarket,retailer,high,added
+Rema 1000 Norway,rema.no,WORLD,NO,hypermarket,retailer,high,added
+Clas Ohlson Norway,clasohlson.no,WORLD,NO,hypermarket,retailer,high,added
+Elgiganten Denmark,elgiganten.dk,WORLD,DK,electronics_computing,retailer,high,added
+Coop Denmark,coop.dk,WORLD,DK,hypermarket,retailer,high,added
+Zalando Denmark,zalando.dk,WORLD,DK,apparel_footwear_sports,retailer,high,added
+Bilka,bilka.dk,WORLD,DK,hypermarket,retailer,high,added
+Foetex,foetex.dk,WORLD,DK,hypermarket,retailer,high,added
+Rema 1000 Denmark,rema1000.dk,WORLD,DK,hypermarket,retailer,high,added
+Biltema Denmark,biltema.dk,WORLD,DK,hypermarket,retailer,high,added
+Magasin du Nord,magasin.dk,WORLD,DK,hypermarket,retailer,high,added
+Netto Denmark,netto.dk,WORLD,DK,hypermarket,retailer,high,added
+Proshop Denmark,proshop.dk,WORLD,DK,electronics_computing,retailer,high,added
+Tokmanni,tokmanni.fi,WORLD,FI,hypermarket,retailer,high,added
+Prisma,prisma.fi,WORLD,FI,hypermarket,retailer,high,added
+Gigantti,gigantti.fi,WORLD,FI,electronics_computing,retailer,high,added
+Verkkokauppa.com,verkkokauppa.com,WORLD,FI,electronics_computing,retailer,high,added
+S-Kaupat,s-kaupat.fi,WORLD,FI,hypermarket,retailer,high,added
+Zalando Finland,zalando.fi,WORLD,FI,apparel_footwear_sports,retailer,high,added
+Stockmann,stockmann.com,WORLD,FI,hypermarket,retailer,high,added
+Elko,elko.is,WORLD,IS,electronics_computing,retailer,high,added
+Byko,byko.is,WORLD,IS,home_kitchen_appliances,retailer,high,added
+Kronan,kronan.is,WORLD,IS,hypermarket,retailer,high,added
+66North,66north.com,WORLD,IS,apparel_footwear_sports,brand_store,high,added
+Euronics Estonia,euronics.ee,WORLD,EE,electronics_computing,retailer,high,added
+Selver,selver.ee,WORLD,EE,hypermarket,retailer,high,added
+Rimi Estonia,rimi.ee,WORLD,EE,hypermarket,retailer,high,added
+Maxima Estonia,maxima.ee,WORLD,EE,hypermarket,retailer,high,added
+Coop Estonia,coop.ee,WORLD,EE,hypermarket,retailer,high,added
+1A Estonia,1a.ee,WORLD,EE,electronics_computing,retailer,high,added
+Yaga,yaga.ee,WORLD,EE,electronics_computing,retailer,high,added
+Kaubamaja,kaubamaja.ee,WORLD,EE,hypermarket,retailer,high,added
+Prismamarket Estonia,prismamarket.ee,WORLD,EE,hypermarket,retailer,high,added
+Zalando Estonia,zalando.ee,WORLD,EE,apparel_footwear_sports,retailer,high,added
+220.lv,220.lv,WORLD,LV,electronics_computing,retailer,high,added
+Rimi Latvia,rimi.lv,WORLD,LV,hypermarket,retailer,high,added
+Euronics Latvia,euronics.lv,WORLD,LV,electronics_computing,retailer,high,added
+Maxima Latvia,maxima.lv,WORLD,LV,hypermarket,retailer,high,added
+1A Latvia,1a.lv,WORLD,LV,electronics_computing,retailer,high,added
+Pigu,pigu.lt,WORLD,LT,hypermarket,marketplace,high,added
+Varle,varle.lt,WORLD,LT,specialty_d2c,retailer,high,added
+Camelia,camelia.lt,WORLD,LT,beauty_health,retailer,high,added
+Gintarine Vaistine,gintarine.lt,WORLD,LT,beauty_health,retailer,high,added
+Maxima Lithuania,maxima.lt,WORLD,LT,hypermarket,retailer,high,added
+Zalando Lithuania,zalando.lt,WORLD,LT,apparel_footwear_sports,retailer,high,added
+Barbora,barbora.lt,WORLD,LT,hypermarket,retailer,high,added
+Rimi Lithuania,rimi.lt,WORLD,LT,hypermarket,retailer,high,added
+Datart,datart.cz,WORLD,CZ,electronics_computing,retailer,high,added
+Rohlik,rohlik.cz,WORLD,CZ,hypermarket,retailer,high,added
+Kaufland Czech,kaufland.cz,WORLD,CZ,hypermarket,retailer,high,added
+Allegro Czech,allegro.cz,WORLD,CZ,hypermarket,marketplace,high,added
+Zalando Czech,zalando.cz,WORLD,CZ,apparel_footwear_sports,retailer,high,added
+dm drogerie markt Czech,dm-drogeriemarkt.cz,WORLD,CZ,beauty_health,retailer,high,added
+KiK Czech,kik.cz,WORLD,CZ,apparel_footwear_sports,retailer,high,added
+Alza Slovakia,alza.sk,WORLD,SK,electronics_computing,retailer,high,added
+Kaufland Slovakia,kaufland.sk,WORLD,SK,hypermarket,retailer,high,added
+Merkur Market,merkurymarket.sk,WORLD,SK,hypermarket,retailer,high,added
+Zones,zones.sk,WORLD,SK,electronics_computing,retailer,high,added
+Allegro Slovakia,allegro.sk,WORLD,SK,hypermarket,marketplace,high,added
+Tesco Slovakia,tesco.sk,WORLD,SK,hypermarket,retailer,high,added
+eObuv,eobuv.sk,WORLD,SK,apparel_footwear_sports,retailer,high,added
+MediaMarkt Hungary,mediamarkt.hu,WORLD,HU,electronics_computing,retailer,high,added
+eMAG Hungary,emag.hu,WORLD,HU,hypermarket,marketplace,high,added
+Alza Hungary,alza.hu,WORLD,HU,electronics_computing,retailer,high,added
+About You Hungary,aboutyou.hu,WORLD,HU,apparel_footwear_sports,retailer,high,added
+eCipo,ecipo.hu,WORLD,HU,apparel_footwear_sports,retailer,high,added
+Tesco Hungary,tesco.hu,WORLD,HU,hypermarket,retailer,high,added
+Altex,altex.ro,WORLD,RO,electronics_computing,retailer,high,added
+Carrefour Romania,carrefour.ro,WORLD,RO,hypermarket,retailer,high,added
+Mega Image,mega-image.ro,WORLD,RO,hypermarket,retailer,high,added
+Epantofi,epantofi.ro,WORLD,RO,apparel_footwear_sports,retailer,high,added
+Fashion Days Romania,fashiondays.ro,WORLD,RO,apparel_footwear_sports,retailer,high,added
+Auchan Romania,auchan.ro,WORLD,RO,hypermarket,retailer,high,added
+Dedeman,dedeman.ro,WORLD,RO,home_kitchen_appliances,retailer,high,added
+eMAG Bulgaria,emag.bg,WORLD,BG,hypermarket,marketplace,high,added
+Ozone,ozone.bg,WORLD,BG,electronics_computing,retailer,high,added
+Kaufland Bulgaria,kaufland.bg,WORLD,BG,hypermarket,retailer,high,added
+Billa Bulgaria,billa.bg,WORLD,BG,hypermarket,retailer,high,added
+Technomarket,technomarket.bg,WORLD,BG,electronics_computing,retailer,high,added
+Fashion Days Bulgaria,fashiondays.bg,WORLD,BG,apparel_footwear_sports,retailer,high,added
+Lilly Drogerie,lillydrogerie.bg,WORLD,BG,beauty_health,retailer,high,added
+Konzum,konzum.hr,WORLD,HR,hypermarket,retailer,high,added
+Plodine,plodine.hr,WORLD,HR,hypermarket,retailer,high,added
+Zalando Croatia,zalando.hr,WORLD,HR,apparel_footwear_sports,retailer,high,added
+Kaufland Croatia,kaufland.hr,WORLD,HR,hypermarket,retailer,high,added
+About You Croatia,aboutyou.hr,WORLD,HR,apparel_footwear_sports,retailer,high,added
+Answear,answear.hr,WORLD,HR,apparel_footwear_sports,retailer,high,added
+Mimovrste,mimovrste.com,WORLD,SI,hypermarket,retailer,high,added
+dm Slovenia,dm.si,WORLD,SI,beauty_health,retailer,high,added
+Zalando Slovenia,zalando.si,WORLD,SI,apparel_footwear_sports,retailer,high,added
+Tehnomanija,tehnomanija.rs,WORLD,RS,electronics_computing,retailer,high,added
+Gigatron,gigatron.rs,WORLD,RS,electronics_computing,retailer,high,added
+Buzz Sneakers,buzzsneakers.rs,WORLD,RS,apparel_footwear_sports,retailer,high,added
+Maxi Serbia,maxi.rs,WORLD,RS,hypermarket,retailer,high,added
+Kotsovolos,kotsovolos.gr,WORLD,GR,electronics_computing,retailer,high,added
+e-jumbo,e-jumbo.gr,WORLD,GR,electronics_computing,retailer,high,added
+Plaisio,plaisio.gr,WORLD,GR,electronics_computing,retailer,high,added
+Hondos Center,hondoscenter.com,WORLD,GR,home_kitchen_appliances,retailer,high,added
+Sklavenitis,sklavenitis.gr,WORLD,GR,hypermarket,retailer,high,added
+Rozetka,rozetka.com.ua,WORLD,UA,electronics_computing,retailer,high,added
+Prom.ua,prom.ua,WORLD,UA,hypermarket,marketplace,high,added
+Comfy,comfy.ua,WORLD,UA,electronics_computing,retailer,high,added
+Jabko,jabko.ua,WORLD,UA,electronics_computing,retailer,high,added
+Foxtrot,foxtrot.com.ua,WORLD,UA,electronics_computing,retailer,high,added
+Allo,allo.ua,WORLD,UA,electronics_computing,retailer,high,added
+Trendyol,trendyol.com,WORLD,TR,hypermarket,marketplace,high,added
+Hepsiburada,hepsiburada.com,WORLD,TR,hypermarket,marketplace,high,added
+Amazon Turkey,amazon.com.tr,WORLD,TR,hypermarket,marketplace,high,added
+MediaMarkt Turkey,mediamarkt.com.tr,WORLD,TR,electronics_computing,retailer,high,added
+Aspor,aspor.com.tr,WORLD,TR,apparel_footwear_sports,retailer,high,added
+Boyner,boyner.com.tr,WORLD,TR,apparel_footwear_sports,retailer,high,added
+JYSK Turkey,jysk.com.tr,WORLD,TR,home_kitchen_appliances,retailer,high,added
+Monotaro,monotaro.com,WORLD,JP,specialty_d2c,retailer,high,added
+Mi Store Japan,mistore.jp,WORLD,JP,electronics_computing,brand_store,high,added
+Cainz,cainz.com,WORLD,JP,home_kitchen_appliances,retailer,high,added
+P-Bandai,p-bandai.jp,WORLD,JP,gaming_entertainment,brand_store,high,added
+Askul,askul.co.jp,WORLD,JP,hypermarket,retailer,high,added
+GAP Japan,gap.co.jp,WORLD,JP,apparel_footwear_sports,brand_store,high,added
+Skechers Japan,skechers.jp,WORLD,JP,apparel_footwear_sports,brand_store,high,added
+Charles & Keith Japan,charleskeith.jp,WORLD,JP,apparel_footwear_sports,brand_store,high,added
+Shu Uemura,shuuemura.jp,WORLD,JP,beauty_health,brand_store,high,added
+Lancome Japan,lancome.jp,WORLD,JP,beauty_health,brand_store,high,added
+Kiehls Japan,kiehls.jp,WORLD,JP,beauty_health,brand_store,high,added
+Merrell Japan,merrell.jp,WORLD,JP,apparel_footwear_sports,brand_store,high,added
+Anker Japan,ankerjapan.com,WORLD,JP,electronics_computing,brand_store,high,added
+Pokemon Center Online,pokemoncenter-online.com,WORLD,JP,gaming_entertainment,brand_store,high,added
+Miki House,mikihouse.co.jp,WORLD,JP,apparel_footwear_sports,brand_store,high,added
+Interpark,interpark.com,WORLD,KR,hypermarket,retailer,high,added
+KREAM,kream.co.kr,WORLD,KR,apparel_footwear_sports,marketplace,high,added
+Daiso Mall Korea,daisomall.co.kr,WORLD,KR,hypermarket,retailer,high,added
+SSF Shop,ssfshop.com,WORLD,KR,apparel_footwear_sports,retailer,high,added
+Costco Korea,costco.co.kr,WORLD,KR,hypermarket,retailer,high,added
+WeMakePrice,wemakeprice.com,WORLD,KR,hypermarket,marketplace,high,added
+Adidas Korea,adidas.co.kr,WORLD,KR,apparel_footwear_sports,brand_store,high,added
+Lotte iMall,lotteimall.com,WORLD,KR,hypermarket,retailer,high,added
+Woolworths,woolworths.com.au,WORLD,AU,hypermarket,retailer,high,added
+BIG W,bigw.com.au,WORLD,AU,hypermarket,retailer,high,added
+eBay Australia,ebay.com.au,WORLD,AU,hypermarket,marketplace,high,added
+Coles,coles.com.au,WORLD,AU,hypermarket,retailer,high,added
+Target Australia,target.com.au,WORLD,AU,hypermarket,retailer,high,added
+Bunnings,bunnings.com.au,WORLD,AU,home_kitchen_appliances,retailer,high,added
+Trade Me,trademe.co.nz,WORLD,NZ,hypermarket,marketplace,high,added
+The Warehouse,thewarehouse.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+Kmart NZ,kmart.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+PB Tech,pbtech.co.nz,WORLD,NZ,electronics_computing,retailer,high,added
+Noel Leeming,noelleeming.co.nz,WORLD,NZ,electronics_computing,retailer,high,added
+Woolworths NZ,woolworths.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+New World,newworld.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+JB Hi-Fi NZ,jbhifi.co.nz,WORLD,NZ,electronics_computing,retailer,high,added
+Pak'nSave,paknsave.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+Farmers NZ,farmers.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+Mighty Ape,mightyape.co.nz,WORLD,NZ,hypermarket,retailer,high,added
+Chemist Warehouse NZ,chemistwarehouse.co.nz,WORLD,NZ,beauty_health,retailer,high,added
+Bunnings NZ,bunnings.co.nz,WORLD,NZ,home_kitchen_appliances,retailer,high,added
+HKTVmall,hktvmall.com,WORLD,HK,hypermarket,retailer,high,added
+Fortress,fortress.com.hk,WORLD,HK,electronics_computing,retailer,high,added
+Baby Kingdom,baby-kingdom.com,WORLD,HK,gaming_entertainment,retailer,high,added
+YOHO Hong Kong,yohohongkong.com,WORLD,HK,apparel_footwear_sports,retailer,high,added
+The Paper Books,thepaperbooks.com,WORLD,HK,specialty_d2c,retailer,high,added
+IKEA Hong Kong,ikea.com.hk,WORLD,HK,home_kitchen_appliances,retailer,high,added
+Mannings,mannings.com.hk,WORLD,HK,beauty_health,retailer,high,added
+Shopee Taiwan,shopee.tw,WORLD,TW,hypermarket,marketplace,high,added
+PChome,pchome.com.tw,WORLD,TW,hypermarket,marketplace,high,added
+momo,momoshop.com.tw,WORLD,TW,hypermarket,retailer,high,added
+Costco Taiwan,costco.com.tw,WORLD,TW,hypermarket,retailer,high,added
+Books.com.tw,books.com.tw,WORLD,TW,specialty_d2c,retailer,high,added
+Eslite,eslite.com,WORLD,TW,specialty_d2c,retailer,high,added
+Rakuten Taiwan,rakuten.com.tw,WORLD,TW,hypermarket,marketplace,high,added
+PX Mart,pxmart.com.tw,WORLD,TW,hypermarket,retailer,high,added
+Ruten,ruten.com.tw,WORLD,TW,hypermarket,marketplace,high,added
+Friday,friday.tw,WORLD,TW,hypermarket,marketplace,high,added
+Watsons Taiwan,watsons.com.tw,WORLD,TW,beauty_health,retailer,high,added
+IKEA Taiwan,ikea.com.tw,WORLD,TW,home_kitchen_appliances,retailer,high,added
+Watsons Malaysia,watsons.com.my,WORLD,MY,beauty_health,retailer,high,added
+Zalora Malaysia,zalora.com.my,WORLD,MY,apparel_footwear_sports,retailer,high,added
+Machines,machines.com.my,WORLD,MY,electronics_computing,retailer,high,added
+Senheng,senheng.com.my,WORLD,MY,electronics_computing,retailer,high,added
+Harvey Norman Malaysia,harveynorman.com.my,WORLD,MY,electronics_computing,retailer,high,added
+Lotus's Malaysia,lotuss.com.my,WORLD,MY,hypermarket,retailer,high,added
+BNN,bnn.in.th,WORLD,TH,electronics_computing,retailer,high,added
+HomePro,homepro.co.th,WORLD,TH,home_kitchen_appliances,retailer,high,added
+Thai Watsadu,thaiwatsadu.com,WORLD,TH,home_kitchen_appliances,retailer,high,added
+Big C,bigc.co.th,WORLD,TH,hypermarket,retailer,high,added
+Advice,advice.co.th,WORLD,TH,electronics_computing,retailer,high,added
+JIB,jib.co.th,WORLD,TH,electronics_computing,retailer,high,added
+Powerbuy,powerbuy.co.th,WORLD,TH,electronics_computing,retailer,high,added
+Decathlon Thailand,decathlon.co.th,WORLD,TH,apparel_footwear_sports,retailer,high,added
+Makro Thailand,makro.pro,WORLD,TH,hypermarket,retailer,high,added
+Datablitz,datablitz.com.ph,WORLD,PH,hypermarket,retailer,high,added
+Watsons Philippines,watsons.com.ph,WORLD,PH,beauty_health,retailer,high,added
+Adidas Philippines,adidas.com.ph,WORLD,PH,apparel_footwear_sports,brand_store,high,added
+Zalora Philippines,zalora.com.ph,WORLD,PH,apparel_footwear_sports,retailer,high,added
+Thegioididong,thegioididong.com,WORLD,VN,electronics_computing,retailer,high,added
+Cellphones,cellphones.com.vn,WORLD,VN,electronics_computing,retailer,high,added
+Dien May Xanh,dienmayxanh.com,WORLD,VN,electronics_computing,retailer,high,added
+Lazada Vietnam,lazada.vn,WORLD,VN,hypermarket,marketplace,high,added
+FPT Shop,fptshop.com.vn,WORLD,VN,electronics_computing,retailer,high,added
+Bach Hoa Xanh,bachhoaxanh.com,WORLD,VN,hypermarket,retailer,high,added
+Shopee Vietnam,shopee.vn,WORLD,VN,hypermarket,marketplace,high,added
+Dien May Cho Lon,dienmaycholon.com,WORLD,VN,electronics_computing,retailer,high,added
+PNJ,pnj.com.vn,WORLD,VN,specialty_d2c,retailer,high,added
+Phong Vu,phongvu.vn,WORLD,VN,electronics_computing,retailer,high,added
+GearVN,gearvn.com,WORLD,VN,electronics_computing,retailer,high,added
+Fahasa,fahasa.com,WORLD,VN,specialty_d2c,retailer,high,added
+Nguyen Kim,nguyenkim.com,WORLD,VN,electronics_computing,retailer,high,added
+Zalora Indonesia,zalora.co.id,WORLD,ID,apparel_footwear_sports,retailer,high,added
+iBox,ibox.co.id,WORLD,ID,electronics_computing,retailer,high,added
+Erafone,erafone.com,WORLD,ID,electronics_computing,retailer,high,added
+Xiaomi Indonesia Mi Store,mi.co.id,WORLD,ID,electronics_computing,brand_store,high,added
+Klikindomaret,klikindomaret.com,WORLD,ID,hypermarket,retailer,high,added
+Ruparupa,ruparupa.com,WORLD,ID,home_kitchen_appliances,retailer,high,added
+Adidas Indonesia,adidas.co.id,WORLD,ID,apparel_footwear_sports,brand_store,high,added
+Bukalapak,bukalapak.com,WORLD,ID,hypermarket,marketplace,high,added
+Bhinneka,bhinneka.com,WORLD,ID,electronics_computing,retailer,high,added
+Lazada Indonesia,lazada.co.id,WORLD,ID,hypermarket,marketplace,high,added
+FairPrice,fairprice.com.sg,WORLD,SG,hypermarket,retailer,high,added
+Adidas Singapore,adidas.com.sg,WORLD,SG,apparel_footwear_sports,brand_store,high,added
+Decathlon Singapore,decathlon.sg,WORLD,SG,apparel_footwear_sports,retailer,high,added
+Zalora Singapore,zalora.sg,WORLD,SG,apparel_footwear_sports,retailer,high,added
+Harvey Norman Singapore,harveynorman.com.sg,WORLD,SG,electronics_computing,retailer,high,added
+Challenger,challenger.sg,WORLD,SG,electronics_computing,retailer,high,added
+"Love, Bonito",lovebonito.com,WORLD,SG,apparel_footwear_sports,retailer,high,added
+Daraz Pakistan,daraz.pk,WORLD,PK,hypermarket,marketplace,high,added
+Sapphire,sapphireonline.pk,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Naheed,naheed.pk,WORLD,PK,hypermarket,retailer,high,added
+Junaid Jamshed,junaidjamshed.com,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Gul Ahmed,gulahmedshop.com,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Nishat Linen,nishatlinen.com,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Telemart,telemart.pk,WORLD,PK,electronics_computing,retailer,high,added
+Zellbury,zellbury.com,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Khaadi,khaadi.com,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Saya,saya.pk,WORLD,PK,apparel_footwear_sports,retailer,high,added
+Daraz Bangladesh,daraz.com.bd,WORLD,BD,hypermarket,marketplace,high,added
+Pickaboo,pickaboo.com,WORLD,BD,electronics_computing,retailer,high,added
+Chaldal,chaldal.com,WORLD,BD,hypermarket,retailer,high,added
+Shajgoj,shajgoj.com,WORLD,BD,beauty_health,retailer,high,added
+Rokomari,rokomari.com,WORLD,BD,specialty_d2c,retailer,high,added
+StarTech Bangladesh,startech.com.bd,WORLD,BD,electronics_computing,retailer,high,added
+Daraz Nepal,daraz.com.np,WORLD,NP,hypermarket,marketplace,high,added
+Daraz Sri Lanka,daraz.lk,WORLD,LK,hypermarket,marketplace,high,added
+Kapruka,kapruka.com,WORLD,LK,hypermarket,retailer,high,added
+Gap Canada,gapcanada.ca,WORLD,CA,apparel_footwear_sports,retailer,high,added
+Wayfair Canada,wayfair.ca,WORLD,CA,home_kitchen_appliances,retailer,high,added

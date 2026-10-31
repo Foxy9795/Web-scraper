@@ -90,7 +90,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
   const bestListing = product.listings?.[0];
   const dealRating = bestListing?.deal_metrics?.deal_rating || "FAIR_PRICE";
   const isAllTimeLow = bestListing?.deal_metrics?.is_all_time_low || false;
-  const historicalLow = bestListing?.deal_metrics?.historical_low_90d;
+  const historicalLow = (bestListing?.deal_metrics as { has_enough_history?: boolean } | undefined)?.has_enough_history ? bestListing?.deal_metrics?.historical_low_90d : undefined;      // a "low" claim needs 3+ readings over 7+ days
   const confidenceLabel = bestListing?.deal_metrics?.confidence_label || "Price read from the store";
 
   return (
@@ -140,7 +140,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
                   <Tag className="w-16 h-16 text-zinc-600" />
                 )}
                 {isAllTimeLow && (
-                  <div className="absolute top-3 left-3 bg-emerald-500/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1">
+                  <div className="absolute top-3 left-3 bg-emerald-500/90 backdrop-blur-md text-white text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider shadow-lg flex items-center gap-1">
                     <Sparkles className="w-3 h-3" /> All-Time Low
                   </div>
                 )}
@@ -244,7 +244,7 @@ export default function ShareablePriceClient({ productId }: ShareablePriceClient
                   <div className="flex items-center gap-3">
                     <span className="font-bold text-zinc-200">{l.store_name || "Store"}</span>
                     {idx === 0 && (
-                      <span className="bg-emerald-500/20 text-emerald-400 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      <span className="bg-emerald-500/20 text-emerald-400 text-[11px] font-bold px-2 py-0.5 rounded-full">
                         LOWEST
                       </span>
                     )}

@@ -66,7 +66,7 @@ def analyze_price_movement(history: Sequence[Reading], current_price: Optional[f
         std = math.sqrt(sum((p - mean) ** 2 for p in prices) / (len(prices) - 1))
         result["volatility"] = round(std / mean, 4)       # coefficient of variation: 0.02 = prices usually move about 2%
     else:
-        result["reasons"]["volatility"] = f"Needs at least {MIN_READINGS_VOLATILITY} readings (has {len(prices)})."
+        result["reasons"]["volatility"] = f"Needs at least {MIN_READINGS_VOLATILITY} verified readings (has {len(prices)}; readings the store's own page did not confirm are not counted)."
 
     if len(prices) >= MIN_READINGS_ANOMALY and result["span_days"] >= MIN_DAYS_ANOMALY:
         prior = prices[:-1] if abs(prices[-1] - current_price) < 0.005 else prices           # judge today's price against the earlier ones

@@ -57,6 +57,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
   const navLinks = [
     { href: "/", label: "Catalog", icon: Search },
     { href: "/new-arrivals", label: "New arrivals", icon: Flame },
+    { href: "/search", label: "Search the stores", icon: Search },
     { href: "/stores", label: "Stores", icon: StoreIcon, badge: "850+" },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
@@ -108,11 +109,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                   <span className="font-bold text-sm text-white tracking-tight">
                     PriceHound
                   </span>
-                  <span className={`text-[9px] uppercase font-mono px-1.5 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
+                  <span className={`text-[11px] uppercase font-mono px-1.5 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
                     Gen 5
                   </span>
                 </div>
-                <span className="text-[10px] text-zinc-400 font-mono">
+                <span className="text-[11px] text-zinc-400 font-mono">
                   850+ Retailers
                 </span>
               </motion.div>
@@ -199,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
 
                     <div className="flex items-center gap-1.5">
                       {link.badge && (
-                        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/5">
+                        <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400 border border-white/5">
                           {link.badge}
                         </span>
                       )}
@@ -217,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
         {isAuthenticated && user && (
           <div className="apple-glass rounded-2xl p-2.5 border border-white/5 flex items-center justify-between">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-[10px] font-bold text-accent flex-shrink-0">
+              <div className="w-6 h-6 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-[11px] font-bold text-accent flex-shrink-0">
                 {(user?.full_name || user?.email || "A")[0].toUpperCase()}
               </div>
               {isSidebarExpanded && (
@@ -225,7 +226,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                   <div className="text-[11px] font-bold text-white truncate">
                     {user?.full_name || user?.email?.split("@")[0]}
                   </div>
-                  <div className="text-[9px] font-mono text-zinc-400 truncate">
+                  <div className="text-[11px] font-mono text-zinc-400 truncate">
                     {user?.email}
                   </div>
                 </div>
@@ -257,7 +258,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenTrackModal, onOpenSearch
                 <div className="text-[11px] font-bold text-white truncate">
                   {themeConfig.name}
                 </div>
-                <div className="text-[9px] font-mono text-zinc-400 truncate">
+                <div className="text-[11px] font-mono text-zinc-400 truncate">
                   {currency} • {animationStyle}
                 </div>
               </div>

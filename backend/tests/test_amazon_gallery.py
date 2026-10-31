@@ -55,3 +55,10 @@ def test_amazon_host_detection():
         assert is_amazon_host(url)
     for url in ("https://notamazon.com/x", "https://amazon.evil.com/x", "https://example.com/amazon.in"):
         assert not is_amazon_host(url)
+
+
+def test_marketing_infographics_are_dropped_when_real_shots_remain():
+    from app.services.image_resolver import drop_infographics
+    kept = drop_infographics(["https://x/a/xbox-front.jpg", "https://x/a/pick-your-perfect-xbox-console.jpg", "https://x/images/S/aplus-media/1.jpg", "https://x/a/tvs-side.jpg"])
+    assert kept == ["https://x/a/xbox-front.jpg", "https://x/a/tvs-side.jpg"]
+    assert drop_infographics(["https://x/a/comparison.jpg"]) == ["https://x/a/comparison.jpg"]      # nothing else to show: kept

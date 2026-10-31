@@ -25,6 +25,7 @@ Production-grade resolvers for enterprise e-commerce targets:
 
 
 import re
+import types
 
 import json
 
@@ -127,6 +128,44 @@ def explicit_price_currency(text: str) -> Optional[str]:
 
 
 
+
+
+def _num(value) -> Optional[float]:
+    try:
+        v = float(str(value).replace(",", ""))
+    except (TypeError, ValueError):
+        return None
+    return v
+
+
+def clean_rating(rating, count) -> Tuple[Optional[float], Optional[int]]:
+    """A star rating (0 < r <= 5) and a review count (>= 0) exactly as the page states them; anything else is None (never a default)."""
+    r, c = _num(rating), _num(count)
+    r = round(r, 2) if r is not None and 0 < r <= 5 else None
+    c = int(c) if c is not None and c >= 0 and c == int(c) else None
+    return r, c
+
+
+def walmart_rating_fields(prod: dict, init_data: dict) -> Tuple[Optional[float], Optional[int]]:
+    """Rating and review count from a Walmart __NEXT_DATA__ product: product.averageRating / numberOfReviews, or initialData.data.reviews.roundedAverageOverallRating /
+    totalReviewCount."""
+    prod = prod if isinstance(prod, dict) else {}
+    reviews = (init_data or {}).get("reviews") if isinstance(init_data, dict) else None
+    reviews = reviews if isinstance(reviews, dict) else {}
+    rating, count = clean_rating(prod.get("averageRating"), prod.get("numberOfReviews"))
+    if rating is None:
+        rating, _ = clean_rating(reviews.get("roundedAverageOverallRating") or reviews.get("averageOverallRating"), None)
+    if count is None:
+        _, count = clean_rating(None, reviews.get("totalReviewCount"))
+    return rating, count
+
+
+def flipkart_rating(block: dict) -> Tuple[Optional[float], Optional[int]]:
+    """Rating and review count from a Flipkart product block's own "rating" object (average / count / reviewCount)."""
+    obj = block.get("rating") if isinstance(block, dict) else None
+    if not isinstance(obj, dict):
+        return None, None
+    return clean_rating(obj.get("average") or obj.get("value"), obj.get("reviewCount") if obj.get("reviewCount") is not None else obj.get("count"))
 
 
 def _relevant(url: str, title: str) -> bool:
@@ -457,20 +496,55 @@ class EnterpriseApiResolvers:
 
 
 
+        pdp_fallback = None
+
         # 1. Direct PDP Fetch First (Highest Fidelity & Provenance)
 
         if target_asin:
 
             pdp_fallback = None
             pdp_url = f"https://www.{domain}/dp/{target_asin}"
+            # The page is read with the delivery location set (the user's default address, else the owner's fallback in the store's own country), so a
+            # cookieless default New York / London address does not decide what the row says. A check page is never solved: it only logs, the plain read follows.
+            located_html, located_meta = None, {}
+            try:
+                from app.services import market_views as _mv
+                _defaults = await _mv.scrape_default_locations()      # the owner's PIN is not sent to a store by a price read
+                _probes: list = []           # no postcode of any kind goes to a store from a price read
+                if _defaults or _probes:
+                    _loc = await _mv.read_amazon_for_user(pdp_url, _defaults, _probes, want_html=True)
+                    if _loc.get("status") == "ok" and _loc.get("html"):
+                        located_html, located_meta = _loc["html"], _loc
+                    elif _loc.get("status") == "needs_owner_browser":
+                        logger.info("[Amazon location read] %s showed a check page: open it in the owner's browser", domain)
+            except Exception as e:
+                logger.debug(f"[Amazon location read error] {url}: {e}")
 
+            def _apply_location(parsed):
+                if located_meta:
+                    shown = located_meta.get("location_used") or ""
+                    kind_note = " (owner's fallback location)" if located_meta.get("location_kind") == "fallback_probe" else ""
+                    parsed.location_used = (shown + kind_note).strip()[:80] or None
+                    if parsed.ships_to_location is None and parsed.price:
+                        parsed.ships_to_location = located_meta.get("ships_to_location")
+                return parsed
             try:
 
                 async with AsyncSession(impersonate=CHROME_TARGET) as s:
 
-                    resp = await get_with_retry(s, pdp_url, headers=headers, cookies=cookies, timeout=10)
+                    if located_html:
+
+                        resp = types.SimpleNamespace(status_code=200, text=located_html)
+
+                    else:
+
+                        resp = await get_with_retry(s, pdp_url, headers=headers, cookies=cookies, timeout=10)
+
+
 
                     if resp.status_code == 200:
+
+
 
                         soup = BeautifulSoup(resp.text, "lxml")
 
@@ -500,7 +574,7 @@ class EnterpriseApiResolvers:
                                 parsed.resolution_layer = f"L0_{domain.upper().replace('.', '_')}"
                                 parsed.price_source = "PAGE_DOM"
                                 parsed.identity_verified = True
-                                return parsed
+                                return _apply_location(parsed)
 
                             if parsed:
                                 parsed.title = parsed.title or title
@@ -509,7 +583,7 @@ class EnterpriseApiResolvers:
                                 parsed.resolution_layer = f"L0_{domain.upper().replace('.', '_')}"
                                 parsed.price_source = "PAGE_DOM"
                                 parsed.identity_verified = True
-                                pdp_fallback = parsed
+                                pdp_fallback = _apply_location(parsed)
 
             except Exception as e:
 
@@ -607,9 +681,14 @@ class EnterpriseApiResolvers:
 
                                 identity_verified=bool(target_asin),
 
+                                ships_to_location=pdp_fallback.ships_to_location if pdp_fallback else None,
+
+                                location_used=pdp_fallback.location_used if pdp_fallback else None,
+
                             )
 
         except Exception as e:
+
             logger.debug(f"[Amazon Resolver Error] {url}: {e}")
 
         if pdp_fallback and (pdp_fallback.title or (target_asin and pdp_fallback.identity_verified)):
@@ -911,6 +990,8 @@ class EnterpriseApiResolvers:
 
 
 
+                            w_rating, w_reviews = walmart_rating_fields(prod, init_data)
+
                             if title and ((p_val and p_val > 0) or not in_stock):
 
                                 return ScrapedData(
@@ -938,6 +1019,10 @@ class EnterpriseApiResolvers:
                                     price_source="PAGE_STRUCTURED",
 
                                     identity_verified=True,
+
+                                    rating=w_rating,
+
+                                    review_count=w_reviews,
 
                                 )
 
@@ -999,7 +1084,11 @@ class EnterpriseApiResolvers:
 
                                 store_domain="walmart.com",
 
-                                resolution_layer="L0_WALMART_SEARCH_RESOLVER"
+                                resolution_layer="L0_WALMART_SEARCH_RESOLVER",
+
+                                rating=clean_rating(cand.get("rating"), cand.get("review_count"))[0],
+
+                                review_count=clean_rating(cand.get("rating"), cand.get("review_count"))[1],
 
                             )
 
@@ -1185,137 +1274,141 @@ class EnterpriseApiResolvers:
 
     # ── FLIPKART RESOLVER ─────────────────────────────────────────────────────
 
-    async def resolve_flipkart(self, url: str) -> Optional[ScrapedData]:
-
-        # Identity: a Flipkart product URL carries its item id (/p/itm007f14f7e973f). A search card is this product only when its own data
-
-        # carries the same item id; the old "first card whose title loosely matches" returned a different brand's T-shirt for a T-shirt URL.
-
-        itm = re.search(r"/p/(itm[0-9a-z]+)", url, re.IGNORECASE)
-
-        want_itm = itm.group(1).lower() if itm else None
-
-        slug = re.search(r"flipkart\.com/([^/?#]+)/p/", url)
-
-        query = slug.group(1).replace("-", " ") if slug else extract_smart_query(url)
-
-        search_url = f"https://www.flipkart.com/search?q={urllib.parse.quote(query)}"
-
-        headers = {
-
-            "User-Agent": CHROME_WIN_UA,
-
-            "Accept-Language": "en-IN,en;q=0.9",
-
-        }
-
+    @staticmethod
+    def flipkart_cards(html: str, want_itm: Optional[str], url: str) -> list:
+        """(title, price, mrp, rating, review_count) of every priced product block in a Flipkart page's __INITIAL_STATE__ that is THIS item (its own data carries the
+        URL's item id); with no item id in the URL, only blocks whose title is relevant to the URL."""
+        m = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});</script>', html or "", re.DOTALL)
+        if not m:
+            return []
         try:
+            data = json.loads(m.group(1))
+        except ValueError:
+            return []
+        page_data = data.get("pageDataV4", {}).get("page", {}).get("data", {})
+        found: list = []
 
+        def walk(obj, d=0):
+            if d > 9 or not isinstance(obj, (dict, list)):
+                return
+            if isinstance(obj, list):
+                for it in obj:
+                    walk(it, d + 1)
+            elif isinstance(obj, dict):
+                if "pricing" in obj and isinstance(obj["pricing"], dict):
+                    pr = obj["pricing"]
+                    fp = pr.get("finalPrice", {}).get("value") if isinstance(pr.get("finalPrice"), dict) else None
+                    if not fp and pr.get("prices"):
+                        for pobj in pr["prices"]:
+                            if not pobj.get("strikeOff"):
+                                fp = pobj.get("value")
+                                break
+                    mrp = pr.get("mrp", {}).get("value") if isinstance(pr.get("mrp"), dict) else fp
+                    t = obj.get("title") or obj.get("titles", {}).get("title")
+                    same_item = bool(want_itm) and want_itm in json.dumps(obj).lower()
+                    if fp and t and (same_item or not want_itm):
+                        rating, reviews = flipkart_rating(obj)
+                        found.append((t, float(fp), float(mrp) if mrp else float(fp), rating, reviews))
+                for v in obj.values():
+                    walk(v, d + 1)
+
+        walk(page_data)
+        if not want_itm:
+            found = [f for f in found if _relevant(url, f[0])]
+        return found
+
+    @staticmethod
+    def flipkart_serviceability(html: str, pin: str) -> Optional[bool]:
+        """True / False when the page's own state states serviceability for exactly this PIN code; None when it says nothing about it. Flipkart's PIN check is an
+        authenticated in-page call, so a plain request normally gets None, and the answer then has to come from the owner's browser / the extension."""
+        m = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});</script>', html or "", re.DOTALL)
+        if not m or not pin:
+            return None
+        try:
+            data = json.loads(m.group(1))
+        except ValueError:
+            return None
+        verdict: list = []
+
+        def walk(obj, d=0):
+            if d > 12 or verdict:
+                return
+            if isinstance(obj, list):
+                for it in obj:
+                    walk(it, d + 1)
+            elif isinstance(obj, dict):
+                if str(obj.get("pincode") or obj.get("pinCode") or "") == pin:
+                    for key in ("serviceable", "isServiceable", "deliverable", "isDeliverable"):
+                        if isinstance(obj.get(key), bool):
+                            verdict.append(obj[key])
+                            return
+                for v in obj.values():
+                    walk(v, d + 1)
+
+        walk(data)
+        return verdict[0] if verdict else None
+
+    async def resolve_flipkart(self, url: str) -> Optional[ScrapedData]:
+        # Identity: a Flipkart product URL carries its item id (/p/itm007f14f7e973f). A block is this product only when its own data carries the same item id;
+        # the old "first card whose title loosely matches" returned a different brand's T-shirt for a T-shirt URL.
+        # The PRODUCT page is read first (rating, review count, PIN notice and all); the search page is only a fallback.
+        itm = re.search(r"/p/(itm[0-9a-z]+)", url, re.IGNORECASE)
+        want_itm = itm.group(1).lower() if itm else None
+        slug = re.search(r"flipkart\.com/([^/?#]+)/p/", url)
+        query = slug.group(1).replace("-", " ") if slug else extract_smart_query(url)
+        search_url = f"https://www.flipkart.com/search?q={urllib.parse.quote(query)}"
+        product_url = re.sub(r"[#].*$", "", url)
+        if want_itm:
+            pid = re.search(r"[?&]pid=([A-Za-z0-9]+)", url)
+            product_url = f"https://www.flipkart.com{urllib.parse.urlparse(url).path}" + (f"?pid={pid.group(1)}" if pid else "")
+        headers = {
+            "User-Agent": CHROME_WIN_UA,
+            "Accept-Language": "en-IN,en;q=0.9",
+        }
+        # The user's default Indian PIN, when there is one: only used to ask the product page's own state what it says for exactly that PIN.
+        pin = ""
+        try:
+            from app.services import market_views as _mv
+            pin = next((p for c, p in await _mv.scrape_default_locations() if c == "IN" and p), "")
+        except Exception:
+            logger.debug("enterprise_api_resolvers.resolve_flipkart: default PIN unavailable", exc_info=True)
+        try:
             async with AsyncSession(impersonate=CHROME_TARGET) as s:
-
-                resp = await get_with_retry(s, search_url, headers=headers, timeout=12)
-
-                if resp.status_code == 200:
-
-                    html = resp.text
-
-                    m = re.search(r'window\.__INITIAL_STATE__\s*=\s*({.*?});</script>', html, re.DOTALL)
-
-                    if m:
-
-                        try:
-
-                            data = json.loads(m.group(1))
-
-                            page_data = data.get("pageDataV4", {}).get("page", {}).get("data", {})
-
-                            found = []
-
-                            def walk(obj, d=0):
-
-                                if d > 9 or not isinstance(obj, (dict, list)):
-
-                                    return
-
-                                if isinstance(obj, list):
-
-                                    for it in obj:
-
-                                        walk(it, d+1)
-
-                                elif isinstance(obj, dict):
-
-                                    if "pricing" in obj:
-
-                                        pr = obj["pricing"]
-
-                                        fp = pr.get("finalPrice", {}).get("value") if isinstance(pr.get("finalPrice"), dict) else None
-
-                                        if not fp and pr.get("prices"):
-
-                                            for pobj in pr["prices"]:
-
-                                                if not pobj.get("strikeOff"):
-
-                                                    fp = pobj.get("value")
-
-                                                    break
-
-                                        mrp = pr.get("mrp", {}).get("value") if isinstance(pr.get("mrp"), dict) else fp
-
-                                        t = obj.get("title") or obj.get("titles", {}).get("title")
-
-                                        same_item = bool(want_itm) and want_itm in json.dumps(obj).lower()
-
-                                        if fp and t and (same_item or not want_itm):
-
-                                            found.append((t, float(fp), float(mrp) if mrp else float(fp)))
-
-                                    for v in obj.values():
-
-                                        walk(v, d+1)
-
-                            walk(page_data)
-
-                            if not want_itm:
-
-                                found = [f for f in found if _relevant(url, f[0])]
-
-                            if found:
-
-                                t, p, mrp = found[0]
-
-                                data_out = ScrapedData(
-
-                                    title=t,
-
-                                    price=p,
-
-                                    original_price=mrp,
-
-                                    currency="INR",
-
-                                    resolved_url=url,
-
-                                    resolution_layer="L0_FLIPKART_RESOLVER",
-
-                                    identity_verified=bool(want_itm),
-
-                                )
-
-                                return data_out
-
-                        except Exception:
-
-                            logger.debug("enterprise_api_resolvers.resolve_flipkart: ignored error", exc_info=True)
-
+                for source, page_url in (("product", product_url), ("search", search_url)):
+                    if source == "product" and not want_itm:
+                        continue          # without an item id there is no product page to read: the search page is the only route
+                    resp = await get_with_retry(s, page_url, headers=headers, timeout=12)
+                    if resp.status_code != 200:
+                        continue
+                    found = self.flipkart_cards(resp.text, want_itm, url)
+                    if not found:
+                        continue
+                    t, p, mrp, rating, reviews = found[0]
+                    data_out = ScrapedData(
+                        title=t,
+                        price=p,
+                        original_price=mrp,
+                        currency="INR",
+                        resolved_url=url,
+                        resolution_layer="L0_FLIPKART_RESOLVER",
+                        identity_verified=bool(want_itm),
+                        rating=rating,
+                        review_count=reviews,
+                    )
+                    if source == "product":
+                        data_out.price_source = "PAGE_STRUCTURED"          # read from the product page's own state, not a search card
+                        if pin:
+                            serviceable = self.flipkart_serviceability(resp.text, pin)
+                            if serviceable is not None:
+                                data_out.ships_to_location = serviceable
+                                data_out.location_used = f"PIN {pin}"
+                            else:
+                                # The PIN check is an authenticated in-page call: not answerable with an ordinary request. Said so, not guessed.
+                                data_out.shipping_note = "PIN serviceability: needs owner browser/extension"
+                    return data_out
         except Exception as e:
-
             logger.debug(f"[Flipkart Resolver Error] {url}: {e}")
-
         return None
-
-
 
     # ── SAM'S CLUB RESOLVER ───────────────────────────────────────────────────
 

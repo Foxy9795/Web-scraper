@@ -234,8 +234,8 @@ PROBES = [{"label": "US East", "country": "US", "postcode": "10001", "city": "",
 
 def test_candidates_are_default_address_then_the_owners_fallback_in_the_stores_own_country():
     got = mvs.candidate_locations("amazon.com", [("IN", "560001")], PROBES)
-    assert [(c["kind"], c["country"], c["postcode"]) for c in got] == [("default_address", "IN", "560001"), ("fallback_probe", "US", "10001")]
-    assert [c["kind"] for c in mvs.candidate_locations("amazon.co.uk", [("IN", "560001")], PROBES)] == ["default_address"]       # the UK probe is for flipkart only
+    assert [(c["kind"], c["country"], c["postcode"]) for c in got] == [("default_address", "IN", "560001"), ("fallback_probe", "US", "10001"), ("fallback_capital", "US", "20500")]
+    assert [c["kind"] for c in mvs.candidate_locations("amazon.co.uk", [("IN", "560001")], PROBES)] == ["default_address", "fallback_capital"]       # the UK probe is for flipkart only
 
 
 @pytest.mark.asyncio
@@ -371,7 +371,7 @@ async def test_landed_cost_includes_search_card_rows_labelled_unverified_and_sor
     body = (await client.get("/api/v1/shipping/landed", params={"product_id": product.id})).json()
     direct = [o for o in body["options"] if o["profile"] is None and not o.get("estimated")]
     assert [(o["store_name"], o["price_unverified"]) for o in direct] == [("Verified Shop", False), ("Card Shop", True)]      # the third-party-reader row stays out
-    assert "unverified" in direct[1]["note"] and direct[1]["total"] == 50.0
+    assert "unverified" in direct[1]["note"] and direct[1]["total"] is None
 
 
 @pytest.mark.asyncio
@@ -420,7 +420,7 @@ def _resolve_flipkart(monkeypatch, page, pin="560034"):
         return [("IN", pin)] if pin else []
     monkeypatch.setattr(ear, "AsyncSession", lambda **k: _S())
     monkeypatch.setattr(ear, "get_with_retry", get)
-    monkeypatch.setattr(mvs, "cached_default_locations", locs)
+    monkeypatch.setattr(mvs, "scrape_default_locations", locs)
     return fetched, asyncio.run(ear.EnterpriseApiResolvers().resolve_flipkart(FLIP_URL))
 
 
@@ -449,7 +449,7 @@ def test_flipkart_falls_back_to_search_only_when_the_product_page_has_nothing(mo
         return []
     monkeypatch.setattr(ear, "AsyncSession", lambda **k: _S())
     monkeypatch.setattr(ear, "get_with_retry", get)
-    monkeypatch.setattr(mvs, "cached_default_locations", locs)
+    monkeypatch.setattr(mvs, "scrape_default_locations", locs)
     d = asyncio.run(ear.EnterpriseApiResolvers().resolve_flipkart(FLIP_URL))
     assert pages["n"] == 2 and d.price == 299.0 and d.price_source is None          # a search card: try_resolve labels it SEARCH_CARD
 

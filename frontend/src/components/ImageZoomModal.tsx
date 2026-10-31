@@ -78,14 +78,21 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
     setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
   }, [images.length]);
 
-  // Double click toggles between 1x and 2.5x
-  const handleDoubleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
+  // A single click on the picture zooms in toward the clicked point (2.5x) and a click again zooms back out, like the zoom of a chat's image viewer. A press that moved
+  // (a drag to pan) is not a click.
+  const downAt = useRef({ x: 0, y: 0 });
+  const handleImageClick = (e: React.MouseEvent) => {
+    if (Math.hypot(e.clientX - downAt.current.x, e.clientY - downAt.current.y) > 5) return;
     if (scale > 1) {
       handleResetZoom();
-    } else {
-      setScale(2.5);
+      return;
     }
+    const next = 2.5;
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const dx = e.clientX - (box.left + box.width / 2);
+    const dy = e.clientY - (box.top + box.height / 2);
+    setScale(next);
+    setPosition({ x: dx * (1 - next), y: dy * (1 - next) });      // the clicked point stays under the cursor
   };
 
   // Mouse wheel zoom
@@ -314,6 +321,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
       <div
         className="relative flex-1 flex items-center justify-center overflow-hidden p-4 sm:p-8"
         onWheel={handleWheel}
+        onMouseDownCapture={(e) => { downAt.current = { x: e.clientX, y: e.clientY }; }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onTouchStart={handleTouchStart}
@@ -321,7 +329,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
         onTouchEnd={handleMouseUp}
         style={{
           touchAction: scale > 1 ? "none" : "pan-y",
-          cursor: scale > 1 ? (isDragging ? "grabbing" : "grab") : "zoom-in",
+          cursor: scale > 1 ? (isDragging ? "grabbing" : "zoom-out") : "zoom-in",
         }}
       >
         {/* Navigation Chevron - Left */}
@@ -345,7 +353,7 @@ export const ImageZoomModal: React.FC<ImageZoomModalProps> = ({
           style={{
             transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
           }}
-          onDoubleClick={handleDoubleClick}
+          onClick={handleImageClick}
         >
           <img
             ref={imageRef}

@@ -16,7 +16,7 @@ logger = logging.getLogger("pricehound.jobs")
 
 KINDS = ("rescrape", "discover")
 MAX_JOBS = 60
-MAX_EVENTS = 400
+MAX_EVENTS = 1500   # one progress event per registered store (about 830) plus the matches must all stay available to a page that re-attaches
 
 
 class Job:
@@ -123,4 +123,10 @@ def cancel_job(job_id: str) -> Optional[Job]:
     job = JOBS.get(job_id)
     if job and job.status == "running" and job.task is not None:
         job.task.cancel()
+    if job and job.kind == "discover":
+        try:
+            from app.services.cross_store_discovery import cancel_background
+            cancel_background(job.product_id)      # the page checks started by this search run as separate tasks: they stop with it
+        except Exception:
+            logger.debug("could not stop the background checks", exc_info=True)
     return job

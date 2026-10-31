@@ -2,15 +2,22 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
-import { Plus, Check, X, ShieldCheck, Sparkles, Loader2, Flame } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import Stars from "@/components/Stars";
 import { StoreMark } from "./atoms";
+import { FeedImage } from "./FeedImage";
+import { AnimatedPrice } from "@/components/AnimatedPrice";
 import { useCurrency } from "@/context/CurrencyContext";
-import { cleanStoreUrl } from "@/lib/urlUtils";
-import { fetchNewArrivals, ArrivalsSweepStatus, NewArrival, scrapeProductUrl, deleteProduct, getOptimizedImageUrl } from "@/lib/api";
+import { InterestsPicker } from "@/components/InterestsPicker";
+import { ArrivalDialog } from "@/components/ArrivalDialog";
+import { showAppleToast } from "@/components/AppleToast";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { fetchNewArrivals, fetchInterests, saveInterests, ArrivalCategory, ArrivalsSweepStatus, NewArrival, scrapeProductUrl, deleteProduct } from "@/lib/api";
 
-const MAX_ITEMS = 6;
-const POLL_MS = 60_000;
+const BASE_ITEMS = 6;
+const LIKED_ITEMS = 18;
+const POLL_MS = 15_000;
 
 const publishedAgo = (iso: string, now: number) => {
   const t = Date.parse(iso);
@@ -27,24 +34,77 @@ function storePrice(amount: number, currency?: string): string {
   const code = (currency || "").toUpperCase().trim();
   if (!/^[A-Z]{3}$/.test(code)) return amount.toFixed(2);
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: code, currencyDisplay: "code" }).format(amount).replace(/ /g, " ");
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: code, currencyDisplay: "code" }).format(amount).replace(/ /g, " ");
   } catch {
     return `${code} ${amount.toFixed(2)}`;
   }
 }
 
-/** "≈ USD 225.07" when the display currency differs from the store's and a rate exists; null otherwise (never a guessed number). */
-function approxIn(amount: number, from: string | undefined, to: string, convert: (a?: number | null, f?: string, t?: string) => number | null): string | null {
+/** The amount to show first: in the person's display currency when a real rate exists (INR for this owner), else the store's own price; plus a small note with the store's own price. */
+function shownPrice(amount: number, from: string | undefined, to: string, convert: (a?: number | null, f?: string, t?: string) => number | null): { value: number; currency: string; note: string | null } {
   const fromCode = (from || "USD").toUpperCase().trim();
-  if (!to || fromCode === to.toUpperCase()) return null;
-  const converted = convert(amount, fromCode, to);
-  if (converted === null || converted <= 0) return null;
-  return `≈ ${storePrice(converted, to)}`;
+  if (to && fromCode !== to.toUpperCase()) {
+    const converted = convert(amount, fromCode, to);
+    if (converted !== null && converted > 0) return { value: converted, currency: to, note: `store price ${storePrice(amount, fromCode)}` };
+  }
+  return { value: amount, currency: fromCode, note: null };
+}
+
+const cleanTitle = (t: string) => t.split(" | ")[0].trim();
+
+/** First-visit (and "Change") chooser: what kinds of products the person likes. */
+function InterestsDialog({ categories, initial, onSave, onSkip, onClose }: { categories: ArrivalCategory[]; initial: string[]; onSave: (v: string[]) => Promise<void>; onSkip: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState<string[]>(initial);
+  const [busy, setBusy] = useState(false);
+  useFocusTrap(ref, true);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();       // closes without saving; the question is asked again next visit only if it was never answered
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div
+        ref={ref}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="What do you like?"
+        initial={{ opacity: 0, y: 24, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 16, scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl sm:rounded-3xl sm:p-6"
+      >
+        <h2 className="text-xl font-semibold text-white">What do you like?</h2>
+        <p className="mt-1 mb-4 text-sm text-zinc-300">Pick as many as you want. New arrivals will show more of these first. You can change this any time in Settings.</p>
+        <InterestsPicker categories={categories} value={value} onChange={setValue} disabled={busy} />
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={onSkip} disabled={busy} className="min-h-11 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold text-zinc-200 hover:border-[var(--border-hover)] disabled:opacity-60">Skip for now</button>
+          <button
+            type="button"
+            disabled={busy || value.length === 0}
+            onClick={async () => {
+              setBusy(true);
+              await onSave(value);
+              setBusy(false);
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold text-[var(--pill-active-text)] disabled:opacity-50"
+          >
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Save my choice
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 }
 
 /**
  * New arrivals: products stores published recently that the user is not tracking yet. Every item is read from the store itself
- * (its own catalog and product endpoint): "published" is the store's date, the price is the store's price in the store's currency.
+ * (its own catalog): "published" is the store's date, the price is the store's price in the store's currency. The list refreshes by itself.
  */
 export const ArbitrageStream: React.FC<{
   onOpenTrackModal?: () => void;
@@ -56,70 +116,133 @@ export const ArbitrageStream: React.FC<{
   const [isLoading, setIsLoading] = useState(true);
   const [sweep, setSweep] = useState<ArrivalsSweepStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  // per item address: working (tracking), done (tracked, with the product id so it can be opened or untracked), untracking, error
+  const [categories, setCategories] = useState<ArrivalCategory[]>([]);
+  const [interests, setInterests] = useState<string[] | null | undefined>(undefined);      // undefined = not read yet, null = never asked
+  const [chooser, setChooser] = useState(false);
+  const [detail, setDetail] = useState<NewArrival | null>(null);
+  const [changed, setChanged] = useState<Record<string, number>>({});                      // url -> when its price last changed on screen
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  // per item address: working (tracking), done (tracked, with the product id so it can be untracked), untracking, error
   const [trackState, setTrackState] = useState<Record<string, { s: "working" | "done" | "untracking" | "error"; id?: number; msg?: string }>>({});
   const busyRef = useRef(false);
   const trackedUrls = useRef<Set<string>>(new Set());
+  const priceSeen = useRef<Record<string, number>>({});
+
+  // The last list and the chosen interests are shown at once (no "Loading..."), then replaced by the fresh answer.
+  useEffect(() => {
+    try {
+      const c = JSON.parse(window.localStorage.getItem("ph_arrivals_cache") || "null");
+      if (c && Array.isArray(c.items) && c.items.length) {
+        setItems(c.items);
+        setSweep(c.sweep ?? null);
+        if (Array.isArray(c.categories)) setCategories(c.categories);
+        if (c.interests !== undefined) setInterests(c.interests);
+        setIsLoading(false);
+      }
+    } catch {
+      /* no cache: the normal loading state */
+    }
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
 
+  // What the person likes (saved on the account); asked once, on the first visit.
+  useEffect(() => {
+    let live = true;
+    fetchInterests()
+      .then((v) => {
+        if (!live) return;
+        setInterests(v);
+        if (v === null) setChooser(true);
+      })
+      .catch(() => live && setInterests([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const liked = interests && interests.length > 0 ? interests : [];
+  const likedKey = liked.join(",");
+  const wanted = liked.length ? LIKED_ITEMS : BASE_ITEMS;
+
   const load = useCallback(async () => {
-    if (busyRef.current) return;
+    if (busyRef.current || interests === undefined) return;
     busyRef.current = true;
-    setIsLoading(true);
     try {
-      const res = await fetchNewArrivals(MAX_ITEMS);
+      const res = await fetchNewArrivals(wanted, likedKey ? likedKey.split(",") : []);
       setError(null);
-      // An item the person tracked stays where it was (so it can still be opened or untracked) even though the feed no longer lists tracked products.
+      if (res.categories?.length) setCategories(res.categories);
+      // a price that changed since the last reading on screen is shown with a brief highlight
+      const flash: Record<string, number> = {};
+      res.items.forEach((it) => {
+        const before = priceSeen.current[it.url];
+        if (before !== undefined && before !== it.price) flash[it.url] = Date.now();
+        priceSeen.current[it.url] = it.price;
+      });
+      if (Object.keys(flash).length) setChanged((p) => ({ ...p, ...flash }));
+      // An item the person tracked stays where it was (so it can still be untracked) even though the feed no longer lists tracked products.
       setItems((prev) => {
-        const fresh = res.items.slice(0, MAX_ITEMS);
+        const fresh = res.items.slice(0, wanted);
         const freshUrls = new Set(fresh.map((i) => i.url));
         const kept = prev.map((it, idx) => ({ it, idx })).filter(({ it }) => trackedUrls.current.has(it.url) && !freshUrls.has(it.url));
         const merged = [...fresh];
         kept.forEach(({ it, idx }) => merged.splice(Math.min(idx, merged.length), 0, it));
-        return merged;
+        const same = prev.length === merged.length && prev.every((p, i) => p.url === merged[i].url && p.price === merged[i].price && p.rating === merged[i].rating && p.in_stock === merged[i].in_stock);
+        return same ? prev : merged;
       });
       setSweep(res.sweep ?? null);
-    } catch (e: any) {
-      setError(e?.message || "Could not load new arrivals");
+      setUpdatedAt(Date.now());
+      try {
+        window.localStorage.setItem("ph_arrivals_cache", JSON.stringify({ items: res.items.slice(0, 24), sweep: res.sweep ?? null, categories: res.categories ?? [], interests: likedKey ? likedKey.split(",") : interests ?? null }));
+      } catch {
+        /* storage full or blocked: the list just loads normally next time */
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Could not load new arrivals");
     } finally {
       busyRef.current = false;
       setIsLoading(false);
     }
-  }, []);
+  }, [interests, wanted, likedKey]);
 
   useEffect(() => {
-    load();
-    const id = setInterval(load, POLL_MS);
-    return () => clearInterval(id);
-  }, [load]);
+    if (interests === undefined) return undefined;
+    void load();
+    // refreshes by itself while the page is looked at, and straight away when it is looked at again
+    const tick = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const id = setInterval(tick, POLL_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [load, interests]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setChanged((p) => {
+        const cut = Date.now() - 8000;
+        const next = Object.fromEntries(Object.entries(p).filter(([, v]) => v > cut));
+        return Object.keys(next).length === Object.keys(p).length ? p : next;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     trackedUrls.current = new Set(Object.entries(trackState).filter(([, v]) => v.s === "done" || v.s === "working" || v.s === "untracking").map(([url]) => url));
   }, [trackState]);
-  /** Tracks the item (once) and returns its product id. */
-  const ensureTracked = async (item: NewArrival): Promise<number | null> => {
+
+  /** The button where "track" was pressed: tracks, and once tracked it untracks. Both say so in a toast. */
+  const toggleTrack = async (item: NewArrival) => {
     const current = trackState[item.url];
-    if (current?.s === "done" && current.id) return current.id;
-    if (current?.s === "working" || current?.s === "untracking") return null;
-    setTrackState((p) => ({ ...p, [item.url]: { s: "working" } }));
-    try {
-      const res = await scrapeProductUrl(item.url);
-      setTrackState((p) => ({ ...p, [item.url]: { s: "done", id: res.product_id } }));
-      return res.product_id as number;
-    } catch (e) {
-      setTrackState((p) => ({ ...p, [item.url]: { s: "error", msg: e instanceof Error ? e.message : "Could not track this product." } }));
-      return null;
-    }
-  };
-  /** The button where "track" was pressed: tracks, and once tracked it untracks. */
-  const toggleTrack = async (item: NewArrival, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const current = trackState[item.url];
+    if (current?.s === "working" || current?.s === "untracking") return;
+    const name = cleanTitle(item.title);
     if (current?.s === "done" && current.id) {
       setTrackState((p) => ({ ...p, [item.url]: { s: "untracking", id: current.id } }));
       try {
@@ -129,136 +252,130 @@ export const ArbitrageStream: React.FC<{
           delete next[item.url];
           return next;
         });
+        showAppleToast({ message: "Stopped tracking", subtitle: name, type: "info" });
       } catch {
         setTrackState((p) => ({ ...p, [item.url]: { s: "done", id: current.id } }));
+        showAppleToast({ message: "Could not stop tracking", subtitle: name, type: "error" });
       }
       return;
     }
-    await ensureTracked(item);
-  };
-  /** Opens the product inside PriceHound (tracking it first when it is not tracked yet). */
-  const openHere = async (item: NewArrival, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const id = await ensureTracked(item);
-    if (id) router.push(`/products/${id}`);
+    setTrackState((p) => ({ ...p, [item.url]: { s: "working" } }));
+    try {
+      const res = await scrapeProductUrl(item.url);
+      setTrackState((p) => ({ ...p, [item.url]: { s: "done", id: res.product_id } }));
+      showAppleToast({ message: "Product tracked", subtitle: name, type: "success" });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Could not track this product.";
+      setTrackState((p) => ({ ...p, [item.url]: { s: "error", msg } }));
+      showAppleToast({ message: "Could not track this product", subtitle: msg.slice(0, 80), type: "error" });
+    }
   };
 
+  const saveChoice = async (v: string[]) => {
+    try {
+      const saved = await saveInterests(v);
+      setInterests(saved);
+      setChooser(false);
+      showAppleToast({ message: "Saved", subtitle: saved.length ? "New arrivals will show more of what you like" : "Showing the best finds of every kind", type: "success" });
+    } catch {
+      showAppleToast({ message: "Could not save your choice", type: "error" });
+    }
+  };
+  const skipChoice = async () => {
+    try {
+      setInterests(await saveInterests([]));
+    } catch {
+      setInterests([]);
+    }
+    setChooser(false);
+  };
+
+  const labelOf = (id: string) => categories.find((c) => c.id === id)?.label ?? id;
+
   return (
-    <div
-      className={`flex flex-col justify-between rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-xl ${className}`}
-      data-testid="arbitrage-stream-card"
-    >
+    <div className={`flex flex-col justify-between rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm ${className}`} data-testid="arbitrage-stream-card">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-white/[0.08]">
           <div className="flex items-center gap-2.5">
             <Sparkles className="h-4 w-4 text-emerald-400" />
             <span className="font-display text-sm font-bold uppercase tracking-[0.14em] text-[var(--foreground)]">New Arrivals</span>
           </div>
-          <span className="text-[11px] text-slate-400 font-mono text-right break-words min-w-0" title="Every registered store is read about once a day; everything found is saved">
-            {sweep ? `${sweep.products_saved.toLocaleString()} products saved · ${sweep.with_catalog} of ${sweep.stores_known} stores have an open catalog` : ""}
-          </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+            {liked.length > 0 ? (
+              <span>Only: <span className="font-semibold text-white">{liked.map(labelOf).join(", ")}</span></span>
+            ) : (
+              <span>Best finds of every kind</span>
+            )}
+            <button type="button" onClick={() => setChooser(true)} className="min-h-9 rounded-full border border-[var(--border)] px-3 font-semibold text-zinc-200 hover:border-[var(--border-hover)]">
+              {liked.length ? "Change" : "Choose what you like"}
+            </button>
+          </div>
         </div>
-        <p className="mt-2 text-[11px] text-slate-400">The six best finds across the stores: biggest discounts against the store&apos;s own was-price, price drops we saw, and items that are selling out. Not tracked yet.</p>
 
         {isLoading && items.length === 0 ? (
-          <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-400 text-xs">
+          <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-300 text-xs">
             <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
             <span>Loading...</span>
           </div>
         ) : items.length > 0 ? (
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-4 grid gap-3 md:grid-cols-2">
             <AnimatePresence initial={false}>
               {items.map((item) => {
                 const state = trackState[item.url]?.s;
                 const domainKey = item.store_domain.split(".")[0];
+                // Every card says what its price means, never a guess: the store's own list-price discount, else the drop PriceHound saw since it first found the product, else "New"
+                const discount = item.discount_percent && item.discount_percent >= 1 ? item.discount_percent : null;
+                const drop = !discount && item.price_drop_percent && item.price_drop_percent >= 1 ? item.price_drop_percent : null;
+                const flash = changed[item.url] !== undefined;
+                const shown = shownPrice(item.price, item.currency, displayCurrency, convertPrice);
+                const approx = shown.note;
                 return (
                   <motion.li
                     key={item.url}
                     layout
-                    initial={{ opacity: 0, y: -12 }}
+                    initial={{ opacity: 0, y: -34 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                    className="group flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-2.5 pr-3 hover:border-white/15 hover:bg-white/[0.05]"
+                    exit={{ opacity: 0, y: 34 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                    className={`group flex gap-3 rounded-2xl border bg-white/[0.02] p-3 transition-colors duration-700 hover:border-white/20 hover:bg-white/[0.05] ${flash ? "border-emerald-400/70 bg-emerald-400/10" : "border-white/[0.08]"}`}
                   >
-                    <div className="h-12 w-12 min-w-[48px] shrink-0 overflow-hidden rounded-xl bg-white/[0.04] border border-white/5 p-1.5 flex items-center justify-center">
+                    <button type="button" onClick={() => setDetail(item)} aria-label={`More about ${cleanTitle(item.title)}`} className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 sm:h-36 sm:w-36">
                       {item.image_url ? (
-                        <img
-                          src={getOptimizedImageUrl(item.image_url, true, 160)}
-                          alt={item.title}
-                          className="h-full w-full object-contain"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = "none";
-                          }}
-                        />
+                        <FeedImage url={item.image_url} width={360} initial={item.store_domain} />
                       ) : (
-                        <div className="text-[10px] text-zinc-500 font-mono">IMG</div>
+                        <span className="text-xs text-zinc-500">No picture</span>
                       )}
-                    </div>
+                      <span className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "#18181b", color: discount || drop ? "#6ee7b7" : "#e4e4e7" }}>{discount ? `-${discount}%` : drop ? `↓${drop}%` : "New"}</span>
+                    </button>
 
-                    <a href={cleanStoreUrl(item.url) || undefined} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex items-center gap-1.5 text-xs text-slate-300">
                         <StoreMark id={domainKey} size={15} />
-                        <span className="font-medium truncate max-w-[120px]">{item.store_domain}</span>
-                        <span className="text-slate-600">·</span>
-                        <span className="text-slate-400 font-mono text-[10px]">{item.published_at ? `published ${publishedAgo(item.published_at, now)}` : "new to our sweep"}</span>
+                        <span className="truncate font-medium">{item.store_domain}</span>
+                        <span className="text-slate-500">·</span>
+                        <span className="whitespace-nowrap font-mono text-[11px]">{item.published_at ? publishedAgo(item.published_at, now) : "new to our sweep"}</span>
                       </div>
-                      <p className="mt-0.5 truncate text-xs font-semibold text-[var(--foreground)] group-hover:text-[var(--accent)] transition-colors">{item.title}</p>
-                      <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                        <span className="text-xs font-extrabold text-emerald-300 tabular-nums">{storePrice(item.price, item.currency)}</span>
-                        {item.in_stock !== false && item.original_price && item.original_price > item.price && (
-                          <span className="text-[10px] text-slate-500 line-through tabular-nums">{storePrice(item.original_price, item.currency)}</span>
-                        )}
-                        {approxIn(item.price, item.currency, displayCurrency, convertPrice) && (
-                          <span className="text-[10px] text-slate-500 tabular-nums" title="Converted at an approximate exchange rate; the store's own price is the one on the left">
-                            {approxIn(item.price, item.currency, displayCurrency, convertPrice)}
-                          </span>
-                        )}
-                        {item.in_stock === false && <span className="text-[10px] text-rose-300">out of stock</span>}
+                      <button type="button" onClick={() => setDetail(item)} className="mt-1 text-left text-sm font-semibold leading-snug text-[var(--foreground)] line-clamp-2 hover:text-[var(--accent)]">{cleanTitle(item.title)}</button>
+                      <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span className="text-base font-extrabold text-emerald-300"><AnimatedPrice value={shown.value} format={(n) => storePrice(n, shown.currency)} /></span>
+                        {discount && item.original_price ? <span className="text-xs tabular-nums text-slate-400 line-through" title="The store's own list price">{storePrice(item.original_price, item.currency)}</span> : null}
+                        {discount || drop ? <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs font-bold text-emerald-300" title={discount ? "Below the store's own list price" : "Lower than the first price PriceHound saw"}>{discount ? `-${discount}%` : `↓${drop}%`}</span> : null}
+                        {approx && <span className="text-xs tabular-nums text-slate-300" title="Converted at the live exchange rate to your display currency; the store's own price is shown here">{approx}</span>}
+                        {item.in_stock === false && <span className="text-xs text-rose-300">out of stock</span>}
                       </div>
-                      {trackState[item.url]?.s === "error" && (
-                        <p className="mt-1 text-[10px] leading-snug text-rose-300" role="alert">{(trackState[item.url]?.msg ?? "Could not track this product.").slice(0, 400)}</p>
-                      )}
-                      {item.reason && (
-                        <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-amber-400"><Flame className="h-3 w-3" />{item.reason}</p>
-                      )}
-                    </a>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => void openHere(item, e)}
-                        disabled={state === "working" || state === "untracking"}
-                        className="h-8 rounded-xl border border-white/10 bg-white/5 px-2.5 text-[11px] font-semibold text-[var(--foreground)] transition-all hover:border-white/30 hover:bg-white/10 disabled:opacity-50"
-                        title="Open this product here in PriceHound (it is tracked first if it is not yet)"
-                      >
-                        Open
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => void toggleTrack(item, e)}
-                        disabled={state === "working" || state === "untracking"}
-                        aria-label={state === "done" ? "Tracked: press to untrack" : "Track this product"}
-                        className={`group/track flex h-8 w-8 items-center justify-center rounded-xl border transition-all ${
-                          state === "done"
-                            ? "border-emerald-400 bg-emerald-400 text-black hover:border-rose-400 hover:bg-rose-500 hover:text-white"
-                            : state === "error"
-                            ? "border-rose-400/60 bg-rose-500/10 text-rose-300"
-                            : "border-white/10 bg-white/5 text-slate-300 hover:border-white/30 hover:bg-white/10 hover:text-white"
-                        }`}
-                        title={state === "done" ? "Tracked. Press to untrack" : state === "error" ? "Could not track, try again" : "Track this product"}
-                      >
-                        {state === "working" || state === "untracking" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : state === "done" ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 group-hover/track:hidden" />
-                            <X className="hidden h-3.5 w-3.5 group-hover/track:block" />
-                          </>
-                        ) : (
-                          <Plus className="h-3.5 w-3.5" />
-                        )}
-                      </button>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-300">
+                        {item.rating ? <Stars rating={item.rating} count={item.review_count} /> : null}
+                        {item.category_label ? <span>{item.category_label}</span> : null}
+                      </div>
+                      {state === "error" && <p className="mt-1 text-xs leading-snug text-rose-300" role="alert">{(trackState[item.url]?.msg ?? "Could not track this product.").slice(0, 200)}</p>}
+                      <div className="mt-auto flex items-center gap-2 pt-2">
+                        <button type="button" onClick={() => setDetail(item)} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--pill-bg)] px-3.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--border-hover)]" title="See more about this product here" aria-label={`Open details of ${cleanTitle(item.title)}`}>
+                          Open
+                        </button>
+                        {state === "done" && trackState[item.url]?.id ? (
+                          <Link href={`/products/${trackState[item.url]?.id}`} className="text-xs font-semibold text-emerald-300 underline">Price history</Link>
+                        ) : null}
+                      </div>
                     </div>
                   </motion.li>
                 );
@@ -266,17 +383,38 @@ export const ArbitrageStream: React.FC<{
             </AnimatePresence>
           </ul>
         ) : (
-          <div className="py-8 text-center text-zinc-500 text-xs">{error ? error : sweep && sweep.stores_checked > 0 ? "No good finds right now. The sweep keeps reading stores every minute." : "The sweep is still reading the stores. The best finds appear here within a few minutes of the backend starting."}</div>
+          <div className="py-8 text-center text-zinc-400 text-xs">{error ? error : sweep && sweep.stores_checked > 0 ? "No good finds right now. The sweep keeps reading stores every minute." : "The sweep is still reading the stores. The best finds appear here within a few minutes of the backend starting."}</div>
         )}
       </div>
 
-      <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-slate-400">
+      <div className="mt-4 pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span className="flex items-center gap-1.5 text-emerald-400 font-medium">
           <ShieldCheck className="h-3.5 w-3.5" />
           <span>The store&apos;s own price and currency</span>
         </span>
-        <span className="text-slate-400 font-mono text-[10px]">stores are re-read daily</span>
+        <span className="flex items-center gap-1.5 font-mono text-[11px]" aria-live="off">
+          <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>
+          {updatedAt ? `list checked ${publishedAgo(new Date(updatedAt).toISOString(), now).replace(" ago", "")} ago` : "checking..."}
+          {sweep?.last_tick ? ` · stores read ${publishedAgo(sweep.last_tick, now)}` : ""}
+        </span>
       </div>
+
+      <AnimatePresence>
+        {chooser && categories.length > 0 && <InterestsDialog key="interests" categories={categories} initial={liked} onSave={saveChoice} onSkip={() => void skipChoice()} onClose={() => setChooser(false)} />}
+        {detail && (
+          <ArrivalDialog
+            key={detail.url}
+            item={detail}
+            title={cleanTitle(detail.title)}
+            priceText={(() => { const sp = shownPrice(detail.price, detail.currency, displayCurrency, convertPrice); return storePrice(sp.value, sp.currency); })()}
+            approxText={shownPrice(detail.price, detail.currency, displayCurrency, convertPrice).note}
+            publishedText={detail.published_at ? publishedAgo(detail.published_at, now) : "new to our sweep"}
+            state={trackState[detail.url]}
+            onTrack={() => void toggleTrack(detail)}
+            onClose={() => setDetail(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -143,6 +143,26 @@ async def send_webhook_alert(
     return False
 
 
+async def send_digest_webhook(webhook_url: str, subject: str, text: str, items: list) -> bool:
+    """Posts one digest (many alerts in one message) to the user's own webhook. True only when the receiving end answered with a success status."""
+    if not webhook_url:
+        return False
+    from app.services.image_resolver import is_safe_url_host
+    if not is_safe_url_host(webhook_url):
+        logger.warning("[SSRF Guard] Blocked digest dispatch to an unsafe/private webhook address")
+        return False
+    payload = {"event": "price_alert_digest", "subject": subject, "text": text, "content": text, "items": items}
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(webhook_url, json=payload)
+            if 200 <= resp.status_code < 300:
+                return True
+            logger.warning(f"Digest webhook responded with {resp.status_code}")
+    except Exception as e:
+        logger.error(f"Digest webhook failed: {e}")
+    return False
+
+
 async def dispatch_alert(
     channel: str,
     product_title: str,

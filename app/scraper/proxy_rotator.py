@@ -14,7 +14,29 @@ US_ONLY_DOMAINS: Set[str] = {
     "bestbuy.com",
     "walmart.com",
     "costco.com",
-    "samsclub.com"
+    "samsclub.com",
+    "dsw.com",
+    "bedbathandbeyond.com",
+    "overstock.com",
+    "brooksbrothers.com",
+    "neimanmarcus.com",
+    "bergdorfgoodman.com",
+    "kohls.com",
+    "macys.com",
+    "nordstrom.com",
+    "homedepot.com",
+    "lowes.com",
+    "autozone.com",
+    "cvs.com",
+    "riteaid.com",
+    "biglots.com",
+    "rh.com",
+    "petflow.com",
+    "connection.com",
+    "keh.com",
+    "helixsleep.com",
+    "torrid.com",
+    "vitaminshoppe.com",
 }
 
 KNOWN_DOMAIN_COUNTRIES: Dict[str, str] = {
@@ -206,7 +228,36 @@ class VettedProxyManager:
                 return True
         return False
 
+    def should_route_through_proxy(self, domain: str, is_walled: bool = False) -> bool:
+        """
+        Determines whether requests for this domain should route through a proxy:
+        1. Explicit US-only domains (requires US IP).
+        2. When custom/commercial proxies are explicitly configured (prioritize routing through them).
+        3. When a domain was recently walled/challenged, to rotate away from a burned local IP.
+        4. When a foreign regional domain (e.g. .pl, .de, .fr, .au, .jp) would get geo-blocked by local egress IP.
+        """
+        if not self.has_proxies:
+            return False
+        clean_d = domain.lower().replace("www.", "").strip()
+        if clean_d in US_ONLY_DOMAINS:
+            return True
+        if any(p.source == "custom" for p in self._pool):
+            return True
+        if is_walled:
+            return True
+        target_country = infer_target_country(clean_d)
+        if target_country != "US":
+            return True
+        return False
+
     async def get_working_proxy(self, for_domain: str = "") -> Optional[str]:
+        target_country = infer_target_country(for_domain) if for_domain else "US"
+        if not self._pool and getattr(settings, "ENABLE_FREE_PROXIES", True):
+            if not free_proxy_pool.has_proxies:
+                try:
+                    await free_proxy_pool.refresh_pool(sample_size=35, concurrency=15, us_priority=(target_country == "US"))
+                except Exception as exc:
+                    logger.debug(f"[ProxyRotator] Auto-refresh free proxy pool failed: {exc}")
         return self.get_proxy(for_domain)
 
     def get_proxy(self, domain: str = "") -> Optional[str]:
@@ -275,6 +326,8 @@ class VettedProxyManager:
         now = time.time()
         active_custom = [p for p in self._pool if p.is_alive and p.quarantine_until < now]
         return {
+            "total_proxies": len(self._pool),
+            "active_proxies": len(active_custom),
             "total_custom_proxies": len(self._pool),
             "active_custom_proxies": len(active_custom),
             "quarantined_proxies": len([p for p in self._pool if not p.is_alive or p.quarantine_until >= now]),
@@ -293,6 +346,16 @@ class VettedProxyManager:
                 for p in self._pool
             ]
         }
+
+    @property
+    def has_proxies(self) -> bool:
+        now = time.time()
+        has_custom = any(p.is_alive and p.quarantine_until < now for p in self._pool)
+        if has_custom:
+            return True
+        if getattr(settings, "ENABLE_FREE_PROXIES", True):
+            return free_proxy_pool.has_proxies
+        return False
 
     @property
     def pool_size(self) -> int:

@@ -2,6 +2,7 @@ import asyncio
 
 import json
 
+from app.services.stock_inference import effective_stock_status
 from app.scraper.provenance import witness_from_json
 
 import logging
@@ -294,6 +295,19 @@ async def list_products(
 
             valid_listings = new_only        # a used or refurbished copy is never "the lowest price" while a new one is on sale
 
+        # The catalog card names the same store the product page does: a price only a search card showed, a row whose last read failed, or one that missed the latest
+        # reads by a day or more is not "the price" while a current reading exists (a stale Alternate Germany row headlined the iPhone at $322).
+        def _read_at(l):
+            t_ = l.last_scraped_at
+            return t_.replace(tzinfo=None) if t_ is not None else None
+        _times = [_read_at(l) for l in p.listings if _read_at(l) is not None]
+        _newest = max(_times) if _times else None
+        trusted = [l for l in valid_listings
+                   if l.price_source not in ("THIRD_PARTY_READER", "SEARCH_CARD") and not (l.scrape_error or "").strip()
+                   and (_newest is None or (_read_at(l) is not None and (_newest - _read_at(l)).total_seconds() <= 6 * 3600))]
+        if trusted:
+            valid_listings = trusted
+
         confirmed = [l for l in valid_listings if getattr(l, "availability_detail", None) != "conflicting"]
 
         if confirmed:
@@ -554,7 +568,7 @@ async def get_product_detail(
 
             "converted_original_price": norm_orig_price,
 
-            "discount_percent": (deal_metrics["discount_percent"] if deal_metrics else 0.0) if l.in_stock is not False else 0.0,
+            "discount_percent": (deal_metrics["discount_percent"] if deal_metrics else 0.0) if l.in_stock is not False else None,      # an unavailable row shows no discount ("—"), not a 0% next to a struck-through list price
 
             "display_currency": currency,
 
@@ -570,6 +584,8 @@ async def get_product_detail(
             "variant_status": __import__("app.services.variant_pin", fromlist=["read_status"]).read_status(l.variants_json)[0],   # confirmed | unconfirmed | mismatch | null (no variant pinned)
             "variant_label": __import__("app.services.variant_pin", fromlist=["read_status"]).read_status(l.variants_json)[1],
             "variant_note": __import__("app.services.variant_pin", fromlist=["read_note"]).read_note(l.variants_json),
+            "size_options": __import__("app.services.variant_pin", fromlist=["read_sizes"]).read_sizes(l.variants_json)[0],     # the sizes this store page offered (owner browser read)
+            "pinned_size": __import__("app.services.variant_pin", fromlist=["read_sizes"]).read_sizes(l.variants_json)[1],       # the size this listing is tracked at
 
             "price_source": l.price_source,
             # a price only a third-party reader or a search card reported (a reader can pick up a sponsored item's price; a card is not the product page): shown, labelled, never the best price
@@ -579,7 +595,7 @@ async def get_product_detail(
 
             "price_witness": witness_from_json(l.price_witness),
 
-            "stock_status": l.stock_status or ("in_stock" if l.in_stock else "out_of_stock"),
+            "stock_status": effective_stock_status(l),      # a clean page price with no unavailability signal is in stock (services/stock_inference.py)
 
             # delivery as the page showed it in the user's own browser (null when never read there), with when; never computed
 
@@ -1594,6 +1610,33 @@ async def link_store_to_product(
 
 
 
+class VariantPinBody(BaseModel):
+    size: Optional[str] = Field(None, max_length=16, description="The size the person wants this product tracked at; null clears it")
+
+
+@router.patch("/{product_id}/variant-pin")
+async def set_variant_pin(
+    product_id: int,
+    body: VariantPinBody,
+    _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Sets (or clears) the size this product is tracked at. The price of a sized product depends on the size selected on the store page, so a later reading that
+    shows another size is held and the price of the chosen size is kept. Applies to every store listing of the product."""
+    from app.services import variant_pin
+
+    listings = (await db.execute(select(StoreProduct).where(StoreProduct.product_id == product_id))).scalars().all()
+    if not listings:
+        raise HTTPException(status_code=404, detail="Product not found or it has no store listings")
+    size = variant_pin.norm_size(body.size)
+    for l in listings:
+        l.variants_json = variant_pin.set_pinned_size(l.variants_json, size)
+        if l.scrape_error and str(l.scrape_error).startswith("Variant changed"):
+            l.scrape_error = None
+    await db.commit()
+    return {"product_id": product_id, "pinned_size": size}
+
+
 @router.delete("/{product_id}/listings/{listing_id}")
 async def unlink_store_listing(
     product_id: int,
@@ -1852,6 +1895,8 @@ async def reorder_product_images(request: Request, product_id: int, _current_use
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
     changed = reorder_stored_product_images(product)
+    from app.services.image_front_pick import ensure_front_first
+    changed = (await ensure_front_first(product)) or changed      # then by the pixels: a colourless, text-dense back-of-box card goes behind the real front shots
     if changed:
         await db.commit()
     return {"changed": changed, "image_url": product.image_url, "images": product.images_list}

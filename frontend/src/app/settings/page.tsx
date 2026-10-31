@@ -1,15 +1,13 @@
 "use client";
 
-import { AddressBook } from "@/components/settings/AddressBook";
 import { MatchingSetting } from "@/components/settings/MatchingSetting";
-import { ProbeLocations } from "@/components/settings/ProbeLocations";
 import { SchedulerSetting } from "@/components/settings/SchedulerSetting";
+import { InterestsSetting } from "@/components/settings/InterestsSetting";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sliders,
-  MapPin,
   Check,
   DollarSign,
   ShieldCheck,
@@ -28,12 +26,14 @@ import {
   Copy,
   Trash2,
   ExternalLink,
-  Bookmark,
   Store as StoreIcon,
   Flame,
   Users,
   Link2,
+  AlertCircle,
+  Search,
 } from "lucide-react";
+import { RuntimeSetting, StoreAllDataSetting } from "@/components/RuntimeSetting";
 import {
   useSettings,
   ThemeId,
@@ -61,10 +61,12 @@ type SettingsSection =
   | "themes"
   | "addresses"
   | "matching"
+  | "interests"
   | "digest"
   | "developer"
   | "currency"
   | "integrations"
+  | "runtime"
   | "diagnostics";
 
 export default function SettingsPage() {
@@ -81,7 +83,8 @@ export default function SettingsPage() {
   } = useSettings();
 
   const isLightMode = isColorLight(backgroundColor);
-  const { currency, setCurrency } = useCurrency();
+  const { currency, setCurrency, ratesAsOf, ratesAreLive } = useCurrency();
+  const [currencyQuery, setCurrencyQuery] = useState("");
   const [activeSection, setActiveSection] = useState<SettingsSection>("themes");
   const [selectedThemeCategory, setSelectedThemeCategory] = useState<"all" | "dark" | "light" | "oled">("all");
   const [cacheResetMessage, setCacheResetMessage] = useState(false);
@@ -109,7 +112,7 @@ export default function SettingsPage() {
   // ── 2. Alert Digest Cadence State ──
   const [digestData, setDigestData] = useState<DigestPendingResponse | null>(null);
   const [digestLoading, setDigestLoading] = useState(false);
-  const [digestFeedback, setDigestFeedback] = useState("");
+  const [digestFeedback, setDigestFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   // Hydrate settings from backend on mount
   useEffect(() => {
@@ -140,7 +143,6 @@ export default function SettingsPage() {
         if (alertRes.ok) {
           const alertData = await alertRes.json();
           if (isMounted) {
-            if (alertData.webhook_url) setWebhookUrl(alertData.webhook_url);
             if (alertData.min_drop_pct) setMinDropPct(alertData.min_drop_pct);
             if (alertData.desktop_notifications !== undefined) setDesktopNotify(alertData.desktop_notifications);
           }
@@ -197,43 +199,48 @@ export default function SettingsPage() {
   };
 
   const handleUpdateDigestFreq = async (freq: "instant" | "daily" | "weekly") => {
+    if (digestLoading) return;
+    const previous = digestData?.digest_frequency;
     setDigestLoading(true);
-    setDigestFeedback("");
+    setDigestData((prev) => prev ? { ...prev, digest_frequency: freq } : prev);   // shown at once; put back if the save fails
     try {
       const res = await updateDigestPreferences(freq);
-      setDigestData((prev) => prev ? { ...prev, digest_frequency: freq } : null);
-      setDigestFeedback(res.message || `Cadence set to ${freq}`);
+      setDigestFeedback({ kind: "ok", text: res.message || `Cadence set to ${freq}` });
     } catch (err: any) {
-      setDigestFeedback(err.message || "Failed to update cadence");
+      setDigestData((prev) => prev && previous ? { ...prev, digest_frequency: previous } : prev);
+      setDigestFeedback({ kind: "error", text: err.message || "Could not save the cadence" });
     } finally {
       setDigestLoading(false);
+      window.setTimeout(() => setDigestFeedback(null), 6000);
     }
   };
 
   const handleDispatchDigestNow = async () => {
+    if (digestLoading) return;
     setDigestLoading(true);
-    setDigestFeedback("");
     try {
       const res = await triggerSendDigestNow();
-      setDigestFeedback(res.message || "Digest dispatched successfully!");
+      setDigestFeedback({ kind: res.success ? "ok" : "error", text: res.message || (res.dispatched ? "Digest sent." : "Nothing was sent.") });
       const updated = await getPendingDigest();
       setDigestData(updated);
     } catch (err: any) {
-      setDigestFeedback(err.message || "Failed to dispatch digest");
+      setDigestFeedback({ kind: "error", text: err.message || "Could not send the digest" });
     } finally {
       setDigestLoading(false);
+      window.setTimeout(() => setDigestFeedback(null), 8000);
     }
   };
 
   const settingsSidebarTabs: { id: SettingsSection; label: string; icon: any; badge?: string }[] = [
     { id: "themes", label: "Visual Color Themes", icon: Palette },
-    { id: "addresses", label: "Addresses & Shipping", icon: MapPin },
     { id: "matching", label: "Product matching", icon: Link2 },
+    { id: "interests", label: "What you like", icon: Sliders },
     { id: "digest", label: "Alert Cadence & Digest", icon: Mail },
-    { id: "developer", label: "Developer API & Exports", icon: Key },
+    { id: "developer", label: "Developer", icon: Key },
     { id: "integrations", label: "Price Alerts & Webhooks", icon: Bell },
     { id: "currency", label: "Currency & FX", icon: DollarSign },
-    { id: "diagnostics", label: "Diagnostics & Storage", icon: ShieldCheck },
+    { id: "runtime", label: "Run in the background", icon: ShieldCheck },
+    { id: "diagnostics", label: "Developer: diagnostics & storage", icon: ShieldCheck },
   ];
 
   const allThemes = ACTIVE_THEMES;
@@ -306,7 +313,7 @@ export default function SettingsPage() {
               <div className="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform">
                 <Flame className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 New
               </span>
             </div>
@@ -315,7 +322,7 @@ export default function SettingsPage() {
                 <span>New arrivals</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Products stores just published</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">Products stores just published</div>
             </div>
           </Link>
 
@@ -328,7 +335,7 @@ export default function SettingsPage() {
               <div className="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
                 <StoreIcon className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
                 {storeCount !== null ? `${storeCount.toLocaleString()} Feeds` : "Feeds"}
               </span>
             </div>
@@ -337,29 +344,7 @@ export default function SettingsPage() {
                 <span>Store Directory</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Retailer health & DOM status</div>
-            </div>
-          </Link>
-
-          <Link
-            href="/wishlist"
-            onClick={() => playClickSound()}
-            className="p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-emerald-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-                <Bookmark className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Active
-              </span>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors flex items-center gap-1">
-                <span>Saved Watchlist</span>
-                <ExternalLink className="w-3 h-3 opacity-50" />
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Tracked target prices</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">Retailer health & DOM status</div>
             </div>
           </Link>
 
@@ -372,8 +357,8 @@ export default function SettingsPage() {
               <div className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
                 <Users className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
-                Pools
+              <span className="text-[11px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                Open
               </span>
             </div>
             <div>
@@ -381,31 +366,10 @@ export default function SettingsPage() {
                 <span>Buying Groups</span>
                 <ExternalLink className="w-3 h-3 opacity-50" />
               </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Cart budgets & pooling</div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">Cart budgets & pooling</div>
             </div>
           </Link>
 
-          <Link
-            href="/audit"
-            onClick={() => playClickSound()}
-            className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl apple-glass border border-white/10 hover:border-rose-500/40 hover:bg-white/[0.06] transition-all group flex flex-col justify-between cursor-pointer"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 group-hover:scale-105 transition-transform">
-                <ShieldCheck className="w-4 h-4" />
-              </div>
-              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                100%
-              </span>
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-rose-400 transition-colors flex items-center gap-1">
-                <span>Forensic Audit</span>
-                <ExternalLink className="w-3 h-3 opacity-50" />
-              </div>
-              <div className="text-[10px] text-zinc-400 mt-0.5 line-clamp-1">Telemetry & health checks</div>
-            </div>
-          </Link>
         </div>
 
         {/* Dedicated Settings Layout with Frosted Glass Sidebar */}
@@ -444,7 +408,7 @@ export default function SettingsPage() {
             <div className={`hidden lg:block apple-glass rounded-3xl p-3 border shadow-2xl space-y-1 ${
               isLightMode ? "border-zinc-200" : "border-white/5"
             }`}>
-              <div className={`px-3 py-2 text-[10px] uppercase font-bold tracking-wider ${
+              <div className={`px-3 py-2 text-[11px] uppercase font-bold tracking-wider ${
                 isLightMode ? "text-zinc-500" : "text-zinc-500"
               }`}>
                 Settings Navigation
@@ -489,7 +453,7 @@ export default function SettingsPage() {
                     </div>
 
                     {tab.badge && (
-                      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
+                      <span className={`text-[11px] font-mono font-bold px-1.5 py-0.2 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder}`}>
                         {tab.badge}
                       </span>
                     )}
@@ -499,7 +463,7 @@ export default function SettingsPage() {
 
               {/* Sidebar Footer Info Card */}
               <div className="pt-3 mt-3 border-t border-white/5 px-2 space-y-1">
-                <div className="text-[10px] text-zinc-500">
+                <div className="text-[11px] text-zinc-500">
                   Currency: <span className="text-cyan-400 font-mono font-bold">{currency}</span>
                 </div>
               </div>
@@ -508,7 +472,7 @@ export default function SettingsPage() {
 
           {/* Settings Content Panels */}
           <div className="flex-1 w-full min-w-0">
-            <AnimatePresence mode="wait">
+            <AnimatePresence mode="popLayout" initial={false}>
               {/* 1. VISUAL THEMES PANEL */}
               {activeSection === "themes" && (
                 <motion.div
@@ -598,7 +562,7 @@ export default function SettingsPage() {
                                 <span className={`text-sm font-bold tracking-tight ${isLightMode ? "text-zinc-900" : "text-white"}`}>{t.name}</span>
                               </div>
                               <div className="flex items-center gap-1.5">
-                                <span className={`text-[10px] font-mono uppercase ${isLightMode ? "text-zinc-500 font-semibold" : "text-zinc-400"}`}>{t.category}</span>
+                                <span className={`text-[11px] font-mono uppercase ${isLightMode ? "text-zinc-500 font-semibold" : "text-zinc-400"}`}>{t.category}</span>
                                 {isSelected && (
                                   <CheckCircle2 className={`w-4 h-4 ${themeConfig.accentText}`} />
                                 )}
@@ -659,7 +623,7 @@ export default function SettingsPage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="text-[10px] text-zinc-400 block mb-1 uppercase font-semibold">Notification Channel</label>
+                        <label className="text-[11px] text-zinc-400 block mb-1 uppercase font-semibold">Notification Channel</label>
                         <select
                           value={notificationChannel}
                           onChange={(e) => setNotificationChannel(e.target.value)}
@@ -673,7 +637,7 @@ export default function SettingsPage() {
                       </div>
 
                       <div>
-                        <label className="text-[10px] text-zinc-400 block mb-1 uppercase font-semibold">Telegram Chat ID</label>
+                        <label className="text-[11px] text-zinc-400 block mb-1 uppercase font-semibold">Telegram Chat ID</label>
                         <input
                           type="text"
                           placeholder="@username or Chat ID"
@@ -735,7 +699,7 @@ export default function SettingsPage() {
                         className="w-full px-3.5 py-2 text-xs rounded-xl bg-white/5 border border-white/10 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 font-mono"
                       />
                       <div className="flex items-center justify-between pt-1">
-                        <div className="text-[10px] text-zinc-400">
+                        <div className="text-[11px] text-zinc-400">
                           Min Drop: <input
                             type="number"
                             min="1"
@@ -755,10 +719,10 @@ export default function SettingsPage() {
                                   method: "POST",
                                   headers: getAuthHeaders(),
                                 });
-                                const d = await res.json();
-                                setAlertStatusMessage(d.webhook_dispatched ? "Test alert sent to webhook!" : "Test toast fired on desktop!");
+                                const d = await res.json().catch(() => ({}));
+                                setAlertStatusMessage(res.ok ? (d.message || (d.webhook_dispatched ? "Test alert delivered." : "Test alert not delivered.")) : (typeof d.detail === "string" ? d.detail : `Test failed (error ${res.status})`));
                               } catch (e) {
-                                setAlertStatusMessage("Backend offline or error");
+                                setAlertStatusMessage("Could not reach the PriceHound backend");
                               }
                               setTimeout(() => setAlertStatusMessage(""), 3500);
                             }}
@@ -771,20 +735,29 @@ export default function SettingsPage() {
                             onClick={async () => {
                               playClickSound();
                               try {
+                                const saveUser = await fetch(`${API_BASE}/settings`, {
+                                  method: "PATCH",
+                                  headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+                                  body: JSON.stringify({ webhook_url: webhookUrl, notification_channel: notificationChannel, telegram_chat_id: telegramChatId }),
+                                });
+                                if (!saveUser.ok) {
+                                  const err = await saveUser.json().catch(() => ({}));
+                                  throw new Error(typeof err.detail === "string" ? err.detail : "The webhook address was not accepted");
+                                }
                                 await fetch(`${API_BASE}/alerts/settings/config`, {
                                   method: "POST",
                                   headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-                                  body: JSON.stringify({ webhook_url: webhookUrl, min_drop_pct: minDropPct, desktop_notifications: desktopNotify })
+                                  body: JSON.stringify({ min_drop_pct: minDropPct, desktop_notifications: desktopNotify })
                                 });
-                                setAlertStatusMessage("Alert settings saved!");
-                              } catch (e) {
-                                setAlertStatusMessage("Failed to save settings");
+                                setAlertStatusMessage("Saved.");
+                              } catch (e: any) {
+                                setAlertStatusMessage(`Not saved: ${e?.message || "error"}`);
                               }
                               setTimeout(() => setAlertStatusMessage(""), 3500);
                             }}
                             className={`apple-button px-4 py-1.5 rounded-full text-xs font-bold ${themeConfig.buttonPrimary}`}
                           >
-                            Save Webhook
+                            Save
                           </button>
                         </div>
                       </div>
@@ -802,7 +775,7 @@ export default function SettingsPage() {
                         <span>Google Sheets & Drive Sync</span>
                       </div>
                       <p className="text-[11px] text-zinc-400">
-                        Synchronize catalog rows to Google Sheets and upload database backups to Google Drive via <code className="text-zinc-300 font-mono">credentials.json</code>.
+                        Synchronize catalog rows to Google Sheets and upload database backups to Google Drive once your Google connection is set up.
                       </p>
                       <div className="flex items-center gap-2 pt-2">
                         <button
@@ -820,7 +793,7 @@ export default function SettingsPage() {
                               const d = await res.json();
                               setSyncFeedback(res.ok ? `Synced ${d.result?.synced_count || 0} products to Google Sheets!` : (d.detail || "Sheets sync failed"));
                             } catch (e) {
-                              setSyncFeedback("Sheets sync error (check credentials.json)");
+                              setSyncFeedback("Sheets sync failed: check your Google connection");
                             }
                             setSheetsSyncing(false);
                             setTimeout(() => setSyncFeedback(""), 4000);
@@ -846,7 +819,7 @@ export default function SettingsPage() {
                               const d = await res.json();
                               setSyncFeedback(res.ok ? "Backed up pricehound.db to Google Drive!" : (d.detail || "Drive backup failed"));
                             } catch (e) {
-                              setSyncFeedback("Drive backup error (check folder_id & credentials.json)");
+                              setSyncFeedback("Drive backup failed: check your Google connection and folder");
                             }
                             setDriveBackupRunning(false);
                             setTimeout(() => setSyncFeedback(""), 4000);
@@ -919,8 +892,24 @@ export default function SettingsPage() {
                     All store prices, charts, historical records, and deal calculations automatically convert and normalize in real time to your preferred display currency.
                   </p>
 
+                  <p className="text-[11px] text-zinc-400">
+                    Rates come from open.er-api.com and frankfurter.dev, refreshed every 6 hours{ratesAsOf ? `; last update ${new Date(ratesAsOf).toLocaleString()}` : ""}{ratesAreLive ? "" : " (built-in approximate table until the first live update)"}. A currency without a rate shows the store&apos;s own price instead of a guess.
+                  </p>
+                  <label className="flex items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--pill-bg)] px-4 py-2.5">
+                    <Search className="h-4 w-4 text-zinc-400" aria-hidden="true" />
+                    <input
+                      value={currencyQuery}
+                      onChange={(e) => setCurrencyQuery(e.target.value)}
+                      placeholder="Search currencies (name, code or symbol)"
+                      aria-label="Search currencies"
+                      className="w-full bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-zinc-400"
+                    />
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-                    {SUPPORTED_CURRENCIES.map((c) => {
+                    {SUPPORTED_CURRENCIES.filter((c) => {
+                      const t = currencyQuery.trim().toLowerCase();
+                      return !t || c.code.toLowerCase().includes(t) || c.name.toLowerCase().includes(t) || c.symbol.toLowerCase().includes(t);
+                    }).map((c) => {
                       const isSelected = currency === c.code;
                       return (
                         <button
@@ -949,9 +938,9 @@ export default function SettingsPage() {
                               {c.symbol}
                             </div>
                             <div>
-                              <div className="text-sm font-bold text-white flex items-center gap-1.5">
+                              <div className="text-sm font-bold text-[var(--foreground)] flex items-center gap-1.5">
                                 <span>{c.code}</span>
-                                <span className="text-[10px] font-mono opacity-70">({c.symbol})</span>
+                                <span className="text-[11px] font-mono opacity-70">({c.symbol})</span>
                               </div>
                               <div className="text-[11px] text-zinc-400 mt-0.5">
                                 {c.name}
@@ -960,11 +949,11 @@ export default function SettingsPage() {
                           </div>
 
                           {isSelected ? (
-                            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder} flex items-center gap-1`}>
+                            <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${themeConfig.accentBg} ${themeConfig.accentText} border ${themeConfig.accentBorder} flex items-center gap-1`}>
                               <Check className="w-3 h-3 stroke-[3]" /> Active
                             </span>
                           ) : (
-                            <span className="text-[10px] text-zinc-500 font-mono group-hover:text-zinc-300 transition-colors">
+                            <span className="text-[11px] text-zinc-500 font-mono group-hover:text-zinc-300 transition-colors">
                               Select
                             </span>
                           )}
@@ -986,6 +975,7 @@ export default function SettingsPage() {
                   transition={{ duration: 0.15 }}
                   className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
                 >
+                  <StoreAllDataSetting />
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
                     <div>
                       <div className="flex items-center gap-2">
@@ -995,12 +985,12 @@ export default function SettingsPage() {
                         </h2>
                       </div>
                       <p className="text-xs text-zinc-400 mt-1 leading-relaxed">
-                        Access your tracked catalog, historical pricing points, and arbitrage data programmatically in scripts, dashboards, and Jupyter notebooks.
+                        Access your tracked catalog, historical pricing points, and price data programmatically in scripts, dashboards, and Jupyter notebooks.
                       </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                      <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-full ${
                         apiKeyStatus?.has_key ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-zinc-500/10 text-zinc-400 border border-zinc-500/20"
                       }`}>
                         {apiKeyStatus?.has_key ? "API KEY ACTIVE" : "NO ACTIVE KEY"}
@@ -1020,7 +1010,7 @@ export default function SettingsPage() {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div>
                         <div className="text-xs font-bold text-white">Cryptographic Personal API Key</div>
-                        <div className="text-[10px] text-zinc-400 mt-0.5">
+                        <div className="text-[11px] text-zinc-400 mt-0.5">
                           {apiKeyStatus?.has_key
                             ? `Active Key: ${apiKeyStatus.masked_key || "ph_live_..."} (Created: ${apiKeyStatus.created_at ? new Date(apiKeyStatus.created_at).toLocaleDateString() : "Active"})`
                             : "Generate a read-only live token to access endpoints without session cookies."}
@@ -1075,7 +1065,7 @@ export default function SettingsPage() {
                           value={rawGeneratedKey}
                           className="w-full bg-transparent text-xs font-mono text-white select-all outline-none"
                         />
-                        <div className="text-[10px] text-amber-400/90 font-sans">
+                        <div className="text-[11px] text-amber-400/90 font-sans">
                           ⚠️ Copy this secret key immediately. It is never displayed in plaintext again.
                         </div>
                       </div>
@@ -1083,7 +1073,7 @@ export default function SettingsPage() {
 
                     {/* Example cURL Usage */}
                     <div className="p-3.5 rounded-xl bg-black/40 border border-white/5 space-y-1.5 font-mono text-[11px]">
-                      <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-sans font-bold">
+                      <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-sans font-bold">
                         REST API Curl Example
                       </div>
                       <div className="text-zinc-300 break-all select-all">
@@ -1178,12 +1168,20 @@ export default function SettingsPage() {
                     </div>
                   </div>
 
-                  {digestFeedback && (
-                    <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2 text-xs text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                      <span>{digestFeedback}</span>
-                    </div>
-                  )}
+                  <p className={`rounded-2xl border px-4 py-3 text-xs ${webhookUrl ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300" : "border-amber-500/30 bg-amber-500/10 text-amber-400"}`}>
+                    {webhookUrl
+                      ? "Daily and weekly digests are sent to your webhook. Instant alerts go to your chosen channel as soon as a price drops."
+                      : "No webhook is set, so a daily or weekly digest has nowhere to go and alerts would only queue up. Add one under Price Alerts & Webhooks, or keep Instant alerts."}
+                  </p>
+
+                  <div className="empty:hidden" aria-live="polite">
+                    {digestFeedback && (
+                      <div className={`p-3 rounded-2xl border flex items-center gap-2 text-xs ${digestFeedback.kind === "ok" ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300" : "bg-rose-500/10 border-rose-500/30 text-rose-300"}`}>
+                        {digestFeedback.kind === "ok" ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" /> : <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />}
+                        <span>{digestFeedback.text}</span>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Cadence Selection */}
                   <div className="space-y-3">
@@ -1226,7 +1224,7 @@ export default function SettingsPage() {
                                 </span>
                                 {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400" />}
                               </div>
-                              <p className="text-[10px] text-zinc-400 leading-relaxed">{freq.desc}</p>
+                              <p className="text-[11px] text-zinc-400 leading-relaxed">{freq.desc}</p>
                             </div>
                           </button>
                         );
@@ -1239,7 +1237,7 @@ export default function SettingsPage() {
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div>
                         <div className="text-xs font-bold text-white">Pending Digest Queue</div>
-                        <div className="text-[10px] text-zinc-400 mt-0.5">
+                        <div className="text-[11px] text-zinc-400 mt-0.5">
                           {digestData && digestData.pending_count > 0
                             ? `${digestData.pending_count} alert(s) waiting: ${digestData.summary?.drops_count ?? 0} price drop(s), ${digestData.summary?.restocks_count ?? 0} restock(s).`
                             : "No alerts waiting in your digest queue right now."}
@@ -1271,7 +1269,7 @@ export default function SettingsPage() {
                           >
                             <div className="min-w-0">
                               <div className="font-bold text-white truncate">{item.product_title}</div>
-                              <div className="text-[10px] text-zinc-400 flex items-center gap-2 mt-0.5">
+                              <div className="text-[11px] text-zinc-400 flex items-center gap-2 mt-0.5">
                                 <span>Store: {item.store_name}</span>
                                 <span>•</span>
                                 <span className="text-emerald-400 font-mono">
@@ -1284,7 +1282,7 @@ export default function SettingsPage() {
                                 )}
                               </div>
                             </div>
-                            <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+                            <span className="text-[11px] font-mono text-zinc-500 shrink-0">
                               {new Date(item.queued_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                             </span>
                           </div>
@@ -1295,24 +1293,21 @@ export default function SettingsPage() {
                 </motion.div>
               )}
 
-              {/* WHOLESALE SESSION & COOKIE VAULT */}
-              {activeSection === "addresses" && (
-                <motion.div
-                  key="addresses"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
-                >
-                  <AddressBook />
-                  <ProbeLocations />
-                </motion.div>
-              )}
-
               {activeSection === "matching" && (
                 <motion.div key="matching" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
                   <MatchingSetting />
+                </motion.div>
+              )}
+
+              {activeSection === "interests" && (
+                <motion.div key="interests" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                  <InterestsSetting />
+                </motion.div>
+              )}
+
+              {activeSection === "runtime" && (
+                <motion.div key="runtime" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.15 }} className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6">
+                  <RuntimeSetting />
                 </motion.div>
               )}
 
@@ -1343,7 +1338,7 @@ export default function SettingsPage() {
                       </div>
                       <div>
                         <div className="text-xs font-bold text-white">Client Preference Storage</div>
-                        <div className="text-[10px] text-zinc-400">Stored locally in your browser profile</div>
+                        <div className="text-[11px] text-zinc-400">Stored locally in your browser profile</div>
                       </div>
                     </div>
 

@@ -1,0 +1,45 @@
+{
+"tool": "selenium_driverless",
+"summary": {
+"PAGE_NO_PRICE": 4,
+"EMPTY": 2
+},
+"results": [
+{
+"domain": "microcenter.com",
+"vendor": "cloudflare",
+"result": "PAGE_NO_PRICE",
+"secs": 14.3
+},
+{
+"domain": "acehardware.com",
+"vendor": "cloudflare",
+"result": "PAGE_NO_PRICE",
+"secs": 8.5
+},
+{
+"domain": "mediamarkt.de",
+"vendor": "cloudflare",
+"result": "PAGE_NO_PRICE",
+"secs": 11.9
+},
+{
+"domain": "autozone.com",
+"vendor": "datadome",
+"result": "PAGE_NO_PRICE",
+"secs": 8.7
+},
+{
+"domain": "cvs.com",
+"vendor": "akamai",
+"result": "EMPTY",
+"secs": 18.9
+},
+{
+"domain": "biglots.com",
+"vendor": "akamai",
+"result": "EMPTY",
+"secs": 19.1
+}
+]
+}

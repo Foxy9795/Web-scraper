@@ -87,8 +87,6 @@ def parse_amazon_market_page(page_html: str, url: str) -> Optional[Dict[str, Any
         when = (carrier.get("data-csa-c-delivery-time") or "").strip()
         if when:
             out["delivery_text"] = f"Delivery {when}"
-    elif re.search(r"\bFREE\s+(?:delivery|shipping)\b(?!\s+(?:on|over|above|when|for|with|if|to)\b)", region_text, re.I):
-        out["delivery_cost"] = 0.0
     if out.get("in_stock") is None and _UNAVAILABLE_RE.search(region_text):
         out["in_stock"] = False
     buybox = soup.select_one("#desktop_buybox, #buybox, #availability")

@@ -25,6 +25,42 @@ def invalidate_stores_cache():
     _STORE_CACHE.clear()
 
 
+_EU_TLDS = {"de", "fr", "it", "es", "nl", "at", "be", "pl", "cz", "se", "dk", "no", "fi", "ie", "pt", "gr", "hu", "ro", "sk", "si", "hr", "bg", "lt", "lv", "ee", "lu", "eu", "ch"}
+
+
+_DOMAIN_REGION = {"ao.com": "UK", "stockx.com": "US", "goat.com": "US"}
+
+
+def store_region(domain: str, country: str, name: str = "") -> str:
+    """The shopper's market a store serves. The registry's own country is only US / IN / GLOBAL, so the rest comes from the domain's country ending."""
+    host = (domain or "").lower().split("/")[0]
+    host_bare = host[4:] if host.startswith("www.") else host
+    if host_bare in _DOMAIN_REGION:
+        return _DOMAIN_REGION[host_bare]
+    padded = f" {(name or '').upper()} "
+    if " UK " in padded:
+        return "UK"
+    if " US " in padded or " USA " in padded:
+        return "US"
+    labels = host.split(".")
+    tld = labels[-1] if labels else ""
+    if tld in {"uk"} or host.endswith(".co.uk"):
+        return "UK"
+    if tld == "in" or str(country).upper() == "IN":
+        return "IN"
+    if tld == "jp":
+        return "JP"
+    if tld == "ca":
+        return "CA"
+    if tld == "au":
+        return "AU"
+    if tld in _EU_TLDS:
+        return "EU"
+    if str(country).upper() == "US":
+        return "US"
+    return "OTHER"
+
+
 @router.get("/")
 @limiter.limit("60/minute")
 async def list_stores(
@@ -64,9 +100,6 @@ async def list_stores(
         .outerjoin(StoreProduct, Store.id == StoreProduct.store_id)
         .group_by(Store.id)
     )
-
-    if country and country != "ALL":
-        stmt = stmt.where(Store.country == country.upper())
 
     if status and status != "ALL":
         stmt = stmt.where(Store.status == status.lower())
@@ -116,7 +149,12 @@ async def list_stores(
             if test_status.lower() == "failed" and attempt.get("last_test_success") is not False:
                 continue
 
+        region = store_region(r[2], r[4].value if hasattr(r[4], "value") else str(r[4]), r[1])
+        if country and country.upper() != "ALL" and region != country.upper():
+            continue
+
         output.append({
+            "region": region,
             "id": store_id,
             "name": r[1],
             "domain": r[2],

@@ -78,3 +78,16 @@ Any AI assistant or contributor modifying PriceHound must follow these rules.
 - A coverage run starts a fresh Python process per chunk, so editing files during a run changes later chunks. Keep edits additive and guarded, and restart the backend only after the run ends.
 - `npm run build` may stop first with a Next.js security advisory message; retry once. Do not run any `next upgrade` command without the owner's decision.
 - Long jobs run as Windows scheduled tasks (`schtasks`), not as session background processes, because they die when a session resets.
+
+## 12. 🔎 Store Search and Delivery Rules (owner's decisions, Oct 2026)
+- **No store is contacted without a click.** Searching the stores starts only when the person presses Search; delivery reads start only from "Read delivery from the stores now" (`refresh=true`). Opening a page, scrolling, typing, an ordinary scrape or the scheduler never sends the person's PIN (or any postcode) to a store (`market_views.scrape_default_locations()` is empty on purpose).
+- **No estimates, ever**: no courier, forwarder, duty or tax figure unless the store states it or the person typed it (with source and capture date). Missing parts are "not stated" with the reason and the total is incomplete. Example rate cards add no rows.
+- **Another place is not the person's address.** The order is main address, other saved addresses (nearest first), capital city of the store's country; an answer for any other place is labelled and kept out of every total. Always say which address was used.
+- **Saved searches keep a fixed format** (`services/search_archive.py`, see the README it writes into `search_results/`): never change a field name or meaning without bumping `schema_version`; search-card prices are `search_result_unverified` and never feed price history, alerts or totals.
+- **Postcodes are personal data**: not in URLs, logs or fixtures; the PIN-lookup request lines are filtered from the log.
+
+## 13. 🧪 UI Review Practice
+- Use the Haiku critic and tester pattern (read-only agents, scored out of 10, defects with reproduction), but run only ONE agent in the Browser pane at a time, set the viewport explicitly before every measurement (desktop preset or 375), and re-check it after each navigation.
+- Build the frontend from a clean `.next` with `NEXT_PUBLIC_API_URL` set (see CLAUDE.md) and verify the page really loads before asking a critic to look.
+- A live store read needs the owner's explicit approval per product; prefer fixtures (patch `window.fetch` in the page to inject a response shape) to show a state that depends on a store's answer.
+- Do not write patch scripts through Bash heredocs when they contain backslashes (they are collapsed); use the Write tool.

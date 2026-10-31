@@ -1,5 +1,6 @@
 "use client";
 
+import { popProps } from "@/lib/originRect";
 import { OpenStoreButton } from "@/components/OpenStoreButton";
 import { needsOwnerBrowser } from "@/lib/listingStatus";
 import React, { useState } from "react";
@@ -85,20 +86,21 @@ export function ListingProvenanceModal({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
           onClick={onClose}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="provenance-modal-title"
-            initial={{ scale: 0.95, opacity: 0, y: 10 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
+            initial={popProps().initial}
+            animate={popProps().animate}
+            exit={popProps().exit}
             transition={springTransition}
             onClick={(e) => e.stopPropagation()}
-            className="apple-glass rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-white/10 relative"
+            style={{ willChange: "transform, opacity" }}
+            className="bg-[var(--surface)] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-[var(--border)] relative"
           >
             {/* Close Button */}
             <button
@@ -141,44 +143,44 @@ export function ListingProvenanceModal({
                 <div className="text-[11px] font-mono text-zinc-400">
                   Store: {selectedListing.store_domain}
                 </div>
-                <div className={`text-[10px] mt-0.5 ${selectedListing.stock_status === "unknown" ? "text-amber-400" : selectedListing.in_stock ? "text-emerald-400" : "text-rose-400"}`}>
+                <div className={`text-[11px] mt-0.5 ${selectedListing.stock_status === "unknown" ? "text-amber-400" : selectedListing.in_stock ? "text-emerald-400" : "text-rose-400"}`}>
                   Status:{" "}
                   {selectedListing.stock_status === "unknown"
-                    ? "Stock not stated by the store (last known: " + (selectedListing.in_stock ? "in stock" : "out of stock") + ")"
+                    ? "Stock unknown (last known: " + (selectedListing.in_stock ? "in stock" : "out of stock") + ")"
                     : selectedListing.in_stock
                       ? "In stock"
                       : "Out of stock"}
                 </div>
                 {(selectedListing.condition && selectedListing.condition !== "new") && (
-                  <div className="text-[10px] text-amber-300 mt-0.5 uppercase font-semibold">{selectedListing.condition}</div>
+                  <div className="text-[11px] text-amber-300 mt-0.5 uppercase font-semibold">{selectedListing.condition}</div>
                 )}
                 {selectedListing.seller_name && (
-                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                  <div className="text-[11px] text-zinc-400 mt-0.5">
                     Sold by {selectedListing.seller_name}
                     {selectedListing.seller_type === "marketplace" && " (marketplace seller)"}
                     {selectedListing.seller_type === "first_party" && " (the store itself)"}
                   </div>
                 )}
                 {selectedListing.shipping_cost != null && (
-                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                  <div className="text-[11px] text-zinc-400 mt-0.5">
                     {selectedListing.shipping_cost === 0 ? "Free shipping" : `Shipping ${selectedListing.native_currency} ${selectedListing.shipping_cost.toFixed(2)}`}
                     {selectedListing.landed_price != null && selectedListing.shipping_cost > 0 && ` · total ${selectedListing.native_currency} ${selectedListing.landed_price.toFixed(2)}`}
                   </div>
                 )}
                 {selectedListing.shipping_cost == null && selectedListing.free_shipping_threshold != null && (
-                  <div className="text-[10px] text-zinc-400 mt-0.5">Free shipping over {selectedListing.native_currency} {selectedListing.free_shipping_threshold.toFixed(2)}</div>
+                  <div className="text-[11px] text-zinc-400 mt-0.5">Free shipping over {selectedListing.native_currency} {selectedListing.free_shipping_threshold.toFixed(2)}</div>
                 )}
                 {selectedListing.coupon_text && (
-                  <div className="text-[10px] text-emerald-300 mt-0.5" title={selectedListing.coupon_text}>
+                  <div className="text-[11px] text-emerald-300 mt-0.5" title={selectedListing.coupon_text}>
                     Coupon{selectedListing.coupon_code ? ` ${selectedListing.coupon_code}` : ""}
                     {selectedListing.coupon_price != null && `: ${selectedListing.native_currency} ${selectedListing.coupon_price.toFixed(2)} if it applies`}
                   </div>
                 )}
                 {selectedListing.price_offer_expired && (
-                  <div className="text-[10px] text-rose-300 mt-0.5">The store&apos;s price offer has expired ({selectedListing.price_valid_until})</div>
+                  <div className="text-[11px] text-rose-300 mt-0.5">The store&apos;s price offer has expired ({selectedListing.price_valid_until})</div>
                 )}
                 {(selectedListing.price_source || selectedListing.price_corroboration) && (
-                  <div className="text-[10px] text-zinc-400 mt-0.5">
+                  <div className="text-[11px] text-zinc-400 mt-0.5">
                     Price source: {selectedListing.price_source ?? "n/a"}
                     {selectedListing.price_corroboration === "agree" && " · confirmed by page meta"}
                     {selectedListing.price_corroboration === "conflict" && " · page meta disagrees"}
@@ -189,8 +191,8 @@ export function ListingProvenanceModal({
 
             {/* Pricing & Discount Grid */}
             <div className="grid grid-cols-3 gap-3 mb-6">
-              <div className="apple-glass rounded-2xl p-3 border border-white/5">
-                <div className="text-[10px] font-semibold text-zinc-400 uppercase">Price</div>
+              <div className="bg-[var(--surface-elevated)] rounded-2xl p-3 border border-[var(--border)]">
+                <div className="text-[11px] font-semibold text-zinc-400 uppercase">Price</div>
                 <div className={`text-lg font-black ${themeConfig.accentText} mt-0.5`}>
                   {selectedListing.converted_price
                     ? `${currencySymbol}${selectedListing.converted_price.toFixed(2)}`
@@ -200,14 +202,14 @@ export function ListingProvenanceModal({
                       : "N/A"}
                 </div>
                 {selectedListing.converted_price && selectedListing.native_currency !== currency && selectedListing.native_price && (
-                  <div className="text-[9px] text-zinc-500 font-mono">
+                  <div className="text-[11px] text-zinc-500 font-mono">
                     {selectedListing.native_currency} {selectedListing.native_price.toFixed(2)}
                   </div>
                 )}
               </div>
 
-              <div className="apple-glass rounded-2xl p-3 border border-white/5">
-                <div className="text-[10px] font-semibold text-zinc-400 uppercase">Original MRP</div>
+              <div className="bg-[var(--surface-elevated)] rounded-2xl p-3 border border-[var(--border)]">
+                <div className="text-[11px] font-semibold text-zinc-400 uppercase">Original MRP</div>
                 <div className={`text-lg font-bold mt-0.5 font-mono ${
                   selectedListing.converted_original_price && selectedListing.converted_original_price > (selectedListing.converted_price || 0)
                     ? "text-zinc-400 line-through"
@@ -219,20 +221,20 @@ export function ListingProvenanceModal({
                     : (selectedListing.native_original_price || selectedListing.native_price || 0).toFixed(2)}
                 </div>
                 {selectedListing.converted_price && selectedListing.native_currency !== currency && (
-                  <div className="text-[9px] text-zinc-500 font-mono">
+                  <div className="text-[11px] text-zinc-500 font-mono">
                     {selectedListing.native_currency} {(selectedListing.native_original_price || selectedListing.native_price || 0).toFixed(2)}
                   </div>
                 )}
               </div>
 
-              <div className="apple-glass rounded-2xl p-3 border border-white/5">
-                <div className="text-[10px] font-semibold text-zinc-400 uppercase">Discount %</div>
+              <div className="bg-[var(--surface-elevated)] rounded-2xl p-3 border border-[var(--border)]">
+                <div className="text-[11px] font-semibold text-zinc-400 uppercase">Discount %</div>
                 <div className="text-lg font-black text-rose-400 mt-0.5">
                   {selectedListing.discount_percent && selectedListing.discount_percent > 0
                     ? `-${Math.round(selectedListing.discount_percent)}%`
                     : "0%"}
                 </div>
-                <div className="text-[9px] text-emerald-400 font-medium">
+                <div className="text-[11px] text-emerald-400 font-medium">
                   {selectedListing.discount_percent && selectedListing.discount_percent > 0
                     ? "Active Savings"
                     : "Standard Price"}

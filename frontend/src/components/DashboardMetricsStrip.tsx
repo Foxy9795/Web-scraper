@@ -54,7 +54,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
       badge: "Tracked",
     },
     {
-      title: "Gap to list prices",
+      title: "Savings vs list prices",
       value: totalSavings > 0 ? `${currencySymbol}${totalSavings.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}` : `${currencySymbol}0`,
       subtext: `Added up across ${discountedCount} products priced below their store's list price`,
       icon: TrendingDown,
@@ -67,7 +67,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
       subtext: "Priced under the store's own list price",
       icon: Zap,
       iconColor: isLightMode ? "text-amber-600" : "text-amber-400",
-      badge: "List price",
+      badge: "Below list",
     },
     {
       title: "Stores on the list",
@@ -88,7 +88,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
             key={c.title}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: idx * 0.08 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className={`rounded-2xl p-4 sm:p-5 border relative overflow-hidden group hover:-translate-y-0.5 transition-all duration-300 shadow-xl ${
               isLightMode
                 ? "bg-white border-black/10 shadow-sm"
@@ -116,7 +116,7 @@ export const DashboardMetricsStrip: React.FC<DashboardMetricsStripProps> = ({
               <span className={`text-xs text-zinc-500 min-w-0 flex-1 basis-32`}>
                 {c.subtext}
               </span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 bg-emerald-500/10 text-emerald-400 border-emerald-500/20`}>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 bg-emerald-500/10 text-emerald-400 border-emerald-500/20`}>
                 {c.badge}
               </span>
             </div>

@@ -81,7 +81,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   const autoQueueEl = document.getElementById("autoQueue");
-  chrome.storage.local.get("ph_auto_queue", (stored) => { autoQueueEl.checked = !!(stored && stored.ph_auto_queue); });
+  chrome.storage.local.get("ph_auto_queue", (stored) => { autoQueueEl.checked = !(stored && stored.ph_auto_queue === false); });
   autoQueueEl.addEventListener("change", () => { chrome.storage.local.set({ ph_auto_queue: autoQueueEl.checked }); });
 
   // Optional small price note on tracked pages (content.js reads this setting). Off unless switched on here.
@@ -198,6 +198,15 @@ document.addEventListener("DOMContentLoaded", () => {
   chrome.storage.local.get("ph_queue", (stored) => { renderQueue(stored && stored.ph_queue); checkStale(stored && stored.ph_queue); });
   setInterval(() => chrome.storage.local.get("ph_queue", (stored) => checkStale(stored && stored.ph_queue)), 5000);
   chrome.storage.onChanged.addListener((changes) => { if (changes.ph_queue) renderQueue(changes.ph_queue.newValue); });
+  // The summary of the last finished run (background.js writes ph_last_run when a run ends; automatic or manual).
+  const lastRunEl = document.getElementById("lastRun");
+  function renderLastRun(run) {
+    const text = PHQueue.formatLastRun(run);
+    lastRunEl.textContent = text;
+    lastRunEl.hidden = !text;
+  }
+  chrome.storage.local.get("ph_last_run", (stored) => renderLastRun(stored && stored.ph_last_run));
+  chrome.storage.onChanged.addListener((changes) => { if (changes.ph_last_run) renderLastRun(changes.ph_last_run.newValue); });
   // Stop is saved in storage and handled by the background worker; if the worker does not answer (it was paused by the browser), the popup closes the run itself.
   function stopQueue() {
     queueStatus.textContent = "Stopping...";

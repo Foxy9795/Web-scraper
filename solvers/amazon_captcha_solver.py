@@ -113,6 +113,20 @@ class AmazonCaptchaSolver:
                 return False
 
             logger.info("[AmazonCaptcha] Amazon CAPTCHA page detected on active page!")
+
+            # 1. Check for 1-click "Continue shopping" interstitial
+            has_captcha_img = await page.query_selector("img[src*='captcha']")
+            continue_btn = await page.query_selector("button:has-text('Continue shopping'), form[action*='validateCaptcha'] button[type='submit']")
+            if continue_btn and not has_captcha_img:
+                logger.info("[AmazonCaptcha] Detected Amazon 1-click 'Continue shopping' interstitial. Clicking...")
+                await continue_btn.click()
+                await page.wait_for_load_state("networkidle", timeout=10000)
+                await page.wait_for_timeout(1500)
+                new_content = await page.content()
+                if not self.is_captcha_page(new_content):
+                    logger.info("[AmazonCaptcha] Successfully bypassed Amazon 1-click barrier!")
+                    return True
+
             form_data = self.extract_captcha_form_data(content)
             if not form_data:
                 # Try locating input directly in DOM

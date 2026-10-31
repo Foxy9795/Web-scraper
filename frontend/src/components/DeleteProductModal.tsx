@@ -1,5 +1,6 @@
 "use client";
 
+import { popProps } from "@/lib/originRect";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
@@ -50,18 +51,19 @@ export function DeleteProductModal({
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          exit={{ opacity: 0, transition: { duration: 0.22, ease: [0.32, 0.72, 0, 1] } }}
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-modal-title"
-            initial={{ scale: 0.9, opacity: 0, y: 15 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.92, opacity: 0, y: 10 }}
+            initial={popProps().initial}
+            animate={popProps().animate}
+            exit={popProps().exit}
             transition={springTransition}
-            className="apple-glass rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-rose-500/20 text-center"
+            style={{ willChange: "transform, opacity" }}
+            className="bg-[var(--surface)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-rose-500/30 text-center"
           >
             <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6 stroke-[2.5]" />
@@ -71,7 +73,7 @@ export function DeleteProductModal({
               Remove This Product?
             </h3>
             <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-              Are you sure you want to stop tracking <strong>&quot;{productTitle}&quot;</strong>? This will remove all store listings, historical price points, and review telemetry.
+              Are you sure you want to stop tracking <strong>&quot;{productTitle}&quot;</strong>? This will remove all store listings, and the saved price history.
             </p>
 
             <div className="flex items-center justify-center gap-3">

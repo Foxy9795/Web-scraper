@@ -50,3 +50,14 @@ def low_memory() -> bool:
         logger.warning("Only %d MB of memory is free (floor %d MB): browser layers are skipped until memory is available.", free, floor)
         _warned = True
     return True
+
+
+def cpu_busy(threshold: float = 80.0) -> bool:
+    """True when the whole machine's processor use is above `threshold` percent right now. Optional work (the headless search pass) waits for it to drop so
+    the dashboard stays responsive; unknown (no psutil) counts as not busy."""
+    try:
+        import psutil
+
+        return psutil.cpu_percent(interval=None) >= threshold
+    except Exception:
+        return False

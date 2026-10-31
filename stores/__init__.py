@@ -1,4 +1,5 @@
 from urllib.parse import urlparse
+import re
 from typing import Dict, Type
 
 from app.scraper.base_parser import BaseStoreParser
@@ -84,6 +85,13 @@ def get_parser_for_url(url: str) -> BaseStoreParser:
         parser = PARSER_REGISTRY[domain]()
         # AmazonUSParser serves amazon.co.uk/.ca/.de/.co.jp too: the instance must carry the *requested* domain,
         # otherwise currency is inferred from "amazon.com" and every UK/DE/JP price is labelled USD.
+        parser.domain = domain
+        return parser
+
+    # Every other Amazon storefront (amazon.ae, .sa, .nl, .com.br, .com.mx, .fr, .it, .es, .com.au, .sg ...) has the same page layout: without this they fell to the generic
+    # parser, which reads no buy-box price ("page read, no price found" for pages that show AED 1,233.00).
+    if re.fullmatch(r"amazon\.(?:com?\.)?[a-z]{2,3}", domain) and domain != "amazon.in":
+        parser = AmazonUSParser()
         parser.domain = domain
         return parser
 

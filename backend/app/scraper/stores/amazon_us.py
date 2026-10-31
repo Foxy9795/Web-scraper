@@ -42,6 +42,8 @@ class AmazonUSParser(BaseStoreParser):
         if location_notice:
             data.location_used = location_used_from_soup(soup)
 
+        from app.scraper.stock_signals import has_active_purchase_control as has_cart_control
+
         def _real_oos(el) -> bool:
             return not location_notice or bool(re.search(r"currently unavailable|out of stock|back in stock|derzeit nicht|actuellement indisponible", el.get_text(" ", strip=True), re.I))
 
@@ -74,7 +76,7 @@ class AmazonUSParser(BaseStoreParser):
             "esaurito",
             "現在在庫切れです",
             "この商品は現在お取り扱いできません",
-            "在庫切れ"
+            "在庫切れ", "tijdelijk niet op voorraad", "momenteel niet verkrijgbaar", "niet leverbaar", "niet op voorraad", "no disponible temporalmente"
         ]
         if avail_el:
             avail_text = avail_el.get_text(separator=" ", strip=True).lower()
@@ -82,24 +84,37 @@ class AmazonUSParser(BaseStoreParser):
                 is_unavailable = True
 
         oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
-        if oos_box is not None and _real_oos(oos_box):
+        from app.scraper.ship_signals import buying_options_only
+        if oos_box is not None and not buying_options_only(oos_box) and _real_oos(oos_box):
             is_unavailable = True
         if third_party_only(soup):
             is_unavailable = True          # no featured offer, other sellers' options only: the store's own statement about the item
 
+        # "See All Buying Options" (no featured offer; other sellers exist) is not "unavailable": the words "currently unavailable" also sit in the page's scripts and hidden
+        # templates, so the whole-page text check below only applies when the page offers no such control.
+        see_all_el = soup.select_one("#buybox-see-all-buying-choices, [id*='see-all-buying-choices'], #buybox-see-all-buying-choices-announce")
+        no_buybox = see_all_el is not None and not is_unavailable and not has_cart_control(soup)
+
         body_sample = soup.get_text(separator=" ").lower()
-        if "we don't know when or if this item will be back in stock" in body_sample or "currently unavailable." in body_sample:
+        if not no_buybox and ("we don't know when or if this item will be back in stock" in body_sample or "currently unavailable." in body_sample):
             has_cart = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
             if not has_cart:
                 is_unavailable = True
 
         if is_unavailable:
             data.in_stock = False
+            data.in_stock_known = True
             data.price = None
             data.original_price = None
+        elif no_buybox:
+            from app.scraper.ship_signals import mark_unknown_stock
+            data.price = None
+            data.original_price = None
+            data.availability_detail = data.availability_detail or "no_featured_offer"
+            mark_unknown_stock(data)
 
         # 2. Authentic Selling Price (Prioritize .priceToPay / .apexPriceToPay scoped strictly to buybox)
-        if not data.price and data.in_stock:
+        if not data.price and data.in_stock and not no_buybox:
             price_selectors = [
                 "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
                 "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
@@ -133,11 +148,46 @@ class AmazonUSParser(BaseStoreParser):
                         data.html_snapshot = str(parent_el)[:1500]
                         break
 
+            if not data.price:
+                # Fallback for empty .a-offscreen (e.g. international currency displays or A/B layouts)
+                ptp = soup.select_one("#corePriceDisplay_desktop_feature_div .priceToPay, #apex_desktop .priceToPay, .priceToPay, #corePriceDisplay_desktop_feature_div .apexPriceToPay")
+                if ptp:
+                    whole = ptp.select_one(".a-price-whole")
+                    fract = ptp.select_one(".a-price-fraction")
+                    sym = ptp.select_one(".a-price-symbol")
+                    if whole:
+                        w_text = re.sub(r"[^\d]", "", whole.get_text(strip=True))
+                        f_text = re.sub(r"[^\d]", "", fract.get_text(strip=True)) if fract else "00"
+                        if w_text:
+                            try:
+                                data.price = float(f"{w_text}.{f_text}")
+                                if sym:
+                                    stated = explicit_currency(sym.get_text(strip=True))
+                                    if stated:
+                                        data.currency = stated
+                                data.winning_selector = "amazon_dom:.priceToPay"
+                                data.html_snapshot = str(ptp)[:1500]
+                            except ValueError:
+                                pass
+                if not data.price:
+                    aok = soup.select_one("#apex-pricetopay-accessibility-label, [id*='pricetopay-accessibility-label']")
+                    if aok:
+                        p_aok = parse_numeric_price(aok.get_text(strip=True))
+                        if p_aok and p_aok > 0:
+                            data.price = p_aok
+                            stated = explicit_currency(aok.get_text(" ", strip=True))
+                            if stated:
+                                data.currency = stated
+                            data.winning_selector = "amazon_dom:accessibility-label"
+                            data.html_snapshot = str(aok)[:1500]
+
 
         # 3. Original / List Price (MRP)
         if not data.original_price:
             list_selectors = [
                 ".basisPrice .a-text-price span.a-offscreen",
+                ".basisPrice .a-offscreen",
+                "#corePriceDisplay_desktop_feature_div .basisPrice .a-offscreen",
                 "#corePriceDisplay_desktop_feature_div .a-text-price .a-offscreen",
                 "span.a-price.a-text-price span.a-offscreen",
                 "span[data-a-strike='true']",
@@ -244,20 +294,26 @@ class AmazonUSParser(BaseStoreParser):
                 data.in_stock = False
 
         oos_box = soup.select_one("#outOfStock, #outOfStock_feature_div, [id*='outOfStock']")
-        if oos_box is not None and _real_oos(oos_box):
+        if oos_box is not None and not buying_options_only(oos_box) and _real_oos(oos_box) and data.availability_detail != "no_featured_offer":
             data.in_stock = False
 
         # If there is no buybox price AND no Add to Cart / Buy Now button, item is unpurchasable
         has_cart_button = bool(soup.select_one("#add-to-cart-button, #buy-now-button, input[name='submit.add-to-cart'], #submit.buy-now, [name='submit.buy-now']"))
-        if not data.price and not has_cart_button and not location_notice:
+        if not data.price and not has_cart_button and not location_notice and data.availability_detail != "no_featured_offer":      # "See All Buying Options": other sellers exist
             data.in_stock = False
+            data.in_stock_known = True
 
         # Out-of-stock items must never carry phantom or promotional prices
         if not data.in_stock:
+            data.in_stock_known = True
             data.price = None
             data.original_price = None
             offer = third_party_offer_price(soup)     # "1 option New X" from another seller: kept apart, never the listing's price
             if offer:
                 data.other_offer_price = offer
                 data.availability_detail = "third_party_only"
+
+        # 7. Keepa-Grade Intelligence Enrichment (Buy Box, Fulfillment, BSR, Clip Coupons, Secondary Tiers)
+        from app.scraper.amazon_intelligence import KeepaAmazonIntelligenceEngine
+        KeepaAmazonIntelligenceEngine.enrich_amazon_data(soup, data, data.url or "")
 

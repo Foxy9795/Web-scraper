@@ -18,7 +18,6 @@ from app.services.discount_authenticity import analyze_discount_authenticity
 from app.services.cross_store_arbitrage import detect_cross_store_arbitrage
 from app.services.price_forecast import calculate_price_forecast
 from app.services.variant_matrix import compute_variant_matrix
-from app.services.ai_studio import google_ai_studio
 from app.services.price_velocity import analyze_price_movement
 
 router = APIRouter(prefix="/intelligence", tags=["intelligence"])
@@ -66,7 +65,9 @@ async def _get_product_with_listings(product_id: int, db: AsyncSession) -> Produ
     # Analyses (deal check, price movement, lowest recorded) are worked out from verified readings only: a price that only a third-party reader or a search card
     # reported, and the history points a third-party reader produced, are left out (set_committed_value: this read-only view is never written back).
     from sqlalchemy.orm.attributes import set_committed_value
-    kept = [l for l in product.listings if l.price_source not in ("THIRD_PARTY_READER", "SEARCH_CARD") and getattr(l, "availability_detail", None) != "conflicting"]
+    verified = [l for l in product.listings if l.price_source not in ("THIRD_PARTY_READER", "SEARCH_CARD")]
+    # A store whose stock data disagrees is left out while another store can be analysed; when it is the only one, its (verified) price is still analysed.
+    kept = [l for l in verified if getattr(l, "availability_detail", None) != "conflicting"] or verified
     for l in kept:
         set_committed_value(l, "price_histories", [h for h in l.price_histories if getattr(h, "scrape_layer", None) != "L5_EDGE_READER"])
     set_committed_value(product, "listings", kept)
@@ -116,6 +117,8 @@ def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
                 continue        # no exchange rate: this listing cannot be compared with the others (it is reported as unconverted)
             if getattr(sp, "in_stock", None) is False or getattr(sp, "condition", None) in ("used", "refurbished"):
                 continue        # an unavailable store, or a used copy: not the price of the product has no price to quote: neither as current nor in the lows
+            if getattr(sp, "price_source", None) in ("SEARCH_CARD", "THIRD_PARTY_READER") or (getattr(sp, "scrape_error", None) or "").strip():
+                continue        # a price only a search card showed, or whose latest read failed, is not evidence for a buy call (same rule as the page's cheapest row)
             histories.extend(sp.price_histories or [])
             if best == 0.0 or converted < best:
                 best = converted
@@ -128,7 +131,7 @@ def _deal_facts(product: Product, user_curr: str) -> Dict[str, Any]:
         "title": product.title,
         "current_price": best,
         "original_price": best_original,
-        "lowest_price": min(readings) if readings else None,
+        "lowest_price": min(readings + ([best] if best > 0 else [])) if (readings or best > 0) else None,      # the price now is itself a reading: the "lowest" can never be above it
         "highest_price": max(readings) if readings else None,
         "store_count": priced or 1,
         "currency": user_curr,
@@ -253,8 +256,6 @@ async def get_full_intelligence_suite(
     )
 
     # 11. Deal dossier: built-in rules, or a cached Gemini answer if the user already asked for one. This page view never calls Gemini.
-    facts = _deal_facts(product, user_curr)
-    ai_dossier = google_ai_studio.cached_or_heuristic(**facts)
 
     # 12. Price movement (of the listing that holds the best price, never pooled across stores: a cheaper store is not a price drop): speed, volatility and unusual-price score, each only when the recorded history supports it
     movement_points = [(h.recorded_at, p)
@@ -273,7 +274,6 @@ async def get_full_intelligence_suite(
         "cross_store_arbitrage": arbitrage_data,
         "price_forecast": forecast_data,
         "variant_matrix": variant_matrix_data,
-        "ai_dossier": ai_dossier,
         "price_movement": price_movement,
         "history_summary": history_summary,
     }

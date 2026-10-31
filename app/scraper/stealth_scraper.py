@@ -84,7 +84,8 @@ class StealthScraper:
         try:
             from curl_cffi.requests import AsyncSession
             cookies = session_manager.get_cookies(domain)
-            async with AsyncSession(impersonate="chrome124", cookies=cookies) as s:
+            from app.scraper.browser_identity import CHROME_TARGET
+            async with AsyncSession(impersonate=CHROME_TARGET, cookies=cookies) as s:
                 resp = await s.get(url, headers=headers, timeout=12)
                 if resp.status_code == 200 and resp.text:
                     from app.scraper.cascade_helpers import is_challenge_page

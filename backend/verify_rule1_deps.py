@@ -45,7 +45,7 @@ DIST_TO_IMPORTS = {
 
 def declared_imports() -> set:
     names = set()
-    for raw in REQUIREMENTS.read_text(encoding="utf-8").splitlines():
+    for raw in (REQUIREMENTS.read_text(encoding="utf-8") + "\n" + (BACKEND / "requirements-optional.txt").read_text(encoding="utf-8")).splitlines():
         line = raw.split("#", 1)[0].strip()
         if not line:
             continue

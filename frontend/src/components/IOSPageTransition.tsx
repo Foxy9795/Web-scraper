@@ -1,8 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { createContext, useContext } from "react";
+import { usePathname } from "next/navigation";
 import { motion, Transition } from "framer-motion";
 import { useSettings } from "@/context/SettingsContext";
+
+// app/template.tsx already wraps every page in this transition; a page that wraps itself again would fade and slide twice. The inner one passes through.
+const InsideTransition = createContext(false);
 
 interface IOSPageTransitionProps {
   children: React.ReactNode;
@@ -10,6 +14,8 @@ interface IOSPageTransitionProps {
 
 export const IOSPageTransition: React.FC<IOSPageTransitionProps> = ({ children }) => {
   const { animationStyle, themeConfig } = useSettings();
+  const nested = useContext(InsideTransition);
+  const pathname = usePathname();
 
   const getTransitionConfig = (): {
     initial: any;
@@ -18,7 +24,7 @@ export const IOSPageTransition: React.FC<IOSPageTransitionProps> = ({ children }
   } => {
     if (animationStyle === "playful") {
       return {
-        initial: { opacity: 0.88, y: 10, scale: 0.99 },
+        initial: { opacity: 0.88, y: 8, scale: 0.99 },
         animate: { opacity: 1, y: 0, scale: 1 },
         transition: {
           type: "spring",
@@ -37,12 +43,12 @@ export const IOSPageTransition: React.FC<IOSPageTransitionProps> = ({ children }
       };
     }
 
-    // Default "silky"
+    // Default Apple "silky"
     return {
-      initial: { opacity: 0.92, y: 6, scale: 0.995 },
-      animate: { opacity: 1, y: 0, scale: 1 },
+      initial: { opacity: 0, scale: 0.985, y: 8 },
+      animate: { opacity: 1, scale: 1, y: 0 },
       transition: {
-        duration: 0.22,
+        duration: 0.35,
         ease: [0.16, 1, 0.3, 1], // Apple fluid ease
       },
     };
@@ -50,14 +56,40 @@ export const IOSPageTransition: React.FC<IOSPageTransitionProps> = ({ children }
 
   const config = getTransitionConfig();
 
+  // A product page opens with the card picture morphing into its hero picture: the page itself must not also fade and slide
+  // Coming back from a product: its picture has just shrunk into its card, so the catalog must not fade in over it
+  const [skipEntrance] = React.useState(() => {
+    if (typeof window === "undefined" || pathname !== "/") return false;
+    try {
+      const flag = window.sessionStorage.getItem("pricehound_skip_entrance");
+      if (flag) window.sessionStorage.removeItem("pricehound_skip_entrance");
+      return !!flag;
+    } catch {
+      return false;
+    }
+  });
+
+  // `will-change: transform` makes an element the containing block of every `position: fixed` pop-up inside the page (the overlay then spans the whole page height and the
+  // dialog sits far below the screen). It is only wanted while the entrance runs, so it is dropped once the animation has finished.
+  const [settled, setSettled] = React.useState(false);
+
+  if (nested || pathname.startsWith("/products/") || skipEntrance) return <>{children}</>;
+
   return (
-    <motion.div
-      initial={config.initial}
-      animate={config.animate}
-      transition={config.transition}
-      className="w-full flex-1 flex flex-col"
-    >
-      {children}
-    </motion.div>
+    <InsideTransition.Provider value={true}>
+      <motion.div
+        initial={config.initial}
+        animate={config.animate}
+        transition={config.transition}
+        onAnimationComplete={() => setSettled(true)}
+        className="w-full flex-1 flex flex-col"
+        style={{
+          transformOrigin: "50% 0%",
+          willChange: settled ? "auto" : "transform, opacity",
+        }}
+      >
+        {children}
+      </motion.div>
+    </InsideTransition.Provider>
   );
 };

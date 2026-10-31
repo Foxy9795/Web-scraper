@@ -64,6 +64,14 @@ class UniversalInteractiveSolver:
         "div[class*='checkbox-input']",
         "button:has-text('Verify')",
         "button:has-text('Verify you are human')",
+        "a[href*='myracloud']",
+        "a[href*='captcha']",
+        "a:has-text('hier')",
+        "a:has-text('click here')",
+        "button:has-text('Continue')",
+        "button:has-text('Proceed')",
+        "button:has-text('I am not a robot')",
+        "input[value*='Verify']",
     ]
 
     @staticmethod
@@ -197,6 +205,7 @@ class UniversalInteractiveSolver:
                                     target_selector=f"frame:{selector}",
                                     duration_seconds=duration
                                 )
+                            break
                 except Exception:
                     continue
 
@@ -215,28 +224,50 @@ class UniversalInteractiveSolver:
         start = time.time()
         while time.time() - start < timeout_seconds:
             try:
-                # 1. Check if checkmark appeared
-                checked = await page.query_selector(
-                    ".recaptcha-checkbox-checked, [aria-checked='true'], [class*='checked'], div[id*='success'], .mark"
-                )
-                if checked:
-                    return True
-
-                # 2. Check if challenge tokens appeared in hidden inputs
+                # 1. Check if challenge tokens appeared in inputs or textareas
                 has_token = await page.evaluate("""() => {
-                    const inputs = Array.from(document.querySelectorAll('input[type="hidden"]'));
-                    return inputs.some(i => (
-                        i.name.includes('response') || i.name.includes('token')
-                    ) && i.value && i.value.length > 20);
+                    const selectors = [
+                        'textarea[name="g-recaptcha-response"]',
+                        'textarea[name="h-captcha-response"]',
+                        'input[name="cf-turnstile-response"]',
+                        'input[name*="captcha-response"]',
+                        'input[name*="turnstile-response"]'
+                    ];
+                    for (const s of selectors) {
+                        const el = document.querySelector(s);
+                        if (el && el.value && el.value.trim().length > 20) return true;
+                    }
+                    return false;
                 }""")
                 if has_token:
                     return True
 
-                # 3. Check if challenge text disappeared
-                content = await page.content()
-                if "please verify" not in content.lower() and "confirm you are human" not in content.lower():
-                    # No longer showing barrier prompt
-                    pass
+                # 2. Check specific verification element states inside frames
+                for frame in page.frames:
+                    try:
+                        checked_el = await frame.query_selector(
+                            "#recaptcha-anchor[aria-checked='true'], "
+                            ".recaptcha-checkbox[aria-checked='true'], "
+                            ".recaptcha-checkbox-checked, "
+                            "#checkbox[aria-checked='true'], "
+                            ".ctp-checkbox-checked, "
+                            ".cf-turnstile-checked"
+                        )
+                        if checked_el:
+                            return True
+                    except Exception:
+                        pass
+
+                # 3. Check if standalone challenge stage cleared (interstitial wall pages)
+                is_challenge_wall = await page.evaluate("""() => {
+                    return Boolean(
+                        document.querySelector('#challenge-stage') ||
+                        document.querySelector('#challenge-running') ||
+                        document.querySelector('.cf-turnstile')
+                    );
+                }""")
+                if not is_challenge_wall and not any('captcha' in f.url or 'turnstile' in f.url for f in page.frames):
+                    return True
 
                 await asyncio.sleep(0.5)
             except Exception:

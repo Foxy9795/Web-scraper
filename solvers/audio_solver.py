@@ -132,6 +132,14 @@ class AudioCaptchaSolver:
             await audio_btn.click()
             await asyncio.sleep(1.5)
 
+            # Check if Google blocked with DOS / automated queries header
+            dos_el = await challenge_frame.query_selector(".rc-doscaptcha-header, .rc-audiochallenge-error-message")
+            if dos_el:
+                dos_text = (await dos_el.inner_text()).strip()
+                if "try again later" in dos_text.lower() or "automated queries" in dos_text.lower():
+                    logger.warning(f"[AudioSolver] reCAPTCHA audio blocked by Google: '{dos_text}'")
+                    return False
+
             # 3. Locate audio download link or audio element
             audio_src_el = await challenge_frame.query_selector("#audio-source, .rc-audiochallenge-tdownload-link")
             if not audio_src_el:
@@ -167,9 +175,23 @@ class AudioCaptchaSolver:
                 verify_btn = await challenge_frame.query_selector("#recaptcha-verify-button")
                 if verify_btn:
                     await verify_btn.click()
-                    await page.wait_for_timeout(2000)
-                    logger.info("[AudioSolver] Submitted audio verification token!")
-                    return True
+                    logger.info("[AudioSolver] Submitted audio verification token. Verifying resolution...")
+                    for _ in range(8):
+                        await page.wait_for_timeout(500)
+                        if anchor_frame:
+                            cb = await anchor_frame.query_selector("#recaptcha-anchor, [role='checkbox']")
+                            if cb:
+                                val = await cb.get_attribute("aria-checked")
+                                if val == "true":
+                                    logger.info("[AudioSolver] reCAPTCHA successfully verified (aria-checked=true)!")
+                                    return True
+                        err_el = await challenge_frame.query_selector(".rc-audiochallenge-error-message, .rc-doscaptcha-header")
+                        if err_el:
+                            err_text = (await err_el.inner_text()).strip()
+                            if err_text:
+                                logger.warning(f"[AudioSolver] reCAPTCHA audio rejected: '{err_text}'")
+                                break
+                    return False
 
         except Exception as e:
             logger.debug(f"[AudioSolver] solve_playwright_recaptcha error: {e}")
@@ -270,9 +292,17 @@ class AudioCaptchaSolver:
                 submit_btn = await challenge_frame.query_selector("button.button-submit, button[type='submit'], .submit-button")
                 if submit_btn:
                     await submit_btn.click()
-                    await page.wait_for_timeout(2000)
-                    logger.info("[AudioSolver] Submitted hCaptcha audio response!")
-                    return True
+                    logger.info("[AudioSolver] Submitted hCaptcha audio response. Verifying...")
+                    for _ in range(8):
+                        await page.wait_for_timeout(500)
+                        if h_frame:
+                            cb = await h_frame.query_selector("#checkbox, [role='checkbox']")
+                            if cb:
+                                val = await cb.get_attribute("aria-checked")
+                                if val == "true":
+                                    logger.info("[AudioSolver] hCaptcha successfully verified (aria-checked=true)!")
+                                    return True
+                    return False
         except Exception as e:
             logger.debug(f"[AudioSolver] solve_playwright_hcaptcha_audio error: {e}")
 

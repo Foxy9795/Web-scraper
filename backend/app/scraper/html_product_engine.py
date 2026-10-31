@@ -242,8 +242,10 @@ def vote_original_price(price: Optional[float], current: Optional[float], candid
 
 
 def _merge_fields(winner: ScrapedData, pool: List[ScrapedData]) -> ScrapedData:
+    from app.scraper.trust import PAGE_DOM
     merged = ScrapedData(
         title=winner.title,
+        price_source=winner.price_source or PAGE_DOM,
         price=winner.price,
         original_price=winner.original_price,
         currency=winner.currency or "USD",

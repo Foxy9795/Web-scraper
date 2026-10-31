@@ -50,7 +50,7 @@ export const TallCard: React.FC<{
           </div>
 
           {/* Historic Low Tag */}
-          <span className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-[#0A0B0E]/90 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-300 ring-1 ring-white/10">
+          <span className="absolute right-3 top-3 z-10 flex items-center gap-1 rounded-full bg-[#0A0B0E]/90 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-300 ring-1 ring-white/10">
             <Sparkles className="h-3 w-3" />
             <span>Historic Low</span>
           </span>

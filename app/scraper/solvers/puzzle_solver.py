@@ -11,7 +11,7 @@ import math
 import random
 import asyncio
 import logging
-from typing import Optional
+from typing import Optional, Any
 import io
 
 try:
@@ -68,15 +68,25 @@ def compute_puzzle_offset(background_bytes: bytes, piece_bytes: Optional[bytes] 
         return 150
 
 
-async def humanized_drag_and_drop(page, handle_selector: str, target_offset_x: int) -> bool:
+async def humanized_drag_and_drop(page, handle_or_selector: Any, target_offset_x: int) -> bool:
     """
     Simulates human drag physics with acceleration, deceleration, subtle vertical wobble,
     and slight overshoot/correction (inspired by Botright & SeleniumBase).
+    Supports either a CSS selector string or an existing Playwright ElementHandle (e.g. inside an iframe).
     """
     try:
-        handle = await page.query_selector(handle_selector)
+        if isinstance(handle_or_selector, str):
+            handle = await page.query_selector(handle_or_selector)
+        else:
+            handle = handle_or_selector
         if not handle:
             return False
+
+        try:
+            await handle.hover()
+            await asyncio.sleep(random.uniform(0.1, 0.2))
+        except Exception:
+            pass
 
         box = await handle.bounding_box()
         if not box:

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
@@ -15,6 +15,7 @@ import {
   Layers,
   Heart,
   Sparkles,
+  Globe,
 } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 
@@ -29,10 +30,23 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
 }) => {
   const pathname = usePathname();
   const { themeConfig, animationStyle, playClickSound } = useSettings();
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - lastY.current) < 12) return;
+      setHidden(y > lastY.current && y > 120);      // down: out of the way; up (or at the top): back
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const links = [
     { href: "/", label: "Catalog", icon: Search },
     { href: "/new-arrivals", label: "New", icon: Sparkles },
+    { href: "/search", label: "Search", icon: Globe },
     { href: "/settings", label: "Settings", icon: Sliders },
   ];
 
@@ -49,7 +63,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
       : { duration: 0.05 };
 
   return (
-    <div className="md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none flex items-center justify-center">
+    <div className={`md:hidden fixed bottom-4 inset-x-0 z-40 px-4 pointer-events-none flex items-center justify-center transition-transform duration-200 ${hidden ? "translate-y-28" : "translate-y-0"}`}>
       <div className="pointer-events-auto apple-glass rounded-full px-3 py-2 shadow-2xl border border-white/15 flex items-center justify-between gap-1 max-w-sm w-full">
         {/* Navigation links */}
         {links.map((link) => {
@@ -61,7 +75,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
               key={link.href}
               href={link.href}
               onClick={() => playClickSound()}
-              className={`relative flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[10px] font-medium transition-colors select-none ${
+              className={`relative flex flex-col items-center justify-center px-3 py-1.5 rounded-full text-[11px] font-medium transition-colors select-none ${
                 isActive ? "text-white font-bold" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -88,7 +102,7 @@ export const MobileFloatingDock: React.FC<MobileFloatingDockProps> = ({
             onOpenSearch();
           }}
           title="Open Spotlight Search (Cmd+K)"
-          className="flex flex-col items-center justify-center p-2 rounded-full text-zinc-400 hover:text-white transition-colors"
+          className="hidden"
         >
           <Command className="w-4 h-4 text-zinc-300" />
         </button>

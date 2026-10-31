@@ -14,7 +14,13 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
   let lookups = 0;
   const nodes = {};
   const body = { children: [], appendChild(el) { this.children.push(el); if (el.id) nodes[el.id] = el; for (const c of el.children || []) if (c.id) nodes[c.id] = c; } };
-  const mk = (tag) => ({ tag, style: {}, children: [], id: "", innerHTML: "", innerText: "", appendChild(el) { this.children.push(el); if (el.id) nodes[el.id] = el; }, remove() { delete nodes[this.id]; }, addEventListener() {}, listeners: {} });
+  const mk = (tag) => ({
+    tag, style: {}, children: [], id: "", innerHTML: "", innerText: "", attrs: {}, listeners: {},
+    appendChild(el) { this.children.push(el); if (el.id) nodes[el.id] = el; },
+    remove() { if (this.id && nodes[this.id] === this) delete nodes[this.id]; },
+    addEventListener(evt, fn) { this.listeners[evt] = fn; },
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+  });
   const document = {
     title: "Test page",
     documentElement: { outerHTML: "<html><body>rendered page</body></html>" },
@@ -59,7 +65,12 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
       },
     },
   };
-  const window = { location: { href: `https://${hostname}${pathname}?utm_source=x`, hostname, origin: `https://${hostname}`, pathname, hash } };
+  // window.setTimeout is recorded, not run: the read note's 12-second hide is checked by firing it on purpose (see the note tests)
+  const timers = [];
+  const window = {
+    location: { href: `https://${hostname}${pathname}?utm_source=x`, hostname, origin: `https://${hostname}`, pathname, hash },
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); },
+  };
   const sandbox = { window, document, chrome, console, setTimeout: (fn) => fn(), Number, String, Date, Intl, Math, encodeURIComponent, isFinite: Number.isFinite, Promise, JSON, Object };
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox);
@@ -67,7 +78,7 @@ function makeEnv({ hostname = "www.bestbuy.com", pathname = "/product/x", quickP
     const root = nodes["pricehound-overlay-root"];
     return root && root.children[0] ? root.children[0].innerHTML : "";
   };
-  return { sent, storage, overlayHtml, nodes };
+  return { sent, storage, overlayHtml, nodes, timers };
 }
 
 const tick = () => new Promise((r) => setImmediate(r));
@@ -267,4 +278,46 @@ test("Open store: a request stored by the dashboard bridge is honoured once, and
   const expired = makeEnv({ quickPrice: fresh, storage: { ph_open_requests: { 41: Date.now() - 1 } } });
   await tick(); await tick(); await tick();
   assert.strictEqual(expired.sent.filter((m) => m.path.endsWith("/ingest")).length, 0);
+});
+
+// ── the read note (shown after the owner asked for a page to be read) ─────────────────────────────────────────────
+const OWNER_ASKED = () => ({ ...TRACKED_INR, listing_id: 41, needs_browser_refresh: false });
+const noteOf = (env) => env.nodes["pricehound-read-notice"];
+
+test("the read note has a labelled close button (24 px or more) and hides itself after 12 seconds", async () => {
+  const env = makeEnv({ quickPrice: OWNER_ASKED(), hash: "#pricehound=41", productMarkup: true });
+  await tick(); await tick(); await tick();
+  const note = noteOf(env);
+  assert.ok(note, "the note is shown");
+  assert.ok(note.children[0].textContent.includes("price read"), note.children[0].textContent);
+  const close = env.nodes["ph-notice-close"];
+  assert.ok(close, "close button is in the note");
+  assert.strictEqual(close.attrs["aria-label"], "Close note");
+  assert.ok(parseInt(close.style.minWidth, 10) >= 24 && parseInt(close.style.minHeight, 10) >= 24, JSON.stringify(close.style));
+  // the note is drawn again for each message ("reading..." then "price read"); the newest one is the one on screen, so its timer is the one to fire
+  const hide = env.timers.filter((t) => t.ms === 12000).pop();
+  assert.ok(hide, "a 12-second hide is scheduled");
+  hide.fn();   // the timer fires
+  assert.strictEqual(noteOf(env), undefined, "the note is gone after 12 seconds");
+});
+
+test("the close button removes the note and keeps it hidden on that store for 7 days; other stores still get it", async () => {
+  const storage = {};
+  const env = makeEnv({ quickPrice: OWNER_ASKED(), hash: "#pricehound=41", productMarkup: true, storage });
+  await tick(); await tick(); await tick();
+  assert.ok(noteOf(env));
+  env.nodes["ph-notice-close"].listeners.click();
+  assert.strictEqual(noteOf(env), undefined, "removed by the cross");
+  const until = storage.ph_notice_hidden["www.bestbuy.com"];
+  assert.ok(until > Date.now() + 6 * 24 * 3600 * 1000 && until < Date.now() + 8 * 24 * 3600 * 1000, String(until));
+  assert.ok(!storage.ph_card_hidden, "the corner card's own dismissal is not touched");
+
+  const again = makeEnv({ quickPrice: OWNER_ASKED(), hash: "#pricehound=41", productMarkup: true, storage });
+  await tick(); await tick(); await tick();
+  assert.strictEqual(noteOf(again), undefined, "a later read on the same store shows no note");
+  assert.ok(again.sent.filter((m) => m.path.endsWith("/ingest")).length === 1, "the read itself still happens");
+
+  const other = makeEnv({ hostname: "www.target.com", quickPrice: { ...OWNER_ASKED(), dashboard_url: undefined }, hash: "#pricehound=41", productMarkup: true, storage });
+  await tick(); await tick(); await tick();
+  assert.ok(noteOf(other), "another store still shows the note");
 });

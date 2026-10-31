@@ -130,7 +130,7 @@ export default function StoresPage() {
               <Globe2 className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-zinc-400">Audited Stores</p>
+              <p className="text-[11px] font-mono text-zinc-400">Stores on the list</p>
               <p className="text-lg font-bold text-white font-mono">{summary?.total ?? stores.length}</p>
             </div>
           </div>
@@ -222,7 +222,7 @@ export default function StoresPage() {
                       </a>
                     </div>
 
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-mono font-bold border whitespace-nowrap ${
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold border whitespace-nowrap ${
                       store.last_test_success === true
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
                         : store.last_test_success === false

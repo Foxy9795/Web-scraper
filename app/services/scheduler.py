@@ -18,6 +18,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.services.currency import convert_currency
+from app.services import unconfirmed_verifier
 from app.scraper import offer_details
 from app.scraper.provenance import witness_to_json
 from typing import Optional, Dict, Any
@@ -31,14 +32,74 @@ def _as_utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+from app.services import variant_pin
+from app.services.price_readings import record_price_reading
+
 logger = logging.getLogger(__name__)
 
 _scheduler: Optional[AsyncIOScheduler] = None
-MIN_INTERVAL_SECONDS = 120           # 2-minute safety floor
+MIN_INTERVAL_SECONDS = 7200          # automatic checks never run more often than every 2 hours (a store should not see us hourly)
 DEFAULT_INTERVAL_SECONDS = 21600     # 6-Hour default (6 * 3600)
 GLOBAL_CATALOG_JOB_ID = "global_catalog_scrape_job"
+ALLOWED_INTERVAL_HOURS = (2, 6, 12, 24)
 
 _global_interval = DEFAULT_INTERVAL_SECONDS
+_auto_enabled = True                 # False = "manual only": no automatic scraping, the Refresh buttons still work
+
+
+def _settings_file() -> str:
+    from app.core.config import settings as app_settings
+    return app_settings.data_file("scheduler_settings.json")
+
+
+def load_scheduler_settings() -> Dict[str, Any]:
+    """{"mode": "auto"|"manual", "interval_hours": 2|6|12|24} from disk (defaults: auto, 6)."""
+    import json
+    import os
+    out: Dict[str, Any] = {"mode": "auto", "interval_hours": DEFAULT_INTERVAL_SECONDS // 3600}
+    try:
+        path = _settings_file()
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            if saved.get("mode") in ("auto", "manual"):
+                out["mode"] = saved["mode"]
+            hours = saved.get("interval_hours")
+            if isinstance(hours, (int, float)) and hours >= MIN_INTERVAL_SECONDS / 3600:
+                out["interval_hours"] = hours
+    except Exception:  # noqa: BLE001
+        logger.debug("scheduler: settings file unreadable, using defaults", exc_info=True)
+    return out
+
+
+def save_scheduler_settings(mode: str, interval_hours: float) -> None:
+    import json
+    try:
+        with open(_settings_file(), "w", encoding="utf-8") as f:
+            json.dump({"mode": mode, "interval_hours": interval_hours}, f)
+    except Exception:  # noqa: BLE001
+        logger.warning("scheduler: could not save settings", exc_info=True)
+
+
+def set_auto_scrape(mode: str, interval_hours: Optional[float] = None, persist: bool = True) -> Dict[str, Any]:
+    """'manual' stops automatic scraping; 'auto' needs an interval of at least 2 hours. Raises ValueError below the floor."""
+    global _auto_enabled
+    if mode not in ("auto", "manual"):
+        raise ValueError("mode must be 'auto' or 'manual'")
+    hours = interval_hours if interval_hours is not None else _global_interval / 3600
+    if mode == "auto" and hours * 3600 < MIN_INTERVAL_SECONDS:
+        raise ValueError(f"Automatic checks cannot run more often than every {MIN_INTERVAL_SECONDS // 3600} hours")
+    _auto_enabled = mode == "auto"
+    if mode == "auto":
+        set_global_interval(int(hours * 3600))
+    if persist:
+        save_scheduler_settings(mode, hours if mode == "auto" else _global_interval / 3600)
+    return get_scheduler_status()
+
+
+def effective_interval_floor() -> int:
+    """Shortest gap between two automatic checks of one listing: the 2-hour floor, or the chosen interval when that is longer."""
+    return max(MIN_INTERVAL_SECONDS, _global_interval)
 
 
 def _job_id(product_id: int) -> str:
@@ -139,7 +200,7 @@ async def check_single_product(product_id: int):
                 # target and consecutive failures decide when THIS listing is due again.
                 if listing.last_scraped_at:
                     now_utc = datetime.now(timezone.utc)
-                    required_interval = await _required_interval_for(session, listing, product.id, now_utc)
+                    required_interval = max(await _required_interval_for(session, listing, product.id, now_utc), effective_interval_floor())
                     elapsed_seconds = (now_utc - _as_utc(listing.last_scraped_at)).total_seconds()
                     if elapsed_seconds < required_interval:
                         logger.debug(f"[Scheduler] Skipping {listing.url} - not due ({int(elapsed_seconds)}s since last scrape, adaptive interval {required_interval}s)")
@@ -157,11 +218,20 @@ async def check_single_product(product_id: int):
                 fresh_token = FORCE_FRESH.set(True)                         # a scheduled check must see the live page, not the dedupe cache
                 LAST_FAILURE_REASON.set("")
                 try:
+                    from app.scraper.cascade import ScraperCascade
                     scrape_res = await scraper_cascade.scrape(listing.url)
                 finally:
                     FORCE_FRESH.reset(fresh_token)
                     SELECTOR_HINT.reset(hint_token)
                 duration_ms = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
+
+                archive_page_html = ""
+                try:      # additive archive hook: the page this reading came from (task-local), kept only if the reading is accepted below
+                    from app.services import archive_hooks
+                    if archive_hooks.enabled():
+                        archive_page_html = archive_hooks.current_scrape_page(scrape_res[0] if isinstance(scrape_res, tuple) else None)
+                except Exception:
+                    logger.debug("archive page capture failed", exc_info=True)
 
                 scrape_data = None
                 layer_used = "cascade"
@@ -189,7 +259,14 @@ async def check_single_product(product_id: int):
 
                 # Identity check: a redirect, a search fallback or a re-used URL can hand back a *different* product.
                 # Never let that overwrite this listing's price.
-                if scrape_data and scrape_data.title and product.title:
+                # An Amazon page that was read from its own DOM at the tracked ASIN is proven by the address, not by words: the Dutch / Portuguese
+                # page title shares few words with the English tracked title (amazon.nl, amazon.com.br readings were thrown away for that reason).
+                import re as _re
+                _asin = _re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", listing.url or "", _re.I)
+                id_proven = bool(_asin and "amazon." in (listing.url or "").lower()
+                                 and getattr(scrape_data, "price_source", None) in ("PAGE_DOM", "PAGE_STRUCTURED")
+                                 and (scrape_data.price or 0) > 0)
+                if scrape_data and scrape_data.title and product.title and not id_proven:
                     from app.scraper.dedup import calculate_token_similarity
                     if calculate_token_similarity(product.title, scrape_data.title) < 0.15:
                         logger.warning(
@@ -207,6 +284,12 @@ async def check_single_product(product_id: int):
                     scrape_data = None
                     layer_used = "CONDITION_MISMATCH"
 
+                # A refresh never downgrades a reading taken from the store's own page: a search-card or third-party-reader price for the same listing is not a new
+                # reading of it, so the stored (verified) price is kept and the attempt is recorded as failed.
+                if scrape_data and listing.price_source in ("PAGE_DOM", "PAGE_STRUCTURED", "OFFICIAL_API") and getattr(scrape_data, "price_source", None) in ("SEARCH_CARD", "THIRD_PARTY_READER"):
+                    logger.info(f"[Scheduler] Listing {listing.id}: the refresh only reached an unverified source ({scrape_data.price_source}); the stored page-read price is kept.")
+                    scrape_data = None
+                    layer_used = "UNVERIFIED_SOURCE_ONLY"
                 # If scrape failed entirely (no data, or in-stock but price extraction failed)
                 if not scrape_data or (scrape_data.in_stock and (not scrape_data.price or scrape_data.price <= 0)):
                     failure_category = LAST_FAILURE_REASON.get() or "PRICE_EXTRACTION_FAILED"   # why the cascade gave up: decides how soon to retry
@@ -237,6 +320,30 @@ async def check_single_product(product_id: int):
                 new_price = float(scrape_data.price) if scrape_data.price and scrape_data.price > 0 else old_price
                 mrp = float(scrape_data.original_price) if scrape_data.original_price else None
                 discount_pct = round(((mrp - new_price) / mrp * 100), 1) if mrp and new_price and mrp > new_price else None
+
+                # The listing stays on the variant (colour / capacity / size) it was tracked with: a page that now shows another one is held (no price,
+                # no history row, no alert), one that no longer states it is kept but labelled "variant unconfirmed". A listing tracked before pins
+                # existed is pinned from its own URL only (never guessed from titles). Same rule as rescrape.py / product_ingestion.py.
+                variant_state, variant_why = "confirmed", ""
+                if scrape_data.price and scrape_data.price > 0:
+                    pin = variant_pin.read_pin(listing.variants_json)
+                    if pin is None:
+                        legacy = variant_pin.identity(None, listing.url)
+                        if legacy["params"] or legacy["asin"]:
+                            listing.variants_json = variant_pin.with_pin(listing.variants_json, None, listing.url)
+                            pin = variant_pin.read_pin(listing.variants_json)
+                    variant_state, variant_why = variant_pin.verdict(pin, scrape_data.title, getattr(scrape_data, "resolved_url", None) or listing.url)
+                    if variant_state == "mismatch":
+                        logger.warning(f"[Scheduler Variant] Listing {listing.id}: {variant_why}; reading held, tracked variant's price kept.")
+                        listing.variants_json = variant_pin.set_status(listing.variants_json, "mismatch", variant_why)
+                        listing.scrape_error = f"Variant changed: {variant_why}. The price of the tracked variant is kept."
+                        session.add(ScrapeAttempt(
+                            store_id=listing.store_id, store_product_id=listing.id, url=listing.url, success=False, layer_used=layer_used,
+                            error_message=listing.scrape_error, error_category="VARIANT_MISMATCH", duration_ms=duration_ms,
+                            attempted_at=datetime.now(timezone.utc),
+                        ))
+                        await session.commit()
+                        continue
 
                 # Price sanity gate: an implausible jump is held back until a second, consistent reading
                 # confirms it, so a parsing slip never overwrites the price, triggers alerts, or becomes the
@@ -322,6 +429,11 @@ async def check_single_product(product_id: int):
                 listing.price_corroboration = getattr(scrape_data, "price_corroboration", None)
                 listing.price_witness = witness_to_json(getattr(scrape_data, "price_witness", None))
                 offer_details.copy_to_listing(listing, scrape_data)
+                # where the page was rendered for, and whether it said it cannot be delivered there (a priced reading with no such notice clears an older one)
+                listing.ships_to_location = getattr(scrape_data, "ships_to_location", None)
+                listing.location_used = getattr(scrape_data, "location_used", None) or listing.location_used
+                # a confirmed reading clears an earlier mismatch label; an unconfirmed one carries its reason (no-op when the listing has no pin)
+                listing.variants_json = variant_pin.set_status(listing.variants_json, variant_state, variant_why if variant_state == "unconfirmed" else "")
                 listing.scrape_error = None
                 listing.scrape_success_count = (listing.scrape_success_count or 0) + 1
                 if scrape_data.winning_selector:
@@ -348,33 +460,20 @@ async def check_single_product(product_id: int):
 
                 # Record PriceHistory ONLY when valid numeric price was extracted
                 if new_price and new_price > 0 and scrape_data.price and scrape_data.price > 0:
-                    stmt_ph = (
-                        select(PriceHistory)
-                        .where(PriceHistory.store_product_id == listing.id)
-                        .order_by(PriceHistory.recorded_at.desc())
-                        .limit(1)
+                    await record_price_reading(
+                        session, listing.id, new_price, listing.currency or "USD",
+                        data_source=item_data_source, scrape_layer=layer_used,
+                        stock_changed=(old_in_stock != new_in_stock),
                     )
-                    last_ph = (await session.execute(stmt_ph)).scalar_one_or_none()
-
-                    should_record = False
-                    if not last_ph:
-                        should_record = True
-                    elif abs((new_price or 0) - (last_ph.price or 0)) > 0.001:
-                        should_record = True
-                    elif (datetime.now(timezone.utc) - _as_utc(last_ph.recorded_at)).total_seconds() >= 86400:
-                        should_record = True
-
-                    if should_record:
-                        history_entry = PriceHistory(
-                            store_product_id=listing.id,
-                            price=new_price,
-                            currency=listing.currency or "USD",
-                            data_source=item_data_source,
-                            scrape_layer=layer_used,
-                            recorded_at=datetime.now(timezone.utc)
-                        )
-                        session.add(history_entry)
-
+                    try:      # additive archive hooks: raw page + the images this store showed (queued, never raise)
+                        from app.services import archive_hooks
+                        _dom = listing.store.domain if listing.store else None
+                        archive_hooks.note_page(product.id, listing.url, archive_page_html, layer=layer_used, kind="scrape", domain=_dom,
+                                                observed_at=listing.last_scraped_at.isoformat() if listing.last_scraped_at else None)
+                        archive_hooks.note_images(product.id, getattr(scrape_data, "image_candidates", None) or ([scrape_data.image_url] if getattr(scrape_data, "image_url", None) else []),
+                                                  store=_dom, source="scheduler")
+                    except Exception:
+                        logger.debug("archive hooks failed", exc_info=True)
 
                 logger.info(f"[Scheduler] Listing #{listing.id} updated -> Price: {new_price}, MRP: {mrp}, Discount: {discount_pct}%")
 
@@ -417,7 +516,8 @@ async def check_single_product(product_id: int):
                     norm_new_price = convert_currency(new_price, list_curr, alert_curr)
 
                     hit_target = bool(alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price)
-                    hit_drop_pct = bool(old_price and old_price > new_price and (((old_price - new_price) / old_price * 100.0) >= min_drop_pct))
+                    from app.services.alert_rules import drop_threshold, hits_drop
+                    hit_drop_pct = hits_drop(old_price, new_price, drop_threshold(getattr(alert, "alert_type", None), getattr(alert, "threshold_value", None), min_drop_pct))
                     is_restock_alert = bool(not old_in_stock and new_in_stock and new_price and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
 
                     if hit_target or hit_drop_pct or is_restock_alert:
@@ -480,7 +580,7 @@ async def check_single_product(product_id: int):
                                         product_title=product.title,
                                         old_price=old_price or new_price,
                                         new_price=new_price,
-                                        target_price=alert.target_price,
+                                        target_price=alert.target_price or new_price,   # a percent-drop alert has no target price
                                         product_url=listing.url,
                                         currency=listing.currency or "USD"
                                     )
@@ -495,19 +595,20 @@ async def check_single_product(product_id: int):
                 ]
                 norm_targets = [t for t in norm_targets if t is not None]   # a target with no exchange rate to the listing's currency is left out
                 lowest_target = min(norm_targets, default=None)
-                await asyncio.to_thread(
-                    trigger_price_alert,
-                    product_title=product.title,
-                    current_price=new_price,
-                    target_price=lowest_target,
-                    old_price=old_price,
-                    mrp=mrp,
-                    discount_pct=discount_pct,
-                    currency_code=listing.currency or "USD",
-                    store_name=store_name,
-                    product_url=listing.url,
-                    image_url=product.image_url or ""
-                )
+                if user_alerts:   # the desktop toast / global hook is only for products someone set an alert on (the per-user path above sends the real alerts)
+                    await asyncio.to_thread(
+                        trigger_price_alert,
+                        product_title=product.title,
+                        current_price=new_price,
+                        target_price=lowest_target,
+                        old_price=old_price,
+                        mrp=mrp,
+                        discount_pct=discount_pct,
+                        currency_code=listing.currency or "USD",
+                        store_name=store_name,
+                        product_url=listing.url,
+                        image_url=product.image_url or ""
+                    )
 
             # Check cross-store arbitrage across refreshed listings
             if len(refreshed_listings) >= 2:
@@ -524,6 +625,40 @@ async def check_single_product(product_id: int):
     except Exception as e:
         logger.error(f"[Scheduler] Error executing background check for product #{product_id}: {e}")
 
+
+
+async def scheduled_catalog_scrape():
+    """The recurring job: does nothing in manual mode (trigger-all calls scrape_all_active_catalog directly)."""
+    if not _auto_enabled:
+        return
+    await scrape_all_active_catalog()
+
+
+async def dispatch_due_digests():
+    """Sends each daily/weekly digest once its oldest queued alert is a day/week old (the queue was filled but never emptied before)."""
+    try:
+        from sqlalchemy import func, select
+        from app.core.database import AsyncSessionLocal
+        from app.models.digest import PendingDigestNotification
+        from app.models.user import User
+        from app.services.digest import dispatch_user_digest
+
+        limits = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
+        now = datetime.now(timezone.utc)
+        async with AsyncSessionLocal() as session:
+            rows = (await session.execute(
+                select(PendingDigestNotification.user_id, func.min(PendingDigestNotification.created_at)).group_by(PendingDigestNotification.user_id)
+            )).all()
+            for user_id, oldest in rows:
+                user = (await session.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+                if not user or not oldest:
+                    continue
+                # a user switched back to "instant" has nothing left to wait for
+                limit = limits.get(getattr(user, "digest_frequency", "instant") or "instant", timedelta(0))
+                if now - _as_utc(oldest) >= limit:
+                    await dispatch_user_digest(session, user)
+    except Exception as e:  # noqa: BLE001
+        logger.error(f"[Scheduler] Digest dispatcher error: {e}")
 
 
 async def scrape_all_active_catalog():
@@ -552,7 +687,7 @@ async def scrape_all_active_catalog():
 
 
 DISPATCH_JOB_ID = "due_listing_dispatcher"
-DISPATCH_INTERVAL_SECONDS = 900   # look for due listings every 15 minutes (the tier-A cadence is 1 h)
+DISPATCH_INTERVAL_SECONDS = 900   # look for due listings every 15 minutes (a listing is never due sooner than the 2 h floor)
 DISPATCH_CONCURRENCY = 2          # products checked at once; per-domain pacing is enforced by polite_scraper.rate_limiter
 
 
@@ -562,12 +697,14 @@ async def dispatch_due_listings():
     interval, and runs `check_single_product` for them with bounded concurrency (which applies the exact per-listing cadence).
     This is what makes the 1-hour tier-A cadence real; the 6-hour global job alone could never run hourly.
     """
+    if not _auto_enabled:
+        return
     try:
         from sqlalchemy import or_, select
         from app.core.database import AsyncSessionLocal
         from app.models.store_product import StoreProduct
 
-        cutoff = datetime.now(timezone.utc) - timedelta(seconds=900)
+        cutoff = datetime.now(timezone.utc) - timedelta(seconds=effective_interval_floor())
         async with AsyncSessionLocal() as session:
             ids = (await session.execute(
                 select(StoreProduct.product_id)
@@ -602,7 +739,7 @@ def set_global_interval(seconds: int):
         except Exception as e:
             logger.warning(f"[Scheduler] Could not reschedule job directly ({e}), re-adding job")
             _scheduler.add_job(
-                scrape_all_active_catalog,
+                scheduled_catalog_scrape,
                 trigger="interval",
                 seconds=_global_interval,
                 id=GLOBAL_CATALOG_JOB_ID,
@@ -640,7 +777,11 @@ def remove_product_job(product_id: int):
 
 def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
     """Initialize and start the APScheduler instance with 6-hour recurring catalog task."""
-    global _scheduler, _global_interval
+    global _scheduler, _global_interval, _auto_enabled
+    if global_interval == DEFAULT_INTERVAL_SECONDS:        # an explicit argument wins over the saved choice
+        saved = load_scheduler_settings()
+        global_interval = int(saved["interval_hours"] * 3600)
+        _auto_enabled = saved["mode"] == "auto"
     _global_interval = max(MIN_INTERVAL_SECONDS, global_interval)
 
     if _scheduler is None:
@@ -650,11 +791,21 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
         _scheduler.start()
         # Add the 6-hour recurring catalog scrape job
         _scheduler.add_job(
-            scrape_all_active_catalog,
+            scheduled_catalog_scrape,
             trigger="interval",
             seconds=_global_interval,
             id=GLOBAL_CATALOG_JOB_ID,
             replace_existing=True
+        )
+        _scheduler.add_job(
+            dispatch_due_digests,
+            trigger="interval",
+            hours=1,
+            id="digest_dispatcher",
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            next_run_time=datetime.now(timezone.utc) + timedelta(minutes=5),
         )
         _scheduler.add_job(
             dispatch_due_listings,
@@ -665,6 +816,7 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
             max_instances=1,
             coalesce=True,
         )
+        _scheduler.add_job(unconfirmed_verifier.tick, trigger="interval", seconds=unconfirmed_verifier.INTERVAL_SECONDS, id=unconfirmed_verifier.JOB_ID, replace_existing=True, max_instances=1, coalesce=True)
         from app.services.arrivals_sweep import sweep_tick
         _scheduler.add_job(
             sweep_tick,
@@ -676,6 +828,22 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
             coalesce=True,
             next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30),
         )
+        from app.core.config import settings as _settings
+        if _settings.ENABLE_ARCHIVE_BACKUP:
+            from app.services.archive_backup import scheduled_backup
+            _scheduler.add_job(
+                scheduled_backup,
+                trigger="interval",
+                hours=max(1, int(_settings.ARCHIVE_BACKUP_INTERVAL_HOURS)),
+                id="archive_backup",
+                replace_existing=True,
+                max_instances=1,
+                coalesce=True,
+                next_run_time=datetime.now(timezone.utc) + timedelta(minutes=15),
+            )
+        from app.services.db_backup import scheduled_db_backup
+        _scheduler.add_job(scheduled_db_backup, trigger="interval", hours=24, id="db_backup", replace_existing=True, max_instances=1, coalesce=True,
+                           next_run_time=datetime.now(timezone.utc) + timedelta(minutes=20))      # a consistent copy of the database every day (7 kept)
         from app.services.currency import load_saved_exchange_rates, refresh_exchange_rates
         load_saved_exchange_rates()
         _scheduler.add_job(
@@ -708,5 +876,8 @@ def get_scheduler_status() -> Dict[str, Any]:
         "active_jobs_count": jobs_count,
         "global_interval_seconds": _global_interval,
         "global_interval_hours": round(_global_interval / 3600, 2),
-        "default_schedule": "Every 6 Hours" if _global_interval == 21600 else f"Every {_global_interval/3600:.1f} Hours",
+        "default_schedule": "Manual only" if not _auto_enabled else ("Every 6 Hours" if _global_interval == 21600 else f"Every {_global_interval/3600:.1f} Hours"),
+        "mode": "auto" if _auto_enabled else "manual",
+        "min_interval_hours": MIN_INTERVAL_SECONDS // 3600,
+        "allowed_interval_hours": list(ALLOWED_INTERVAL_HOURS),
     }

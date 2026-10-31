@@ -111,6 +111,15 @@ CURRENCY_SYMBOLS: Dict[str, str] = {
     "PKR": "Rs",
     "BDT": "৳",
     "NGN": "₦",
+    "CZK": "Kč",
+    "HUF": "Ft",
+    "RON": "lei",
+    "KWD": "KD ",
+    "QAR": "QR ",
+    "ARS": "AR$",
+    "CLP": "CLP ",
+    "COP": "COP ",
+    "UAH": "₴",
 }
 
 

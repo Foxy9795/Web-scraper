@@ -18,6 +18,7 @@ import random
 from datetime import datetime, timedelta, timezone
 
 from app.services.currency import convert_currency
+from app.services import unconfirmed_verifier
 from app.scraper import offer_details
 from app.scraper.provenance import witness_to_json
 from typing import Optional, Dict, Any
@@ -258,7 +259,14 @@ async def check_single_product(product_id: int):
 
                 # Identity check: a redirect, a search fallback or a re-used URL can hand back a *different* product.
                 # Never let that overwrite this listing's price.
-                if scrape_data and scrape_data.title and product.title:
+                # An Amazon page that was read from its own DOM at the tracked ASIN is proven by the address, not by words: the Dutch / Portuguese
+                # page title shares few words with the English tracked title (amazon.nl, amazon.com.br readings were thrown away for that reason).
+                import re as _re
+                _asin = _re.search(r"/(?:dp|gp/product)/([A-Z0-9]{10})", listing.url or "", _re.I)
+                id_proven = bool(_asin and "amazon." in (listing.url or "").lower()
+                                 and getattr(scrape_data, "price_source", None) in ("PAGE_DOM", "PAGE_STRUCTURED")
+                                 and (scrape_data.price or 0) > 0)
+                if scrape_data and scrape_data.title and product.title and not id_proven:
                     from app.scraper.dedup import calculate_token_similarity
                     if calculate_token_similarity(product.title, scrape_data.title) < 0.15:
                         logger.warning(
@@ -508,7 +516,8 @@ async def check_single_product(product_id: int):
                     norm_new_price = convert_currency(new_price, list_curr, alert_curr)
 
                     hit_target = bool(alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price)
-                    hit_drop_pct = bool(old_price and old_price > new_price and (((old_price - new_price) / old_price * 100.0) >= min_drop_pct))
+                    from app.services.alert_rules import drop_threshold, hits_drop
+                    hit_drop_pct = hits_drop(old_price, new_price, drop_threshold(getattr(alert, "alert_type", None), getattr(alert, "threshold_value", None), min_drop_pct))
                     is_restock_alert = bool(not old_in_stock and new_in_stock and new_price and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
 
                     if hit_target or hit_drop_pct or is_restock_alert:
@@ -571,7 +580,7 @@ async def check_single_product(product_id: int):
                                         product_title=product.title,
                                         old_price=old_price or new_price,
                                         new_price=new_price,
-                                        target_price=alert.target_price,
+                                        target_price=alert.target_price or new_price,   # a percent-drop alert has no target price
                                         product_url=listing.url,
                                         currency=listing.currency or "USD"
                                     )
@@ -586,19 +595,20 @@ async def check_single_product(product_id: int):
                 ]
                 norm_targets = [t for t in norm_targets if t is not None]   # a target with no exchange rate to the listing's currency is left out
                 lowest_target = min(norm_targets, default=None)
-                await asyncio.to_thread(
-                    trigger_price_alert,
-                    product_title=product.title,
-                    current_price=new_price,
-                    target_price=lowest_target,
-                    old_price=old_price,
-                    mrp=mrp,
-                    discount_pct=discount_pct,
-                    currency_code=listing.currency or "USD",
-                    store_name=store_name,
-                    product_url=listing.url,
-                    image_url=product.image_url or ""
-                )
+                if user_alerts:   # the desktop toast / global hook is only for products someone set an alert on (the per-user path above sends the real alerts)
+                    await asyncio.to_thread(
+                        trigger_price_alert,
+                        product_title=product.title,
+                        current_price=new_price,
+                        target_price=lowest_target,
+                        old_price=old_price,
+                        mrp=mrp,
+                        discount_pct=discount_pct,
+                        currency_code=listing.currency or "USD",
+                        store_name=store_name,
+                        product_url=listing.url,
+                        image_url=product.image_url or ""
+                    )
 
             # Check cross-store arbitrage across refreshed listings
             if len(refreshed_listings) >= 2:
@@ -806,6 +816,7 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
             max_instances=1,
             coalesce=True,
         )
+        _scheduler.add_job(unconfirmed_verifier.tick, trigger="interval", seconds=unconfirmed_verifier.INTERVAL_SECONDS, id=unconfirmed_verifier.JOB_ID, replace_existing=True, max_instances=1, coalesce=True)
         from app.services.arrivals_sweep import sweep_tick
         _scheduler.add_job(
             sweep_tick,
@@ -830,6 +841,9 @@ def start_scheduler(global_interval: int = DEFAULT_INTERVAL_SECONDS):
                 coalesce=True,
                 next_run_time=datetime.now(timezone.utc) + timedelta(minutes=15),
             )
+        from app.services.db_backup import scheduled_db_backup
+        _scheduler.add_job(scheduled_db_backup, trigger="interval", hours=24, id="db_backup", replace_existing=True, max_instances=1, coalesce=True,
+                           next_run_time=datetime.now(timezone.utc) + timedelta(minutes=20))      # a consistent copy of the database every day (7 kept)
         from app.services.currency import load_saved_exchange_rates, refresh_exchange_rates
         load_saved_exchange_rates()
         _scheduler.add_job(

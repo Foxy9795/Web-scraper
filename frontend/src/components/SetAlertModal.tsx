@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { api } from "../lib/api";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 import { Bell, X, Check, Mail, Send, Globe, Percent, Sparkles, Box, Target } from "lucide-react";
 
 interface SetAlertModalProps {
@@ -12,9 +13,11 @@ interface SetAlertModalProps {
   currentPrice?: number;
   currentBestPrice?: number;
   currency?: string;
+  /** open on this trigger instead of the target price */
+  initialMode?: AlertMode;
 }
 
-type AlertMode = "TARGET_PRICE" | "PERCENT_BELOW_TARGET" | "PERCENTILE_RANGE" | "ALL_TIME_LOW";
+export type AlertMode = "TARGET_PRICE" | "PERCENT_BELOW_TARGET" | "PERCENTILE_RANGE" | "ALL_TIME_LOW" | "PERCENT_DROP";
 
 export const SetAlertModal: React.FC<SetAlertModalProps> = ({
   isOpen,
@@ -24,12 +27,14 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
   currentPrice,
   currentBestPrice,
   currency = "USD",
+  initialMode = "TARGET_PRICE",
 }) => {
   const effectivePrice = currentPrice !== undefined ? currentPrice : (currentBestPrice || 0);
-  const [alertMode, setAlertMode] = useState<AlertMode>("TARGET_PRICE");
+  const [alertMode, setAlertMode] = useState<AlertMode>(initialMode);
   const [targetPrice, setTargetPrice] = useState<string>(
     effectivePrice ? (effectivePrice * 0.9).toFixed(2) : ""
   );
+  const [percentDrop, setPercentDrop] = useState<string>("5");
   const [percentBelow, setPercentBelow] = useState<string>("10");
   const [percentileRange, setPercentileRange] = useState<string>("10");
   const [notifyOnRestock, setNotifyOnRestock] = useState<boolean>(true);
@@ -69,14 +74,20 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
     }
   }, [isOpen]);
 
+  const dialogRef = React.useRef<HTMLDivElement | null>(null);
+  useFocusTrap(dialogRef, isOpen);
+
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const priceNum = parseFloat(targetPrice) || (effectivePrice > 0 ? effectivePrice : 0);
+    // a percent-drop alert has no target price (0 = none); the others keep the old fallback to the current price
+    const priceNum = alertMode === "PERCENT_DROP" ? 0 : parseFloat(targetPrice) || (effectivePrice > 0 ? effectivePrice : 0);
 
     let thresholdVal: number | undefined = undefined;
-    if (alertMode === "PERCENT_BELOW_TARGET") {
+    if (alertMode === "PERCENT_DROP") {
+      thresholdVal = Math.min(90, Math.max(1, parseFloat(percentDrop) || 10));
+    } else if (alertMode === "PERCENT_BELOW_TARGET") {
       thresholdVal = parseFloat(percentBelow);
     } else if (alertMode === "PERCENTILE_RANGE") {
       thresholdVal = parseFloat(percentileRange);
@@ -109,10 +120,12 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby="alert-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in duration-200"
     >
       <div className="bg-zinc-950 border border-zinc-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-5">
         {/* Modal Header */}
@@ -122,8 +135,8 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
               <Bell className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="alert-modal-title" className="font-extrabold text-white text-base sm:text-lg">Smart Price Radar Alert</h3>
-              <p className="text-[11px] text-zinc-400">Autonomous price drop, percentile & restock triggers.</p>
+              <h3 id="alert-modal-title" className="font-extrabold text-white text-base sm:text-lg">Price alert</h3>
+              <p className="text-[11px] text-zinc-400">Be told when the price falls or the product is back in stock.</p>
             </div>
           </div>
           <button
@@ -146,7 +159,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
 
         {success ? (
           <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center gap-3 text-emerald-400 text-sm font-bold animate-in zoom-in-95">
-            <Check className="w-5 h-5" /> Smart Alert successfully created! Monitoring active.
+            <Check className="w-5 h-5" /> Alert saved. You will be told when it triggers.
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -158,6 +171,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {[
+                  { id: "PERCENT_DROP", label: "Any drop", icon: Percent, desc: "When the price falls by X% or more" },
                   { id: "TARGET_PRICE", label: "Target Price", icon: Target, desc: `When price drops below ${currencySymbol}X` },
                   { id: "PERCENT_BELOW_TARGET", label: "% Below Target", icon: Percent, desc: "e.g. 15% below target" },
                   { id: "PERCENTILE_RANGE", label: "Bottom 10% Range", icon: Sparkles, desc: "Lowest 10% of 90-day prices" },
@@ -169,6 +183,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                     <button
                       type="button"
                       key={m.id}
+                      aria-pressed={isSel}
                       onClick={() => setAlertMode(m.id as AlertMode)}
                       className={`p-2.5 rounded-xl border text-left transition ${
                         isSel
@@ -180,7 +195,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                         <Icon className={`w-3.5 h-3.5 ${isSel ? "text-emerald-400" : "text-zinc-500"}`} />
                         <span>{m.label}</span>
                       </div>
-                      <p className="text-[10px] text-zinc-500 mt-0.5">{m.desc}</p>
+                      <p className="text-[11px] text-zinc-500 mt-0.5">{m.desc}</p>
                     </button>
                   );
                 })}
@@ -205,6 +220,26 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                     required
                   />
                 </div>
+              </div>
+            )}
+
+            {alertMode === "PERCENT_DROP" && (
+              <div>
+                <label htmlFor="drop-pct" className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Tell me when the price falls by at least (%)
+                </label>
+                <input
+                  id="drop-pct"
+                  type="number"
+                  step="1"
+                  min="1"
+                  max="90"
+                  value={percentDrop}
+                  onChange={(e) => setPercentDrop(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-zinc-800 text-emerald-400 font-bold text-sm"
+                  required
+                />
+                <p className="text-[11px] text-zinc-500 mt-1">Compared with the price the store showed at the check before. Notices are spaced by the cooldown set in Settings.</p>
               </div>
             )}
 
@@ -302,6 +337,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                     <button
                       type="button"
                       key={ch.id}
+                      aria-pressed={channel === ch.id}
                       onClick={() => setChannel(ch.id)}
                       className={`p-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                         channel === ch.id
@@ -336,7 +372,7 @@ export const SetAlertModal: React.FC<SetAlertModalProps> = ({
                 disabled={loading}
                 className="flex-1 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-black font-bold text-xs rounded-xl transition shadow-lg shadow-emerald-500/10 disabled:opacity-50"
               >
-                {loading ? "Creating..." : "Save Smart Alert"}
+                {loading ? "Saving..." : "Save alert"}
               </button>
             </div>
           </form>

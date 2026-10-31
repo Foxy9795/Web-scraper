@@ -72,7 +72,7 @@ function Picker({ label, products, value, onPick, exclude }: { label: string; pr
 function AltValues({ alt }: { alt?: { value: string; source?: string | null }[] }) {
   if (!alt || alt.length === 0) return null;
   return (
-    <span className="block text-[10px] text-zinc-500 leading-snug">
+    <span className="block text-[11px] text-zinc-500 leading-snug">
       {alt.slice(0, 3).map((x, i) => (
         <span key={`${x.source ?? ""}-${i}`} className="block truncate" title={`${x.value}${x.source ? ` (${x.source})` : ""}`}>
           {x.source ? `${x.source}: ` : "other store: "}
@@ -133,7 +133,7 @@ export function ProductVsProductCompare() {
   return (
     <div>
       <p className="text-sm text-zinc-400 max-w-2xl mb-6">
-        Pick two different products. Every specification either one states, as already stored from the pages of the stores that sell it, is lined up with differences first. Values are compared as numbers with units (0.8 kg equals 800 g). A figure that only the product title or record states says so under it. A row a product does not state shows a dash.
+        Pick two different products. Every specification either one states, as already stored from the pages of the stores that sell it, is lined up with differences first. Values are compared as numbers with units (0.8 kg equals 800 g). If a figure comes only from the product&apos;s title, that is written under it. A row a product does not state shows a dash.
       </p>
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 flex flex-wrap items-end gap-4">
         <Picker label="First product" products={products} value={a} onPick={setA} exclude={b?.id} />
@@ -213,12 +213,12 @@ export function ProductVsProductCompare() {
                     <td className="px-5 py-2.5 text-zinc-300">{r.name}</td>
                     <td className="px-3 py-2.5 text-white">
                       {r.a ?? <span className="text-zinc-600">—</span>}
-                      {r.a !== null && r.a_source?.startsWith("the ") && <span className="block text-[10px] text-zinc-500">from {r.a_source}</span>}
+                      {r.a !== null && r.a_source?.startsWith("the ") && <span className="block text-[11px] text-zinc-500">from {r.a_source}</span>}
                       <AltValues alt={r.a_alt} />
                     </td>
                     <td className="px-3 py-2.5 text-white">
                       {r.b ?? <span className="text-zinc-600">—</span>}
-                      {r.b !== null && r.b_source?.startsWith("the ") && <span className="block text-[10px] text-zinc-500">from {r.b_source}</span>}
+                      {r.b !== null && r.b_source?.startsWith("the ") && <span className="block text-[11px] text-zinc-500">from {r.b_source}</span>}
                       <AltValues alt={r.b_alt} />
                     </td>
                   </tr>

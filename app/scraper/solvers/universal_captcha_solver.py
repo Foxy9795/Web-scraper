@@ -286,6 +286,20 @@ class UniversalCaptchaSolver:
                     sitekey=sitekey
                 )
 
+        # 10B. Security Interstitial / MyraCloud / Verification Links
+        if any(sig in html_lower for sig in [
+            "myracloud", "myra security", "ungewöhnlichen datenverkehr", "nicht von einem roboter",
+            "security check", "checking your browser", "verify you are human", "confirm you are human"
+        ]):
+            is_huge_pdp = len(html) > 100000 and any(k in html.lower() for k in ['schema.org/product', '"@type":"product"', '"@type": "product"'])
+            if not is_huge_pdp:
+                return ChallengeInspectionResult(
+                    challenge_type=ChallengeType.UNKNOWN,
+                    confidence=0.89,
+                    selectors_matched=["interstitial_security_challenge"],
+                    is_blocking=True
+                )
+
         # 11. Generic Alphanumeric Image CAPTCHA
         if any(k in html.lower() for k in ["captcha.jpg", "captcha.png", "captcha.php", "id=\"captcha\"", "class=\"captcha\""]) or re.search(r'<img[^>]+src=["\'][^"\']*captcha[^"\']*["\']', html, re.I):
             return ChallengeInspectionResult(
@@ -780,6 +794,37 @@ class UniversalCaptchaSolver:
                     success=True,
                     challenge_type=c_type.value,
                     method_used="perimeterx_press_hold",
+                    duration_seconds=duration
+                )
+
+        # 4B. AWS WAF Challenge -> Audio STT or Interactive verification
+        if c_type == ChallengeType.AWSWAF:
+            try:
+                for frame in page.frames:
+                    audio_btn = await frame.query_selector("button[aria-label*='audio' i], .aws-waf-captcha-audio, #audio-button")
+                    if audio_btn and await audio_btn.is_visible():
+                        logger.info("[UniversalCaptchaSolver] Found AWS WAF audio challenge. Attempting audio solve...")
+                        solved = await self.audio.solve_playwright_recaptcha(page, timeout_seconds=timeout_seconds)
+                        if solved:
+                            duration = round(time.time() - t0, 3)
+                            self.stats["solves_succeeded"] += 1
+                            return SolveResult(
+                                success=True,
+                                challenge_type=c_type.value,
+                                method_used="awswaf_audio_speech",
+                                duration_seconds=duration
+                            )
+            except Exception as e:
+                logger.debug(f"[UniversalCaptchaSolver] AWS WAF audio attempt error: {e}")
+
+            interactive_res = await self.interactive.solve_interactive_challenge(page, timeout_seconds=min(12.0, timeout_seconds))
+            if interactive_res.success:
+                duration = round(time.time() - t0, 3)
+                self.stats["solves_succeeded"] += 1
+                return SolveResult(
+                    success=True,
+                    challenge_type=c_type.value,
+                    method_used=f"awswaf_{interactive_res.method}",
                     duration_seconds=duration
                 )
 

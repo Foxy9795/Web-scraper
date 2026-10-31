@@ -272,7 +272,9 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
     if source == SEARCH_SNIPPET:
         return None, TrustVerdict(False, "search-engine snippet prices are never accepted")
 
-    gated_only = bool(getattr(data, "is_member_only", False)) or (not getattr(data, "in_stock", True) and not data.price)
+    # A page that only says it cannot be delivered to the location it was rendered for (ships_to_location False) is kept as a location fact, with no price.
+    gated_only = (bool(getattr(data, "is_member_only", False)) or (not getattr(data, "in_stock", True) and not data.price)
+                  or (getattr(data, "ships_to_location", None) is False and not data.price))
     if is_homepage_url(url):
         return None, TrustVerdict(False, "URL is a store/locale homepage, not a product page")
     if is_listing_url(url):

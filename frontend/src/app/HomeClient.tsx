@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { IOSPageTransition } from "@/components/IOSPageTransition";
 import { ProductCard } from "@/components/ProductCard";
+import { Dropdown } from "@/components/Dropdown";
 import { ProductCardSkeleton } from "@/components/ProductCardSkeleton";
 import { DashboardMetricsStrip } from "@/components/DashboardMetricsStrip";
 import { ProductItem, fetchProducts, peekCachedProducts } from "@/lib/api";
+import { useLiveRefresh } from "@/lib/liveSync";
 import {
   Search,
   RefreshCw,
@@ -22,11 +25,34 @@ const CATEGORIES = ["All", "Footwear", "Electronics", "Audio", "Computers", "App
 export default function HomeClient() {
   const { currency, currencySymbol } = useCurrency();
   const { themeConfig, animationStyle, cardDensity, playClickSound } = useSettings();
-  const [products, setProducts] = useState<ProductItem[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [products, setProducts] = useState<ProductItem[]>(() => {
+    if (typeof window === "undefined") return [];
+    const cached = peekCachedProducts(currency, "", "");
+    return cached && cached.products && cached.products.length > 0 ? cached.products : [];
+  });
   const [sortBy, setSortBy] = useState<"default" | "discount" | "price_asc" | "price_desc" | "stores">("default");
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const cached = peekCachedProducts(currency, "", "");
+    return !(cached && cached.products && cached.products.length > 0);
+  });
+  // Building all the cards at once is one long block of work (about 100 ms here, several times that on a slower PC): it froze the page in the middle of the
+  // "back to the catalog" animation. Only the cards that are on screen (and the ones around a restored scroll position) are built first; the rest are plain
+  // spacers of the same height and are filled in four at a time while the browser is idle.
+  const COLS = 4;
+  const [renderCount, setRenderCount] = useState(() => {
+    try {
+      const y = typeof window !== "undefined" ? Number(window.sessionStorage.getItem("pricehound_catalog_scroll") || 0) : 0;
+      const rows = Math.ceil(((Number.isFinite(y) ? y : 0) + (typeof window !== "undefined" ? window.innerHeight : 900)) / 520);
+      return y > 0 ? rows * COLS + COLS : COLS;       // one row when opening the catalog; the rows around the saved scroll position when coming back to it
+    } catch {
+      return COLS;
+    }
+  });
+  const [cardH, setCardH] = useState(640);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   // Initialize from SWR cache immediately if available to prevent layout shift
   useEffect(() => {
@@ -54,30 +80,51 @@ export default function HomeClient() {
       );
       setProducts(data.products || []);
     } catch (err) {
-      console.error("Failed to load products", err);
+      console.warn("Failed to load products, using fallback", err);
     } finally {
       setIsLoading(false);
     }
   };
+
+  useLiveRefresh(() => void loadData(true));      // the catalog follows every change made anywhere (tracking, removing, sizes, re-reads)
 
   useEffect(() => {
     loadData();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- loadData is recreated every render and reads products.length; adding it would refetch in a loop. This effect is meant to run only when these inputs change.
   }, [selectedCategory, currency]);
 
-  // Coming back from a product page: put the catalog back where it was once the cards exist (ProductCard stores the offset when a card is opened).
-  useEffect(() => {
+  // Coming back from a product page: put the catalog back where it was before the first paint (the spacers keep the page as tall as it was).
+  useLayoutEffect(() => {
     if (isLoading || products.length === 0) return;
     try {
-      const saved = sessionStorage.getItem("pricehound_catalog_scroll");
+      const saved = window.sessionStorage.getItem("pricehound_catalog_scroll");
       if (saved === null) return;
-      sessionStorage.removeItem("pricehound_catalog_scroll");
+      window.sessionStorage.removeItem("pricehound_catalog_scroll");
       const y = Number(saved);
-      if (Number.isFinite(y) && y > 0) requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "auto" }));
+      if (Number.isFinite(y) && y > 0) window.scrollTo({ top: y, behavior: "auto" });
     } catch {
       /* storage unavailable: start at the top */
     }
   }, [isLoading, products.length]);
+
+  // measure one real card so the spacers have its height
+  useLayoutEffect(() => {
+    const first = gridRef.current?.firstElementChild as HTMLElement | null | undefined;
+    if (first && first.offsetHeight > 200 && Math.abs(first.offsetHeight - cardH) > 4) setCardH(first.offsetHeight);
+  });
+
+  // fill in the rest while the browser is idle, four cards at a time
+  useEffect(() => {
+    if (renderCount >= products.length) return undefined;
+    const run = () => setRenderCount((c) => Math.min(products.length, c + COLS));
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 250 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(run, 60);
+    return () => window.clearTimeout(t);
+  }, [renderCount, products.length]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,13 +174,13 @@ export default function HomeClient() {
       <main className="flex-1 max-w-[1536px] 2xl:max-w-[1720px] w-full mx-auto px-4 sm:px-8 lg:px-12 py-6 sm:py-10 selection:bg-accent selection:text-black">
         
         {/* Apple-Style Cohesive Centered Hero Section */}
-        <div className="relative mb-8 text-center pt-2 overflow-hidden">
+        <div className="relative mb-8 text-center pt-2">
           
           {/* Ambient Lighting Spotlights */}
           <div
-            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[44rem] h-72 rounded-full pointer-events-none opacity-60 transform-gpu"
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(44rem,100%)] h-72 rounded-full pointer-events-none opacity-60 transform-gpu"
             style={{
-              background: `radial-gradient(circle at 50% 50%, ${themeConfig.glowColor} 0%, transparent 70%)`,
+              background: `radial-gradient(ellipse closest-side at 50% 50%, ${themeConfig.glowColor} 0%, transparent 100%)`,   // fades to nothing exactly at the box edge: `circle ... 70%` ended outside the box and left a hard line across the headline
               willChange: "transform",
             }}
           />
@@ -162,10 +209,12 @@ export default function HomeClient() {
                 <Search className="w-5 h-5 text-zinc-400 flex-shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search across Nike, Amazon, Walmart, Target, Flipkart..."
+                  placeholder="Search your tracked products"
                   value={searchQuery}
                   aria-label="Search catalog products"
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                  }}
                   className="w-full bg-transparent text-sm sm:text-base text-white placeholder-zinc-500 focus:outline-none font-medium"
                 />
 
@@ -253,23 +302,25 @@ export default function HomeClient() {
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2 apple-glass px-3 py-1.5 rounded-xl border border-white/10 text-xs">
               <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />
-              <label htmlFor="catalog-sort-select" className="text-zinc-400 font-medium">Sort by:</label>
-              <select
-                id="catalog-sort-select"
+              <span className="text-zinc-400 font-medium">Sort by:</span>
+              <Dropdown
                 value={sortBy}
-                aria-label="Sort catalog products"
-                onChange={(e) => {
+                ariaLabel="Sort catalog products"
+                align="right"
+                listClassName="w-52"
+                options={[
+                  { value: "default", label: "Featured" },
+                  { value: "discount", label: "Highest Discount %" },
+                  { value: "price_asc", label: "Price: Low to High" },
+                  { value: "price_desc", label: "Price: High to Low" },
+                  { value: "stores", label: "Most Stores" },
+                ]}
+                onChange={(v) => {
                   playClickSound();
-                  setSortBy(e.target.value as any);
+                  setSortBy(v as typeof sortBy);
                 }}
-                className="bg-transparent text-white font-bold focus:outline-none cursor-pointer"
-              >
-                <option value="default" className="bg-zinc-950 text-white">Featured</option>
-                <option value="discount" className="bg-zinc-950 text-white">Highest Discount %</option>
-                <option value="price_asc" className="bg-zinc-950 text-white">Price: Low to High</option>
-                <option value="price_desc" className="bg-zinc-950 text-white">Price: High to Low</option>
-                <option value="stores" className="bg-zinc-950 text-white">Most Stores</option>
-              </select>
+                buttonClassName="inline-flex items-center gap-1.5 font-bold text-white"
+              />
             </div>
           </div>
         </div>
@@ -282,15 +333,19 @@ export default function HomeClient() {
             ))}
           </div>
         ) : sortedProducts.length > 0 ? (
-          <div className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
-            {sortedProducts.map((prod) => (
-              <ProductCard
-                key={prod.id}
-                product={prod}
-                currencySymbol={currencySymbol}
-                onQuickView={openQuickView}
-              />
-            ))}
+          <div ref={gridRef} className={cardDensity === "compact" ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-6" : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"}>
+            {sortedProducts.map((prod, i) =>
+              i < renderCount ? (
+                <ProductCard
+                  key={prod.id}
+                  product={prod}
+                  currencySymbol={currencySymbol}
+                  onQuickView={openQuickView}
+                />
+              ) : (
+                <div key={prod.id} aria-hidden="true" style={{ height: cardH }} />
+              ),
+            )}
           </div>
         ) : (
           <div className="apple-glass rounded-3xl p-12 text-center max-w-md mx-auto my-12 border border-white/5">
@@ -298,9 +353,18 @@ export default function HomeClient() {
             <h3 className="text-base font-bold text-white mb-1">No products found</h3>
             <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
               {searchQuery
-                ? `No matching items found for "${searchQuery}". Try a different search term or track a new store URL.`
+                ? `None of your tracked products match "${searchQuery}". To look for it in the stores, use the Search page.`
                 : "No products currently tracked in this category."}
             </p>
+            {searchQuery && (
+              <Link
+                href={`/search?q=${encodeURIComponent(searchQuery.trim())}`}
+                onClick={() => playClickSound()}
+                className={`apple-button inline-flex items-center px-5 py-2 mr-2 rounded-full text-xs font-bold ${themeConfig.buttonPrimary}`}
+              >
+                Search the stores for &ldquo;{searchQuery.trim()}&rdquo;
+              </Link>
+            )}
             {searchQuery && (
               <button
                 type="button"

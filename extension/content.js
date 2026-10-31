@@ -54,19 +54,167 @@
     });
   }
 
+
+  // ---- Sizes. The price of a sized product (a sneaker, a shirt) belongs to the size selected on the page, so the page's size selector is read with every reading:
+  // `selected` is the option the page marks as chosen (never guessed: null when none or more than one is marked) and `options` is every size offered.
+  const SIZE_TEXT = /^(?:\d{1,2}(?:\.\d)?|\d{1,2}\s?(?:uk|us|eu|y|c|w|m)|xxs|xs|s|m|l|xl|xxl|xxxl|[2-6]xl|os|one size|small|medium|large)$/i;
+  const SOLD_OUT = /sold[-_ ]?out|unavailable|out[-_ ]of[-_ ]stock|disabled|inactive|na\b/i;
+  const CHOSEN = /(?:^|[-_ ])(selected|active|is-selected|checked|current|chosen)(?:$|[-_ ])/i;
+
+  function normSize(text) {
+    return String(text == null ? "" : text).replace(/\s+/g, " ").trim().toLowerCase().replace(/^(us|uk|eu|men'?s|women'?s)\s+/, "").slice(0, 16);
+  }
+
+  function optionState(el) {
+    const cls = String((el.getAttribute && el.getAttribute("class")) || el.className || "");
+    const attr = (n) => (el.getAttribute ? el.getAttribute(n) : null);
+    const input = el.querySelector ? el.querySelector("input[type=radio],input[type=checkbox]") : null;
+    const disabled = attr("disabled") !== null || attr("aria-disabled") === "true" || !!(input && input.disabled) || SOLD_OUT.test(cls);
+    const chosen = attr("aria-pressed") === "true" || attr("aria-checked") === "true" || attr("aria-selected") === "true" || attr("data-selected") === "true" || !!(input && input.checked) || CHOSEN.test(cls);
+    return { disabled, chosen };
+  }
+
+  // The size selector: the group of 3+ short, size-looking options that share a parent. Returns { options: [{label, available, el}], selected: label|null } or null.
+  function detectSizeSelector() {
+    try {
+      if (typeof document.querySelectorAll !== "function") return null;
+      const candidates = Array.from(document.querySelectorAll("button, [role=radio], [role=option], li, label, a"))
+        .filter((el) => SIZE_TEXT.test(String(el.textContent || "").replace(/\s+/g, " ").trim()));
+      const groups = new Map();
+      candidates.forEach((el) => {
+        const key = el.parentElement;
+        if (!key) return;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(el);
+      });
+      let best = null;
+      groups.forEach((els, parent) => {
+        if (els.length < 3) return;
+        let near = parent;
+        let text = "";
+        for (let i = 0; i < 4 && near; i += 1, near = near.parentElement) text += " " + String((near.getAttribute && near.getAttribute("aria-label")) || "") + " " + String(near.previousElementSibling ? near.previousElementSibling.textContent || "" : "");
+        const labelled = /size/i.test(text.slice(0, 400));
+        // a row of bare numbers is a size run only when the page calls it a size; "quantity" / "servings" / "count" rows (1 2 3 4 5 21) are not sizes
+        if (els.every((el) => /^\d{1,2}(?:\.\d)?$/.test(String(el.textContent || "").replace(/\s+/g, " ").trim())) && (!labelled || /quantit|qty|serving|count|pack/i.test(text.slice(0, 400)))) return;
+        const score = els.length + (labelled ? 100 : 0);
+        if (!best || score > best.score) best = { els, score, labelled };
+      });
+      if (!best || (!best.labelled && best.els.length < 4)) return null;
+      const options = best.els.slice(0, 60).map((el) => {
+        const st = optionState(el);
+        return { label: String(el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 16), available: !st.disabled, chosen: st.chosen, el };
+      });
+      let chosen = options.filter((o) => o.chosen);
+      if (chosen.length === 0 && typeof getComputedStyle === "function") {
+        // no attribute marks the choice: the one option drawn differently from all the others (a dark outline on one square) is the chosen one
+        const sig = (o) => { const cs = getComputedStyle(o.el); return [cs.borderTopColor, cs.backgroundColor, cs.color].join("|"); };
+        const sigs = options.map(sig);
+        const counts = {};
+        sigs.forEach((s) => { counts[s] = (counts[s] || 0) + 1; });
+        const odd = options.filter((o, i) => counts[sigs[i]] === 1);
+        if (odd.length === 1 && options.length >= 4) chosen = odd;
+      }
+      return { options, selected: chosen.length === 1 ? chosen[0].label : null };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  try { window.__phSize = { detectSizeSelector, normSize }; } catch (e) { /* not available */ }      // read by the offline tests
+
+  // ---- A category / search page with many products (Alternate's "iPhone 17 Pro" list): the card whose title is the tracked product is found by its words, and only
+  // a link on the SAME store is returned. Every significant word of the tracked title (model, capacity, colour) must appear in the card's text; no match = no link.
+  function bestCardLink(titleHint) {
+    try {
+      const joinUnits = (t) => t.replace(/(\d)\s+(gb|tb)\b/g, "$1$2");
+      const words = joinUnits(String(titleHint || "").toLowerCase()).replace(/[()\[\],]/g, " ").split(/\s+/).filter((w) => w.length > 1);
+      if (words.length < 2) return null;
+      // a card often leaves the brand out ("iPhone 17 Pro 256GB" for "Apple iPhone 17 Pro ..."): the first word of a longer title is not required
+      const required = words.length >= 4 ? words.slice(1) : words;
+      // a card that adds a model-tier word the tracked title does not have is another product ("Pro Max" / "Plus" / "Mini" for "Pro")
+      const tiers = ["max", "plus", "mini", "ultra", "lite", "fe", "pro", "air", "case", "cover", "protector", "glass", "charger", "cable", "adapter", "stand", "holder", "strap", "skin"].filter((t) => !words.includes(t));
+      let best = null;
+      document.querySelectorAll("a[href]").forEach((a) => {
+        let href;
+        try { href = new URL(a.getAttribute("href"), window.location.href); } catch (e) { return; }
+        if (href.hostname.replace(/^www\./, "") !== window.location.hostname.replace(/^www\./, "")) return;
+        if (href.pathname === window.location.pathname) return;
+        const card = a.closest("li, article, [class*=product], [class*=card], [class*=item]") || a;
+        const text = joinUnits(String(card.textContent || "").toLowerCase().replace(/\s+/g, " "));
+        if (text.length > 1200) return;
+        const tokens = new Set(text.replace(/[()\[\],.:;|/]/g, " ").split(" ").filter(Boolean));
+        if (tiers.some((t) => tokens.has(t))) return;
+        const hits = required.filter((w) => tokens.has(w)).length;      // whole words: "pro" is not "pro max" unless the tracked title says so (the server checks the product again)
+        if (hits === required.length && (!best || text.length < best.len)) best = { href: href.href, len: text.length };
+      });
+      return best ? best.href : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Amazon "See All Buying Options" (no featured offer): the button is clicked once, as a shopper would, and the offers panel is read. Only NEW offers are used server-side.
+  async function readBuyingOptions() {
+    try {
+      const btn = document.querySelector("#buybox-see-all-buying-choices a") || document.querySelector("#buybox-see-all-buying-choices input") || document.querySelector("#buybox-see-all-buying-choices-announce") || document.querySelector("#buybox-see-all-buying-choices");
+      if (!btn || document.querySelector("#corePrice_feature_div .a-offscreen, #corePriceDisplay_desktop_feature_div .a-offscreen, #priceblock_ourprice")) return null;
+      if (typeof btn.click === "function") btn.click();
+      for (let i = 0; i < 10 && !document.querySelector("#aod-offer, #aod-pinned-offer"); i += 1) await sleep(500);
+      const offers = [];
+      document.querySelectorAll("#aod-pinned-offer, #aod-offer").forEach((el) => {
+        const price = el.querySelector(".a-price .a-offscreen");
+        if (!price) return;
+        const seller = el.querySelector("#aod-offer-soldBy a, [id*=soldBy] a, #aod-offer-soldBy .a-size-small");
+        const cond = String((el.querySelector("#aod-offer-heading, [id*=heading]") || {}).textContent || "").toLowerCase();
+        offers.push({ seller: seller ? seller.textContent.trim().slice(0, 80) : null, price_text: price.textContent.trim().slice(0, 40), condition: /used|renewed|refurb|open box|warehouse/.test(cond) ? "used" : /\bnew\b/.test(cond) ? "new" : "unknown" });
+      });
+      return offers.slice(0, 12);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // The page, ready to send: when this listing is tracked at a size and the page shows another one, the pinned size is chosen with one ordinary click (what a
+  // shopper does), the page gets a moment to update its price, and only then is it read. The "See All Buying Options" button is the only other thing clicked.
+  async function pagePayload(extra, request) {
+    if (request && request.titleHint && !looksLikeProductPage()) {
+      const follow = bestCardLink(request.titleHint);
+      if (follow) return { url: window.location.href, title: document.title, html: "follow", follow_url: follow };
+    }
+    // Clicks (the pinned size, See All Buying Options) happen only on a read the owner or the queue asked for (a request from the popup / queue, or an owner read of one listing); passive page captures never click.
+    const mayClick = !!(request || (extra && extra.listing_id));
+    let sizes = detectSizeSelector();
+    try {
+      if (mayClick && sizes && sizes.options.length) {
+        const resp = await backendRequest("/api/v1/extension/quick-price", { query: { url: window.location.href } });
+        const pinned = resp && resp.ok && resp.data ? resp.data.pinned_size : null;
+        if (pinned && normSize(sizes.selected) !== normSize(pinned)) {
+          const target = sizes.options.find((o) => o.available && normSize(o.label) === normSize(pinned));
+          if (target && typeof target.el.click === "function") {
+            target.el.click();
+            await sleep(900);
+            sizes = detectSizeSelector() || sizes;
+          }
+        }
+      }
+    } catch (e) {
+      // no pinned size known: the page is read as it is
+    }
+    const offers = mayClick ? await readBuyingOptions() : null;
+    const body = Object.assign({ url: window.location.href, title: document.title, html: document.documentElement.outerHTML }, extra || {});
+    if (offers && offers.length) body.other_offers = offers;
+    if (sizes && sizes.options.length) {
+      body.selected_options = { size: sizes.selected };
+      body.size_options = sizes.options.map((o) => ({ label: o.label, available: o.available }));
+    }
+    return body;
+  }
+
   // Listen for popup messages
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === "getPageData") {
-      try {
-        const pageData = {
-          url: window.location.href,
-          title: document.title,
-          html: document.documentElement.outerHTML
-        };
-        sendResponse(pageData);
-      } catch (e) {
-        sendResponse({ error: e.message });
-      }
+      pagePayload(request.listingId ? { listing_id: Number(request.listingId) } : null, request).then((pageData) => sendResponse(pageData)).catch((e) => sendResponse({ error: e.message }));
     }
     return true;
   });
@@ -75,7 +223,18 @@
 
   // Look the page up. A tracked page the server cannot refresh itself (or that went stale) is refreshed from what THIS browser is showing,
   // and (opt-in) an untracked product page is added. The small note below is separate: it is off unless the popup switch is on.
-  checkAndInjectOverlay(currentUrl);
+  // Reached through a category page's matching card (the owner asked for that listing to be read): read this product page for that listing.
+  const followMatch = /(?:^#|&)pricehound-follow=(\d{1,12})(?:&|$)/.exec(String((window.location && window.location.hash) || ""));
+  if (followMatch) {
+    const wanted = Number(followMatch[1]);
+    chrome.storage.local.get(["ph_follow_requests"], (r) => {
+      const map = (r && r.ph_follow_requests) || {};
+      const ok = (Number(map[wanted]) || 0) > Date.now();
+      Object.keys(map).forEach((k) => { if ((Number(map[k]) || 0) <= Date.now()) delete map[k]; });      // expired permissions are dropped
+      if (ok) { delete map[wanted]; chrome.storage.local.set({ ph_follow_requests: map }); readBecauseOwnerAsked(wanted, null); }
+      else checkAndInjectOverlay(currentUrl);      // no permission stored: an ordinary page visit
+    });
+  } else checkAndInjectOverlay(currentUrl);
   checkAndAttemptCaptchaSolve();
 
   // In-Browser Assistive Solver for Turnstile and CAPTCHA challenges
@@ -124,7 +283,7 @@
       // The dashboard's "Open store" asked for this page to be read (fragment #pricehound=<listing id> and/or a request the dashboard bridge stored).
       // It is honoured only for a page that IS a tracked listing with exactly that id (asked of the local backend): a page cannot make the extension read anything else.
       if (resp.data.is_tracked && resp.data.listing_id && await ownerRequested(Number(resp.data.listing_id))) {
-        readBecauseOwnerAsked(Number(resp.data.listing_id));
+        readBecauseOwnerAsked(Number(resp.data.listing_id), resp.data.product_title);
         return;
       }
       // A tracked page the server cannot refresh itself (or that went stale) is refreshed from what THIS browser is showing, at most every 30 minutes.
@@ -162,48 +321,122 @@
     });
   }
 
+  // The read note closes with its own cross (hidden on this store for 7 days, like the corner card) and hides itself after 12 seconds.
+  const NOTICE_HIDE_MS = 7 * 24 * 3600 * 1000;
+  const NOTICE_AUTOHIDE_MS = 12000;
+
   function showReadNotice(text) {
     try {
-      let root = document.getElementById("pricehound-read-notice");
-      if (!root) {
-        root = document.createElement("div");
-        root.id = "pricehound-read-notice";
-        root.style.position = "fixed";
-        root.style.bottom = "16px";
-        root.style.left = "16px";
-        root.style.zIndex = "2147483647";
-        root.style.background = "rgba(15, 23, 42, 0.95)";
-        root.style.color = "#ffffff";
-        root.style.padding = "8px 12px";
-        root.style.borderRadius = "10px";
-        root.style.fontSize = "12px";
-        root.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
-        document.body.appendChild(root);
-      }
-      root.textContent = text;   // text only: never markup
+      chrome.storage.local.get(["ph_notice_hidden"], (r) => {
+        const until = r && r.ph_notice_hidden && r.ph_notice_hidden[window.location.hostname];
+        if (until && Number(until) > Date.now()) return;   // closed on this store in the last 7 days
+        drawReadNotice(text);
+      });
+    } catch (e) {
+      drawReadNotice(text);   // storage unavailable: the note still shows for this read
+    }
+  }
+
+  function drawReadNotice(text) {
+    try {
+      const old = document.getElementById("pricehound-read-notice");
+      if (old) old.remove();
+      const root = document.createElement("div");
+      root.id = "pricehound-read-notice";
+      root.style.position = "fixed";
+      root.style.bottom = "16px";
+      root.style.left = "16px";
+      root.style.zIndex = "2147483647";
+      root.style.background = "rgba(15, 23, 42, 0.95)";
+      root.style.color = "#ffffff";
+      root.style.padding = "8px 12px";
+      root.style.borderRadius = "10px";
+      root.style.fontSize = "12px";
+      root.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      root.style.display = "flex";
+      root.style.alignItems = "center";
+      root.style.gap = "8px";
+
+      const label = document.createElement("span");
+      label.textContent = text;   // text only: never markup
+
+      const close = document.createElement("button");
+      close.id = "ph-notice-close";
+      close.type = "button";
+      close.textContent = "×";
+      close.title = "Close note";
+      close.setAttribute("aria-label", "Close note");
+      close.style.background = "none";
+      close.style.border = "none";
+      close.style.color = "#cbd5e1";
+      close.style.cursor = "pointer";
+      close.style.minWidth = "24px";   // hit area of at least 24 px
+      close.style.minHeight = "24px";
+      close.style.padding = "0";
+      close.style.fontSize = "16px";
+      close.style.lineHeight = "1";
+      close.addEventListener("click", () => {
+        rememberNoticeHidden();
+        root.remove();
+      });
+
+      root.appendChild(label);
+      root.appendChild(close);
+      document.body.appendChild(root);
+      window.setTimeout(() => root.remove(), NOTICE_AUTOHIDE_MS);
     } catch (e) {
       // no notice
     }
   }
 
+  function rememberNoticeHidden() {
+    try {
+      chrome.storage.local.get(["ph_notice_hidden"], (r) => {
+        const hidden = (r && r.ph_notice_hidden) || {};
+        hidden[window.location.hostname] = Date.now() + NOTICE_HIDE_MS;
+        chrome.storage.local.set({ ph_notice_hidden: hidden });
+      });
+    } catch (e) {
+      // storage unavailable: it just closes for now
+    }
+  }
+
   // An ordinary read of the page this browser is showing (nothing is clicked, solved or hidden); a store showing a check stays for the person to handle.
-  async function readBecauseOwnerAsked(listingId) {
+  async function readBecauseOwnerAsked(listingId, titleHint) {
     showReadNotice("PriceHound: reading this page...");
     try {
-      if (window.history && window.history.replaceState && fragmentListingId()) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (window.history && window.history.replaceState && (fragmentListingId() || /pricehound-follow=/.test(window.location.hash))) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     } catch (e) {
       // keep the address as it is
+    }
+    // A list of many products (the tracked address was a category page): open the card that is this product, then read ITS page for this listing.
+    if (titleHint && !looksLikeProductPage()) {
+      const follow = bestCardLink(titleHint);
+      if (follow) {
+        showReadNotice("PriceHound: this page lists many products; opening the one that matches.");
+        try {
+          const store = await new Promise((resolve) => chrome.storage.local.get(["ph_follow_requests"], (r) => resolve((r && r.ph_follow_requests) || {})));
+          store[Number(listingId)] = Date.now() + 10 * 60 * 1000;      // one-time permission for exactly this listing: a link alone cannot start a read
+          await new Promise((resolve) => chrome.storage.local.set({ ph_follow_requests: store }, resolve));
+        } catch (e) {
+          return;
+        }
+        window.location.assign(follow + "#pricehound-follow=" + Number(listingId));
+        return;
+      }
     }
     await waitForPriceSignal(8000);
     try {
       const resp = await backendRequest("/api/v1/extension/ingest", {
         method: "POST",
-        body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
+        body: await pagePayload({ listing_id: Number(listingId) })
       });
-      if (ingestSucceeded(resp)) showReadNotice("PriceHound: price read. The dashboard row updates by itself.");
+      if (ingestSucceeded(resp)) showReadNotice(resp.data && resp.data.reason === "not_purchasable" ? "PriceHound: read. The store says it is out of stock; the row now says so." : "PriceHound: price read. The dashboard row updates by itself.");
       else {
         const why = resp && resp.data && resp.data.reason;
         showReadNotice(why === "variant_changed" ? "PriceHound: this page shows another variant than the tracked one; the stored price was kept."
+          : why === "not_product_page" ? "PriceHound: this is not a single product page, or the matching card's page could not be proven to be the tracked product (title, capacity or colour differ). Nothing was stored."
+          : why === "no_featured_offer" ? "PriceHound: the store shows no featured offer and no buying-options price could be read."
           : "PriceHound: no price could be read here. If the store shows a check, handle it yourself, then reload.");
       }
     } catch (e) {
@@ -300,7 +533,7 @@
         try {
           const resp = await backendRequest("/api/v1/extension/ingest", {
             method: "POST",
-            body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
+            body: await pagePayload()
           });
           if (ingestSucceeded(resp)) stampSeen("ph_auto_at", urlKey);
         } catch (e) {
@@ -318,12 +551,12 @@
     try {
       chrome.storage.local.get([key], async (result) => {
         const seen = (result && result[key]) || {};
-        if (Date.now() - (seen[urlKey] || 0) < 30 * 60 * 1000) return;   // counted from the last SUCCESS
+        if (Date.now() - (seen[urlKey] || 0) < 10 * 60 * 1000) return;   // counted from the last SUCCESS: a tracked page you open is read at most once per 10 minutes
         await waitForPriceSignal();   // send whatever is there after ~5 s; the server decides
         try {
           const resp = await backendRequest("/api/v1/extension/ingest", {
             method: "POST",
-            body: { url: window.location.href, title: document.title, html: document.documentElement.outerHTML }
+            body: await pagePayload()
           });
           if (ingestSucceeded(resp)) stampSeen(key, urlKey);
         } catch (e) {

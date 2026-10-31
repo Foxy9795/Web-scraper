@@ -2,29 +2,30 @@
 
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Radar } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 
 interface ScrapeProgressProps {
-  /** Latest real step reported by the server. Each distinct label is added to the list when it arrives. */
+  /** Latest real step reported by the server. Each distinct label is added to the timeline when it arrives. */
   stage: string;
   /** True once the product has been read and saved. */
   finished?: boolean;
 }
 
+type Step = { label: string; at: number };
+
 /**
- * Live view of one scrape. Every row is a step the server really reported (nothing is pre-filled), so the list is
- * as long as the work that actually ran. The bar is a moving shimmer, not a percentage, because the number of
- * steps is not known in advance.
+ * Live view of one scrape: a timeline of the steps the server really reported (nothing is pre-filled), each with the second it started at.
+ * There is no percentage because the number of steps is not known in advance.
  */
 export const ScrapeProgress: React.FC<ScrapeProgressProps> = ({ stage, finished = false }) => {
-  const [steps, setSteps] = useState<string[]>([]);
-  const [seconds, setSeconds] = useState(0);
   const [startedAt] = useState(() => Date.now());
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
     if (!stage) return;
-    setSteps((prev) => (prev[prev.length - 1] === stage ? prev : [...prev, stage]));
-  }, [stage]);
+    setSteps((prev) => (prev[prev.length - 1]?.label === stage ? prev : [...prev, { label: stage, at: Math.floor((Date.now() - startedAt) / 1000) }]));
+  }, [stage, startedAt]);
 
   useEffect(() => {
     if (finished) return;
@@ -33,58 +34,50 @@ export const ScrapeProgress: React.FC<ScrapeProgressProps> = ({ stage, finished 
   }, [finished, startedAt]);
 
   return (
-    <div className="rounded-xl border border-accent/25 bg-accent/[0.06] p-4 overflow-hidden relative">
-      <div className="flex items-center gap-3">
-        <div className="relative w-9 h-9 shrink-0 flex items-center justify-center">
-          {!finished && (
-            <>
-              <span className="absolute inset-0 rounded-full border border-accent/40 animate-ping" />
-              <span className="absolute inset-1 rounded-full border border-accent/30 animate-pulse" />
-            </>
-          )}
-          <span className="relative w-7 h-7 rounded-full bg-accent/20 border border-accent/50 flex items-center justify-center text-accent">
-            {finished ? <Check className="w-4 h-4 stroke-[3]" /> : <Radar className="w-4 h-4 animate-spin [animation-duration:2.4s]" />}
+    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5" role="status" aria-live="polite">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${finished ? "bg-emerald-500 text-black" : "bg-accent/15 text-accent"}`}>
+            {finished ? <Check className="h-5 w-5 stroke-[3]" /> : <Loader2 className="h-5 w-5 animate-spin" />}
           </span>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-white leading-tight">{finished ? "Saved to your catalog" : "Reading the store page"}</p>
+            <p className="text-xs text-zinc-400 mt-0.5">{finished ? "The product is tracked now." : "Some stores take up to a minute."}</p>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-white leading-tight">{finished ? "Product read and saved" : "Reading the product page"}</p>
-          <p className="text-[11px] font-mono text-zinc-400 mt-0.5">{finished ? "Opening your catalog…" : `${seconds}s elapsed · pages can take up to a minute`}</p>
-        </div>
+        <span className="shrink-0 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-mono text-zinc-300">
+          {finished ? `${steps[steps.length - 1]?.at ?? seconds}s` : `${seconds}s`}
+        </span>
       </div>
 
-      <div className="mt-3 h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
-        {finished ? (
-          <motion.div className="h-full bg-accent" initial={{ width: "30%" }} animate={{ width: "100%" }} transition={{ duration: 0.4 }} />
-        ) : (
-          <motion.div
-            className="h-full w-2/5 rounded-full bg-gradient-to-r from-transparent via-accent to-transparent"
-            animate={{ x: ["-100%", "260%"] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-          />
-        )}
-      </div>
-
-      <ul className="mt-3 space-y-1.5">
-        <AnimatePresence initial={false}>
-          {steps.map((label, i) => {
-            const isCurrent = !finished && i === steps.length - 1;
-            return (
-              <motion.li
-                key={`${i}-${label}`}
-                initial={{ opacity: 0, x: -8, height: 0 }}
-                animate={{ opacity: 1, x: 0, height: "auto" }}
-                transition={{ duration: 0.25 }}
-                className="flex items-center gap-2.5 text-xs"
-              >
-                <span className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${isCurrent ? "bg-accent/20" : "bg-accent"}`}>
-                  {isCurrent ? <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> : <Check className="w-2.5 h-2.5 text-[var(--pill-active-text)] stroke-[3.5]" />}
-                </span>
-                <span className={isCurrent ? "text-white font-medium" : "text-zinc-400"}>{label}</span>
-              </motion.li>
-            );
-          })}
-        </AnimatePresence>
-      </ul>
+      {steps.length > 0 && (
+        <ol className="mt-4 space-y-0">
+          <AnimatePresence initial={false}>
+            {steps.map((step, i) => {
+              const isCurrent = !finished && i === steps.length - 1;
+              const isLast = i === steps.length - 1;
+              return (
+                <motion.li
+                  key={`${i}-${step.label}`}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="relative flex gap-3 pb-3 last:pb-0"
+                >
+                  {!isLast && <span className="absolute left-[9px] top-5 h-[calc(100%-12px)] w-px bg-white/10" aria-hidden="true" />}
+                  <span className={`relative mt-0.5 flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full ${isCurrent ? "border border-accent bg-accent/15" : "bg-emerald-500"}`}>
+                    {isCurrent ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : <Check className="h-3 w-3 stroke-[3.5] text-black" />}
+                  </span>
+                  <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                    <span className={`text-xs leading-5 ${isCurrent ? "font-semibold text-white" : "text-zinc-400"}`}>{step.label}</span>
+                    <span className="shrink-0 text-[11px] font-mono text-zinc-500">{step.at}s</span>
+                  </span>
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
+        </ol>
+      )}
     </div>
   );
 };

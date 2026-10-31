@@ -156,6 +156,17 @@ class ScrapedData:
     ships_to_location: Optional[bool] = None
     location_used: Optional[str] = None
 
+    # Keepa & Institutional Intelligence Fields
+    ships_from: Optional[str] = None
+    fulfillment_model: Optional[str] = None   # FIRST_PARTY | FULFILLED_BY_RETAILER | THIRD_PARTY_DIRECT
+    seller_rating: Optional[float] = None
+    seller_rating_count: Optional[int] = None
+    is_buybox_winner: Optional[bool] = None
+    used_price: Optional[float] = None
+    refurbished_price: Optional[float] = None
+    sales_rank: Optional[int] = None
+    sales_category: Optional[str] = None
+
 
 
     def __post_init__(self):
@@ -281,7 +292,15 @@ class ScrapedData:
             "subscription_price": self.subscription_price,
 
             "availability_detail": self.availability_detail,
-
+            "ships_from": self.ships_from,
+            "fulfillment_model": self.fulfillment_model,
+            "seller_rating": self.seller_rating,
+            "seller_rating_count": self.seller_rating_count,
+            "is_buybox_winner": self.is_buybox_winner,
+            "used_price": self.used_price,
+            "refurbished_price": self.refurbished_price,
+            "sales_rank": self.sales_rank,
+            "sales_category": self.sales_category,
         }
 
 
@@ -453,6 +472,12 @@ class BaseStoreParser:
 
             buybox_oos = None
 
+        from app.scraper.ship_signals import buying_options_only, mark_unknown_stock
+        if buybox_oos is not None and buying_options_only(buybox_oos):
+            buybox_oos = None
+            data.price = None
+            data.availability_detail = data.availability_detail or "no_featured_offer"
+            mark_unknown_stock(data)
         if buybox_oos:
 
             data.in_stock = False
@@ -464,7 +489,9 @@ class BaseStoreParser:
             # Store-specific wording is unambiguous; the generic "out of stock / sold out / notify me" wording also appears for other variants and in related-product
             # blocks, so it is only believed when the markup (JSON-LD / microdata) did not already state that this product is in stock.
             explicit_in_stock = data.in_stock_known and data.in_stock
-            if page_says_unavailable(soup, (
+            if data.availability_detail == "no_featured_offer":
+                explicit_in_stock = True      # the page offers other sellers ("See All Buying Options"): its generic out-of-stock wording is not a statement about this item
+            if data.availability_detail != "no_featured_offer" and page_says_unavailable(soup, (
                 "sorry, this item is out of stock",
                 "this product is currently unavailable",
                 "we don't know when or if this item will be back in stock",
@@ -542,6 +569,7 @@ class BaseStoreParser:
             if not data.html_snapshot:
 
                 data.html_snapshot = html[:4000]
+
 
 
 

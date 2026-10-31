@@ -36,7 +36,7 @@ export const StoreMark: React.FC<{ id: string; size?: number }> = ({ id, size = 
         height: size,
         background: s.bg,
         color: s.fg,
-        fontSize: size * (s.short.length > 2 ? 0.3 : 0.42),
+        fontSize: Math.max(11, size * (s.short.length > 2 ? 0.3 : 0.42)),
       }}
       aria-label={s.name}
     >

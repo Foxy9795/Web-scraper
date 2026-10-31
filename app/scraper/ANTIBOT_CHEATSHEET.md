@@ -1,7 +1,5 @@
 # Anti-Bot Evasion & Stealth Scraping Cheatsheet
 
-> **Policy & Operational Status**: Bot evasion, stealth browser automation, and automated CAPTCHA solving (local zero-API solvers + token cascade) are explicitly allowed, authorized, and actively enabled across PriceHound (`ENABLE_CAPTCHA_SOLVING=true`).
-
 Quick tactical guide for bypassing modern protections (Cloudflare, Datadome, Akamai, Kasada, PerimeterX).
 
 ---
