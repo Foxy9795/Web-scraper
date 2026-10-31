@@ -236,11 +236,10 @@ export default function SettingsPage() {
     { id: "matching", label: "Product matching", icon: Link2 },
     { id: "interests", label: "What you like", icon: Sliders },
     { id: "digest", label: "Alert Cadence & Digest", icon: Mail },
-    { id: "developer", label: "Developer", icon: Key },
+    { id: "developer", label: "Developer (API, data, diagnostics)", icon: Key },
     { id: "integrations", label: "Price Alerts & Webhooks", icon: Bell },
     { id: "currency", label: "Currency & FX", icon: DollarSign },
     { id: "runtime", label: "Run in the background", icon: ShieldCheck },
-    { id: "diagnostics", label: "Developer: diagnostics & storage", icon: ShieldCheck },
   ];
 
   const allThemes = ACTIVE_THEMES;
@@ -1312,14 +1311,14 @@ export default function SettingsPage() {
               )}
 
               {/* 8. DIAGNOSTICS & CACHE RESET */}
-              {activeSection === "diagnostics" && (
+              {activeSection === "developer" && (
                 <motion.div
                   key="diagnostics-panel"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.15 }}
-                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-4"
+                  className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-4 mt-6"
                 >
                   <div className="flex items-center gap-2">
                     <ShieldCheck className={`w-5 h-5 ${themeConfig.accentText}`} />

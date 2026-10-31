@@ -94,7 +94,8 @@ def test_a_gallery_keeps_the_products_own_shots_front_first_and_drops_site_furni
             "https://promotions.newegg.com/pcbuilder/374x50.jpg", "https://www.buydig.com/Assets/Manufacturers/brand-canon.png",
             "https://www.facebook.com/tr?id=1&ev=PageView&noscript=1"]
     got = clean_gallery(urls)
-    assert [u.rsplit("-", 1)[-1] for u in got] == ["01.png", "02.png", "03.png"]
+    # Newegg's "-01" file is the specs / back-of-box card and "-02" the front of the box (owner, 2026-10-29): the front leads, the specs card goes last
+    assert [u.rsplit("-", 1)[-1] for u in got] == ["02.png", "03.png", "01.png"]
 
 
 # ---- reading mode and stock ---------------------------------------------------------------------------------------------------------------------------

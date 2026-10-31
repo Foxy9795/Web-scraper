@@ -109,7 +109,7 @@ def test_asos_price_and_name_come_from_two_records_of_the_same_product_id():
     data = _extract("embedded_state/asos_stock_price_response.html", ASOS)
     assert data is not None and data.price == 9.99 and data.currency == "GBP"
     assert data.title.startswith("Pull&Bear Basic short sleeve cotton t-shirt")
-    assert data.stock_status == "in_stock"                  # owner decision 2026-10-30: a price in the store's own structured data with no unavailability signal means in stock
+    assert data.stock_status == "unknown"                   # the price record is used for the price only (embedded app state never proves stock)
 
 
 def test_nordictrack_free_shipping_value_is_not_a_price():
@@ -484,4 +484,4 @@ def _carousel_page(wrapper_class):
 def test_related_products_carousel_does_not_make_a_product_page_a_tile_grid():
     url = "https://www.amazon.com.br/Alma-Genius-Raquete/dp/B0GYFNLWG5/"
     assert not page_type.looks_like_listing(_carousel_page("a-carousel"), url)       # tiles are inside a carousel: related products
-    assert page_type.looks_like_listing(_carousel_page("product-grid"), url)         # the same tiles as the page's own grid: a category
+    assert page_type.looks_like_listing(_carousel_page("product-grid"), "https://www.amazon.com.br/b/?node=16194397011")     # the same tiles as the page's own grid, on a category address: a listing (a /dp/<ASIN> address names one product and is never one)

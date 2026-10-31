@@ -475,6 +475,8 @@ async def sweep_tick() -> None:
             for host, res in zip(chosen, results):
                 if isinstance(res, Exception):
                     res = {"kind": "none", "items": []}
+                from app.services import data_hoard
+                data_hoard.note_arrivals(host, res["items"])      # only when Store all scraped data is on
                 new = merge_items(state, host, res["items"])
                 before = state["stores"].get(host, {})
                 keep = {k: before[k] for k in ("pages_kind", "pages_checked") if k in before}      # what the listing-page reader learned about this store

@@ -197,6 +197,8 @@ class SearchRun:
     def save_page(self, domain: str, url: str, html: str) -> None:
         """Keeps the search page a store answered with (gzip, first 400 KB) so it can be re-read offline without asking the store again."""
         import gzip
+        from app.services import data_hoard
+        data_hoard.note_search_page(self.search_id, domain, url, html)      # only when Store all scraped data is on
         try:
             folder = root() / "pages" / self.search_id
             if not folder.exists():

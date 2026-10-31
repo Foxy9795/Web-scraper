@@ -103,8 +103,8 @@ export function StoreAllDataSetting() {
           <span>
             <span className="block text-sm font-semibold text-white">Store all scraped data</span>
             <span className="block text-sm text-[#9a9aa6] mt-1">
-              Keep every reading the scraper saves and every page your browser extension sends, in <code>all_scraped</code> inside the data folder (one dated folder per month and store). Off by
-              default. Nothing is deleted automatically, so this grows without limit: expect tens of megabytes a day while many stores are checked.
+              Keep everything: every reading the scraper saves, every page your browser extension sends, every store search page (whole, for every search) and every product the new-arrivals
+              sweep reads, in <code>all_scraped</code> inside the data folder (one dated folder per month). Off by default. Nothing is deleted automatically, so this grows without limit: expect tens of megabytes a day while many stores are checked.
             </span>
           </span>
         </label>

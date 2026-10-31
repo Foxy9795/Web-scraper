@@ -87,7 +87,7 @@ async def test_compare_for_an_untracked_page_is_empty(client):
 
 def test_the_page_archive_keeps_only_the_newest_pages(tmp_path):
     for i in range(page_archive.KEEP_NEWEST + 5):
-        page_archive.archive_rendered_page(f"https://www.example.com/p/{i}", f"<html>{i}</html>", "priced", root=tmp_path)
+        page_archive.archive_rendered_page(f"https://www.h{i % 20}.example.com/p/{i}", f"<html>{i}</html>", "priced", root=tmp_path)
     kept = list(tmp_path.glob("*.html"))
     assert len(kept) == page_archive.KEEP_NEWEST
     assert all("example.com" in f.name for f in kept)

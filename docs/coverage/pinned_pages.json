@@ -6527,17 +6527,15 @@
 "https://peek-cloppenburg.de/de/modemarken/wof-christian-berg"
 ],
 "lascana.de": [
-"https://www.lascana.de/rss/Lascana-Online-Shop/Top-of-the-Shop/",
-"https://www.lascana.de/rss/Lascana-Online-Shop/Neue-Artikel-im-Shop/",
-"https://www.lascana.de/bh/push-up-bh/"
+"https://www.lascana.de/hoodie-lascana-active-1681013961.html",
+"https://www.lascana.de/pyjamaoberteil-lascana-1788997223.html"
 ],
 "rewe.de": [
 "https://www.rewe.de/rezepte-ernaehrung/was-koche-ich-heute/"
 ],
 "edeka24.de": [
-"https://www.edeka24.de/Jetzt-bei-EDEKA-unendlich-Punkten/",
-"https://www.edeka24.de/Lebensmittel/Kaffee-Tee/Kaffee-ganze-Bohnen/",
-"https://www.edeka24.de/Lebensmittel/Kaffee-Tee/Kaffee-gemahlen-Instant/"
+"https://www.edeka24.de/Lebensmittel/Kaffee-Tee/Milch-Sahne-Alternativen/",
+"https://www.edeka24.de/Lebensmittel/Kaffee-Tee/Tee-in-Beutel-lose/"
 ],
 "mytime.de": [
 "https://mytime.de/aktuelle_angebote_220060000.html",
@@ -7596,9 +7594,7 @@
 "https://www.adidas.de/copa-mundial-fussballschuh/015110.html"
 ],
 "flaschenpost.de": [
-"https://www.flaschenpost.de/kuehlregal/fleisch-fisch-veggie",
-"https://www.flaschenpost.de/zeit-fuer-brot",
-"https://www.flaschenpost.de/tiefkuehl/tiefkuehl-fleisch-fisch-veggie"
+"https://www.flaschenpost.de/p/ruegenwalder-muehle/ruegenwalder-muehle-pommersche-gutsleberwurst-fein"
 ],
 "canyon.com": [
 "https://www.canyon.com/en-ae/road-bikes/youth-road-bikes/",
@@ -7864,5 +7860,12 @@
 ],
 "galeria.de": [
 "https://www.galeria.de/produkt/globetrotter-softshelljacke-kapuze-fuer-herren-4062704464997"
+],
+"expert.de": [
+"https://www.expert.de/shop/unsere-produkte/telekom-navigation/handys-smartphones/handys/15031121308-fn313-2g-schwarz-modell-2025-handy.html"
+],
+"medikamente-per-klick.de": [
+"https://www.medikamente-per-klick.de/pflegecreme-m-ringelblumen-kda-150ml-15246913",
+"https://www.medikamente-per-klick.de/novaminsulfon-1a-pharma-tropfen-100ml-07387918"
 ]
 }

@@ -255,7 +255,9 @@ async def test_free_proxy_pool_get_and_country_tagging():
 
 
 @pytest.mark.asyncio
-async def test_vetted_proxy_manager_falls_back_to_free_pool():
+async def test_vetted_proxy_manager_falls_back_to_free_pool(monkeypatch):
+    from app.core.config import settings as _settings
+    monkeypatch.setattr(_settings, "ENABLE_FREE_PROXIES", True, raising=False)      # the logic under test; the default of the setting is the owner's choice
     pm = VettedProxyManager()
     pm._pool = []  # No custom paid proxies
 
@@ -265,7 +267,9 @@ async def test_vetted_proxy_manager_falls_back_to_free_pool():
         assert proxy == "http://192.168.1.1:8080"
 
 
-def test_requires_us_proxy_with_free_pool_enabled():
+def test_requires_us_proxy_with_free_pool_enabled(monkeypatch):
+    from app.core.config import settings as _settings
+    monkeypatch.setattr(_settings, "ENABLE_FREE_PROXIES", True, raising=False)
     pm = VettedProxyManager()
     pm._pool = []  # No custom proxies
 

@@ -77,3 +77,12 @@ def test_a_structured_price_means_in_stock_but_markup_cards_and_amazon_do_not():
     assert effective_stock_status(NS(**{**row.__dict__, "price_source": "PAGE_DOM"})) == "unknown"
     assert effective_stock_status(NS(**{**row.__dict__, "price_source": "SEARCH_CARD"})) == "unknown"
     assert effective_stock_status(NS(**{**row.__dict__, "scrape_error": "boom"})) == "unknown"
+
+
+def test_a_server_read_amazon_out_of_stock_is_not_stated_until_the_owners_browser_read_it():
+    from types import SimpleNamespace as NS
+    from app.services.stock_inference import effective_stock_status
+    base = dict(stock_status="out_of_stock", in_stock=False, url="https://www.amazon.co.uk/dp/B0F8BR2H6Z", last_scraped_at=None, current_price=979.0)
+    assert effective_stock_status(NS(**base, scrape_layer_used="L0_AMAZON_UK")) == "unknown"
+    assert effective_stock_status(NS(**base, scrape_layer_used="BROWSER_EXTENSION")) == "out_of_stock"
+    assert effective_stock_status(NS(**{**base, "url": "https://shop.example.com/p/1"}, scrape_layer_used="L1")) == "out_of_stock"

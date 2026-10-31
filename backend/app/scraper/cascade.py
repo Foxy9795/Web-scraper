@@ -2724,9 +2724,23 @@ class ScraperCascade:
                         return result
             return None
 
+        def _spelled_on_page(amount: float) -> bool:
+            """The price must be written in the page itself (a plain or grouped amount). Embedded app state holds other markets' prices and minor units (cents): the first
+            product-looking object in it is never trusted on its own."""
+            forms = {f"{amount:,.2f}", f"{amount:,.0f}", f"{amount:.2f}", f"{amount:.0f}", f"{amount:,.2f}".replace(",", " "), f"{amount:,.0f}".replace(",", " ")}
+            if amount != int(amount):
+                forms.discard(f"{amount:,.0f}")
+                forms.discard(f"{amount:.0f}")
+                forms.discard(f"{amount:,.0f}".replace(",", " "))
+            shown = re.sub(r"<script.*?</script>|<style.*?</style>|<noscript.*?</noscript>", " ", html, flags=re.S | re.I)      # the embedded state itself is not "the page showing it"
+            return any(re.search(r"(?<![\d.,])" + re.escape(f) + r"(?![\d])", shown) for f in forms)
+
         for blob in json_blobs:
             res = find_product(blob)
             if res:
+                if not _spelled_on_page(res.price):
+                    return None
+                res.winning_selector = "embedded-state"      # never taken as proof of stock (`stock_inference.assume_in_stock`)
                 return res
         return None
 

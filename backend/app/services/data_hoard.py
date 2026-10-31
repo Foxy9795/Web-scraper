@@ -71,3 +71,30 @@ def note_page(url: str, domain: str, html: str) -> None:
             fh.write(f"<!-- source: {url} -->\n{html}")
     except Exception:
         logger.debug("could not keep the scraped page", exc_info=True)
+
+
+def note_search_page(search_id: str, domain: str, url: str, html: str) -> None:
+    """The whole search page a store answered with (the normal archive keeps only the first 400 KB of the last 5 searches)."""
+    if not enabled() or not html:
+        return
+    try:
+        folder = _folder("searches") / "pages" / "".join(c for c in search_id if c.isalnum() or c in "._-")
+        folder.mkdir(parents=True, exist_ok=True)
+        safe = "".join(c for c in (domain or "unknown").lower() if c.isalnum() or c in ".-") or "unknown"
+        with gzip.open(folder / f"{safe}.html.gz", "wt", encoding="utf-8") as fh:
+            fh.write(f"<!-- source: {url} -->\n{html}")
+    except Exception:
+        logger.debug("could not keep the search page", exc_info=True)
+
+
+def note_arrivals(domain: str, items: Any) -> None:
+    """Every product a new-arrivals read of one store returned (the sweep itself keeps only the best few per store)."""
+    if not enabled() or not items:
+        return
+    try:
+        stamp = datetime.now(timezone.utc).isoformat()
+        with open(_folder("new_arrivals") / f"{''.join(c for c in (domain or 'unknown').lower() if c.isalnum() or c in '.-')}.jsonl", "a", encoding="utf-8") as fh:
+            for item in items:
+                fh.write(json.dumps({"read_at": stamp, "domain": domain, "item": _plain(item)}, ensure_ascii=False) + "\n")
+    except Exception:
+        logger.debug("could not keep the new arrivals", exc_info=True)

@@ -42,7 +42,7 @@ def assume_in_stock(data: Any, domain: str = "") -> bool:
         return False
     if getattr(data, "price_source", None) not in _PAGE_SOURCES:
         return False
-    if str(getattr(data, "winning_selector", "") or "").startswith("meta["):
+    if str(getattr(data, "winning_selector", "") or "").startswith(("meta[", "embedded")):
         return False      # a bare meta price tag (Open Graph / product:price) stays on pages of items that are sold: it says nothing about availability
     object.__setattr__(data, "in_stock", True)
     object.__setattr__(data, "in_stock_known", True)
@@ -52,6 +52,10 @@ def assume_in_stock(data: Any, domain: str = "") -> bool:
 def effective_stock_status(listing: Any) -> str:
     """The stock status to show for a saved listing: rows saved as "unknown" whose price is structured store data read cleanly (not Amazon) are in stock."""
     raw = getattr(listing, "stock_status", None)
+    if raw == "out_of_stock" and _is_amazon(getattr(listing, "url", "") or "") and getattr(listing, "scrape_layer_used", None) != "BROWSER_EXTENSION":
+        # The SERVER read an Amazon page as unavailable. Amazon answers a server in another country differently from the shopper's own address (amazon.co.uk showed
+        # "Out of stock" here while the owner's browser in London saw it in stock), so it is not stated as fact until the owner's browser has read the page.
+        return "unknown"
     if raw in ("in_stock", "out_of_stock"):
         return raw
     status = "unknown" if raw in (None, "", "unknown") and getattr(listing, "last_scraped_at", None) is not None else (raw or ("in_stock" if getattr(listing, "in_stock", None) else "out_of_stock"))
@@ -71,6 +75,6 @@ def effective_stock_status(listing: Any) -> str:
             and not getattr(listing, "availability_detail", None) and getattr(listing, "ships_to_location", None) is not False
             and getattr(listing, "in_stock", None) is not False
             and getattr(listing, "price_source", None) in _PAGE_SOURCES
-            and not str(getattr(listing, "winning_selector", "") or "").startswith("meta[")):
+            and not str(getattr(listing, "winning_selector", "") or "").startswith(("meta[", "embedded"))):
         return "in_stock"
     return status

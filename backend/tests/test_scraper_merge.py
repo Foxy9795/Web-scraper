@@ -101,11 +101,21 @@ def test_cascade_next_data_walker_actually_returns_the_product():
     html = (
         '<script id="__NEXT_DATA__" type="application/json">'
         '{"props":{"pageProps":{"threads":[{"title":"Air Zoom Pegasus","currentPrice":120,"fullPrice":150,'
-        '"imageUrl":"https://static.nike.example/p.png"}]}}}</script>'
+        '"imageUrl":"https://static.nike.example/p.png"}]}}}</script><p class="price">$120.00</p>'
     )
     data = ScraperCascade()._extract_next_data_product(html, "nike.com")
     assert data is not None
     assert data.title == "Air Zoom Pegasus" and data.price == 120 and data.original_price == 150
+
+
+def test_next_data_price_that_the_page_does_not_show_is_not_taken():
+    """Embedded app state holds other markets' prices and minor units (cents): a price the page itself does not spell out is never used."""
+    html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"pageProps":{"threads":[{"title":"Air Zoom Pegasus","currentPrice":12000,"imageUrl":"https://static.nike.example/p.png"}]}}}</script>'
+        '<p class="price">$120.00</p>'
+    )
+    assert ScraperCascade()._extract_next_data_product(html, "nike.com") is None
 
 
 # ─────────────────────────── consensus engine (Cursor) ───────────────────────────

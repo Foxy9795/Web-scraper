@@ -29,7 +29,7 @@ _PRICE_RE = re.compile(
     r"|\d[ \d.,\xa0\u202f]{0,12}\d\s?(?:€|zł|kr|₹|Kč|Ft|lei|TL|₽|EUR|USD|GBP|PLN|CZK|SEK|NOK|DKK|RON))",
     re.I,
 )
-_GLUED_CENTS_RE = re.compile(r"\d{1,3}[   ]\d{2}\s?$")
+_GLUED_CENTS_RE = re.compile(r"\d{1,3}[   ]\d{2}\s?(?:€|zł|kr|₹|Kč|Ft|lei|TL|₽|EUR|USD|GBP|PLN|CZK|SEK|NOK|DKK|RON)?$", re.I)
 _OLD_PRICE_HINT = re.compile(r"\b(old|was|compare|regular|strike|before|list|rrp|msrp|original|crossed|savings?|save)\b", re.I)
 _PRODUCT_PATH = re.compile(r"/(?:products?|p|dp|gp/product|item|items|ip|pd|prod|product-detail|goods|sku)/[^/?#]+", re.I)
 _NOT_PRODUCT_PATH = re.compile(
