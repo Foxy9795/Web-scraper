@@ -135,5 +135,16 @@
    98.6
   ],
   "stock_unknown_by_pricehound": 0
+ },
+ "strict_price": {
+  "rows_with_both_prices": 77,
+  "right": 70,
+  "priced_but_reader_says_not_a_product_page": 10,
+  "strict_accuracy_pct": 80.5,
+  "strict_accuracy_95ci_pct": [
+   70.9,
+   87.4
+  ],
+  "note": "strict = right / (rows with both prices + rows PriceHound priced that the reader calls a non-product page)"
  }
 }

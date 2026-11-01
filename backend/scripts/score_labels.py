@@ -30,6 +30,35 @@ def build_rows(sheet_rows, labels, only_confident=False):
     return rows, skipped
 
 
+NOT_PRODUCT = ("not a product", "category", "list page", "listing", "promo", "calculator", "booking", "store locator", "branch", "trade-in", "landing", "collection", "search results", "block", "captcha")
+
+
+def strict_price(sheet_rows, labels) -> dict:
+    """A stricter price figure. The plain score drops every row where either side has no price, so a page PriceHound priced but the reader says is not a product page (a category, a booking
+    form, a trade-in promo) is silently left out of the denominator. Here such a row counts as WRONG when the reader's note says so with medium or high confidence."""
+    by_id = {int(r["id"]): r for r in sheet_rows}
+    both = right = bad_page = 0
+    for lab in labels:
+        base = by_id.get(int(lab["id"]))
+        if base is None:
+            continue
+        try:
+            ours = float(base.get("our_price") or 0)
+        except ValueError:
+            ours = 0.0
+        theirs = lab.get("price")
+        if ours and theirs not in (None, ""):
+            both += 1
+            right += abs(ours - float(theirs)) <= 0.01 * float(theirs)
+        elif ours and theirs in (None, "") and lab.get("confidence") in ("high", "medium") and any(k in (lab.get("note") or "").lower() for k in NOT_PRODUCT):
+            bad_page += 1
+    n = both + bad_page
+    from handcheck_score import wilson
+    return {"rows_with_both_prices": both, "right": right, "priced_but_reader_says_not_a_product_page": bad_page,
+            "strict_accuracy_pct": round(100 * right / n, 1) if n else None, "strict_accuracy_95ci_pct": wilson(right, n),
+            "note": "strict = right / (rows with both prices + rows PriceHound priced that the reader calls a non-product page)"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sheet", required=True)
@@ -44,6 +73,7 @@ def main() -> int:
     for name, conf in (("all_labels", False), ("confident_labels_only", True)):
         rows, skipped = build_rows(sheet, labels, conf)
         result[name] = {"rows": len(rows), "skipped_low_confidence": skipped, **score(rows)}
+    result["strict_price"] = strict_price(sheet, labels)
     text = json.dumps(result, indent=1, ensure_ascii=False)
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8")

@@ -19,7 +19,7 @@ import logging
 import re
 from dataclasses import dataclass
 from typing import Optional, Tuple
-from urllib.parse import urlparse, unquote
+from urllib.parse import parse_qs, urlparse, unquote
 
 logger = logging.getLogger("pricehound.trust")
 
@@ -115,6 +115,9 @@ _PRODUCT_SEGMENTS = frozenset({"product", "products", "p", "pd", "pdp", "dp", "i
 _PROMO_SLUG_RE = re.compile(r"(?:^|[-_])(?:offers?|sale|deals?|promo|promotions?|campaign|black-friday|cyber-monday|clearance|outlet)(?:\.html?)?$", re.I)
 
 
+_NON_PRODUCT_SEGMENTS = frozenset({"branches", "press-and-media", "newsroom", "trade-in", "trade-in-and-trade-up", "beautyservices", "store-locator", "stores-locator", "sections"})
+
+
 def is_listing_url(url: str) -> bool:
     """A category/listing page ("/bedding/cat/bedding-c29047.html", "/plp/..."): its first price is some product's, not the page's.
     Deliberately narrow: a category marker only counts when the path has no product marker and no product id."""
@@ -136,6 +139,12 @@ def is_listing_url(url: str) -> bool:
         return True   # alternate.de "/Apple/iPhone-17-Pro" is a category page: its product pages carry ".../html/product/<id>"
     # measured on the owner's saved pages: breuninger ".../anniversary/anniversary-campaign-women/" and umart "/product-keyword/10000mAh" were priced from a tile
     if not re.search(r"\d{6,}", path) and (any(re.search(r"(?:^|[-_])campaign(?:[-_]|$)", seg) for seg in segments) or "product-keyword" in segments or "keyword" in segments):
+        return True
+    # Pages that are not products at all, found priced in the second-reader check of 2026-11-01 (a trade-in promo, a store-branch page, a press page, a salon booking page, a filtered
+    # category): site sections by a whole path segment, and WooCommerce attribute-filter queries ("?pa_solid_wood=massiv" is a filtered LIST).
+    if any(seg in _NON_PRODUCT_SEGMENTS for seg in segments):
+        return True
+    if any(key.startswith("pa_") or key in ("filter", "filters", "facet") for key in parse_qs(urlparse(url or "").query)):
         return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):
         return False
