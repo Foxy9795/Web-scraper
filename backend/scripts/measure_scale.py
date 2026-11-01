@@ -27,15 +27,18 @@ def seed(db: Path, rows: int) -> int:
         con.execute("pragma journal_mode=OFF")
         con.execute("pragma synchronous=OFF")
         base = con.execute("select count(*) from price_histories").fetchone()[0]
+        top = con.execute("select max(id) from price_histories").fetchone()[0]      # ids are not contiguous: clone by the highest id, not by the row count
         if base == 0:
             raise SystemExit("the database has no price readings to clone")
         per = max(1, rows // base)
-        for i in range(per + 1):
+        for i in range(per + 3):
+            if i > 0 and con.execute("select count(*) from price_histories").fetchone()[0] >= rows:
+                break
             con.execute(
                 "insert into price_histories (store_product_id, price, currency, data_source, scrape_layer, sale_event, recorded_at, confirmed_until, confirm_count) "
                 "select store_product_id, price * (1.0 + ((id * 7 + ?) % 21 - 10) / 200.0), currency, data_source, scrape_layer, sale_event, datetime(recorded_at, ?), confirmed_until, confirm_count "
                 "from price_histories where id <= ?",
-                (i, f"-{(i * 400) // (per + 1) + 1} days", base),
+                (i, f"-{(i * 400) // (per + 1) + 1} days", top),
             )
         con.commit()
         return con.execute("select count(*) from price_histories").fetchone()[0]

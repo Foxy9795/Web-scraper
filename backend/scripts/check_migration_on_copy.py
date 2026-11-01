@@ -24,6 +24,16 @@ def counts(db: Path) -> dict:
         con.close()
 
 
+def revision(db: Path):
+    con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
+    try:
+        return con.execute("select version_num from alembic_version").fetchone()[0]
+    except Exception:
+        return None
+    finally:
+        con.close()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default="pricehound.db")
@@ -42,13 +52,15 @@ def main() -> int:
             d.close()
             s.close()
         before = counts(copy)
+        rev_before = revision(copy)
         upgrade_to_head(f"sqlite+aiosqlite:///{copy.as_posix()}")
         after = counts(copy)
+        rev_after = revision(copy)
         con = sqlite3.connect(copy)
         integrity = con.execute("pragma integrity_check").fetchone()[0]
         con.close()
     lost = {t: {"before": n, "after": after.get(t)} for t, n in before.items() if after.get(t, 0) < n}
-    report = {"checked_at": datetime.now(timezone.utc).isoformat(), "database": str(src), "tables_before": len(before), "tables_after": len(after),
+    report = {"checked_at": datetime.now(timezone.utc).isoformat(), "database": str(src), "revision_before": rev_before, "revision_after": rev_after, "tables_before": len(before), "tables_after": len(after),
               "new_tables": sorted(set(after) - set(before)), "rows_before": sum(before.values()), "rows_after": sum(after.values()), "tables_that_lost_rows": lost,
               "integrity_check": integrity, "ok": not lost and integrity == "ok"}
     text = json.dumps(report, indent=1)

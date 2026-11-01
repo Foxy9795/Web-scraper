@@ -115,18 +115,19 @@ Re-scrape frequency adapts per listing (store tier, price volatility, closeness 
 showing a guess. Foreign-market prices in the Geo-Arbitrage tab are a labelled model, not scraped data.
 
 Everything that forwards a product URL to a third party (layer L3C, the image-enrichment fallback and the Newegg page reader)
-is documented as opt-in but is **currently on by default in the code** (turn it off with `ALLOW_THIRD_PARTY_READERS=false`). Cross-store *discovery* (`/products/{id}/discover`)
+is **off by default** and enabled with `ALLOW_THIRD_PARTY_READERS=true`. Cross-store *discovery* (`/products/{id}/discover`)
 still sends product-title search queries to public search engines and is not covered by that switch.
 A genuine HTTP 429 stops escalation; challenge pages do *not* (escalating past them is the point of the cascade).
 
 ## Store coverage — honest numbers
 
-**Status on 2026-10-31 (read this first; the figures after it are older).** The registry now holds **2,000 stores** (India 750, US 500, world 750; `docs/STORE_LIST_2000.csv`). The 2,000-store crawl
-was still running: on its first 1,650 rows **67.9% gave a clean price (verified, corroborated or from the store's own feed) and 79.8% if single-source readings are counted**; the final report comes from
-`python scripts/post_crawl_report.py --retry` after the crawl ends. Independent critics rated the whole product 4.0 to 5.3 out of 10 on 2026-10-31; what they found, what was fixed and exactly what
-is needed for 9.8 is in [`docs/QUALITY_ROADMAP_2026-10-31.md`](docs/QUALITY_ROADMAP_2026-10-31.md). Known open items: the backend accepts any `Host` header, development mode serves a guest admin, browser
-profiles are unencrypted, and no human has hand-checked prices yet. Note that `ALLOW_THIRD_PARTY_READERS` currently defaults to **true** in the code (product URLs go to `r.jina.ai` when a store blocks us);
-set `ALLOW_THIRD_PARTY_READERS=false` to turn it off.
+**Status on 2026-11-01 (read this first; the figures after it are older).** The registry holds **2,000 stores** (India 750, US 500, world 750; `docs/STORE_LIST_2000.csv`). The 2,000-store crawl
+has ended and its file `backend/coverage_2000.jsonl` holds **1,882 of the 2,000 stores** (118 are not in it). Of those 1,882, **1,210 (64.3%) gave a real price that is verified, corroborated or from the
+store's own feed, and 1,432 (76.1%) if single-source readings are counted**; a further 34 pages were read properly and say "unavailable" (no price), which the older "working" figure also counts
+(66.1% and 77.9%). Full table and method: `docs/coverage/POST_CRAWL_REPORT_2026-11-01.md`. Independent critics rated the whole product 4.0 to 5.3 out of 10 (latest 4.9); what they found, what was
+fixed and exactly what is needed for 9.8 is in [`docs/QUALITY_ROADMAP_2026-10-31.md`](docs/QUALITY_ROADMAP_2026-10-31.md). Done since: a Host-header guard, CORS limited to the dashboard's own addresses, the
+third-party reader off by default (`ALLOW_THIRD_PARTY_READERS=false`), personal-data export and erase, an accessibility and phone-width audit. Known open items: development mode still serves a guest
+admin to loopback requests, browser profiles are unencrypted, no human has hand-checked prices yet, and CAPTCHA auto-click stays on (the owner's decision).
 
 
 (Older count, 850 stores, from `app/scraper/all_850_stores.py`; the registry has since grown to 2,000.) Of those, 14 have dedicated HTML parser modules

@@ -27,4 +27,5 @@ async def erase_data(body: EraseRequest, db: AsyncSession = Depends(get_db), use
     if body.confirm != "ERASE":
         raise HTTPException(status_code=400, detail='Send {"confirm": "ERASE"} to erase your personal data.')
     removed = await personal_data.erase_personal_data(db, user)
-    return {"erased": True, "rows_removed": removed, "kept": "the account itself, tracked products, store listings and price history"}
+    return {"erased": True, "rows_removed": removed, "kept": "the account itself, tracked products, store listings and price history",
+            "not_erased": ["the daily database backups (the newest 7 still hold the old rows until they rotate out)", "the data folder's all_scraped, extension_pages, logs and image cache", "what your browser stores (localStorage, sessionStorage)"]}

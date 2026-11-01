@@ -25,6 +25,8 @@ def main() -> int:
     ap.add_argument("--base", default="http://localhost:3010")
     ap.add_argument("--paths", nargs="*", default=["/", "/products/4"])
     ap.add_argument("--out", default="")
+    ap.add_argument("--width", type=int, default=1440)
+    ap.add_argument("--height", type=int, default=900)
     a = ap.parse_args()
     if not a.base.startswith(("http://localhost", "http://127.0.0.1")):
         print("local app only")
@@ -37,7 +39,7 @@ def main() -> int:
         except Exception:
             browser = p.chromium.launch(headless=True)
         for path in a.paths:
-            ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+            ctx = browser.new_context(viewport={"width": a.width, "height": a.height})
             page = ctx.new_page()
             page.add_init_script(OBSERVER)
             page.goto(a.base + path, wait_until="load", timeout=60000)

@@ -1,0 +1,114 @@
+{
+ "drill_at": "2026-11-01T07:44:30.579709+00:00",
+ "backups_kept": 7,
+ "integrity_check": "ok",
+ "backup": "pricehound-db-20261101-074430.sqlite",
+ "backup_bytes": 2768896,
+ "restored_tables": 25,
+ "tables": {
+  "addresses": {
+   "backup": 1,
+   "live_now": 1
+  },
+  "alembic_version": {
+   "backup": 1,
+   "live_now": 1
+  },
+  "deal_note_votes": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "deal_notes": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "delivery_quotes": {
+   "backup": 22,
+   "live_now": 22
+  },
+  "pending_digest_notifications": {
+   "backup": 3,
+   "live_now": 3
+  },
+  "price_alerts": {
+   "backup": 1,
+   "live_now": 1
+  },
+  "price_histories": {
+   "backup": 563,
+   "live_now": 563
+  },
+  "probe_locations": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "product_group_items": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "product_groups": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "product_weights": {
+   "backup": 4,
+   "live_now": 4
+  },
+  "products": {
+   "backup": 17,
+   "live_now": 17
+  },
+  "reviews": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "scrape_attempts": {
+   "backup": 1346,
+   "live_now": 1346
+  },
+  "shipping_profiles": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "spec_alerts": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "stock_events": {
+   "backup": 29,
+   "live_now": 29
+  },
+  "store_products": {
+   "backup": 59,
+   "live_now": 59
+  },
+  "stores": {
+   "backup": 2052,
+   "live_now": 2052
+  },
+  "user_purchases": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "users": {
+   "backup": 2,
+   "live_now": 2
+  },
+  "vault_sessions": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "watchlist_items": {
+   "backup": 0,
+   "live_now": 0
+  },
+  "wishlists": {
+   "backup": 0,
+   "live_now": 0
+  }
+ },
+ "missing_in_backup": [],
+ "compared_with": "counts recorded at backup time",
+ "differences_from_snapshot": [],
+ "ok": true
+}

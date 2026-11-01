@@ -13,7 +13,7 @@ from datetime import date, datetime
 from typing import Any, Dict, List
 from urllib.parse import urlparse
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.base import Base
@@ -56,23 +56,34 @@ async def export_personal_data(db: AsyncSession, user: User) -> Dict[str, Any]:
 
 
 async def erase_personal_data(db: AsyncSession, user: User) -> Dict[str, int]:
-    """Deletes the user's rows in every user-owned table and clears the account's contact fields. Returns the number of rows removed per table."""
+    """Deletes the user's rows in every user-owned table (and the child rows that hang from exactly those rows) and clears the account's contact fields. Returns the number of
+    rows removed per table. Rows of other users, and children of rows that are not the user's, are never touched.
+
+    NOT erased here: the daily database backups, the on-disk stores (all_scraped, extension_pages, logs, image cache) and the browser's own storage; the response says so."""
     removed: Dict[str, int] = {}
     tables = _user_tables()
-    for table in reversed(tables):                 # children before parents
-        result = await db.execute(delete(table).where(table.c.user_id == user.id))
-        if result.rowcount:
-            removed[table.name] = result.rowcount
-    # rows of child tables (no user_id of their own) whose parent was just deleted: remove the orphans so nothing personal is left behind
+    owned_ids: Dict[str, list] = {}
+    for table in tables:
+        if "id" in table.c:
+            owned_ids[table.name] = list((await db.execute(select(table.c.id).where(table.c.user_id == user.id))).scalars().all())
+    # 1. children (tables without a user_id of their own) of exactly the user's rows
     for parent in tables:
+        ids = owned_ids.get(parent.name)
+        if not ids:
+            continue
         for child in Base.metadata.sorted_tables:
             if child is parent or "user_id" in child.c:
                 continue
             for fk in child.foreign_keys:
-                if fk.column.table is parent:
-                    result = await db.execute(text(f'DELETE FROM "{child.name}" WHERE "{fk.parent.name}" IS NOT NULL AND "{fk.parent.name}" NOT IN (SELECT "{fk.column.name}" FROM "{parent.name}")'))
+                if fk.column.table is parent and fk.column.name == "id":
+                    result = await db.execute(delete(child).where(child.c[fk.parent.name].in_(ids)))
                     if result.rowcount:
                         removed[child.name] = removed.get(child.name, 0) + result.rowcount
+    # 2. the user's own rows, children before parents
+    for table in reversed(tables):
+        result = await db.execute(delete(table).where(table.c.user_id == user.id))
+        if result.rowcount:
+            removed[table.name] = removed.get(table.name, 0) + result.rowcount
     await db.execute(update(User).where(User.id == user.id).values(
         webhook_url=None, telegram_chat_id=None, interests=None, api_key=None, api_key_created_at=None, wishlist_share_token=None, wishlist_is_shared=False, notification_channel="email"))
     await db.commit()

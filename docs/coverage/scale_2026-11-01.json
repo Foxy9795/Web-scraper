@@ -1,21 +1,21 @@
 {
- "price_readings_in_the_copy": 74077,
- "database_mb": 13.4,
+ "price_readings_in_the_copy": 100214,
+ "database_mb": 17.6,
  "requests_per_endpoint": 20,
  "endpoints": {
   "product list": {
-   "p50_ms": 26,
-   "p95_ms": 30,
-   "max_ms": 30
+   "p50_ms": 35,
+   "p95_ms": 36,
+   "max_ms": 36
   },
   "product page (with history)": {
-   "p50_ms": 660,
-   "p95_ms": 727,
-   "max_ms": 764
+   "p50_ms": 766,
+   "p95_ms": 847,
+   "max_ms": 850
   },
   "change counter": {
    "p50_ms": 3,
-   "p95_ms": 5,
+   "p95_ms": 4,
    "max_ms": 222
   }
  },

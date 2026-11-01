@@ -196,8 +196,8 @@ export default function StoresPage() {
         {/* Stores Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {[...Array(12)].map((_, i) => (
-              <div key={i} className="h-32 rounded-xl bg-[#121215] border border-white/[0.06] animate-pulse p-4" />
+            {[...Array(itemsPerPage)].map((_, i) => (      // as many placeholders as the page will show, each as tall as a real store card
+              <div key={i} className="h-[108px] rounded-xl bg-[#121215] border border-white/[0.06] animate-pulse p-4" />
             ))}
           </div>
         ) : paginatedStores.length > 0 ? (

@@ -39,7 +39,9 @@ def tally(rows) -> dict:
     counts = Counter(r.get("outcome") or "UNKNOWN" for r in rows)
     n = max(1, len(rows))
     clean, priced = sum(counts[k] for k in CLEAN), sum(counts[k] for k in PRICED)
-    return {"stores": len(rows), "counts": dict(counts.most_common()), "clean": clean, "clean_pct": round(100 * clean / n, 1), "priced": priced, "priced_pct": round(100 * priced / n, 1)}
+    out_of_stock = counts["OUT_OF_STOCK"]      # a page that was read properly and says "unavailable": it counts as "working" but has NO price
+    return {"stores": len(rows), "counts": dict(counts.most_common()), "clean": clean, "clean_pct": round(100 * clean / n, 1), "priced": priced, "priced_pct": round(100 * priced / n, 1),
+            "priced_clean": clean - out_of_stock, "priced_clean_pct": round(100 * (clean - out_of_stock) / n, 1), "priced_all": priced - out_of_stock, "priced_all_pct": round(100 * (priced - out_of_stock) / n, 1)}
 
 
 def read_saved(folder: Path, domain: str, url: str):
@@ -98,8 +100,10 @@ def main() -> int:
     subprocess.run([sys.executable, str(BACKEND / "scripts" / "measure_saved_pages.py"), "--jsonl", str(jsonl), "--sample", str(a.sample), "--out", str(measure_out)], cwd=str(BACKEND), check=False, stdout=subprocess.DEVNULL)
     measure = json.loads(measure_out.read_text(encoding="utf-8")) if measure_out.exists() else {}
     lines = [f"# Post-crawl report {today}", "", f"Source: `{jsonl.name}` ({base['stores']} stores).", "", "## Coverage", "",
-             f"- clean (owner's 'working' definition): **{base['clean']} / {base['stores']} = {base['clean_pct']}%**",
-             f"- priced incl. single-source DOM_ONLY: **{base['priced']} / {base['stores']} = {base['priced_pct']}%**", "- outcomes: " + ", ".join(f"{k} {v}" for k, v in base["counts"].items()), "",
+             f"- WORKING (the owner's definition: the store's page was read properly; includes {base['counts'].get('OUT_OF_STOCK', 0)} pages that say unavailable and carry NO price): **{base['clean']} / {base['stores']} = {base['clean_pct']}%**",
+             f"- priced and clean (verified, corroborated or from the store's own feed; a real price, no out-of-stock pages): **{base['priced_clean']} / {base['stores']} = {base['priced_clean_pct']}%**",
+             f"- priced incl. single-source DOM_ONLY (a real price, no out-of-stock pages): **{base['priced_all']} / {base['stores']} = {base['priced_all_pct']}%**",
+             f"- (working + single-source, the older headline: {base['priced']} / {base['stores']} = {base['priced_pct']}%)", "- outcomes: " + ", ".join(f"{k} {v}" for k, v in base["counts"].items()), "",
              f"## Stores that failed only on network errors: {len(stores)}", "", "(`docs/coverage/retry_network_errors.txt`; no store was contacted to find them)", ""]
     if retry:
         c = retry["combined"]
@@ -107,7 +111,7 @@ def main() -> int:
     else:
         lines += ["Not retried yet. Run: `python scripts/post_crawl_report.py --retry` (one careful, headless, concurrency-1 pass over exactly these stores).", ""]
     if measure:
-        lines += ["## Offline accuracy on a random sample of saved pages (network blocked)", "", f"- pages sampled {measure.get('sampled')}, priced {measure.get('priced')}",
+        lines += ["## Offline accuracy on a random sample of saved pages (network blocked)", "", f"- pages sampled {measure.get('sampled')}, read without error {measure.get('pages')}, errors {measure.get('error') or 0}, priced {measure.get('priced', (measure.get('pages') or 0) - (measure.get('no_price_now') or 0))}",
                   f"- stock known {measure.get('stock_known_pct')}% (inferred from a clean price: {measure.get('stock_inferred_pct')}%)",
                   f"- price spelled out in the page's own text: {measure.get('price_on_page_pct')}% (weak check)", f"- in-stock answers whose raw page text also has out-of-stock words (upper bound): {measure.get('suspect_in_stock_pct_of_in_stock')}%", ""]
     (DOCS / f"POST_CRAWL_REPORT_{today}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -295,7 +295,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 # Host header guard: a website that points its own domain at 127.0.0.1 (DNS rebinding) reaches this server with ITS name in the Host header; only loopback names are answered.
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-_ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]", "::1", "testserver", "test"] + [h.strip() for h in (settings.ALLOWED_HOSTS_EXTRA or "").split(",") if h.strip()]
+_ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]", "::1"] + ([] if settings.ENVIRONMENT == "production" else ["testserver", "test"]) + [h.strip() for h in (settings.ALLOWED_HOSTS_EXTRA or "").split(",") if h.strip()]
 
 # CORS Middleware configuration
 

@@ -435,9 +435,12 @@ async def test_pages_a_stores_api_returns_go_through_the_same_junk_filters(monke
     assert await msc._search_api_products(None, "fluance.com") == ["https://www.fluance.com/fluance-ringo-bluetooth-speaker.html"]
 
 
-def test_an_inr_page_far_from_the_feed_price_is_wrong_not_localised():
-    """Only a gap the size of an exchange rate is "the store localised the price"; gynoveda.com read 20,634.8 against a feed of 499.0 and was counted as working."""
+def test_an_inr_page_far_from_the_feed_price_is_wrong_not_localised(monkeypatch):
+    """Only a gap the size of the USD rate (within 6%) is "the store localised the price"; gynoveda.com read 20,634.8 against a feed of 499.0, and a 100x paisa/rupee error
+    (49,900 against 499) also looks like an exchange rate if any gap between 75 and 130 is accepted."""
+    monkeypatch.setattr(msc, "_usd_inr", lambda: 88.0)
     base = {"currency": "INR", "domain": "gynoveda.com", "source": "PAGE_DOM"}
     assert msc.classify({**base, "price": 20634.8}, 499.0) == "WRONG"
-    assert msc.classify({**base, "price": 8450.0}, 99.99) == "DOM_ONLY"          # 84.5 per unit: a USD feed shown in rupees to an Indian visitor
+    assert msc.classify({**base, "price": 49900.0}, 499.0) == "WRONG"            # 100x: a paisa/rupee slip, not the USD rate
+    assert msc.classify({**base, "price": 8800.0}, 100.0) == "DOM_ONLY"          # exactly the USD rate: a USD feed shown in rupees to an Indian visitor
     assert msc.classify({**base, "price": 499.0}, 499.0) == "VERIFIED_FEED"

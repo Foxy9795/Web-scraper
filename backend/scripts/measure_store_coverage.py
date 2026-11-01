@@ -635,6 +635,22 @@ def wall_failure_for_page(failure: str, html: str):
     return ("CAPTCHA_TRIGGERED" if reason.startswith(("human check", "classifier: CAPTCHA")) else "WAF_CHALLENGE_BLOCKED"), reason
 
 
+_USD_INR: Optional[float] = None
+
+
+def _usd_inr() -> float:
+    """INR per USD (the live rate the app keeps, 88 when it cannot be read): a USD feed shown in rupees to an Indian visitor differs from the feed by about this factor. A 100x paisa/rupee
+    error is NOT this factor, so it stays WRONG (EUR and GBP feeds also read as WRONG, on purpose: wrong means "look at this one")."""
+    global _USD_INR
+    if _USD_INR is None:
+        try:
+            from app.services.currency import convert_currency
+            _USD_INR = float(convert_currency(1.0, "USD", "INR") or 88.0)
+        except Exception:
+            _USD_INR = 88.0
+    return _USD_INR
+
+
 def classify(result: dict, truth) -> str:
     price = result.get("price")
     if price is None:
@@ -647,7 +663,7 @@ def classify(result: dict, truth) -> str:
         orig = result.get("original_price")
         if orig and abs(orig - truth) / truth <= 0.01 and price < truth:
             return "VERIFIED_FEED"  # on sale: the feed lists the list price, the page sells for less and states both
-        if (result.get("currency") or "").upper() == "INR" and not result.get("domain", "").endswith(".in") and 75 <= price / truth <= 130:
+        if (result.get("currency") or "").upper() == "INR" and not result.get("domain", "").endswith(".in") and abs(price / truth - _usd_inr()) / _usd_inr() <= 0.06:
             pass  # the store localised to an Indian visitor: the USD / EUR / GBP feed is not comparable, but ONLY when the gap is the size of an exchange rate (INR is roughly 85 to 115 per unit);
                   # any other gap is a wrong price (gynoveda.com: ours 20,634.8 against the feed's 499.0 was counted as working)
         else:

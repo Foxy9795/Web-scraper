@@ -38,3 +38,14 @@ async def test_the_loopback_names_are_answered(client, host):
 def test_the_third_party_reader_is_off_unless_turned_on():
     from app.core.config import Settings
     assert Settings.model_fields["ALLOW_THIRD_PARTY_READERS"].default is False
+
+
+def test_the_test_host_names_are_not_accepted_in_production():
+    import importlib
+    import os
+    import subprocess
+    import sys
+    code = "import os; os.environ['PRICEHOUND_ENV']='production'; os.environ['SECRET_KEY']='x'*40; import app.main as m; print(sorted(m._ALLOWED_HOSTS))"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=os.path.dirname(os.path.dirname(__file__)), timeout=120)
+    assert "testserver" not in out.stdout and "'test'" not in out.stdout and "127.0.0.1" in out.stdout, out.stdout + out.stderr[-400:]
+    assert importlib  # keeps the import list honest for linters

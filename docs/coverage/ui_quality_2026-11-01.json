@@ -4,11 +4,12 @@
   "phone 390 /": {
    "sideways_scroll_px": 0,
    "cls": 0.0038,
-   "lcp_ms": 676,
+   "lcp_ms": 732,
    "accessibility": {
     "critical": [],
     "serious": [],
     "moderate_or_minor": [
+     "heading-order",
      "region"
     ]
    },
@@ -17,7 +18,7 @@
   "phone 390 /new-arrivals": {
    "sideways_scroll_px": 0,
    "cls": 0.0664,
-   "lcp_ms": 1612,
+   "lcp_ms": 2188,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -31,7 +32,7 @@
   "phone 390 /search": {
    "sideways_scroll_px": 0,
    "cls": 0.0038,
-   "lcp_ms": 272,
+   "lcp_ms": 224,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -44,7 +45,7 @@
   "phone 390 /compare": {
    "sideways_scroll_px": 0,
    "cls": 0.0038,
-   "lcp_ms": 208,
+   "lcp_ms": 220,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -58,7 +59,7 @@
   "phone 390 /settings": {
    "sideways_scroll_px": 0,
    "cls": 0.0038,
-   "lcp_ms": 272,
+   "lcp_ms": 312,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -71,7 +72,7 @@
   "phone 390 /products/1": {
    "sideways_scroll_px": 0,
    "cls": 0.0289,
-   "lcp_ms": 1048,
+   "lcp_ms": 1088,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -81,10 +82,65 @@
    },
    "pass": true
   },
+  "phone 390 /groups": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 204,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /stores": {
+   "sideways_scroll_px": 0,
+   "cls": 0.4486,
+   "lcp_ms": 208,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "heading-order",
+     "region"
+    ]
+   },
+   "pass": false
+  },
+  "phone 390 /login": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 232,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /register": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 200,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
   "desktop 1440 /": {
    "sideways_scroll_px": 0,
-   "cls": 0.0072,
-   "lcp_ms": 408,
+   "cls": 0.0114,
+   "lcp_ms": 452,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -97,7 +153,7 @@
   "desktop 1440 /new-arrivals": {
    "sideways_scroll_px": 0,
    "cls": 0.0364,
-   "lcp_ms": 436,
+   "lcp_ms": 976,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -111,7 +167,7 @@
   "desktop 1440 /search": {
    "sideways_scroll_px": 0,
    "cls": 0.003,
-   "lcp_ms": 200,
+   "lcp_ms": 224,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -122,7 +178,7 @@
   "desktop 1440 /compare": {
    "sideways_scroll_px": 0,
    "cls": 0.003,
-   "lcp_ms": 180,
+   "lcp_ms": 208,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -136,7 +192,7 @@
   "desktop 1440 /settings": {
    "sideways_scroll_px": 0,
    "cls": 0.003,
-   "lcp_ms": 224,
+   "lcp_ms": 248,
    "accessibility": {
     "critical": [],
     "serious": [],
@@ -147,14 +203,66 @@
   "desktop 1440 /products/1": {
    "sideways_scroll_px": 0,
    "cls": 0.0173,
-   "lcp_ms": 808,
+   "lcp_ms": 848,
    "accessibility": {
     "critical": [],
     "serious": [],
     "moderate_or_minor": []
    },
    "pass": true
+  },
+  "desktop 1440 /groups": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 220,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": []
+   },
+   "pass": true
+  },
+  "desktop 1440 /stores": {
+   "sideways_scroll_px": 0,
+   "cls": 0.3838,
+   "lcp_ms": 236,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "heading-order"
+    ]
+   },
+   "pass": false
+  },
+  "desktop 1440 /login": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 200,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "desktop 1440 /register": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 204,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
   }
  },
- "ok": true
+ "ok": false
 }

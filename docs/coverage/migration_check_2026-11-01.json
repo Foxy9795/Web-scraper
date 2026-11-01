@@ -1,11 +1,13 @@
 {
- "checked_at": "2026-11-01T06:50:03.769063+00:00",
+ "checked_at": "2026-11-01T07:43:21.423699+00:00",
  "database": "pricehound.db",
+ "revision_before": "0014_user_interests",
+ "revision_after": "0014_user_interests",
  "tables_before": 25,
  "tables_after": 25,
  "new_tables": [],
- "rows_before": 2898,
- "rows_after": 2898,
+ "rows_before": 4100,
+ "rows_after": 4100,
  "tables_that_lost_rows": {},
  "integrity_check": "ok",
  "ok": true

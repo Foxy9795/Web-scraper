@@ -53,3 +53,19 @@ async def test_erase_removes_personal_rows_and_contact_fields_but_keeps_products
     assert (await db_session.execute(select(func.count()).select_from(Product))).scalar_one() == 1        # public store data stays
     kept = (await db_session.execute(select(User).where(User.id == user_id))).scalar_one()
     assert kept.email == "authenticated-user@example.com" and kept.webhook_url is None and kept.telegram_chat_id is None and kept.api_key is None
+
+
+@pytest.mark.asyncio
+async def test_erase_never_touches_another_users_rows(client, db_session, auth_headers):
+    from app.models.user import User as _U
+    user, product = await _seed(db_session)
+    other = _U(email="someone-else@example.com", hashed_password="x", full_name="Other")
+    db_session.add(other)
+    await db_session.flush()
+    db_session.add(UserPurchase(user_id=other.id, product_id=product.id, store_name="Other shop", purchase_price=3.0, currency="USD"))
+    await db_session.commit()
+    res = await client.post("/api/v1/personal-data/erase", json={"confirm": "ERASE"}, headers=auth_headers)
+    assert res.status_code == 200 and res.json()["rows_removed"]["user_purchases"] == 1 and res.json()["not_erased"]
+    db_session.expire_all()
+    left = (await db_session.execute(select(UserPurchase))).scalars().all()
+    assert len(left) == 1 and left[0].store_name == "Other shop"

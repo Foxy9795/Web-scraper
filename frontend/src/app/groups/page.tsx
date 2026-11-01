@@ -163,64 +163,6 @@ export default function GroupsPage() {
           </div>
         </div>
 
-        {/* Smart Auto-Group Suggestions Banner */}
-        {suggestions.length > 0 && (
-          <div className="mb-10 p-6 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-zinc-900/60 to-zinc-950 border border-emerald-500/20 shadow-2xl relative overflow-hidden">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-emerald-400" />
-                <h3 className="text-base font-bold text-white tracking-tight">Smart Auto-Group Suggestions</h3>
-              </div>
-              <span className="text-[11px] uppercase font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                Similar products
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {suggestions.map((sug) => (
-                <div
-                  key={sug.id}
-                  className="p-4 rounded-2xl bg-black/60 border border-zinc-800/80 hover:border-emerald-500/40 transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center gap-2.5 mb-2">
-                      
-                      <div>
-                        <h4 className="text-xs font-bold text-white">{sug.name}</h4>
-                        <span className="text-[11px] text-zinc-400">{sug.product_count} {sug.product_count === 1 ? "item" : "items"} found</span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-zinc-400 line-clamp-2 mb-3">{sug.description}</p>
-                    
-                    {/* Thumbnail preview */}
-                    <div className="flex items-center gap-1.5 mb-3">
-                      {sug.sample_products.map((sp) => (
-                        <div
-                          key={sp.id}
-                          className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden"
-                          title={sp.title}
-                        >
-                          {sp.image_url ? (
-                            <img src={sp.image_url} alt={sp.title} className="w-full h-full object-contain p-0.5" />
-                          ) : null}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAdoptSuggestion(sug)}
-                    className="apple-button w-full py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-emerald-500 hover:text-black text-zinc-200 border border-zinc-800 transition-colors flex items-center justify-center gap-1.5"
-                  >
-                    <span>Save</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Search and Bundles Grid */}
         <div className="flex items-center justify-between gap-4 mb-6">
@@ -237,7 +179,9 @@ export default function GroupsPage() {
           </div>
         </div>
 
-        {filteredGroups.length === 0 ? (
+        {isLoading && filteredGroups.length === 0 ? (
+          <div className="min-h-[18rem] rounded-3xl bg-zinc-950/60 border border-dashed border-zinc-800" role="status" aria-busy="true" aria-label="Loading project bundles" />
+        ) : filteredGroups.length === 0 ? (
           <div className="p-12 text-center rounded-3xl bg-zinc-950/60 border border-dashed border-zinc-800">
             <div className="w-14 h-14 rounded-2xl bg-zinc-900 flex items-center justify-center mx-auto mb-3 text-sm text-zinc-300">
               Groups
@@ -385,6 +329,65 @@ export default function GroupsPage() {
                 </Link>
               );
             })}
+          </div>
+        )}
+
+        {/* Smart Auto-Group Suggestions (below the list: a panel that arrives after the data must not push the list down) */}
+        {suggestions.length > 0 && (
+          <div className="mt-10 p-6 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-zinc-900/60 to-zinc-950 border border-emerald-500/20 shadow-2xl relative overflow-hidden">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-emerald-400" />
+                <h3 className="text-base font-bold text-white tracking-tight">Smart Auto-Group Suggestions</h3>
+              </div>
+              <span className="text-[11px] uppercase font-mono px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                Similar products
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {suggestions.map((sug) => (
+                <div
+                  key={sug.id}
+                  className="p-4 rounded-2xl bg-black/60 border border-zinc-800/80 hover:border-emerald-500/40 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-center gap-2.5 mb-2">
+                      
+                      <div>
+                        <h4 className="text-xs font-bold text-white">{sug.name}</h4>
+                        <span className="text-[11px] text-zinc-400">{sug.product_count} {sug.product_count === 1 ? "item" : "items"} found</span>
+                      </div>
+                    </div>
+                    <p className="text-xs text-zinc-400 line-clamp-2 mb-3">{sug.description}</p>
+                    
+                    {/* Thumbnail preview */}
+                    <div className="flex items-center gap-1.5 mb-3">
+                      {sug.sample_products.map((sp) => (
+                        <div
+                          key={sp.id}
+                          className="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden"
+                          title={sp.title}
+                        >
+                          {sp.image_url ? (
+                            <img src={sp.image_url} alt={sp.title} className="w-full h-full object-contain p-0.5" />
+                          ) : null}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleAdoptSuggestion(sug)}
+                    className="apple-button w-full py-2 rounded-xl text-xs font-semibold bg-zinc-900 hover:bg-emerald-500 hover:text-black text-zinc-200 border border-zinc-800 transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <span>Save</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

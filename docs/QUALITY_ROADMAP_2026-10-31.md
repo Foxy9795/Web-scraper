@@ -179,3 +179,28 @@ This is the assistant's judgment after the whole session, not a critic's score a
 | 31 | Migration test on a copy | **Done**: `scripts/check_migration_on_copy.py`, 25 tables, 2,898 rows kept |
 
 Also from the critic's weakest list: the Codex folder's useful changes were merged (see `CLAUDE.md`, Round 20); one honest warning stays: 22.9% of the in-stock answers on 400 saved crawl pages also contain out-of-stock words somewhere in the raw text (hidden templates explain many, not proven all).
+
+## 9. Critic round 3 (2026-11-01, after the work in section 8) and the corrections
+
+Overall **4.9/10** (round 2: 4.6). Install and launch 5.0, daily usability 5.5, accuracy evidence 4.2, coverage 3.5, stock 5.3, reliability and operations 6.3, trust and privacy 4.5, UI quality 6.0.
+The critic verified: 212 targeted tests, byte-identical regression runs, the Host guard, the classifier band, the restore sidecar, the id tie-breaker, the session-storage cache fix.
+
+**Overclaims it found in the first version of section 8 and the Round 20 notes (all corrected in the same commit series):**
+
+| Claim | What is true |
+|---|---|
+| Coverage clean 66.1%, 77.9% | Those figures count 34 pages with no price. Priced and clean: **1,210 / 1,882 = 64.3%**; priced incl. single-source: **1,432 / 1,882 = 76.1%** |
+| "Finished 2,000-store crawl" | The crawl ended with **1,882 of 2,000** stores in its file |
+| 100,000+ readings | First run 74,077; second run **100,214**: list p95 36 ms, product page p95 847 ms |
+| "0 wrong out-of-stock" | 0 only where the store's own data does not say out of stock; headline **5 of 41 = 12.2%** (bar 3%), all 5 disputed by the store's own schema.org data and not proven wrong |
+| WRONG rule closes the INR hole | The first band (75 to 130) still accepted a 100x paisa error; now only the live USD rate (+/- 6%) is exempt |
+| Offline accuracy section of the report | Was stale (read a broken run); regenerated |
+| Migration check | Revision `0014_user_interests` before and after: the copy was already current; it proves no row loss, not that a migration ran (the migration tests cover that) |
+| Erase | Deletes database rows of the user (now scoped); backups and on-disk stores are not erased and the answer says so |
+| CI passes on Linux | Seen by the owner for the backend job on 2026-10-31; no run link for the final commits |
+
+**Remaining for 9.8 (critic):** launcher production mode with login (2 to 3 days), nightly second reader, 10-page axe run plus keyboard checks, reclassify the crawl file, then the owner's items (hand-check 300 prices, 100 stock pages, clean-VM install and uninstall, 30 days of alert receipts, 14 days of uptime, pen test, signed installer). Estimate: code-only about 5.8 to 6.2; with the owner's items about 7.0 to 7.5; 9.8 needs independent reproduction across many stores, an external audit and months of unattended logs.
+
+### 9b. Final UI audit (10 pages, both widths) and what is still open
+
+`scripts/measure_ui_quality.py` with axe-core on `/`, `/new-arrivals`, `/search`, `/compare`, `/settings`, `/products/1`, `/groups`, `/stores`, `/login`, `/register` at 390 px and 1440 px: **18 of 20 entries pass**; 0 critical and 0 serious accessibility violations; no sideways scroll; worst LCP 2.19 s. The wider run found and fixed a critical unlabeled select on `/register`, a layout shift on `/groups` (0.19) and the wrong skeleton size on `/stores`. **Still failing: `/stores` CLS 0.38 to 0.45, only when opened after other pages in one browser session** (cards first paint at the top, then jump 372 px when the header block arrives); alone it is 0.003 to 0.005. Requirement 27 is therefore **met for 9 of the 10 pages**, not all 10.
