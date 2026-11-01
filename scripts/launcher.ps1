@@ -140,8 +140,16 @@ function New-DesktopShortcut {
     foreach ($dir in $places) {
         $lnk = Join-Path $dir "PriceHound.lnk"
         $s = $sh.CreateShortcut($lnk)
-        $s.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
-        $s.Arguments = "`"" + (Join-Path $PSScriptRoot "PriceHound.vbs") + "`""
+        # Windows 11 (build 22621 and newer) runs a console program with no window at all through `conhost --headless`; VBScript (the fallback) is being switched off by default in
+        # new Windows builds, and a shortcut that depends on it would stop working with no message.
+        $conhost = Join-Path $env:WINDIR "System32\conhost.exe"
+        if ((Test-Path $conhost) -and ([Environment]::OSVersion.Version.Build -ge 22621)) {
+            $s.TargetPath = $conhost
+            $s.Arguments = "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -Command `"`$env:PH_QUIET='1'; & '" + (Join-Path $PSScriptRoot "launcher.ps1") + "' start`""
+        } else {
+            $s.TargetPath = Join-Path $env:WINDIR "System32\wscript.exe"
+            $s.Arguments = "`"" + (Join-Path $PSScriptRoot "PriceHound.vbs") + "`""
+        }
         $s.WorkingDirectory = $Root
         $ico = Join-Path $Root "favicon.ico"
         if (Test-Path $ico) { $s.IconLocation = $ico }

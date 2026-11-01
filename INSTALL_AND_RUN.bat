@@ -11,6 +11,14 @@ echo.
 rem NOTE for editors: in a batch file an unescaped ampersand or a closing parenthesis inside an echo line
 rem (especially inside an if block) breaks the script. Keep echo text free of them, or use goto labels.
 
+rem Folder checks: a OneDrive folder syncs node_modules, the virtual environment and the database (errors and corruption), and a long path breaks some Windows file operations.
+set "HERE=%~dp0"
+echo "%HERE%" | findstr /i /c:"OneDrive" >nul
+if not errorlevel 1 echo    WARNING: this folder is inside OneDrive. Syncing can break the install and damage the database. Move the folder to C:\PriceHound and run this file again.
+if not "%HERE:~55,1%"=="" echo    WARNING: this folder path is long. If an install step fails with a path error, move the folder to C:\PriceHound.
+rem Files from a downloaded zip carry a "from the internet" mark that makes Windows ask before running them.
+powershell -NoProfile -Command "Get-ChildItem -LiteralPath '%HERE%' -File -ErrorAction SilentlyContinue | Unblock-File; Get-ChildItem -LiteralPath '%HERE%scripts' -File -ErrorAction SilentlyContinue | Unblock-File" >nul 2>nul
+
 :: ---------------------------------------------------------------- 1. Python
 echo [1/4] Checking Python...
 set "PYTHON_CMD="
@@ -46,7 +54,7 @@ echo    Creating the Python virtual environment in backend\.venv ...
 %PYTHON_CMD% -m venv .venv
 if not exist ".venv\Scripts\python.exe" goto :venv_failed
 :venv_ready
-echo    Installing the Python packages. The first run takes a few minutes ...
+echo    Installing the Python packages. This downloads about 1 GB and takes 5 to 15 minutes, with no output until it finishes. Please wait ...
 ".venv\Scripts\python.exe" -m pip install -q --upgrade pip
 ".venv\Scripts\python.exe" -m pip install -q --no-deps -r requirements.lock.txt
 if not errorlevel 1 goto :packages_ok
