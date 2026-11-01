@@ -117,7 +117,7 @@ class ProductIngestionService:
                 existing.other_offer_price = getattr(scraped_data, "other_offer_price", None)
                 existing.scrape_layer_used = layer_used
                 existing.scrape_error = None
-                existing.price_source = getattr(scraped_data, "price_source", None) or "STORE_DIRECT"
+                existing.price_source = getattr(scraped_data, "price_source", None)      # unknown stays None: no provenance label is invented
                 existing.last_scraped_at = datetime.now(timezone.utc)
                 await db.commit()
                 await db.refresh(existing)

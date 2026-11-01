@@ -179,7 +179,7 @@ def generate_price_match_dossier(
     top_claim = claims[0] if claims else None
 
     return {
-        "disclaimer": "Store price-match policies change and have exclusions. Confirm the current terms on the retailer's own page before claiming.",
+        "disclaimer": "The policy terms below (competitors, days, phone numbers) come from a table built into PriceHound, written by hand and NOT read from the store or dated: they may be out of date. Only the prices are readings. Confirm the current terms on the retailer's own page (policy_url) before claiming.",
         "is_eligible": is_eligible,
         "total_claims_found": len(claims),
         "best_savings_amount": top_claim["savings_amount"] if top_claim else 0.0,

@@ -127,11 +127,18 @@ def extract_from_html(
     merged = _merge_fields(winner, [data for _, data in candidates])
     majority = cluster_prices([data for _, data in candidates])
     if majority and merged.price and abs(merged.price - majority) > 0.05:
-        votes_majority = sum(1 for _, item in candidates if item.price and abs(item.price - majority) <= 0.02)
-        votes_winner = sum(1 for _, item in candidates if item.price and abs(item.price - merged.price) <= 0.02)
+        # votes count each ORIGIN once: JSON-LD read by three extractors is one witness, not three
+        votes_majority = len({_origin(src, item) for src, item in candidates if item.price and abs(item.price - majority) <= 0.02})
+        votes_winner = len({_origin(src, item) for src, item in candidates if item.price and abs(item.price - merged.price) <= 0.02})
         # only a STRICT majority over the winner's own price overrides it; a tie keeps the winner (it was not a coin flip for the cheaper one)
         if votes_majority >= 2 and votes_majority > votes_winner:
             merged.price = majority
+            # the stored provenance must describe where THIS price came from, not the extractor whose price lost
+            donor = next((item for _, item, _s in scored if item.price and abs(item.price - majority) <= 0.02), None)
+            if donor is not None:
+                merged.resolution_layer = donor.resolution_layer or merged.resolution_layer
+                merged.winning_selector = donor.winning_selector or merged.winning_selector
+                merged.price_source = donor.price_source or merged.price_source
     merged = _apply_stock_overlay(html, merged, candidates)
     if not merged.resolution_layer:
         merged.resolution_layer = f"CONSENSUS_{winner_source.upper()}"
@@ -144,6 +151,17 @@ def extract_from_html(
     if merged.price and merged.price > 0 and not merged.original_price:
         merged.original_price = merged.price
     return merged
+
+
+def _origin(source: str, data: ScrapedData) -> str:
+    """Where a candidate's price was really read from. The adaptive and resilient extractors start by reading the page's JSON-LD (or embedded state) themselves, so they would otherwise
+    count as independent witnesses of the same block."""
+    layer = f"{data.resolution_layer or ''} {data.winning_selector or ''}".lower()
+    if "jsonld" in layer or "json-ld" in layer or "ld+json" in layer:
+        return "jsonld"
+    if "next_data" in layer or "nextjs" in layer or "embedded" in layer or "nuxt" in layer:
+        return "embedded"
+    return source
 
 
 def _score(source: str, data: ScrapedData, url: str, all_candidates: List[Tuple[str, ScrapedData]]) -> float:
@@ -176,13 +194,15 @@ def _score(source: str, data: ScrapedData, url: str, all_candidates: List[Tuple[
         score += 18
 
     if data.price and data.price > 0:
-        agreeing = 0
+        own_origin = _origin(source, data)
+        agreeing_origins = set()
         for other_source, other in all_candidates:
             if other_source == source or not other.price:
                 continue
-            if abs(other.price - data.price) <= max(0.02, data.price * 0.01):
-                agreeing += 1
-        score += agreeing * 22
+            other_origin = _origin(other_source, other)
+            if other_origin != own_origin and abs(other.price - data.price) <= max(0.02, data.price * 0.01):
+                agreeing_origins.add(other_origin)       # two extractors that both read the page's JSON-LD agree with each other by construction: that is one witness
+        score += len(agreeing_origins) * 22
     return score
 
 

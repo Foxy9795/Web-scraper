@@ -58,19 +58,34 @@ def compute_purchase_retrospective(
     delta_amount = round(current_lowest - p_price, 2)
     delta_pct = round((delta_amount / p_price * 100), 1) if p_price > 0 else 0.0
 
+    # The window is the one the STORE states (store_products.return_days, from its own structured data) for the store the item was bought from; when the store states none, none is assumed.
+    window_days: Optional[int] = None
+    bought_from = (purchase.store_name or "").strip().lower()
+    if product and product.listings and bought_from:
+        for l in product.listings:
+            name = getattr(getattr(l, "store", None), "name", "") or ""
+            domain = getattr(getattr(l, "store", None), "domain", "") or ""
+            if bought_from in (name.lower(), domain.lower()) and getattr(l, "return_days", None):
+                window_days = int(l.return_days)
+                break
+
     # Categorize Retrospective Verdict
-    # Price Protection window is typically 14 to 30 days for major retailers
     if delta_amount < -1.0:
-        if elapsed_days <= 30:
+        if window_days is not None and elapsed_days <= window_days:
             status = "PRICE_PROTECTION_OPPORTUNITY"
-            headline = f"Price dropped by {format_currency_amount(abs(delta_amount), p_curr)} within 30 days!"
+            headline = f"Price dropped by {format_currency_amount(abs(delta_amount), p_curr)} {elapsed_days} days after you bought, inside the {window_days}-day window the store states."
             badge_color = "amber"
-            advice = "Eligible for price adjustment or store credit at most major retailers."
-        else:
+            advice = f"The store states a {window_days}-day window; whether it adjusts prices is in its own policy. Ask it before the window ends."
+        elif window_days is not None:
             status = "PRICE_DROPPED_POST_WINDOW"
-            headline = f"Price dropped by {format_currency_amount(abs(delta_amount), p_curr)} ({abs(delta_pct)}%) after 30 days."
+            headline = f"Price dropped by {format_currency_amount(abs(delta_amount), p_curr)} ({abs(delta_pct)}%), after the store's stated {window_days}-day window."
             badge_color = "zinc"
-            advice = "Normal product depreciation over time."
+            advice = "The window the store states has passed."
+        else:
+            status = "PRICE_DROPPED"
+            headline = f"Price dropped by {format_currency_amount(abs(delta_amount), p_curr)} ({abs(delta_pct)}%) since you bought."
+            badge_color = "zinc"
+            advice = "This store states no return or adjustment window on its page, so none is assumed. Check its policy."
     elif delta_amount > 1.0:
         status = "BEAT_THE_MARKET"
         headline = f"You beat the market! Currently selling for {format_currency_amount(abs(delta_amount), p_curr)} more."
@@ -96,6 +111,7 @@ def compute_purchase_retrospective(
         "delta_amount": delta_amount,
         "delta_percent": delta_pct,
         "elapsed_days": elapsed_days,
+        "window_days": window_days,
         "status": status,
         "headline": headline,
         "advice": advice,

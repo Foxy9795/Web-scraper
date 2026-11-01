@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
-from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page, visible_evidence_overrides_schema_out_of_stock
+from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page, visible_evidence_overrides_schema_out_of_stock, has_active_purchase_control
 from app.scraper.provenance import build_price_witness
 from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
@@ -717,6 +717,14 @@ class ScraperCascade:
                 data.in_stock = True
                 data.availability_detail = None
                 logger.info("[Cascade] %s: schema.org says out of stock but the page shows a buy button and 'in stock'; read as in stock", url[:100])
+            elif (data is not None and data.price and data.in_stock_known and data.in_stock is False and getattr(data, "availability_detail", None) in (None, "", "out_of_stock")
+                    and re.search(r'"availability"\s*:\s*"?(?:https?:)?(?://schema.org/)?(?:OutOfStock|SoldOut)', html[:2_000_000], re.I)
+                    and has_active_purchase_control(BeautifulSoup(html, "html.parser"))):
+                # The store's data and its visible page disagree (schema.org: OutOfStock on every offer, yet an enabled add-to-cart control): neither is stated as fact.
+                data.in_stock = True
+                object.__setattr__(data, "in_stock_known", False)
+                data.availability_detail = "stock_conflict"
+                logger.info("[Cascade] %s: schema.org says out of stock but the page has a working buy button; stock left unknown", url[:100])
         except Exception:
             logger.debug("[Cascade] stock override skipped", exc_info=True)
         try:

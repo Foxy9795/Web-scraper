@@ -73,3 +73,18 @@ def test_engine_keeps_the_winner_on_a_price_tie_and_ignores_a_lone_list_price():
     data = extract_from_html(html, "https://www.example-shop.com/p/linen-shirt-navy", "example-shop.com", None)
     assert data is not None and data.price in (59.0, 79.0)
     assert data.original_price in (None, data.price)         # never an invented discount between the two
+
+
+def test_one_json_ld_block_read_by_three_extractors_is_one_witness():
+    from app.scraper.base_parser import ScrapedData
+    from app.scraper.html_product_engine import _origin, _score
+
+    def cand(layer, price):
+        return ScrapedData(title="Widget Pro 3000", price=price, currency="USD", resolution_layer=layer, url="https://x.test/p/1")
+    jsonld, resilient, adaptive = cand("L2_SCHEMA_JSONLD", 100.0), cand("resilient_schema_jsonld", 100.0), cand("adaptive_jsonld_hydration", 100.0)
+    dom = cand("L1_DOM", 80.0)
+    assert {_origin("jsonld", jsonld), _origin("resilient", resilient), _origin("adaptive", adaptive)} == {"jsonld"}
+    pool = [("jsonld", jsonld), ("resilient", resilient), ("adaptive", adaptive), ("schemer", dom)]
+    plain = [("jsonld", jsonld), ("schemer", dom)]
+    # the two extra JSON-LD readers add no agreement points to the JSON-LD candidate
+    assert _score("jsonld", jsonld, "https://x.test/p/1", pool) == _score("jsonld", jsonld, "https://x.test/p/1", plain)

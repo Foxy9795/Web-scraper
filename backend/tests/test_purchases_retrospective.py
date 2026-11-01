@@ -48,11 +48,13 @@ def test_compute_purchase_retrospective_price_protection():
         store=store,
         current_price=110.0,
         currency="USD",
-        in_stock=True
+        in_stock=True,
+        return_days=30,         # the window the store's own page states
     )
     product.listings = [listing]
 
     res = compute_purchase_retrospective(purchase, product)
+    assert res["window_days"] == 30
     assert res["status"] == "PRICE_PROTECTION_OPPORTUNITY"
     assert res["delta_amount"] == -40.0
     assert res["badge_color"] == "amber"
@@ -83,7 +85,7 @@ async def test_purchases_api_flow(client, db_session):
     assert len(purchases) == 1
     assert purchases[0]["purchase_id"] == purchase_id
     assert purchases[0]["purchase_price"] == 329.99
-    assert purchases[0]["status"] in ("FAIR_PRICE", "BEAT_THE_MARKET", "PRICE_PROTECTION_OPPORTUNITY")
+    assert purchases[0]["status"] in ("FAIR_PRICE", "BEAT_THE_MARKET", "PRICE_PROTECTION_OPPORTUNITY", "PRICE_DROPPED")
 
     # 3. Delete purchase
     del_res = await client.delete(f"/api/v1/purchases/{purchase_id}")
@@ -92,3 +94,12 @@ async def test_purchases_api_flow(client, db_session):
     # 4. Verify empty
     check_empty = await client.get("/api/v1/purchases")
     assert len(check_empty.json()) == 0
+
+
+def test_no_window_is_assumed_when_the_store_states_none():
+    purchase = UserPurchase(id=2, user_id=1, product_id=1, store_name="Target", purchase_price=150.0, currency="USD", purchased_at=datetime.now(timezone.utc) - timedelta(days=12))
+    product = Product(title="Target Product")
+    product.listings = [StoreProduct(store=Store(name="Target", domain="target.com"), current_price=110.0, currency="USD", in_stock=True)]
+    res = compute_purchase_retrospective(purchase, product)
+    assert res["window_days"] is None and res["status"] == "PRICE_DROPPED"
+    assert "assumed" in res["advice"]
