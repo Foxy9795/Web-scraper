@@ -1,17 +1,17 @@
 {
  "sampled": 400,
- "seconds": 422,
+ "seconds": 482,
  "pages": 400,
- "priced": 362,
+ "priced": 363,
  "stock_known": 330,
- "stock_unknown": 32,
+ "stock_unknown": 33,
  "stock_inferred": 15,
  "in_stock": 293,
  "out_of_stock": 37,
- "price_on_page": 362,
- "no_price_now": 38,
- "stock_known_pct": 91.2,
- "stock_unknown_pct": 8.8,
+ "price_on_page": 363,
+ "no_price_now": 37,
+ "stock_known_pct": 90.9,
+ "stock_unknown_pct": 9.1,
  "stock_inferred_pct": 4.1,
  "price_on_page_pct": 100.0,
  "suspect_in_stock": 67,
@@ -1420,7 +1420,7 @@
   {
    "domain": "thermacell.in",
    "url": "https://thermacell.in/products/e-zoneguard-patio-max",
-   "price": 0.86,
+   "price": 75.0,
    "known": true,
    "in_stock": true,
    "inferred": false
@@ -2079,6 +2079,14 @@
    "price": 12.0,
    "known": true,
    "in_stock": true,
+   "inferred": false
+  },
+  {
+   "domain": "makemyplush.com",
+   "url": "https://makemyplush.com/products/turn-company-mascots-logos-into-custom-plush-toys",
+   "price": 18.74,
+   "known": false,
+   "in_stock": null,
    "inferred": false
   },
   {

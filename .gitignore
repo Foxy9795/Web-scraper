@@ -135,3 +135,4 @@ backend/app/scraper/tools/cdx_toolkit/
 backend/app/scraper/tools/shopify-spy/
 tools/awesome-web-scraping/
 tools/shopify-spy/
+backend/logs/
