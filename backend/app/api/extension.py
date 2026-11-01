@@ -397,7 +397,7 @@ async def ingest_from_extension(
             logger.debug("Failed to record out of stock confirmation from browser", exc_info=True)
     if not scraped_data or not scraped_data.price or scraped_data.price <= 0:
         # If Amazon or international storefront rendered in user's display currency, convert and accept
-        from app.services.currency import explicit_currency, infer_currency_from_domain_or_text, convert_currency, has_exchange_rate
+        from app.services.currency import explicit_currency, infer_currency_from_domain_or_text, convert_for_storage as convert_currency, has_exchange_rate
         from app.scraper.base_parser import parse_numeric_price, ScrapedData
         expected_cur = infer_currency_from_domain_or_text(ingest_domain, "")
         m_cur = re.search(r'priceToPay[^>]*>.{0,400}?a-price-symbol">([^<]{1,6})</span><span class="a-price-whole">([\d,.]+)(?:<span class="a-price-fraction">(\d+)</span>)?', html, re.S)

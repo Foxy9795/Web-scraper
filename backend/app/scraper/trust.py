@@ -324,7 +324,7 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
         if cur == "USD":
             data.currency = expected
         elif is_browser:
-            from app.services.currency import convert_currency
+            from app.services.currency import convert_for_storage as convert_currency      # stale or built-in rates never become a stored price
             converted_price = convert_currency(data.price, cur, expected)
             if converted_price and converted_price > 0:
                 data.price = round(converted_price, 2)

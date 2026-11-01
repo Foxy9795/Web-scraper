@@ -73,6 +73,6 @@ class EbayParser(BaseStoreParser):
             if img_el:
                 data.image_url = img_el.get("src") or img_el.get("data-src")
 
-        text_lower = soup.get_text().lower()
-        if "this listing has ended" in text_lower or "out of stock" in text_lower or "sold" in text_lower:
+        from app.scraper.stock_signals import page_says_unavailable      # visible wording and no active add-to-cart: scripts, hidden templates and "Sold by" labels do not count
+        if page_says_unavailable(soup, ("this listing has ended", "out of stock")):
             data.in_stock = False

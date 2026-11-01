@@ -239,6 +239,23 @@ def has_exchange_rate(currency: Optional[str]) -> bool:
     return get_exchange_rate(currency) is not None
 
 
+STORAGE_MAX_RATE_AGE_HOURS = 48
+
+
+def rates_fresh_enough_to_store(max_age_hours: float = STORAGE_MAX_RATE_AGE_HOURS) -> bool:
+    """True only when the rates in use were fetched live within `max_age_hours`. The built-in table is dated (INR 86.85, mid-2025) and a saved file can be weeks old: such rates are fine
+    for a labelled display figure but must never turn into a STORED price."""
+    import time
+    return bool(_FX_IS_LIVE) and _FX_CACHE_TIMESTAMP > 0 and (time.time() - _FX_CACHE_TIMESTAMP) <= max_age_hours * 3600
+
+
+def convert_for_storage(amount: float, from_currency: str, to_currency: str) -> Optional[float]:
+    """`convert_currency`, but None unless the rates are fresh (see `rates_fresh_enough_to_store`): a price that is saved must not rest on a stale or built-in rate."""
+    if (from_currency or "").upper().strip() == (to_currency or "").upper().strip():
+        return convert_currency(amount, from_currency, to_currency)
+    return convert_currency(amount, from_currency, to_currency) if rates_fresh_enough_to_store() else None
+
+
 def convert_currency(amount: float, from_currency: str, to_currency: str) -> Optional[float]:
     """
     Converts a price amount from one currency to another using the live rates (or the baseline table when offline).

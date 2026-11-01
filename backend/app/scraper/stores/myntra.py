@@ -76,8 +76,8 @@ class MyntraParser(BaseStoreParser):
                 else:
                     data.image_url = img_el.get("src")
 
-        text_lower = soup.get_text().lower()
-        if "out of stock" in text_lower or "sold out" in text_lower:
+        from app.scraper.stock_signals import page_says_unavailable      # visible wording and no active add-to-cart: scripts, hidden templates and "Sold by" labels do not count
+        if page_says_unavailable(soup, ("out of stock", "sold out")):
             data.in_stock = False
 
         data.currency = "INR"
