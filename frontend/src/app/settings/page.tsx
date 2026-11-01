@@ -33,7 +33,7 @@ import {
   AlertCircle,
   Search,
 } from "lucide-react";
-import { PersonalDataSetting, RuntimeSetting, StoreAllDataSetting } from "@/components/RuntimeSetting";
+import { PersonalDataSetting, ReadAgreementSetting, RuntimeSetting, StoreAllDataSetting } from "@/components/RuntimeSetting";
 import {
   useSettings,
   ThemeId,
@@ -969,6 +969,7 @@ export default function SettingsPage() {
                   className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
                 >
                   <StoreAllDataSetting />
+                  <ReadAgreementSetting />
                   <PersonalDataSetting />
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
                     <div>

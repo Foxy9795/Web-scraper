@@ -168,3 +168,48 @@ export function PersonalDataSetting() {
     </div>
   );
 }
+
+
+type ReadPairs = { pairs: number; agree: number; agree_pct: number | null; ci95_pct: [number, number]; stores: Record<string, { pairs: number; agree: number; agree_pct: number | null; too_few: boolean }>; note: string };
+
+/** How often the server's reading of a page matched the owner's own browser reading of the same listing (filled in by normal use of the extension; nothing is asked of any store). */
+export function ReadAgreementSetting() {
+  const [data, setData] = useState<ReadPairs | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    fetch(`${API_BASE}/extension/read-pairs`, { headers: getAuthHeaders() })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d) => { if (live) setData(d); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, []);
+
+  const worst = data ? Object.entries(data.stores).filter(([, v]) => !v.too_few && (v.agree_pct ?? 100) < 100).slice(0, 5) : [];
+
+  return (
+    <div className="rounded-2xl border border-white/10 p-4 space-y-2">
+      <span className="block text-sm font-semibold text-white">Server reading versus your browser</span>
+      <span className="block text-sm text-[#9a9aa6]">
+        Each time the extension reads a page the server read within the last 48 hours, the two prices are compared. This is the running record of how often they matched.
+      </span>
+      {failed ? (
+        <span className="block text-sm text-[#9a9aa6]">The record could not be loaded.</span>
+      ) : !data ? (
+        <span className="block text-sm text-[#9a9aa6]">Loading ...</span>
+      ) : data.pairs === 0 ? (
+        <span className="block text-sm text-[#9a9aa6]">No pairs yet. They appear as the extension reads pages you track.</span>
+      ) : (
+        <div className="text-sm text-white">
+          <span className="font-mono">{data.agree} of {data.pairs} matched ({data.agree_pct}%, 95% range {data.ci95_pct[0]} to {data.ci95_pct[1]}%)</span>
+          {worst.length > 0 && (
+            <ul className="mt-2 space-y-1 text-[#9a9aa6]">
+              {worst.map(([d, v]) => <li key={d}><span className="text-white">{d}</span>: {v.agree} of {v.pairs} matched</li>)}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

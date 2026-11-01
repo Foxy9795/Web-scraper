@@ -434,10 +434,20 @@ async def ingest_from_extension(
         return ExtensionIngestResponse(success=False, error="Could not read a product title on this page, so it was not tracked. Open the product's own page and try again.")
 
     # 2. The same persistence as a server scrape: price-sanity hold, stock only when the page stated it, offer details, canonical listing URL.
+    _server_read = None
+    try:        # what the SERVER last read for this listing, kept before the browser read overwrites it (accuracy record: services/read_pairs.py)
+        _prior = (await db.execute(select(StoreProduct).where(StoreProduct.url == canonical_url).limit(1))).scalars().first()
+        if _prior is not None and _prior.current_price and (_prior.scrape_layer_used or "") != "BROWSER_EXTENSION":
+            _server_read = (float(_prior.current_price), _prior.currency, _prior.scrape_layer_used, _prior.last_scraped_at)
+    except Exception:
+        logger.debug("prior server reading not looked up", exc_info=True)
     try:
         product, listing, _layer = await ProductIngestionService.persist_scraped(db, canonical_url, ingest_domain, scraped_data, "BROWSER_EXTENSION")
     except ValueError as exc:
         return ExtensionIngestResponse(success=False, error=str(exc))
+    if _server_read:
+        from app.services import read_pairs
+        read_pairs.note_pair(ingest_domain, canonical_url, _server_read[0], _server_read[1], _server_read[2], _server_read[3], scraped_data.price, scraped_data.currency)
     _archive_ingested_page(product.id, canonical_url, html, ingest_domain)
 
     from app.services.variants_store import snapshot_from_html
@@ -541,6 +551,14 @@ class VerifierStatus(BaseModel):
     confirmed: int
     left_for_browser: int
     next_run_at: Optional[datetime] = None
+
+
+@router.get("/extension/read-pairs", operation_id="get_extension_read_pairs")
+@limiter.limit("30/minute")
+async def get_read_pairs(request: Request, _user: User = Depends(get_current_user_or_api_key)):
+    """How often the server's reading of a page matched the owner's own browser reading of the same listing (per store, with 95% intervals)."""
+    from app.services import read_pairs
+    return read_pairs.summarize(read_pairs.load_pairs())
 
 
 @router.get("/extension/verifier-status", response_model=VerifierStatus, operation_id="get_extension_verifier_status")
