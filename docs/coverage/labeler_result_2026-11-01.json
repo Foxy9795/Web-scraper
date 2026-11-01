@@ -1,0 +1,139 @@
+{
+ "reader": "automated second reader (LLM on a text digest of the saved page), not a human on the live page",
+ "labelled": 108,
+ "all_labels": {
+  "rows": 108,
+  "skipped_low_confidence": 0,
+  "price_checked": 77,
+  "price_right": 70,
+  "price_accuracy_pct": 90.9,
+  "price_accuracy_95ci_pct": [
+   82.4,
+   95.5
+  ],
+  "wrong_price_examples": [
+   {
+    "id": "88",
+    "store": "JD Sports US",
+    "url": "https://www.jdsports.com/pdp/mens-dailyszn-hays-t-shirt/prod30143025/DSM10246/300",
+    "ours": 15.0,
+    "yours": 8.0
+   },
+   {
+    "id": "48",
+    "store": "Stearns & Foster",
+    "url": "https://www.stearnsandfoster.com/pillow-landing-page/pillow-sheet-bundle/",
+    "ours": 299.0,
+    "yours": 279.0
+   },
+   {
+    "id": "5",
+    "store": "Gymshark UK",
+    "url": "https://uk.gymshark.com/products/gymshark-training-vest-white-black-logo-1",
+    "ours": 12.0,
+    "yours": 12.8
+   },
+   {
+    "id": "142",
+    "store": "Tempur-Pedic",
+    "url": "https://www.tempurpedic.com/shop-mattresses/tempur-cloud-mattress/",
+    "ours": 3398.0,
+    "yours": 1999.0
+   },
+   {
+    "id": "12",
+    "store": "Finish Line",
+    "url": "https://www.finishline.com/pdp/mens-jordan-jumpman-embroidered-logo-t-shirt/prod2862917/DC7485/687",
+    "ours": 32.0,
+    "yours": 25.0
+   },
+   {
+    "id": "122",
+    "store": "Logitech G",
+    "url": "https://www.logitechg.com/en-us/shop/p/g502-x-plus-wireless-lightforce",
+    "ours": 149.99,
+    "yours": 159.99
+   },
+   {
+    "id": "61",
+    "store": "Academy Sports + Outdoors",
+    "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+    "ours": 44.97,
+    "yours": 58.99
+   }
+  ],
+  "page_gone": 0,
+  "stock_checked": 78,
+  "stock_right": 75,
+  "stock_accuracy_pct": 96.2,
+  "stock_accuracy_95ci_pct": [
+   89.3,
+   98.7
+  ],
+  "stock_unknown_by_pricehound": 0
+ },
+ "confident_labels_only": {
+  "rows": 88,
+  "skipped_low_confidence": 20,
+  "price_checked": 73,
+  "price_right": 67,
+  "price_accuracy_pct": 91.8,
+  "price_accuracy_95ci_pct": [
+   83.2,
+   96.2
+  ],
+  "wrong_price_examples": [
+   {
+    "id": "88",
+    "store": "JD Sports US",
+    "url": "https://www.jdsports.com/pdp/mens-dailyszn-hays-t-shirt/prod30143025/DSM10246/300",
+    "ours": 15.0,
+    "yours": 8.0
+   },
+   {
+    "id": "48",
+    "store": "Stearns & Foster",
+    "url": "https://www.stearnsandfoster.com/pillow-landing-page/pillow-sheet-bundle/",
+    "ours": 299.0,
+    "yours": 279.0
+   },
+   {
+    "id": "142",
+    "store": "Tempur-Pedic",
+    "url": "https://www.tempurpedic.com/shop-mattresses/tempur-cloud-mattress/",
+    "ours": 3398.0,
+    "yours": 1999.0
+   },
+   {
+    "id": "12",
+    "store": "Finish Line",
+    "url": "https://www.finishline.com/pdp/mens-jordan-jumpman-embroidered-logo-t-shirt/prod2862917/DC7485/687",
+    "ours": 32.0,
+    "yours": 25.0
+   },
+   {
+    "id": "122",
+    "store": "Logitech G",
+    "url": "https://www.logitechg.com/en-us/shop/p/g502-x-plus-wireless-lightforce",
+    "ours": 149.99,
+    "yours": 159.99
+   },
+   {
+    "id": "61",
+    "store": "Academy Sports + Outdoors",
+    "url": "https://www.academy.com/p/nike-kids-court-borough-low-shoes",
+    "ours": 44.97,
+    "yours": 58.99
+   }
+  ],
+  "page_gone": 0,
+  "stock_checked": 74,
+  "stock_right": 71,
+  "stock_accuracy_pct": 95.9,
+  "stock_accuracy_95ci_pct": [
+   88.7,
+   98.6
+  ],
+  "stock_unknown_by_pricehound": 0
+ }
+}
