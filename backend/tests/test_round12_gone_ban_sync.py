@@ -44,13 +44,28 @@ def test_removal_is_logged_with_a_date(tmp_path, monkeypatch):
     assert len(files) == 1 and json.loads(files[0].read_text(encoding="utf-8").splitlines()[0])["listing_id"] == 7
 
 
-def test_amazon_browser_read_in_the_visitors_currency_is_converted_at_the_live_rate():
+def test_amazon_browser_read_in_the_visitors_currency_is_converted_at_the_live_rate(monkeypatch):
+    import time
+
     from app.scraper.base_parser import ScrapedData
     from app.scraper.trust import validate_scraped
+    from app.services import currency
+    monkeypatch.setattr(currency, "_FX_IS_LIVE", True)                       # a stored conversion needs rates fetched within 48 h
+    monkeypatch.setattr(currency, "_FX_CACHE_TIMESTAMP", time.time() - 600)
     d = ScrapedData(title="ASUS Dual GeForce RTX 5060 Ti 16GB", price=92852.32, currency="INR", price_source="BROWSER_EXTENSION")
     clean, verdict = validate_scraped(d, "https://www.amazon.co.uk/dp/B0F7WB6LSH", "amazon.co.uk")
     assert clean is not None, getattr(verdict, "reason", "")
     assert clean.currency == "GBP" and 500 < clean.price < 2000      # INR 92,852 is about GBP 975 at the live rate; never left as GBP 92,852
+
+
+def test_amazon_browser_read_in_the_visitors_currency_is_rejected_when_the_rates_are_stale(monkeypatch):
+    from app.scraper.base_parser import ScrapedData
+    from app.scraper.trust import validate_scraped
+    from app.services import currency
+    monkeypatch.setattr(currency, "_FX_IS_LIVE", False)
+    d = ScrapedData(title="ASUS Dual GeForce RTX 5060 Ti 16GB", price=92852.32, currency="INR", price_source="BROWSER_EXTENSION")
+    clean, _verdict = validate_scraped(d, "https://www.amazon.co.uk/dp/B0F7WB6LSH", "amazon.co.uk")
+    assert clean is None                      # built-in or old rates never become a stored price
 
 
 def test_change_counter_moves_only_on_committed_changes():
