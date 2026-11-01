@@ -208,12 +208,13 @@ switch ($Action.ToLower()) {
         if (-not (Test-Requirements)) { Show-Failure "PriceHound is not set up yet. Run INSTALL_AND_RUN.bat once."; exit 1 }
         $alreadyUp = (Test-Url "$ApiUrl/health") -and (Test-Url $WebUrl)
         $a = Start-Api -NoWait
-        $w = Start-Web -NoWait
-        # The window opens at once on a small "starting" page that jumps to the dashboard when both servers answer, so a cold start (python imports, about 10-20 s) shows something immediately.
-        if ($a -and $w) {
+        # The window opens at once on a small "starting" page that jumps to the dashboard when both servers answer (a cold start is python imports, about 10-20 s, and after an update
+        # the dashboard is rebuilt first: the page must not wait for either).
+        if ($a) {
             if ($alreadyUp) { Open-App } else { Open-App ("file:///" + ((Join-Path $PSScriptRoot "starting.html") -replace "\\", "/")) }
         }
         $secWindow = [math]::Round(((Get-Date) - $script:T0).TotalSeconds, 1)
+        $w = Start-Web -NoWait
         $a = $a -and (Wait-For "$ApiUrl/health" "Backend" 90)
         $secApi = [math]::Round(((Get-Date) - $script:T0).TotalSeconds, 1)
         $w = $w -and (Wait-For $WebUrl "Dashboard" 60)
