@@ -731,6 +731,7 @@ async function cachedFetch<T>(key: string, fetcher: () => Promise<T>, forceRefre
     if (typeof window !== "undefined" && (key.startsWith("products_") || key.startsWith("product_"))) {
       try {
         window.sessionStorage.setItem(key, JSON.stringify(fresh));
+        window.sessionStorage.setItem(`${key}__at`, String(Date.now()));      // when this copy was FETCHED: a copy read back later must not look newly fetched
       } catch {}
     }
     return fresh;
@@ -760,7 +761,7 @@ export function invalidateCache(keyPrefix?: string) {
       const store = window.sessionStorage;
       for (let n = store.length - 1; n >= 0; n--) {
         const k = store.key(n);
-        if (k && (keyPrefix ? k.startsWith(keyPrefix) : k.startsWith("products_"))) store.removeItem(k);
+        if (k && (keyPrefix ? k.startsWith(keyPrefix) : (k.startsWith("products_") || k.startsWith("product_")))) store.removeItem(k);      // lists and the per-product copies (and their __at stamps)
       }
     } catch {
       /* storage blocked: the memory copy is already cleared */
@@ -868,7 +869,10 @@ export const peekProductDetail = (id: number, currency = "USD"): ProductDetail |
       if (stored) {
         const parsed = JSON.parse(stored);
         if (parsed && parsed.id === id) {
-          memoryCache.set(`product_${id}_${currency}`, { data: parsed, timestamp: Date.now() });
+          // The copy keeps its real age (a copy with no recorded age counts as old): the page opens with it at once and `fetchProductDetail` then revalidates it. Re-stamping it with
+          // "now" made an old copy look fresh for another full cache period.
+          const fetchedAt = Number(window.sessionStorage.getItem(`product_${id}_${currency}__at`)) || 0;
+          memoryCache.set(`product_${id}_${currency}`, { data: parsed, timestamp: fetchedAt });
           return parsed as ProductDetail;
         }
       }

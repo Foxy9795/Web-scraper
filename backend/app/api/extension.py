@@ -442,8 +442,11 @@ async def ingest_from_extension(
 
     # 2. The same persistence as a server scrape: price-sanity hold, stock only when the page stated it, offer details, canonical listing URL.
     _server_read = None
+    _before = None
     try:        # what the SERVER last read for this listing, kept before the browser read overwrites it (accuracy record: services/read_pairs.py)
         _prior = (await db.execute(select(StoreProduct).where(StoreProduct.url == canonical_url).limit(1))).scalars().first()
+        if _prior is not None:
+            _before = (_prior.current_price, bool(_prior.in_stock), _prior.currency)      # for the alert check below
         if _prior is not None and _prior.current_price and (_prior.scrape_layer_used or "") != "BROWSER_EXTENSION":
             _server_read = (float(_prior.current_price), _prior.currency, _prior.scrape_layer_used, _prior.last_scraped_at)
     except Exception:
@@ -455,6 +458,22 @@ async def ingest_from_extension(
     if _server_read:
         from app.services import read_pairs
         read_pairs.note_pair(ingest_domain, canonical_url, _server_read[0], _server_read[1], _server_read[2], _server_read[3], scraped_data.price, scraped_data.currency)
+    if _before is not None:
+        # A drop or a restock that only the owner's browser sees (a store the server cannot read) used to alert nobody: alerts ran only in the scheduler. Same rules, same function.
+        try:
+            old_price, old_in_stock, old_currency = _before
+            new_in_stock = bool(listing.in_stock)
+            if listing.current_price != old_price or new_in_stock != old_in_stock:
+                from app.services.alert_dispatch import evaluate_alerts
+                async with db.begin_nested():       # a savepoint: a failure in the alert check can never disturb the reading that was just saved
+                    await evaluate_alerts(
+                        db, product, listing, old_price=old_price, old_in_stock=old_in_stock, new_price=listing.current_price, new_in_stock=new_in_stock,
+                        stock_known=(listing.stock_status or "unknown") in ("in_stock", "out_of_stock"), price_stated=bool(scraped_data.price and scraped_data.price > 0),
+                        currency_changed=bool(old_currency and listing.currency and old_currency.upper() != listing.currency.upper()),
+                        mrp=scraped_data.original_price, discount_pct=listing.discount_percent)
+                await db.commit()
+        except Exception:
+            logger.warning("alert check after a browser reading failed", exc_info=True)
     _archive_ingested_page(product.id, canonical_url, html, ingest_domain)
 
     from app.services.variants_store import snapshot_from_html

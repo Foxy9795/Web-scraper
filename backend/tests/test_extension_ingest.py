@@ -130,3 +130,27 @@ async def test_the_extension_stores_the_products_own_photo_not_a_banner_or_a_log
     assert body["success"] is True and body["price"] == 11990.0 and body["currency"] == "INR"
     product = (await db_session.execute(select(Product))).scalars().first()
     assert product.image_url and product.image_url.endswith("200261_1_.jpg"), product.image_url
+
+
+@pytest.mark.asyncio
+async def test_a_price_drop_seen_only_by_the_browser_fires_the_alert(client, db_session, monkeypatch):
+    """Alerts used to run only in the scheduler: a store readable only through the owner's browser never alerted (second advisor review, 2026-11-01)."""
+    from app.models.alert import PriceAlert
+    from app.models.user import User
+    from app.services import notifications
+    from app.services.email import email_service
+    monkeypatch.setattr(notifications, "trigger_price_alert", lambda **kw: {"alert_fired": True})
+    monkeypatch.setattr(email_service, "send_price_alert_email", lambda **kw: True, raising=False)
+    first = await _post(client, URL, PDP % "49.99")
+    user = User(email="browser-alert@example.com", hashed_password="x", full_name="Browser Alert")
+    db_session.add(user)
+    await db_session.flush()
+    alert = PriceAlert(user_id=user.id, product_id=first["product_id"], target_price=45.0, currency="USD")
+    db_session.add(alert)
+    await db_session.flush()
+    alert_id = alert.id
+    await db_session.commit()
+    await _post(client, URL, PDP % "39.99")
+    db_session.expire_all()
+    fired = (await db_session.get(PriceAlert, alert_id)).last_triggered_at
+    assert fired is not None                                   # the browser reading crossed the target: the alert fired through the shared evaluator
