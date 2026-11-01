@@ -18,7 +18,8 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 # The owner's database lives in backend\data_app when it exists; a fresh install uses backend\data.
 $DataDir = if (Test-Path (Join-Path $Backend "data_app")) { Join-Path $Backend "data_app" } else { Join-Path $Backend "data" }
 
-function Say($m, $c = "Gray") { Write-Host $m -ForegroundColor $c }
+$script:T0 = Get-Date
+function Say($m, $c = "Gray") { if ($env:PH_TIMING) { $m = ("{0,5:N1}s {1}" -f ((Get-Date) - $script:T0).TotalSeconds, $m) }; Write-Host $m -ForegroundColor $c }
 
 function Test-Port($port) {
     $c = New-Object System.Net.Sockets.TcpClient
@@ -32,13 +33,14 @@ function Test-Url($url, $sec = 3) {
 }
 
 function Get-PortPid($port) {
-    # Get-NetTCPConnection (a CIM query) fails now and then on some machines: when that happens the old server would be taken for "not running" and left in place, so netstat is the fallback.
+    # Fast path first: a port nobody listens on costs one 250 ms connect, not a CIM query (Get-NetTCPConnection alone took about 3 s per call on this machine).
+    if (-not (Test-Port $port)) { return $null }
+    foreach ($line in (& netstat -ano -p tcp 2>$null)) {
+        if ($line -match "^\s*TCP\s+\S+:$port\s+\S+\s+LISTENING\s+(\d+)\s*$" -and [int]$Matches[1] -gt 0) { return [int]$Matches[1] }      # Windows sometimes reports owner 0 for a live socket: that is not an answer
+    }
     $c = $null
     try { $c = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop | Select-Object -First 1 } catch { $c = $null }
-    if ($c -and $c.OwningProcess -gt 0) { return $c.OwningProcess }      # Windows sometimes reports owner 0 for a live socket: that is not an answer
-    foreach ($line in (& netstat -ano -p tcp 2>$null)) {
-        if ($line -match "^\s*TCP\s+\S+:$port\s+\S+\s+LISTENING\s+(\d+)\s*$" -and [int]$Matches[1] -gt 0) { return [int]$Matches[1] }
-    }
+    if ($c -and $c.OwningProcess -gt 0) { return $c.OwningProcess }
     # last resort: our own servers are recognised by their command line (uvicorn on the API port, `next start -p` on the dashboard port)
     $pattern = if ($port -eq $ApiPort) { "uvicorn app\.main:app.*--port $port" } else { "next.*start.*-p\s+$port" }
     $p = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match $pattern } | Sort-Object CreationDate | Select-Object -Last 1
@@ -67,10 +69,17 @@ function Test-Requirements {
 function Frontend-NeedsBuild {
     $stamp = Join-Path $Frontend ".next\BUILD_ID"
     if (-not (Test-Path $stamp)) { return $true }
-    $built = (Get-Item $stamp).LastWriteTime
-    $newest = Get-ChildItem (Join-Path $Frontend "src"), (Join-Path $Frontend "package.json"), (Join-Path $Frontend "next.config.mjs") -Recurse -File -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    return ($newest -and $newest.LastWriteTime -gt $built)
+    $built = (Get-Item $stamp).LastWriteTimeUtc
+    # Only the sources are scanned: `Get-ChildItem <files> -Recurse` also walked .next and node_modules and took 32 s on every start.
+    $newest = [datetime]::MinValue
+    foreach ($f in [IO.Directory]::EnumerateFiles((Join-Path $Frontend "src"), "*", [IO.SearchOption]::AllDirectories)) {
+        $t = [IO.File]::GetLastWriteTimeUtc($f); if ($t -gt $newest) { $newest = $t }
+    }
+    foreach ($name in "package.json", "next.config.mjs") {
+        $f = Join-Path $Frontend $name
+        if (Test-Path $f) { $t = [IO.File]::GetLastWriteTimeUtc($f); if ($t -gt $newest) { $newest = $t } }
+    }
+    return ($newest -gt $built)
 }
 
 function Start-Api([switch]$NoWait) {
@@ -86,7 +95,7 @@ function Start-Api([switch]$NoWait) {
     return (Wait-For "$ApiUrl/health" "Backend" 90)
 }
 
-function Start-Web {
+function Start-Web([switch]$NoWait) {
     if (Test-Url $WebUrl) { Say "  Dashboard already running on $WebUrl" "Green"; return $true }
     if (Get-PortPid $WebPort) { Say "  Port $WebPort is busy but not answering. Run PriceHound.bat stop, then start." "Red"; return $false }
     $env:NEXT_PUBLIC_API_URL = "$ApiUrl/api/v1"
@@ -100,6 +109,7 @@ function Start-Web {
     Say "  Starting the dashboard ..."
     Start-Process -FilePath $Node -ArgumentList "`"$NextBin`"", "start", "-p", "$WebPort" -WorkingDirectory $Frontend -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $LogDir "frontend.out.log") -RedirectStandardError (Join-Path $LogDir "frontend.log")
+    if ($NoWait) { return $true }
     return (Wait-For $WebUrl "Dashboard" 60)
 }
 
@@ -170,11 +180,12 @@ function Get-OpenMode {
 }
 
 # Opens the dashboard as an app window or a tab (Settings -> Run in the background), in a Chromium browser so the extension and price verification work there.
-function Open-App {
+function Open-App([string]$Target = "") {
     if ($env:PH_NO_OPEN -eq "1") { return }
+    if (-not $Target) { $Target = $WebUrl }
     $exe = Get-BrowserExe
-    if (-not $exe) { Start-Process $WebUrl; return }
-    if ((Get-OpenMode) -eq "app") { Start-Process $exe -ArgumentList "--app=$WebUrl" } else { Start-Process $exe -ArgumentList $WebUrl }
+    if (-not $exe) { Start-Process $Target; return }
+    if ((Get-OpenMode) -eq "app") { Start-Process $exe -ArgumentList "--app=$Target" } else { Start-Process $exe -ArgumentList $Target }
 }
 
 function Show-Failure($text) {
@@ -195,10 +206,16 @@ switch ($Action.ToLower()) {
     { $_ -in "start", "restart" } {
         if ($_ -eq "restart") { Stop-Port $WebPort "Dashboard"; Stop-Port $ApiPort "Backend"; Start-Sleep 2 }
         if (-not (Test-Requirements)) { Show-Failure "PriceHound is not set up yet. Run INSTALL_AND_RUN.bat once."; exit 1 }
+        $alreadyUp = (Test-Url "$ApiUrl/health") -and (Test-Url $WebUrl)
         $a = Start-Api -NoWait
-        $w = Start-Web
+        $w = Start-Web -NoWait
+        # The window opens at once on a small "starting" page that jumps to the dashboard when both servers answer, so a cold start (python imports, about 10-20 s) shows something immediately.
+        if ($a -and $w) {
+            if ($alreadyUp) { Open-App } else { Open-App ("file:///" + ((Join-Path $PSScriptRoot "starting.html") -replace "\\", "/")) }
+        }
         $a = $a -and (Wait-For "$ApiUrl/health" "Backend" 90)
-        if ($a -and $w) { Say "`n  Ready. Opening $WebUrl" "Green"; Open-App; exit 0 }
+        $w = $w -and (Wait-For $WebUrl "Dashboard" 60)
+        if ($a -and $w) { Say "`n  Ready." "Green"; exit 0 }
         Show-Status
         Say "`n  PriceHound did not start completely. The messages above say why." "Red"
         Show-Failure "PriceHound did not start completely."
