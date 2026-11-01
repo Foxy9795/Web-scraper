@@ -154,3 +154,31 @@ async def test_a_price_drop_seen_only_by_the_browser_fires_the_alert(client, db_
     db_session.expire_all()
     fired = (await db_session.get(PriceAlert, alert_id)).last_triggered_at
     assert fired is not None                                   # the browser reading crossed the target: the alert fired through the shared evaluator
+
+
+PDP_OOS = PDP.replace("https://schema.org/InStock", "https://schema.org/OutOfStock").replace("<button>Add to cart</button>", "<p>Sold out</p>")
+
+
+@pytest.mark.asyncio
+async def test_a_held_reading_changes_neither_the_price_nor_the_stock(client, db_session):
+    """Critic round 5 (2026-11-01): a 100x reading was held for its price but still flipped the listing to in stock (and fired a restock)."""
+    await _post(client, URL, PDP % "49.99")
+    await _post(client, URL, PDP_OOS % "49.99")
+    (listing,) = await _listings(db_session)
+    assert listing.in_stock is False
+    await _post(client, URL, PDP % "4999.00")                  # 100x: implausible, held
+    db_session.expire_all()
+    (listing,) = await _listings(db_session)
+    assert listing.current_price == 49.99 and listing.in_stock is False
+    assert (listing.scrape_error or "").startswith("Price change held")
+
+
+@pytest.mark.asyncio
+async def test_consistent_later_readings_confirm_a_held_jump(client, db_session):
+    """A real change seen only by the browser must not stay held for ever: three consistent readings in a row confirm it (the scheduler's rule)."""
+    await _post(client, URL, PDP % "49.99")
+    for _ in range(3):
+        await _post(client, URL, PDP % "4999.00")
+    db_session.expire_all()
+    (listing,) = await _listings(db_session)
+    assert listing.current_price == 4999.0

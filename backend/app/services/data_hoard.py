@@ -64,6 +64,10 @@ def note_record(url: str, domain: str, scraped_data: Any, layer: str) -> None:
 def note_page(url: str, domain: str, html: str) -> None:
     if not enabled() or not html:
         return
+    from app.services.page_scrub import scrub_personal
+    html = scrub_personal(html)
+    if not html:
+        return
     try:
         digest = hashlib.sha1(url.encode("utf-8")).hexdigest()[:10]
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")

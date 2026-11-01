@@ -273,6 +273,8 @@ def _archive_ingested_page(product_id: int, url: str, html: str, domain: str) ->
     """Additive archive hook: keep the page the owner's browser rendered (gzipped, last 3 per store). Queued; never raises, never blocks."""
     try:
         from app.services import archive_hooks
+        from app.services.page_scrub import scrub_personal
+        html = scrub_personal(html)
         # the same text page_archive.archive_rendered_page stores, so the archive writer's pick-up of extension_pages/ is recognised as the same page
         archive_hooks.note_page(product_id, url, f"<!-- source: {url} -->\n{html}", layer="BROWSER_EXTENSION", kind="ext", domain=domain, with_source_header=False)
     except Exception:
@@ -464,14 +466,12 @@ async def ingest_from_extension(
             old_price, old_in_stock, old_currency = _before
             new_in_stock = bool(listing.in_stock)
             if listing.current_price != old_price or new_in_stock != old_in_stock:
-                from app.services.alert_dispatch import evaluate_alerts
-                async with db.begin_nested():       # a savepoint: a failure in the alert check can never disturb the reading that was just saved
-                    await evaluate_alerts(
-                        db, product, listing, old_price=old_price, old_in_stock=old_in_stock, new_price=listing.current_price, new_in_stock=new_in_stock,
-                        stock_known=(listing.stock_status or "unknown") in ("in_stock", "out_of_stock"), price_stated=bool(scraped_data.price and scraped_data.price > 0),
-                        currency_changed=bool(old_currency and listing.currency and old_currency.upper() != listing.currency.upper()),
-                        mrp=scraped_data.original_price, discount_pct=listing.discount_percent)
-                await db.commit()
+                from app.services.alert_dispatch import evaluate_and_commit      # shared lock + savepoint + early commit (same as the scheduler)
+                await evaluate_and_commit(
+                    db, product, listing, old_price=old_price, old_in_stock=old_in_stock, new_price=listing.current_price, new_in_stock=new_in_stock,
+                    stock_known=(listing.stock_status or "unknown") in ("in_stock", "out_of_stock"), price_stated=bool(scraped_data.price and scraped_data.price > 0),
+                    currency_changed=bool(old_currency and listing.currency and old_currency.upper() != listing.currency.upper()),
+                    mrp=scraped_data.original_price, discount_pct=listing.discount_percent)
         except Exception:
             logger.warning("alert check after a browser reading failed", exc_info=True)
     _archive_ingested_page(product.id, canonical_url, html, ingest_domain)

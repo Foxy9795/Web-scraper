@@ -513,8 +513,8 @@ async def _check_single_product_unlocked(product_id: int):
                     "in_stock": new_in_stock
                 })
 
-                from app.services.alert_dispatch import evaluate_alerts
-                await evaluate_alerts(session, product, listing, old_price=old_price, old_in_stock=old_in_stock, new_price=new_price, new_in_stock=new_in_stock, stock_known=stock_known,
+                from app.services.alert_dispatch import evaluate_and_commit
+                await evaluate_and_commit(session, product, listing, old_price=old_price, old_in_stock=old_in_stock, new_price=new_price, new_in_stock=new_in_stock, stock_known=stock_known,
                                       price_stated=price_stated, currency_changed=currency_changed, mrp=mrp, discount_pct=discount_pct)
 
             # Check cross-store arbitrage across refreshed listings

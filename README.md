@@ -56,7 +56,7 @@ Browser extension: `chrome://extensions` → Developer mode → *Load unpacked* 
 
 ```bash
 cd backend
-pytest tests/                       # 2,238 tests (2026-10-31, run in two halves), all passing; about 11 minutes
+pytest tests/                       # about 2,300 tests (2026-11-01, run in two halves), all passing; about 11 minutes
 ruff check .                        # defect rules only (see ruff.toml)
 python verify_rule1_deps.py         # every import in app/ is declared in requirements.txt
 
@@ -88,7 +88,7 @@ docs/       history notes
 
 ### Anti-Bot Evasion & Automated CAPTCHA Solving (Active & Allowed)
 
-Automated CAPTCHA solving and anti-bot evasion are explicitly allowed, authorized, and actively enabled across PriceHound (`ENABLE_CAPTCHA_SOLVING=true`):
+Automated CAPTCHA solving and anti-bot evasion are enabled by the owner's decision (no legal review of it exists; see the quality roadmap, section 8, item 4) across PriceHound (`ENABLE_CAPTCHA_SOLVING=true`):
 * **Zero-API Local Solvers**: Prioritizes 100% local, free algorithmic solvers without third-party API keys:
   * **Audio Transcription**: Automated reCAPTCHA v2 and hCaptcha accessibility challenge solving via local speech recognition.
   * **Computer Vision & OCR**: OpenCV morphological denoising + bilateral filtering + neural model OCR for Amazon WAF / robot checks and alphanumeric image captchas.
@@ -106,7 +106,7 @@ and — for search cards and third-party readers — matching the product (id or
 and `identity_verified`. Independent on-page signals (OpenGraph/microdata) are compared with the chosen price (`price_corroboration`: agree / single / conflict), and a *changed* price that conflicts is held for a second reading. Transient fetch errors (timeouts, 5xx) are retried with jittered backoff; a 429 is never retried and its `Retry-After` is honoured; a redirect to a homepage is a failure.
 Besides the price a listing records what the page states about **condition, seller (first-party vs marketplace), shipping cost / free-shipping threshold, coupons, price validity, unit and subscription price** (`NULL` = not stated). `landed_price` = price + shipping (only when shipping is known); `coupon_price` = the price *if* a coupon applies. Amounts in another currency than the page, conditional promotions and site-wide banners are never read as this item's.
 Scrape politeness: transient errors are retried with backoff, `Retry-After` is honoured, one half-open probe at a time after a block, real response times feed the pacing, proxy failures are quarantined, identical scrapes within `CACHE_TTL_SECONDS` are deduplicated (the scheduler and the rescrape button always fetch live), and `ENFORCE_ROBOTS_TXT=true` honours robots.txt (off by default).
-Stock is stored as `in_stock` / `out_of_stock` / **`unknown`** (`stock_status`): a page that does not say is never shown as "in stock" and never triggers a restock alert.
+Stock is stored as `in_stock` / `out_of_stock` / **`unknown`** (`stock_status`): a page that does not say is stored as `unknown` and never triggers a restock alert. The API shows such a listing as "in stock" in one case only: its price was read from the store's own structured data in the last 72 hours (`services/stock_inference.py`: a priced page with no unavailability signal). Never for Amazon, search cards, readers or store APIs.
 The selector that read a listing's price last time is replayed on the next scrape to detect layout drift (visible on the Audit page) and as a fallback; when it stops matching, a new one is learned from the page in the same scrape (hashed class names are never used).
 "Is this search result the same product?" is decided by `entity_matcher` plus `entity_invariants` (another model/generation/size/audience/accessory/format is a different product); labelled corpora in `tests/fixtures/entity_pairs*.py` guard it.
 Optional `ENABLE_LLM_PRICE_VERIFY=true` lets Gemini *confirm or reject* a doubtful price (it can never supply one; its answer must quote the page verbatim; a page excerpt is sent to Google).
@@ -124,7 +124,7 @@ A genuine HTTP 429 stops escalation; challenge pages do *not* (escalating past t
 **Status on 2026-11-01 (read this first; the figures after it are older).** The registry holds **2,000 stores** (India 750, US 500, world 750; `docs/STORE_LIST_2000.csv`). The 2,000-store crawl
 has ended and its file `backend/coverage_2000.jsonl` holds **1,882 of the 2,000 stores** (118 are not in it). Of those 1,882, **1,210 (64.3%) gave a real price that is verified, corroborated or from the
 store's own feed, and 1,432 (76.1%) if single-source readings are counted; 164 of those single-source stores were priced only through a third-party reader that is now off by default, so subtracting those 164 stores it is 1,268 (67.4%): a subtraction, not a re-measure with the reader off (other layers may have priced some of them)**; a further 34 pages were read properly and say "unavailable" (no price), which the older "working" figure also counts
-(66.1% and 77.9%). Full table and method: `docs/coverage/POST_CRAWL_REPORT_2026-11-01.md`. Independent critics rated the whole product 4.0 to 5.3 out of 10 (latest 4.9); what they found, what was
+(66.1% and 77.9%). Full table and method: `docs/coverage/POST_CRAWL_REPORT_2026-11-01.md`. Independent critics rated the whole product 4.0 to 5.3 out of 10 (latest 5.3, round 5); what they found, what was
 fixed and exactly what is needed for 9.8 is in [`docs/QUALITY_ROADMAP_2026-10-31.md`](docs/QUALITY_ROADMAP_2026-10-31.md). Done since: a Host-header guard, CORS limited to the dashboard's own addresses, the
 third-party reader off by default (`ALLOW_THIRD_PARTY_READERS=false`), personal-data export and erase, an accessibility and phone-width audit. Known open items: development mode still serves a guest
 admin to loopback requests, browser profiles are unencrypted, no human has hand-checked prices yet, and CAPTCHA auto-click stays on (the owner's decision).

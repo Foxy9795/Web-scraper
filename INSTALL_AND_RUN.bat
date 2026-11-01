@@ -16,8 +16,8 @@ set "HERE=%~dp0"
 echo "%HERE%" | findstr /i /c:"OneDrive" >nul
 if not errorlevel 1 echo    WARNING: this folder is inside OneDrive. Syncing can break the install and damage the database. Move the folder to C:\PriceHound and run this file again.
 if not "%HERE:~55,1%"=="" echo    WARNING: this folder path is long. If an install step fails with a path error, move the folder to C:\PriceHound.
-rem Files from a downloaded zip carry a "from the internet" mark that makes Windows ask before running them.
-powershell -NoProfile -Command "Get-ChildItem -LiteralPath '%HERE%' -File -ErrorAction SilentlyContinue | Unblock-File; Get-ChildItem -LiteralPath '%HERE%scripts' -File -ErrorAction SilentlyContinue | Unblock-File" >nul 2>nul
+rem Files from a downloaded zip carry a "from the internet" mark that makes Windows ask before running them. Only this folder's own .bat, .ps1 and .vbs files (and those in scripts) are unblocked.
+powershell -NoProfile -Command "Get-ChildItem -Path '%HERE%*','%HERE%scripts\*' -Include *.bat,*.cmd,*.ps1,*.vbs -File -ErrorAction SilentlyContinue | Unblock-File" >nul 2>nul
 
 :: ---------------------------------------------------------------- 1. Python
 echo [1/4] Checking Python...

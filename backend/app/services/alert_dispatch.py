@@ -13,13 +13,33 @@ from typing import Optional
 logger = logging.getLogger("pricehound.alert_dispatch")
 
 
+ALERT_LOCK = asyncio.Lock()
+
+
+async def evaluate_and_commit(session, product, listing, **kwargs) -> bool:
+    """The way every writer of a reading evaluates alerts. One evaluation at a time in the whole process (the scheduler and the extension ingest both read an alert's cooldown, then wrote it:
+    two writers meant two emails for one drop), the claim of the alert is COMMITTED before the next evaluation can read it, and the whole step sits in a savepoint: a failure in an alert
+    (a mail server error, a bad webhook) rolls back only the alert, never the reading that was just saved. Returns True when an alert fired; never raises."""
+    async with ALERT_LOCK:
+        try:
+            async with session.begin_nested():
+                fired = await evaluate_alerts(session, product, listing, **kwargs)
+            await session.commit()
+            return fired
+        except Exception:
+            logger.warning("alert evaluation failed for product %s; the reading is kept", getattr(product, "id", "?"), exc_info=True)
+            return False
+
+
 async def evaluate_alerts(session, product, listing, *, old_price: Optional[float], old_in_stock: bool, new_price: Optional[float], new_in_stock: bool, stock_known: bool,
                           price_stated: bool, currency_changed: bool, mrp: Optional[float] = None, discount_pct: Optional[float] = None) -> bool:
     """Evaluates the product's active alerts against one new reading of `listing`; True when at least one fired. The caller commits."""
-    from sqlalchemy import select
+    from sqlalchemy import func, select
     from sqlalchemy.orm import selectinload
 
     from app.models.alert import PriceAlert
+    from app.models.enums import DataSource
+    from app.models.price_history import PriceHistory
     from app.services.currency import convert_currency
     from app.services.email import email_service
     from app.services.notifications import load_alert_settings, trigger_price_alert
@@ -70,6 +90,16 @@ async def evaluate_alerts(session, product, listing, *, old_price: Optional[floa
         price_alert_ok = bool(price_stated and new_in_stock and not currency_changed)
         norm_old_price = convert_currency(old_price, list_curr, alert_curr) if old_price else None
         crossed = bool(alert.last_triggered_at is None or norm_old_price is None or (alert.target_price and norm_old_price > alert.target_price))
+        if not crossed and alert.target_price and alert.last_triggered_at is not None:
+            # The price rose above the target at some point AFTER the last alert (inside the cooldown, so nothing could fire then) and is below it again now: that is a new crossing.
+            target_in_listing_currency = convert_currency(alert.target_price, alert_curr, list_curr)
+            if target_in_listing_currency is not None:
+                rows_above = (await session.execute(
+                    select(func.count(PriceHistory.id)).where(
+                        PriceHistory.store_product_id == listing.id, PriceHistory.recorded_at > alert.last_triggered_at,
+                        PriceHistory.price > target_in_listing_currency, PriceHistory.data_source != DataSource.FLAGGED_ANOMALY)
+                )).scalar() or 0
+                crossed = rows_above > 0
         hit_target = bool(price_alert_ok and alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price and crossed)
         from app.services.alert_rules import drop_threshold, hits_drop
         hit_drop_pct = bool(price_alert_ok and hits_drop(old_price, new_price, drop_threshold(getattr(alert, "alert_type", None), getattr(alert, "threshold_value", None), min_drop_pct)))

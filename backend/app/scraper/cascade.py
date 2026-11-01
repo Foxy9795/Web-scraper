@@ -719,7 +719,7 @@ class ScraperCascade:
                 logger.info("[Cascade] %s: schema.org says out of stock but the page shows a buy button and 'in stock'; read as in stock", url[:100])
             elif (data is not None and data.price and data.in_stock_known and data.in_stock is False and getattr(data, "availability_detail", None) in (None, "", "out_of_stock")
                     and re.search(r'"availability"\s*:\s*"?(?:https?:)?(?://schema.org/)?(?:OutOfStock|SoldOut)', html[:2_000_000], re.I)
-                    and has_active_purchase_control(BeautifulSoup(html, "html.parser"))):
+                    and has_active_purchase_control(self._without_related_blocks(html))):
                 # The store's data and its visible page disagree (schema.org: OutOfStock on every offer, yet an enabled add-to-cart control): neither is stated as fact.
                 data.in_stock = True
                 object.__setattr__(data, "in_stock_known", False)
@@ -736,6 +736,17 @@ class ScraperCascade:
         except Exception:
             logger.debug("[Cascade] size prices skipped", exc_info=True)
         return data, tag
+
+    @staticmethod
+    def _without_related_blocks(html: str):
+        """The page as a soup with its recommendation / carousel / financing blocks removed: their "Add to cart" buttons belong to OTHER products."""
+        soup = BeautifulSoup(html, "html.parser")
+        try:
+            from app.scraper.price_sanitizer import strip_related_containers
+            return strip_related_containers(soup)
+        except Exception:
+            logger.debug("related blocks not stripped", exc_info=True)
+            return soup
 
     def _extract_product_from_html_priced(
         self,

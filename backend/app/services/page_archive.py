@@ -21,6 +21,8 @@ PER_HOST = 10      # one busy store cannot push every other store's only copy ou
 
 def archive_rendered_page(url: str, html: str, outcome: str, root: Path = None, reason: str = None) -> None:
     try:
+        from app.services.page_scrub import scrub_personal
+        html = scrub_personal(html)         # the shopper's name, delivery PIN, session tokens and e-mail never reach the disk
         folder = Path(root) if root else Path(settings.data_path("extension_pages", ".keep")).parent
         folder.mkdir(parents=True, exist_ok=True)
         host = re.sub(r"[^a-z0-9.-]", "", (urlparse(url).hostname or "page").lower())[:60] or "page"

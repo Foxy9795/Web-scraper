@@ -29,3 +29,9 @@ def test_schema_out_of_stock_with_a_working_buy_button_is_unknown():
 def test_schema_out_of_stock_without_a_buy_button_stays_out_of_stock():
     data = _read(_page("OutOfStock", "<p>Sold out. Check back soon.</p>"))
     assert data is not None and data.stock_status == "out_of_stock"
+
+
+def test_a_buy_button_in_a_recommendations_carousel_is_not_a_conflict():
+    carousel = "<section class='related-products carousel'><h2>You may also like</h2><button type='submit' id='add-to-cart-other'>Add to cart</button></section>"
+    data = _read(_page("OutOfStock", "<p>Sold out. Check back soon.</p>" + carousel))
+    assert data is not None and data.stock_status == "out_of_stock"      # the only buy button belongs to another product

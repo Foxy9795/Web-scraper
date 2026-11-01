@@ -1,0 +1,84 @@
+{
+ "pages": 93,
+ "ours_in_stock": 37,
+ "ours_out_of_stock": 34,
+ "ours_unknown": 22,
+ "wrong_in_stock": 1,
+ "wrong_in_stock_pct": 2.7,
+ "wrong_out_of_stock": 1,
+ "wrong_out_of_stock_pct": 2.9,
+ "wrong_out_of_stock_where_the_store_states_in_stock_or_nothing": 0,
+ "wrong_out_of_stock_disputed_by_the_stores_own_structured_data": 1,
+ "note": "the reader is an LLM on a text digest: where the store's own schema.org data says OutOfStock for every offer and the reader saw an Add-to-cart label, the label is DISPUTED, not proven wrong; a human has to look",
+ "disagreements": [
+  {
+   "id": 19,
+   "url": "https://www.ethanallen.com/en_US/shop-decor-artwork-framed-artwork-abstract/azalea%27s-memory/073194.html",
+   "ours": "in_stock",
+   "reader": "out_of_stock",
+   "store_structured_data_says": "none",
+   "reader_evidence": "Custom made: We will contact you within"
+  },
+  {
+   "id": 91,
+   "url": "https://www.zivame.com/zivame-lace-touch-half-sleeve-shaping-top-black.html",
+   "ours": "out_of_stock",
+   "reader": "in_stock",
+   "store_structured_data_says": "out_of_stock",
+   "reader_evidence": "Select a size (4 available)"
+  }
+ ],
+ "confusion_ours_vs_reader": {
+  "in_stock | reader in_stock": 29,
+  "in_stock | reader out_of_stock": 1,
+  "in_stock | reader unknown": 7,
+  "out_of_stock | reader in_stock": 1,
+  "out_of_stock | reader out_of_stock": 33,
+  "unknown | reader in_stock": 7,
+  "unknown | reader out_of_stock": 4,
+  "unknown | reader unknown": 11
+ },
+ "reader": "LLM on text digests of saved pages (frozen labels), not a human",
+ "changed_since_baseline": {
+  "7": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "34": [
+   "in_stock",
+   "unknown"
+  ],
+  "40": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "43": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "49": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "66": [
+   "in_stock",
+   "unknown"
+  ],
+  "68": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "85": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "86": [
+   "out_of_stock",
+   "unknown"
+  ],
+  "90": [
+   "out_of_stock",
+   "unknown"
+  ]
+ }
+}

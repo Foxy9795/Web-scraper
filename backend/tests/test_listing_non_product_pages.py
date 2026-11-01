@@ -25,3 +25,11 @@ def test_non_product_pages_are_listing_like(url):
 ])
 def test_real_product_addresses_stay_products(url):
     assert is_listing_url(url) is False
+
+
+@pytest.mark.parametrize("url", [
+    "https://shop.example.com/product/oak-dining-table/?pa_size=m",
+    "https://shop.example.com/sections/electronics/laptops-123456/",
+])
+def test_a_product_marker_or_id_beats_the_section_and_filter_rules(url):
+    assert is_listing_url(url) is False

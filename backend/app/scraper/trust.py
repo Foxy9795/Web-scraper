@@ -142,9 +142,10 @@ def is_listing_url(url: str) -> bool:
         return True
     # Pages that are not products at all, found priced in the second-reader check of 2026-11-01 (a trade-in promo, a store-branch page, a press page, a salon booking page, a filtered
     # category): site sections by a whole path segment, and WooCommerce attribute-filter queries ("?pa_solid_wood=massiv" is a filtered LIST).
-    if any(seg in _NON_PRODUCT_SEGMENTS for seg in segments):
+    carries_product_proof = any(seg in _PRODUCT_SEGMENTS for seg in segments) or bool(segments and re.search(r"\d{6,}", segments[-1]))       # a product marker or a product id wins
+    if not carries_product_proof and any(seg in _NON_PRODUCT_SEGMENTS for seg in segments):
         return True
-    if any(key.startswith("pa_") or key in ("filter", "filters", "facet") for key in parse_qs(urlparse(url or "").query)):
+    if not carries_product_proof and any(key.startswith("pa_") or key in ("filter", "filters", "facet") for key in parse_qs(urlparse(url or "").query)):
         return True
     if any(seg in _PRODUCT_SEGMENTS for seg in segments):
         return False

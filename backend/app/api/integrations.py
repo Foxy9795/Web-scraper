@@ -278,6 +278,10 @@ async def trigger_product_scrape_now(
     product_exists = await db.scalar(select(Product.id).where(Product.id == product_id))
     if product_exists is None:
         raise HTTPException(status_code=404, detail=f"Product {product_id} was not found")
+    from app.services import scheduler as _scheduler
+    running = _scheduler._PRODUCT_LOCKS.get(product_id)
+    if running is not None and running.locked():
+        return {"status": "already_running", "product_id": product_id, "message": "A price check of this product is already running; it will not be started twice"}
     try:
         task = _spawn_background(check_single_product(product_id))
     except Exception as exc:

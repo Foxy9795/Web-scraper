@@ -224,9 +224,27 @@ class ProductIngestionService:
         # Evaluate price anomaly vs historic listing price
         is_anomalous = False
         currency_changed = bool(listing and scraped_data.currency and listing.currency and scraped_data.currency != listing.currency)      # INR on amazon.co.uk after GBP: new baseline, not a jump
-        if listing and not currency_changed and is_price_anomalous(listing.current_price, effective_price, await recent_trusted_prices(db, listing.id)):
-            is_anomalous = True
-            logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} flagged as FLAGGED_ANOMALY.")
+        price_held = False
+        if listing and not currency_changed and effective_price and is_price_anomalous(listing.current_price, effective_price, (recent := await recent_trusted_prices(db, listing.id))):
+            # A jump is held until later readings CONFIRM it, by the same rule the scheduler uses (two consistent readings, three when it is far from the listing's median). Without this a
+            # real 55% sale seen only by the browser stayed "held" for ever: five consistent readings never confirmed it.
+            from app.services.price_sanity import is_confirmed_by_previous_reading, reference_price
+            last_two = (await db.execute(
+                select(PriceHistory).where(PriceHistory.store_product_id == listing.id).order_by(PriceHistory.recorded_at.desc(), PriceHistory.id.desc()).limit(2)
+            )).scalars().all()
+            median_ref = reference_price(recent)
+            far_from_median = bool(median_ref) and not (0.5 <= effective_price / median_ref <= 2.5)
+            earlier = (last_two[1] if len(last_two) > 1 else None) if far_from_median else None
+            if far_from_median and earlier is None:
+                confirmed = False
+            else:
+                confirmed = is_confirmed_by_previous_reading(last_two[0] if last_two else None, effective_price, earlier)
+            if confirmed:
+                logger.info(f"[PriceSanity] Listing {listing.id}: {listing.current_price} -> {effective_price} confirmed by the earlier readings; accepted.")
+            else:
+                is_anomalous = True
+                price_held = True
+                logger.warning(f"[PriceSanity] Listing {listing.id} price jump from {listing.current_price} to {effective_price} flagged as FLAGGED_ANOMALY.")
 
         # A page that now shows another variant than the one this listing was tracked with is held exactly like an implausible jump: flagged, never stored as its price.
         v_state, v_why = ("confirmed", "")
@@ -275,12 +293,15 @@ class ProductIngestionService:
                 if scraped_data.currency:
                     listing.currency = scraped_data.currency      # the price and the currency it was read in always travel together
             variant_held = v_state == "mismatch"      # stock / list price of ANOTHER variant must not be applied either
-            if scraped_data.original_price and not variant_held:
+            if price_held:
+                listing.scrape_error = "Price change held for confirmation (implausible jump)"       # the same label the scheduler writes
+            held = variant_held or price_held             # a held reading changes NOTHING about the listing: not its price, its list price, its stock, nor a restock alert
+            if scraped_data.original_price and not held:
                 listing.original_price = scraped_data.original_price
-            if getattr(scraped_data, "in_stock_known", True) and not variant_held:
+            if getattr(scraped_data, "in_stock_known", True) and not held:
                 listing.in_stock = scraped_data.in_stock
                 await note_stock(db, listing.id, scraped_data.in_stock, getattr(scraped_data, "availability_detail", None) if not scraped_data.in_stock else None)
-            if not variant_held:
+            if not held:
                 if getattr(scraped_data, "in_stock_known", True):
                     listing.stock_status = getattr(scraped_data, "stock_status", None) or listing.stock_status
                 else:
@@ -317,7 +338,8 @@ class ProductIngestionService:
             select(PriceHistory).where(PriceHistory.store_product_id == listing.id).order_by(PriceHistory.recorded_at.desc(), PriceHistory.id.desc()).limit(1)
         )).scalars().first()
         is_repeat = bool(
-            latest and latest.price == effective_price and latest.currency == (scraped_data.currency or "USD") and latest.data_source == item_data_source
+            not is_anomalous      # a HELD reading is always recorded: the readings that follow it are what confirm (or refute) it
+            and latest and latest.price == effective_price and latest.currency == (scraped_data.currency or "USD") and latest.data_source == item_data_source
             and latest.recorded_at is not None
             and (datetime.now(timezone.utc) - (latest.recorded_at if latest.recorded_at.tzinfo else latest.recorded_at.replace(tzinfo=timezone.utc))).total_seconds() < 1800
         )

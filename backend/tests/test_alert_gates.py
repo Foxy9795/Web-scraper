@@ -117,3 +117,44 @@ async def test_overlapping_checks_of_one_product_run_one_at_a_time(monkeypatch):
     scheduler._PRODUCT_LOCKS.clear()
     await asyncio.gather(scheduler.check_single_product(7), scheduler.check_single_product(7), scheduler.check_single_product(8))
     assert peak <= 2 and calls.count(7) == 1 and calls.count(8) == 1     # the second call for product 7 was skipped while the first ran
+
+
+@pytest.mark.asyncio
+async def test_a_failing_alert_step_does_not_erase_the_reading(seeded_listing, monkeypatch):  # noqa: F811
+    """Critic round 5 (2026-11-01): an exception in the alert step left the scheduler's reading uncommitted, so that product's price never updated."""
+    from app.core.database import AsyncSessionLocal
+    from app.models.store_product import StoreProduct
+    from app.services import alert_dispatch
+    product_id, listing_id = seeded_listing
+    await _add_alert(product_id, target=150.0)
+
+    async def boom(*_a, **_k):
+        raise RuntimeError("mail server down")
+
+    monkeypatch.setattr(alert_dispatch, "evaluate_alerts", boom)
+    await _run(monkeypatch, product_id, ScrapedData(title="Sanity Widget 3000", price=95.0, currency="USD", in_stock=True, in_stock_known=True), [])
+    async with AsyncSessionLocal() as session:
+        assert (await session.get(StoreProduct, listing_id)).current_price == 95.0         # the reading stands
+
+
+@pytest.mark.asyncio
+async def test_a_recross_inside_the_cooldown_fires_when_the_cooldown_ends(seeded_listing, monkeypatch):  # noqa: F811
+    from datetime import datetime, timedelta, timezone
+
+    from app.core.database import AsyncSessionLocal
+    from app.models.alert import PriceAlert
+    from app.models.price_history import PriceHistory
+    product_id, listing_id = seeded_listing
+    alert_id = await _add_alert(product_id, target=105.0)
+    toasts = []
+    page = lambda price: ScrapedData(title="Sanity Widget 3000", price=price, currency="USD", in_stock=True, in_stock_known=True)  # noqa: E731
+    await _run(monkeypatch, product_id, page(100.0), toasts)
+    assert len(toasts) == 1                                    # 100 is below the target of 105: the first evaluation fires
+    async with AsyncSessionLocal() as session:                 # the price went up to 110 and came back to 102 while the cooldown was running; the cooldown has now ended
+        row = await session.get(PriceAlert, alert_id)
+        row.last_triggered_at = datetime.now(timezone.utc) - timedelta(hours=10)
+        session.add(PriceHistory(store_product_id=listing_id, price=110.0, currency="USD", recorded_at=datetime.now(timezone.utc) - timedelta(hours=5)))
+        await session.commit()
+    await _set_last_scraped_none(listing_id)
+    await _run(monkeypatch, product_id, page(102.0), toasts)
+    assert len(toasts) == 2                                    # the re-cross is a new crossing: it fires now

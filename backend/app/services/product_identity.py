@@ -38,7 +38,7 @@ def infer_category_and_brand(title: str, domain: str = "") -> Tuple[str, Optiona
     brand = next((b for b in KNOWN_BRANDS if _has_word(t_lower, b.lower())), None)
     if brand is None:
         # the store's own domain names the brand only as a WHOLE label ("hp.com", "shop.dell.com"): "hp" is inside "bhphotovideo" and "dell" inside "modells"
-        labels = {x for x in re.split(r"[.\-]", d_lower) if x}
+        labels = {x for x in d_lower.split(".") if x}
         brand = next((b for b in KNOWN_BRANDS if b.lower() in labels), None)
     return category, brand
 

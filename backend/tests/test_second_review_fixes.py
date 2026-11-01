@@ -56,3 +56,7 @@ async def test_a_sold_out_page_showing_only_the_list_price_does_not_overwrite_th
     await db_session.commit()
     listing = (await db_session.execute(select(StoreProduct).where(StoreProduct.url == url))).scalars().one()
     assert listing.current_price == 1299.0          # the MRP of 1999 never became the price
+
+
+def test_a_hyphenated_domain_token_does_not_brand_every_product():
+    assert infer_category_and_brand("Bose QuietComfort headphones", "sony-shop.in")[1] != "Sony"

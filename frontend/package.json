@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "serve": "next build && next start -p 3010",
+    "start": "next start -H 127.0.0.1",
+    "serve": "next build && next start -H 127.0.0.1 -p 3010",
     "lint": "eslint src",
     "test": "node --no-warnings --test \"tests/*.test.mjs\""
   },

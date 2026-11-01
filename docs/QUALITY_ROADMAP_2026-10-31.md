@@ -171,7 +171,7 @@ This is the assistant's judgment after the whole session, not a critic's score a
 | 23 | Exact restore drill | **Done**: counts recorded at backup time, `tests/test_db_backup.py` |
 | 24 | Unattended uptime | Needs time; no start-at-boot (Windows refused a scheduled task earlier) |
 | 25 | Off-machine backup | Owner decision |
-| 26 | 100k-row performance | **Done**: `scripts/measure_scale.py`: list p95 30 ms, product page p95 727 ms on 100,000+ readings |
+| 26 | 100k-row performance | **Done**: `scripts/measure_scale.py`: list p95 36 ms, product page p95 847 ms on 100,214 readings (the first run, 727 ms on 74,077 readings, was corrected in section 9) |
 | 27 | 390 px and 1440 px checks | **Done**: `scripts/measure_ui_quality.py` (see `docs/coverage/ui_quality_2026-11-01.json`) |
 | 28 | Accessibility audit | **Done for 6 pages**: axe-core, 0 critical / 0 serious after fixes; moderate findings (landmarks, heading order) remain |
 | 29 | README numbers checked | **Done**: `tests/test_docs_numbers.py` |
@@ -215,3 +215,15 @@ The critic reproduced the 67.4% reader-free figure and the stock regression, and
 **Owner-only (unchanged):** 300-price and 100-stock human hand-checks, clean-VM install and uninstall, reader-off re-measure of the 164 reader-only stores and the 118 unmeasured stores, 30 days of alert receipts and read-pair data, 14 days of uptime, penetration test, signed installer, decisions on CAPTCHA auto-click default, profile encryption and an off-machine backup.
 
 Critic's estimate: code-only items about 2 weeks, 5.8 to 6.2; with the owner's items 7.0 to 7.5; 9.8 needs independent accuracy replication across many stores, an external audit and months of unattended logs.
+
+
+## 11. Second Opus review and critic round 5 (2026-11-01, night)
+
+**Critic round 5: 5.3/10** (round 4: 5.2). Install and launch 5.5, daily usability 5.4, accuracy evidence 4.8, coverage 3.8, stock 5.3, reliability and operations 6.4, trust and privacy 5.1, UI quality 6.0 (not re-measured).
+The critic ran 70 targeted tests (all pass), 2,275 of the full backend suite (all pass), reproduced the stock regression (wrong out-of-stock 1/33, wrong in-stock 1/37, 23 unknown) and the reader-free coverage figure (1,268 of 1,882 = 67.4%), and found four new or still-open alert failures plus stale text.
+
+**Fixed after it (Round 21b in CLAUDE.md has the detail):** alert step in a savepoint (a failing alert never erases a reading); held browser readings change nothing and can be confirmed by later readings; target alerts re-arm after a re-cross; scheduler and extension share one alert lock; non-product-section and filter rules no longer beat a product id; carousel buy buttons are not a stock conflict; hyphenated domain tokens do not brand products; `npm start` binds loopback; installer unblocks only its own scripts; README and roadmap text corrected (round numbers, test count, the stock claim, the CAPTCHA wording, the 847 ms benchmark); a committed stock regression record after the conflict rule (`stock_regression_2026-11-01_after_conflict.json`: wrong out-of-stock 1/34 = 2.9%, wrong in-stock 1/37 = 2.7%, 22 unknown).
+
+**Still open, code (small):** stock inference is not labelled in the UI; the extension ingest does not take the per-product scheduler lock (it takes the shared alert lock); the `/stores` layout shift; the audit of the 10 pages with keyboard-only use.
+**Still open, owner-only:** unchanged from section 10 (login / production mode, 300-price and 100-stock human hand-check, clean-VM install, signed installer, pen test, 30 days of alert receipts, 14 days of uptime, CAPTCHA default and legal review, profile encryption, off-machine backup, the wrong listings 57 / 34 / 77).
+**Accuracy honesty:** the second reader's strict price agreement is 70 of 87 = 80.5% (95% range 70.9 to 87.4); 90.9% counted only rows where both sides had a price. A reader that is an LLM on a text digest is not a person on the live page.
