@@ -1,3 +1,4 @@
+import asyncio
 import sys
 
 from pathlib import Path
@@ -159,6 +160,18 @@ from app.services.scheduler import start_scheduler, stop_scheduler
 
 
 
+_STARTUP_TASKS: set = set()
+
+
+def _spawn_startup_task(coro) -> None:
+    """Fire-and-forget start-up work (asyncio keeps only a weak reference to a task, so it is held here until done)."""
+    task = asyncio.ensure_future(coro)
+    _STARTUP_TASKS.add(task)
+    task.add_done_callback(_STARTUP_TASKS.discard)
+
+
+
+
 
 
 @asynccontextmanager
@@ -169,7 +182,8 @@ async def lifespan(app: FastAPI):
 
         from app.scraper.browser_setup import log_startup_status
 
-        log_startup_status()
+        # The browser check runs `playwright install --dry-run` (up to 60 s): after /health answers, never before.
+        _spawn_startup_task(asyncio.to_thread(log_startup_status))
 
     except Exception as e:
 
@@ -199,7 +213,7 @@ async def lifespan(app: FastAPI):
 
         from app.services.currency import refresh_exchange_rates
 
-        await refresh_exchange_rates()
+        _spawn_startup_task(refresh_exchange_rates())      # a slow or blocked network must not hold /health back; the 6-hourly job and the saved rates cover the gap
 
     except Exception as e:
 

@@ -107,7 +107,7 @@ function Start-Web([switch]$NoWait) {
         if ($b.ExitCode -ne 0 -or -not (Test-Path (Join-Path $Frontend ".next\BUILD_ID"))) { Say "  Dashboard build failed. See $LogDir\frontend-build.log" "Red"; return $false }
     }
     Say "  Starting the dashboard ..."
-    Start-Process -FilePath $Node -ArgumentList "`"$NextBin`"", "start", "-p", "$WebPort" -WorkingDirectory $Frontend -WindowStyle Hidden `
+    Start-Process -FilePath $Node -ArgumentList "`"$NextBin`"", "start", "-H", "127.0.0.1", "-p", "$WebPort" -WorkingDirectory $Frontend -WindowStyle Hidden `
         -RedirectStandardOutput (Join-Path $LogDir "frontend.out.log") -RedirectStandardError (Join-Path $LogDir "frontend.log")
     if ($NoWait) { return $true }
     return (Wait-For $WebUrl "Dashboard" 60)

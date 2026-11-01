@@ -39,9 +39,15 @@ def tally(rows) -> dict:
     counts = Counter(r.get("outcome") or "UNKNOWN" for r in rows)
     n = max(1, len(rows))
     clean, priced = sum(counts[k] for k in CLEAN), sum(counts[k] for k in PRICED)
+    def _reader_only(r) -> bool:
+        """Priced ONLY through a third-party reader (r.jina.ai, layer L5_EDGE_READER): the shipped default (ALLOW_THIRD_PARTY_READERS=false) would not have produced that price."""
+        priced_pages = [p for p in (r.get("pages") or []) if p.get("price")]
+        return bool(priced_pages) and all("READER" in str(p.get("layer") or "").upper() for p in priced_pages)
+    reader_only = sum(1 for r in rows if (r.get("outcome") in PRICED) and r.get("outcome") not in ("OUT_OF_STOCK",) and _reader_only(r))
     out_of_stock = counts["OUT_OF_STOCK"]      # a page that was read properly and says "unavailable": it counts as "working" but has NO price
     return {"stores": len(rows), "counts": dict(counts.most_common()), "clean": clean, "clean_pct": round(100 * clean / n, 1), "priced": priced, "priced_pct": round(100 * priced / n, 1),
-            "priced_clean": clean - out_of_stock, "priced_clean_pct": round(100 * (clean - out_of_stock) / n, 1), "priced_all": priced - out_of_stock, "priced_all_pct": round(100 * (priced - out_of_stock) / n, 1)}
+            "priced_clean": clean - out_of_stock, "priced_clean_pct": round(100 * (clean - out_of_stock) / n, 1), "priced_all": priced - out_of_stock, "priced_all_pct": round(100 * (priced - out_of_stock) / n, 1),
+            "reader_only": reader_only, "priced_all_no_reader": priced - out_of_stock - reader_only, "priced_all_no_reader_pct": round(100 * (priced - out_of_stock - reader_only) / n, 1)}
 
 
 def read_saved(folder: Path, domain: str, url: str):
@@ -103,6 +109,7 @@ def main() -> int:
              f"- WORKING (the owner's definition: the store's page was read properly; includes {base['counts'].get('OUT_OF_STOCK', 0)} pages that say unavailable and carry NO price): **{base['clean']} / {base['stores']} = {base['clean_pct']}%**",
              f"- priced and clean (verified, corroborated or from the store's own feed; a real price, no out-of-stock pages): **{base['priced_clean']} / {base['stores']} = {base['priced_clean_pct']}%**",
              f"- priced incl. single-source DOM_ONLY (a real price, no out-of-stock pages): **{base['priced_all']} / {base['stores']} = {base['priced_all_pct']}%**",
+             f"- priced incl. single-source, WITHOUT the {base['reader_only']} stores priced only through a third-party reader (the shipped default has it off): **{base['priced_all_no_reader']} / {base['stores']} = {base['priced_all_no_reader_pct']}%**",
              f"- (working + single-source, the older headline: {base['priced']} / {base['stores']} = {base['priced_pct']}%)", "- outcomes: " + ", ".join(f"{k} {v}" for k, v in base["counts"].items()), "",
              f"## Stores that failed only on network errors: {len(stores)}", "", "(`docs/coverage/retry_network_errors.txt`; no store was contacted to find them)", ""]
     if retry:

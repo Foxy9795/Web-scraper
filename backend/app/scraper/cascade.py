@@ -943,18 +943,10 @@ class ScraperCascade:
             # Prefer the currency the page itself declares over the domain/default guess (labelled .com Indian stores USD).
             page_cur = detect_page_currency(html)
             if page_cur and page_cur != (data.currency or "").upper():
-                old_cur = (data.currency or "").upper()
-                if old_cur and old_cur != "USD" and old_cur != page_cur and data.price:
-                    from app.services.currency import convert_currency
-                    converted = convert_currency(data.price, old_cur, page_cur)
-                    if converted and converted > 0:
-                        data.price = round(converted, 2)
-                        if data.original_price:
-                            c_orig = convert_currency(data.original_price, old_cur, page_cur)
-                            if c_orig and c_orig > 0:
-                                data.original_price = round(c_orig, 2)
-                data.currency = page_cur
-                data.price_source = PAGE_STRUCTURED
+                # Only a DEFAULT guess (nothing or "USD") is replaced by what the page declares. Two real, different currency labels are a conflict: the amount is never converted
+                # (a "¥" page would be divided by a yen rate) and the price keeps its own source, so the page-evidence and wrong-price guards still apply to it.
+                if (data.currency or "").upper() in ("", "USD"):
+                    data.currency = page_cur
             data = self._gate(data, url, domain, PAGE_DOM)
             if data:
                 # Enrich with volume tiers, promotions, and marketplace seller intel

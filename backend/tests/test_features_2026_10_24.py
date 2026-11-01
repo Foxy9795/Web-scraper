@@ -203,8 +203,8 @@ async def test_price_match_markdown_export_and_repaired_endpoint(client, db_sess
     assert "attachment" in md.headers["content-disposition"] and "Price-match dossier: " in md.text and "kingston" in md.text.lower()
     js = await client.get(f"/api/v1/products/{p.id}/price-match")      # used to answer 500 (wrong call signature)
     assert js.status_code == 200 and js.json()["eligible"] is True
-    dep = await client.get(f"/api/v1/products/{p.id}/depreciation")    # used to answer 500 (Product has no current_price)
-    assert dep.status_code == 200 and dep.json()["is_estimate"] is True
+    assert (await client.get(f"/api/v1/products/{p.id}/depreciation")).status_code == 410      # modelled resale curves are not offered
+    assert (await client.get(f"/api/v1/products/{p.id}/ghost-pricing")).status_code == 410
     assert (await client.get(f"/api/v1/products/{p.id}/geo-arbitrage")).status_code == 501
 
 

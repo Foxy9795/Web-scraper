@@ -1904,23 +1904,10 @@ async def reorder_product_images(request: Request, product_id: int, _current_use
 
 
 @router.get("/{product_id}/ghost-pricing")
-async def get_ghost_pricing(product_id: int, db: AsyncSession = Depends(get_db), _current_user: User = Depends(get_current_user)):
-    """Audits dynamic device/channel price discrimination across Desktop, Mobile iOS Safari, and Clean Incognito."""
-    product = (await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))).scalar_one_or_none()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    from app.services.ghost_pricing import probe_multi_persona_live, analyze_ghost_pricing
-    primary_url = product.listings[0].url if product.listings else ""
-    live_persona = await probe_multi_persona_live(primary_url) if primary_url else {}
-    report = analyze_ghost_pricing(
-        product_title=product.title,
-        base_price=float(product.current_price or 0.0),
-        currency=product.currency or "USD",
-        store_name=product.listings[0].store_name if product.listings else "Store",
-        pdp_url=primary_url,
-        live_persona_prices=live_persona
-    )
-    return report
+async def get_ghost_pricing(product_id: int, _current_user: User = Depends(get_current_user)):
+    """Disabled on purpose: it contacted the store three times as different "personas" outside the pacer, the store-ban list and the trust gate, read a price from an attribute the
+    Product model does not have, and labelled the result "discrimination HIGH". Nothing in the dashboard used it."""
+    raise HTTPException(status_code=410, detail="Not offered: it asked stores for prices as different visitors, outside the polite-reading limits, and no store reading backs its labels.")
 
 
 @router.get("/{product_id}/geo-arbitrage")
@@ -1931,17 +1918,9 @@ async def get_geo_arbitrage(product_id: int, target_currency: str = "USD", _curr
 
 
 @router.get("/{product_id}/depreciation")
-async def get_depreciation(product_id: int, db: AsyncSession = Depends(get_db), _current_user: User = Depends(get_current_user)):
-    """A MODELLED resale-retention estimate (typical curves by product type, is_estimate=true with its own disclaimer) from the cheapest in-stock stored price. Not shown on the product page."""
-    product = (await db.execute(select(Product).options(selectinload(Product.listings)).where(Product.id == product_id))).scalar_one_or_none()
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    from app.antigravity_port.depreciation import calculate_tco_and_depreciation
-    priced = [l for l in product.listings if l.current_price and l.current_price > 0 and l.in_stock is not False and (l.condition or "new") not in ("used", "refurbished")]
-    if not priced:
-        return {"error": "No in-stock new-condition price is stored for this product"}
-    best = min(priced, key=lambda l: convert_currency(l.current_price, l.currency or "USD", "USD") or 1e18)
-    return calculate_tco_and_depreciation(product.title, product.brand or "", float(best.current_price), best.currency or "USD", product.category or "")
+async def get_depreciation(product_id: int, _current_user: User = Depends(get_current_user)):
+    """Disabled on purpose: its resale curves are typical figures by product type, not anything read from a store or a resale market ("no modelled features")."""
+    raise HTTPException(status_code=410, detail="Not offered: resale value would be a model, not a reading. Only prices read from stores are shown.")
 
 
 @router.get("/{product_id}/price-match")

@@ -269,6 +269,23 @@ def _archive_ingested_page(product_id: int, url: str, html: str, domain: str) ->
         logger.debug("archive page hook failed", exc_info=True)
 
 
+_OOS_WORDS = ("currently unavailable", "out of stock", "temporarily out of stock", "ausverkauft", "nicht lieferbar", "en rupture de stock", "derzeit nicht verfügbar", "no featured offers available",
+              "tijdelijk niet op voorraad", "momenteel niet verkrijgbaar", "niet leverbaar", "niet op voorraad", "no disponible temporalmente", "non disponibile", "não disponível")
+
+
+def _visibly_unavailable(html: str) -> bool:
+    """Out-of-stock wording the shopper can SEE and no active add-to-cart control. The raw page also carries these words in scripts, hidden templates and other variants' labels, and
+    "See All Buying Options" (buybox-see-all-buying-choices) is not out of stock at all."""
+    try:
+        from bs4 import BeautifulSoup
+
+        from app.scraper.stock_signals import page_says_unavailable
+        return page_says_unavailable(BeautifulSoup(html, "html.parser"), _OOS_WORDS)
+    except Exception:
+        logger.debug("visible-stock check failed", exc_info=True)
+        return False
+
+
 @router.post("/extension-ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_hyphen")
 @router.post("/extension/ingest", response_model=ExtensionIngestResponse, operation_id="ingest_from_extension_slash")
 @limiter.limit("30/minute")
@@ -348,17 +365,14 @@ async def ingest_from_extension(
         or (
             (not scraped_data or not scraped_data.price or scraped_data.price <= 0)
             and not page_type.looks_like_listing(html, canonical_url)
-            and any(kw in html.lower() for kw in (
-                "currently unavailable", "out of stock", "temporarily out of stock", "ausverkauft",
-                "nicht lieferbar", "en rupture de stock", "derzeit nicht verfügbar", "no featured offers available",
-                "buybox-see-all-buying-choices", "tijdelijk niet op voorraad", "momenteel niet verkrijgbaar", "niet leverbaar", "niet op voorraad", "no disponible temporalmente", "non disponibile", "não disponível"
-            ))
+            and _visibly_unavailable(html)
         )
     )
     if _is_oos and (not scraped_data or not (scraped_data.price and scraped_data.price > 0)):
         try:
             asin = re.search(r"/dp/([A-Z0-9]{10})", canonical_url)
-            cond = StoreProduct.url == canonical_url if not asin else StoreProduct.url.like(f"%/dp/{asin.group(1)}%")
+            # the SAME storefront only: one ASIN is sold on many Amazon countries, and a read of amazon.com says nothing about amazon.it
+            cond = StoreProduct.url == canonical_url if not asin else StoreProduct.url.like(f"%{ingest_domain}/%/dp/{asin.group(1)}%")
             rows = (await db.execute(select(StoreProduct).where(cond).limit(5))).scalars().all()
             if rows:
                 for listing in rows:
@@ -399,17 +413,14 @@ async def ingest_from_extension(
                             scraped_data = ScrapedData(url=canonical_url)
                         scraped_data.price = round(conv, 2)
                         scraped_data.currency = expected_cur
-                        scraped_data.in_stock = True
-                        scraped_data.stock_status = "in_stock"
+                        # stock stays as the page stated it (unknown): a price block is not a statement that the item can be bought
                         if not scraped_data.title:
-                            scraped_data.title = payload.title or "Product"
+                            scraped_data.title = (payload.title or "").strip()
                 elif shown_cur == expected_cur:
                     if not scraped_data:
                         scraped_data = ScrapedData(url=canonical_url)
                     scraped_data.price = raw_p
                     scraped_data.currency = expected_cur
-                    scraped_data.in_stock = True
-                    scraped_data.stock_status = "in_stock"
 
     if not scraped_data or not scraped_data.price or scraped_data.price <= 0:
         no_price_reason = _no_price_reason(html, canonical_url)

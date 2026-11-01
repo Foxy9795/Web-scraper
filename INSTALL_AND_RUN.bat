@@ -14,7 +14,7 @@ rem (especially inside an if block) breaks the script. Keep echo text free of th
 :: ---------------------------------------------------------------- 1. Python
 echo [1/4] Checking Python...
 set "PYTHON_CMD="
-for %%C in ("py -3" python python3) do (
+for %%C in ("py -3.12" "py -3" python python3) do (
     if not defined PYTHON_CMD (
         %%~C --version >nul 2>nul && set "PYTHON_CMD=%%~C"
     )
@@ -24,6 +24,8 @@ if not defined PYTHON_CMD goto :no_python
 if errorlevel 1 goto :old_python
 echo    Using: %PYTHON_CMD%
 %PYTHON_CMD% --version
+%PYTHON_CMD% -c "import sys; sys.exit(0 if sys.version_info[:2] == (3, 12) else 1)" >nul 2>nul
+if errorlevel 1 echo    NOTE: the tested package set is built for Python 3.12. Other versions may need to compile packages. Recommended: winget install -e --id Python.Python.3.12
 
 :: ---------------------------------------------------------------- 2. Node
 echo.
@@ -32,6 +34,8 @@ where npm >nul 2>nul
 if errorlevel 1 goto :no_node
 node --version
 call npm --version
+node -e "process.exit(+process.versions.node.split('.')[0] >= 20 ? 0 : 1)" >nul 2>nul
+if errorlevel 1 goto :old_node
 
 :: ---------------------------------------------------------------- 3. Backend
 echo.
@@ -97,6 +101,12 @@ echo.
 echo [ERROR] Python 3.10 or newer is required.
 %PYTHON_CMD% --version
 echo Install a newer Python from https://www.python.org/downloads/ and run this file again.
+pause
+exit /b 1
+
+:old_node
+echo.
+echo    Node.js is too old. The dashboard needs Node 20 or newer. Install the LTS version from https://nodejs.org/
 pause
 exit /b 1
 
