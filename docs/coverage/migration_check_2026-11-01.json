@@ -1,0 +1,12 @@
+{
+ "checked_at": "2026-11-01T06:50:03.769063+00:00",
+ "database": "pricehound.db",
+ "tables_before": 25,
+ "tables_after": 25,
+ "new_tables": [],
+ "rows_before": 2898,
+ "rows_after": 2898,
+ "tables_that_lost_rows": {},
+ "integrity_check": "ok",
+ "ok": true
+}

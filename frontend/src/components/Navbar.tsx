@@ -196,6 +196,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             {/* Track Product CTA Button */}
             <button
               type="button"
+              aria-label="Track a product"
               onClick={() => {
                 playClickSound();
                 setIsScrapeOpen(true);

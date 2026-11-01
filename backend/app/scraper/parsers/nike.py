@@ -1,6 +1,6 @@
 from typing import Optional
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
+from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain, extract_image_url
 from app.scraper.jsonld_extractor import extract_schema_jsonld
 
 
@@ -42,7 +42,7 @@ class NikeParser(StoreParser):
             return None
 
         img_el = soup.select_one("img[data-sub-type='image']") or soup.select_one("img.css-vi5580")
-        image_url = img_el.get("src") if img_el else None
+        image_url = extract_image_url(img_el, url)
 
         domain = extract_domain(url)
         currency = "INR" if "nike.in" in domain or "/in/" in url else "USD"

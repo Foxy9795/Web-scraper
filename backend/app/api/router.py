@@ -39,6 +39,8 @@ from app.api.changes import router as changes_router
 api_router.include_router(changes_router)
 from app.api.app_runtime import router as app_runtime_router
 api_router.include_router(app_runtime_router)
+from app.api.personal_data import router as personal_data_router
+api_router.include_router(personal_data_router)
 api_router.include_router(auth_router)
 api_router.include_router(products_router)
 api_router.include_router(stores_router)

@@ -50,6 +50,7 @@ services:
       REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379/0}
       SECRET_KEY: ${SECRET_KEY:?CRITICAL ERROR: SECRET_KEY environment variable must be set for production}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000}
+      PRICEHOUND_ALLOWED_HOSTS: ${PRICEHOUND_ALLOWED_HOSTS:-backend}      # the Host name the dashboard container uses (the Host-header guard answers loopback names only otherwise)
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       MANAGED_SCRAPER_API_KEY: ${MANAGED_SCRAPER_API_KEY:-}

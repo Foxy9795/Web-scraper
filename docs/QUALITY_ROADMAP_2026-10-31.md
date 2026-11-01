@@ -109,3 +109,73 @@ Prisync 6.4 to 6.5, changedetection.io 6.0 to 6.3, Visualping 5.7 to 6.0, Honey 
 * Stock: `python scripts/stock_regression.py` (offline, network blocked); price agreement: `scripts/make_labeler_input.py` then `scripts/score_labels.py`; hand-check: fill `docs/coverage/handcheck_*.csv`
   and run `scripts/handcheck_score.py`; coverage after the crawl: `python scripts/post_crawl_report.py --retry`.
 * A critic round: resume the benchmark agent with the changes and ask for the same table; keep its limits (read-only, no store contact, temporary data directory for any probe).
+
+## 7. Claude's own opinion of the project and how to improve it (2026-10-31)
+
+This is the assistant's judgment after the whole session, not a critic's score and not a measurement.
+
+**Summary:** a serious, unusually honest piece of engineering that has outgrown its evidence. The code is ahead of the proof that it works.
+
+**Strong**
+* The trust model: unknown stays unknown, gates against wrong prices, enforced by tests. That is the right core for a price tool and rarer than any feature.
+* The test suite (2,238 tests) and, since 2026-10-31, a CI run that passes on a clean Linux machine.
+* Using the owner's own browser (the extension) as ground truth for stores that block servers: the best accuracy lever available.
+
+**Worrying**
+* Breadth over proof: 2,000 stores registered, 23 products tracked, no price hand-checked by a person. The critic scores of 4 to 5 reflect missing evidence, not missing code.
+* The critic scores are partly circular (LLM opinions based on documents). Chase visible correctness (a wrong price on screen, a missed alert), not the number.
+* Several agents editing one folder lost work to overwrites; the repository also carries duplicate code trees (root `app/` beside `backend/app/`), backup folders and run data.
+* Defaults riskier than the owner's choices: development mode serves an anonymous local admin, any `Host` header is accepted, and the third-party reader is on although the documentation says it is opt-in.
+* A lot of effort went into animation polish, the least valuable place to spend the next hours.
+
+**What to do, in order**
+1. Hand-check 200 prices (the sheet `docs/coverage/handcheck_2026-10-30.csv` is ready; about 3 to 4 hours). The single most valuable action. Fix what it finds, then repeat for stock.
+2. Shrink the target to the tracked products: measure and report accuracy for the stores the 23 products live in, and show a per-store status (clear, walled, stale) on the dashboard.
+3. Lock the defaults: `Host` check, launcher with a login, third-party reader off unless wanted (about a day of code; items 1, 2, 3 in section 4).
+4. Clean the repository (remove the duplicate trees) and have every agent work on a branch that must pass CI before merging.
+5. Decide what happens to alerts when the window closes: run as a background service, or state clearly that alerts pause (item 12 of the first critic, item 22 here).
+6. Prune the registry to stores that work and quote coverage per confidence tier.
+
+**Stop doing:** more critic rounds before step 1 is done, and new animation work.
+
+**Risk note:** stores do react to scraping (hoka.com banned the owner's address). Staying gentle on the owner's address and leaning on the owner's own browser is the right instinct.
+
+## 8. Status of the 31 requirements after the work of 2026-11-01
+
+"Done" means done in code and checked by a test or a measurement (file named); it does not mean the rating moved by the amount in section 4: that needs a critic round.
+
+| # | Requirement | Status |
+|---|---|---|
+| 1 | Host-header guard | **Done**: `TrustedHostMiddleware`, `tests/test_cors_origins.py` (foreign Host gets 400 on every route tested) |
+| 2 | Launcher in production mode with login | **Not done, decision needed**: the guest admin still serves loopback requests; the Host guard and CORS close the browser route to it |
+| 3 | Third-party reader off by default | **Done**: `ALLOW_THIRD_PARTY_READERS=False` (coverage will be lower on walled stores; re-measure) |
+| 4 | Auto-click off / legal review | **Not done**: owner decision of 2026-10-30 (on); no legal review exists |
+| 5 | Encrypt browser profiles | **Not done**: the profiles are live Chromium folders; encrypting them at rest needs a different design (do not keep them, or keep them on an encrypted volume) |
+| 6 | `pip-audit` / `npm audit` clean | **Done**: lock file audited (64 advisories fixed on 2026-10-31), `npm audit --omit=dev`: 0 |
+| 7 | Independent penetration test | Needs money |
+| 8 | No secrets in logs | **Done**: webhook URLs logged as host only; `tests/test_log_hygiene.py` |
+| 9 | Human hand-check of 300 prices | Owner (the 200-row sheet is still empty) |
+| 10 | Feed mismatch counted as wrong | **Done**: `measure_store_coverage.classify`, `tests/test_coverage_harness.py` |
+| 11 | Nightly second reader | Not done (API cost) |
+| 12 | Stock: at most 3% wrong out-of-stock | **Partly**: 0 wrong where the store does not state out of stock; 5 disputed by the store's own structured data (needs a human); wrong in-stock 1 of 38 (2.6%) |
+| 13 | Regression input frozen | **Done**: `docs/coverage/stock_regression_domains.json`, two runs identical |
+| 14 | Amazon stock known after one owner pass | Needs the owner's browser pass |
+| 15 | Human stock check of 100 pages | Owner |
+| 16 | Coverage on the defined denominator | **Measured, bar not met**: 1,882 of 2,000 stores in the file; clean 66.1%, 77.9% with single-source; no "findable product page" denominator yet |
+| 17 | Reproducibility rerun of 100 stores | Not done (contacts stores) |
+| 18 | Walled-store clear rate | Owner (own browser) |
+| 19 | Clean-VM install | Owner (a VM) |
+| 20 | Signed installer | Needs money |
+| 21 | Uninstall test | Owner |
+| 22 | Alert delivery proof (30 days) | Needs time; the log exists (`data/alert_log`) |
+| 23 | Exact restore drill | **Done**: counts recorded at backup time, `tests/test_db_backup.py` |
+| 24 | Unattended uptime | Needs time; no start-at-boot (Windows refused a scheduled task earlier) |
+| 25 | Off-machine backup | Owner decision |
+| 26 | 100k-row performance | **Done**: `scripts/measure_scale.py`: list p95 30 ms, product page p95 727 ms on 100,000+ readings |
+| 27 | 390 px and 1440 px checks | **Done**: `scripts/measure_ui_quality.py` (see `docs/coverage/ui_quality_2026-11-01.json`) |
+| 28 | Accessibility audit | **Done for 6 pages**: axe-core, 0 critical / 0 serious after fixes; moderate findings (landmarks, heading order) remain |
+| 29 | README numbers checked | **Done**: `tests/test_docs_numbers.py` |
+| 30 | Export and erase personal data | **Done**: `/api/v1/personal-data/export|erase`, Settings -> Developer, `tests/test_personal_data.py` |
+| 31 | Migration test on a copy | **Done**: `scripts/check_migration_on_copy.py`, 25 tables, 2,898 rows kept |
+
+Also from the critic's weakest list: the Codex folder's useful changes were merged (see `CLAUDE.md`, Round 20); one honest warning stays: 22.9% of the in-stock answers on 400 saved crawl pages also contain out-of-stock words somewhere in the raw text (hidden templates explain many, not proven all).

@@ -14,7 +14,7 @@ async def note_stock(db: AsyncSession, store_product_id: int, in_stock: Optional
     if in_stock is None or store_product_id is None:
         return False
     latest = (await db.execute(
-        select(StockEvent).where(StockEvent.store_product_id == store_product_id).order_by(StockEvent.recorded_at.desc(), StockEvent.id.desc()).limit(1)
+        select(StockEvent).where(StockEvent.store_product_id == store_product_id).order_by(StockEvent.recorded_at.desc(), StockEvent.id.desc(), StockEvent.id.desc()).limit(1)
     )).scalars().first()
     if latest is None and in_stock:
         return False

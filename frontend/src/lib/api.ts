@@ -746,21 +746,26 @@ async function cachedFetch<T>(key: string, fetcher: () => Promise<T>, forceRefre
 
 
 export function invalidateCache(keyPrefix?: string) {
-
   if (!keyPrefix) {
-
     memoryCache.clear();
-
   } else {
-
     Array.from(memoryCache.keys()).forEach((k) => {
-
       if (k.startsWith(keyPrefix)) memoryCache.delete(k);
-
     });
-
   }
-
+  // The lists are also kept in sessionStorage (so a page opens with data) and `peekCachedProducts` reads them back as fresh: clearing only the memory copy left a removed
+  // product on the catalog until the app was closed and opened again.
+  if (typeof window !== "undefined") {
+    try {
+      const store = window.sessionStorage;
+      for (let n = store.length - 1; n >= 0; n--) {
+        const k = store.key(n);
+        if (k && (keyPrefix ? k.startsWith(keyPrefix) : k.startsWith("products_"))) store.removeItem(k);
+      }
+    } catch {
+      /* storage blocked: the memory copy is already cleared */
+    }
+  }
 }
 
 

@@ -1,0 +1,27 @@
+{
+ "price_readings_in_the_copy": 74077,
+ "database_mb": 13.4,
+ "requests_per_endpoint": 20,
+ "endpoints": {
+  "product list": {
+   "p50_ms": 26,
+   "p95_ms": 30,
+   "max_ms": 30
+  },
+  "product page (with history)": {
+   "p50_ms": 660,
+   "p95_ms": 727,
+   "max_ms": 764
+  },
+  "change counter": {
+   "p50_ms": 3,
+   "p95_ms": 5,
+   "max_ms": 222
+  }
+ },
+ "bars_p95_ms": {
+  "product list": 300,
+  "product page (with history)": 1000
+ },
+ "ok": true
+}

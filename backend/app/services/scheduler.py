@@ -358,7 +358,7 @@ async def check_single_product(product_id: int):
                     stmt_prev = (
                         select(PriceHistory)
                         .where(PriceHistory.store_product_id == listing.id)
-                        .order_by(PriceHistory.recorded_at.desc())
+                        .order_by(PriceHistory.recorded_at.desc(), PriceHistory.id.desc())
                         .limit(2)
                     )
                     last_two = (await session.execute(stmt_prev)).scalars().all()

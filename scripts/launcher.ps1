@@ -32,8 +32,18 @@ function Test-Url($url, $sec = 3) {
 }
 
 function Get-PortPid($port) {
-    $c = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($c) { return $c.OwningProcess } else { return $null }
+    # Get-NetTCPConnection (a CIM query) fails now and then on some machines: when that happens the old server would be taken for "not running" and left in place, so netstat is the fallback.
+    $c = $null
+    try { $c = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction Stop | Select-Object -First 1 } catch { $c = $null }
+    if ($c -and $c.OwningProcess -gt 0) { return $c.OwningProcess }      # Windows sometimes reports owner 0 for a live socket: that is not an answer
+    foreach ($line in (& netstat -ano -p tcp 2>$null)) {
+        if ($line -match "^\s*TCP\s+\S+:$port\s+\S+\s+LISTENING\s+(\d+)\s*$" -and [int]$Matches[1] -gt 0) { return [int]$Matches[1] }
+    }
+    # last resort: our own servers are recognised by their command line (uvicorn on the API port, `next start -p` on the dashboard port)
+    $pattern = if ($port -eq $ApiPort) { "uvicorn app\.main:app.*--port $port" } else { "next.*start.*-p\s+$port" }
+    $p = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match $pattern } | Sort-Object CreationDate | Select-Object -Last 1
+    if ($p) { return [int]$p.ProcessId }
+    return $null
 }
 
 function Wait-For($url, $label, $maxSec) {

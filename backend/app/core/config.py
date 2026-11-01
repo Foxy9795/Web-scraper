@@ -166,7 +166,7 @@ class Settings(BaseSettings):
     # Off by default: it sends an excerpt of the product page to Google, and spends from the same capped daily Gemini budget.
     ENABLE_GEMINI_READER: bool = False
     ENABLE_LLM_PRICE_VERIFY: bool = False
-    ALLOW_THIRD_PARTY_READERS: bool = True  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us
+    ALLOW_THIRD_PARTY_READERS: bool = False  # opt-in: forwards product URLs to r.jina.ai (reader) when a store blocks us (off unless the owner turns it on)
     MAX_SCRAPE_TIMEOUT_SECONDS: float = 35.0
     # Honour robots.txt (Disallow rules and Crawl-delay) before scraping a URL. Off by default: it is a policy choice, and Python's
     # robots parser does not understand the '*' / '$' wildcard extensions, so enabling it can over- or under-block some stores.
@@ -212,6 +212,9 @@ class Settings(BaseSettings):
         default="http://localhost:3010",
         validation_alias=AliasChoices("PRICEHOUND_FRONTEND_URL", "FRONTEND_URL"),
     )
+
+    # Host header allow-list (DNS-rebinding guard): the local API answers only to its own loopback names unless more are listed here (comma separated, e.g. for Docker).
+    ALLOWED_HOSTS_EXTRA: str = Field(default="", validation_alias=AliasChoices("PRICEHOUND_ALLOWED_HOSTS", "ALLOWED_HOSTS_EXTRA"))
 
     # CORS Config
     ALLOWED_ORIGINS: list[str] | str = [

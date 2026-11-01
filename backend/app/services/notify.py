@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import urlparse
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -117,7 +118,7 @@ async def send_webhook_alert(
 
     from app.services.image_resolver import is_safe_url_host
     if not is_safe_url_host(webhook_url):
-        logger.warning(f"[SSRF Guard] Blocked webhook dispatch to unsafe/private URL: {webhook_url}")
+        logger.warning(f"[SSRF Guard] Blocked webhook dispatch to an unsafe/private address (host: {urlparse(webhook_url).hostname})")
         return False
 
     payload = {
@@ -134,7 +135,7 @@ async def send_webhook_alert(
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(webhook_url, json=payload)
             if resp.status_code in [200, 201, 204]:
-                logger.info(f"Webhook alert delivered to {webhook_url}")
+                logger.info(f"Webhook alert delivered (host: {urlparse(webhook_url).hostname})")
                 return True
             else:
                 logger.warning(f"Webhook responded with {resp.status_code}")

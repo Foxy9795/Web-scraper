@@ -33,7 +33,7 @@ import {
   AlertCircle,
   Search,
 } from "lucide-react";
-import { RuntimeSetting, StoreAllDataSetting } from "@/components/RuntimeSetting";
+import { PersonalDataSetting, RuntimeSetting, StoreAllDataSetting } from "@/components/RuntimeSetting";
 import {
   useSettings,
   ThemeId,
@@ -460,12 +460,6 @@ export default function SettingsPage() {
                 );
               })}
 
-              {/* Sidebar Footer Info Card */}
-              <div className="pt-3 mt-3 border-t border-white/5 px-2 space-y-1">
-                <div className="text-[11px] text-zinc-500">
-                  Currency: <span className="text-cyan-400 font-mono font-bold">{currency}</span>
-                </div>
-              </div>
             </div>
           </aside>
 
@@ -975,6 +969,7 @@ export default function SettingsPage() {
                   className="apple-glass-card rounded-3xl p-6 sm:p-8 space-y-6"
                 >
                   <StoreAllDataSetting />
+                  <PersonalDataSetting />
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/5">
                     <div>
                       <div className="flex items-center gap-2">
@@ -1246,15 +1241,16 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={handleDispatchDigestNow}
-                        disabled={digestLoading || !digestData?.pending_count}
+                        disabled={digestLoading || !digestData?.pending_count || !webhookUrl}
+                        title={!webhookUrl ? "Add a webhook under Price Alerts & Webhooks to dispatch this digest" : undefined}
                         className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                          digestData?.pending_count
+                          digestData?.pending_count && webhookUrl
                             ? "bg-emerald-500 hover:bg-emerald-400 text-black shadow-lg cursor-pointer"
                             : "bg-white/5 text-zinc-500 cursor-not-allowed"
                         }`}
                       >
                         <Send className="w-3.5 h-3.5" />
-                        <span>Dispatch Digest Now</span>
+                        <span>{!webhookUrl ? "Add Webhook to Dispatch" : "Dispatch Digest Now"}</span>
                       </button>
                     </div>
 

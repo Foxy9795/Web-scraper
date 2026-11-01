@@ -313,7 +313,7 @@ class ProductIngestionService:
 
         # Record Price History (a repeat of the same price within 30 minutes is the same reading, not a new one: the evidence rule counts readings)
         latest = (await db.execute(
-            select(PriceHistory).where(PriceHistory.store_product_id == listing.id).order_by(PriceHistory.recorded_at.desc()).limit(1)
+            select(PriceHistory).where(PriceHistory.store_product_id == listing.id).order_by(PriceHistory.recorded_at.desc(), PriceHistory.id.desc()).limit(1)
         )).scalars().first()
         is_repeat = bool(
             latest and latest.price == effective_price and latest.currency == (scraped_data.currency or "USD") and latest.data_source == item_data_source

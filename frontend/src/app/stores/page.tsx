@@ -31,6 +31,7 @@ export default function StoresPage() {
     untested: number;
     pass_rate_pct: number;
   } | null>(null);
+  const [globalStoreCount, setGlobalStoreCount] = useState<number | null>(null);
   const [selectedCountry, setSelectedCountry] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTier, setSelectedTier] = useState("ALL");
@@ -44,6 +45,7 @@ export default function StoresPage() {
       .then((res) => {
         setStores(res.stores);
         if (res.summary) setSummary(res.summary);
+        if (selectedCountry === "ALL" && res.summary?.total != null) setGlobalStoreCount(res.summary.total);
         setCurrentPage(1);
       })
       .catch((e) => console.error(e))
@@ -70,7 +72,7 @@ export default function StoresPage() {
   }, [filteredStores, currentPage]);
 
   const countryRegions = [
-    { code: "ALL", label: "Global (All 850)" },
+    { code: "ALL", label: `Global (All ${globalStoreCount ?? "…"})` },
     { code: "US", label: "United States" },
     { code: "IN", label: "India" },
     { code: "UK", label: "United Kingdom" },
@@ -91,7 +93,7 @@ export default function StoresPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 mb-3">
               <Globe2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>850 stores on the list</span>
+              <span>{globalStoreCount ?? summary?.total ?? stores.length} stores on the list</span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
               Global Retailer Radar
@@ -174,7 +176,7 @@ export default function StoresPage() {
             <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search 850+ stores, domains, or layers..."
+              placeholder={`Search ${globalStoreCount ?? summary?.total ?? stores.length}+ stores, domains, or layers...`}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);

@@ -99,7 +99,7 @@ export function ArrivalDialog({
         </button>
         <div className="grid gap-5 sm:grid-cols-[minmax(0,260px)_1fr]">
           <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-2xl bg-white p-3">
-            {item.image_url ? <img src={getOptimizedImageUrl(item.image_url, true, 640)} alt={title} className="h-full w-full object-contain" /> : <span className="text-sm text-zinc-500">No picture</span>}
+            {item.image_url ? <img src={getOptimizedImageUrl(item.image_url, true, 640)} alt={title} className="h-full w-full object-contain" /> : <span className="text-sm text-[#3f3f46]">No picture</span>}
           </div>
           <div className="flex min-w-0 flex-col gap-2.5 pr-8">
             <p className="text-xs font-medium text-zinc-300">{item.store_domain}{item.category_label ? ` · ${item.category_label}` : ""}</p>

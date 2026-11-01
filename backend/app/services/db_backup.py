@@ -30,6 +30,20 @@ def _db_file() -> Optional[Path]:
     return p if p.exists() else None
 
 
+def table_counts(db: Path) -> dict:
+    """Row count of every table of a database file (opened read-only)."""
+    con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
+    try:
+        names = [r[0] for r in con.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")]
+        return {n: con.execute(f'select count(*) from "{n}"').fetchone()[0] for n in names}
+    finally:
+        con.close()
+
+
+def _sidecar(backup: Path) -> Path:
+    return backup.with_name(backup.name + ".counts.json")
+
+
 def backup_now(dest_dir: Optional[Path] = None, keep: int = KEEP, min_age_hours: float = 0.0) -> Optional[Path]:
     """Copies the database with SQLite's backup API; returns the new file, or None when there is nothing to copy. Old copies beyond `keep` are removed."""
     src = _db_file()
@@ -50,10 +64,16 @@ def backup_now(dest_dir: Optional[Path] = None, keep: int = KEEP, min_age_hours:
     finally:
         target.close()
         source.close()
+    try:
+        import json
+        _sidecar(out).write_text(json.dumps({"backup": out.name, "recorded_at": datetime.now(timezone.utc).isoformat(), "tables": table_counts(out)}), encoding="utf-8")
+    except Exception:
+        pass      # the backup itself is the important part; without the record the drill falls back to the integrity check only
     copies = sorted(dest_dir.glob(f"{PREFIX}*.sqlite"))
     for old in copies[:-keep] if keep > 0 else []:
         try:
             old.unlink()
+            _sidecar(old).unlink(missing_ok=True)
         except OSError:
             pass
     return out
@@ -88,14 +108,6 @@ def restore_drill(backups: Optional[Path] = None, live: Optional[Path] = None) -
         return {**report, "ok": False, "error": "no backup or no live database found"}
     newest = files[-1]
 
-    def counts(db: Path) -> dict:
-        con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True)
-        try:
-            names = [r[0] for r in con.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' order by name")]
-            return {n: con.execute(f'select count(*) from "{n}"').fetchone()[0] for n in names}
-        finally:
-            con.close()
-
     con = sqlite3.connect(f"file:{newest.as_posix()}?mode=ro", uri=True)
     try:
         report["integrity_check"] = con.execute("pragma integrity_check").fetchone()[0]
@@ -104,11 +116,22 @@ def restore_drill(backups: Optional[Path] = None, live: Optional[Path] = None) -
     with tempfile.TemporaryDirectory() as tmp:
         restored = Path(tmp) / "restored.sqlite"
         shutil.copyfile(newest, restored)
-        rc, lc = counts(restored), counts(Path(live))
+        rc, lc = table_counts(restored), table_counts(Path(live))
     report.update({"backup": newest.name, "backup_bytes": newest.stat().st_size, "restored_tables": len(rc),
                    "tables": {t: {"backup": rc.get(t), "live_now": lc.get(t)} for t in sorted(set(rc) | set(lc))},
                    "missing_in_backup": [t for t in lc if t not in rc]})
-    report["ok"] = report["integrity_check"] == "ok" and not report["missing_in_backup"] and all(rc.get(t, 0) > 0 for t in ("users", "products", "store_products") if t in lc)
+    # Exact check: the row counts recorded when the backup was made (a snapshot, so nothing can have changed since) against the restored copy. The live database moves on
+    # after the backup, so its counts are shown for information and are never a reason to pass or fail.
+    recorded = None
+    try:
+        import json
+        recorded = json.loads(_sidecar(newest).read_text(encoding="utf-8")).get("tables")
+    except Exception:
+        recorded = None
+    report["compared_with"] = "counts recorded at backup time" if recorded is not None else "no record for this backup (older copy): integrity check and core tables only"
+    report["differences_from_snapshot"] = [] if recorded is None else [{"table": t, "recorded": recorded.get(t), "restored": rc.get(t)} for t in sorted(set(recorded) | set(rc)) if recorded.get(t) != rc.get(t)]
+    report["ok"] = (report["integrity_check"] == "ok" and not report["missing_in_backup"] and not report["differences_from_snapshot"]
+                    and all(rc.get(t, 0) > 0 for t in ("users", "products", "store_products") if t in lc))
     return report
 
 

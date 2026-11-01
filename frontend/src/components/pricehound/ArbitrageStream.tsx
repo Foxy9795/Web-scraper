@@ -337,13 +337,13 @@ export const ArbitrageStream: React.FC<{
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: 34 }}
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                    className={`group flex gap-3 rounded-2xl border bg-white/[0.02] p-3 transition-colors duration-700 hover:border-white/20 hover:bg-white/[0.05] ${flash ? "border-emerald-400/70 bg-emerald-400/10" : "border-white/[0.08]"}`}
+                    className={`group flex min-w-0 max-w-full gap-3 rounded-2xl border bg-white/[0.02] p-3 transition-colors duration-700 hover:border-white/20 hover:bg-white/[0.05] ${flash ? "border-emerald-400/70 bg-emerald-400/10" : "border-white/[0.08]"}`}
                   >
                     <button type="button" onClick={() => setDetail(item)} aria-label={`More about ${cleanTitle(item.title)}`} className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 sm:h-36 sm:w-36">
                       {item.image_url ? (
                         <FeedImage url={item.image_url} width={360} initial={item.store_domain} />
                       ) : (
-                        <span className="text-xs text-zinc-500">No picture</span>
+                        <span className="text-xs text-[#3f3f46]">No picture</span>
                       )}
                       <span className="absolute left-1.5 top-1.5 rounded-full px-2 py-0.5 text-xs font-bold" style={{ background: "#18181b", color: discount || drop ? "#6ee7b7" : "#e4e4e7" }}>{discount ? `-${discount}%` : drop ? `↓${drop}%` : "New"}</span>
                     </button>

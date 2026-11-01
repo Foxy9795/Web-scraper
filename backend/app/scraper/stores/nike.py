@@ -1,5 +1,5 @@
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price, extract_image_url
 
 
 class NikeParser(BaseStoreParser):
@@ -51,7 +51,7 @@ class NikeParser(BaseStoreParser):
         if not data.image_url:
             img_el = soup.select_one("img[data-test='product-image'], img.css-vi856f, img")
             if img_el:
-                data.image_url = img_el.get("src")
+                data.image_url = extract_image_url(img_el, data.url or "")
                 if data.image_url:
                     data.image_candidates.append(data.image_url)
 

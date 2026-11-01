@@ -14,7 +14,12 @@ from bs4 import BeautifulSoup
 
 from app.services.currency import infer_currency_from_domain_or_text
 
-from app.services.image_resolver import upgrade_cdn_image_url
+from app.services.image_resolver import (
+    extract_product_image_candidates,
+    is_valid_product_image_url,
+    normalize_product_image_url,
+    upgrade_cdn_image_url,
+)
 
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
@@ -344,6 +349,35 @@ def parse_numeric_price(
     )
 
 
+def extract_image_url(img, page_url: str = "") -> Optional[str]:
+    """Return the best URL from a product image, including lazy-loaded variants."""
+    if not img:
+        return None
+    candidates: List[str] = []
+    for attr in ("data-zoom-image", "data-full-size-image-url", "data-large_image", "data-large-img", "data-original", "data-lazy-src", "data-src"):
+        value = img.get(attr)
+        if value:
+            candidates.append(str(value).strip())
+    for attr in ("data-srcset", "srcset"):
+        raw = img.get(attr)
+        if raw:
+            ranked = []
+            for part in str(raw).split(","):
+                fields = part.strip().split()
+                if not fields or fields[0].startswith("data:"):
+                    continue
+                match = re.fullmatch(r"([\d.]+)(w|x)", fields[1]) if len(fields) > 1 else None
+                ranked.append((float(match.group(1)) if match else 1.0, fields[0]))
+            candidates.extend(url for _, url in sorted(ranked, reverse=True))
+    if img.get("src"):
+        candidates.append(str(img.get("src")).strip())
+    for raw in candidates:
+        normalized = normalize_product_image_url(raw, page_url)
+        if normalized and is_valid_product_image_url(normalized):
+            return normalized
+    return None
+
+
 
 
 
@@ -383,6 +417,7 @@ class BaseStoreParser:
         soup = BeautifulSoup(html, "lxml")
 
         data = ScrapedData()
+        data.url = url
 
         # Only pass the first 500 chars of HTML for currency detection to avoid
 
@@ -873,8 +908,6 @@ class BaseStoreParser:
 
         if not data.image_url:
 
-            from app.services.image_resolver import is_valid_product_image_url
-
             for sel in [
 
                 ".product-gallery img", ".product-media img", ".product-image img",
@@ -891,17 +924,10 @@ class BaseStoreParser:
 
                 if el:
 
-                    for attr in ["xoriginal", "data-zoom-image", "data-large-img", "data-src", "src"]:
+                    data.image_url = extract_image_url(el, data.resolved_url or data.url or "")
 
-                        v = el.get(attr)
-
-                        if v and not v.endswith("/") and is_valid_product_image_url(v):
-
-                            data.image_url = v.strip()
-
-                            data.image_candidates.append(data.image_url)
-
-                            break
+                    if data.image_url:
+                        data.image_candidates.append(data.image_url)
 
                     if data.image_url:
 
@@ -911,17 +937,11 @@ class BaseStoreParser:
 
             if not data.image_url:
 
-                og_img = soup.find("meta", property="og:image") or soup.find("meta", attrs={"name": "twitter:image"})
+                candidates = extract_product_image_candidates(soup, data.resolved_url or data.url or "")
 
-                if og_img and og_img.get("content"):
-
-                    c = og_img["content"].strip()
-
-                    if not c.endswith("/") and is_valid_product_image_url(c):
-
-                        data.image_url = c
-
-                        data.image_candidates.append(data.image_url)
+                if candidates:
+                    data.image_candidates.extend(candidates)
+                    data.image_url = candidates[0]
 
 
 

@@ -1,7 +1,7 @@
 import json
 import re
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price, extract_image_url
 import logging
 logger = logging.getLogger(__name__)
 
@@ -132,7 +132,7 @@ class WalmartParser(BaseStoreParser):
         if not data.image_url:
             img_el = soup.select_one("img[data-testid='hero-image'], img[data-testid='productTileImage'], img.w-100")
             if img_el:
-                data.image_url = img_el.get("src")
+                data.image_url = extract_image_url(img_el, data.url or "")
                 if data.image_url:
                     data.image_candidates.append(data.image_url)
 

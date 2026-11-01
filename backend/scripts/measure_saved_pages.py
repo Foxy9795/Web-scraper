@@ -12,6 +12,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import random
 import re
 import socket
@@ -66,8 +67,8 @@ def main() -> None:
     inferred_log = []
     real_assume = stock_inference.assume_in_stock
 
-    def spy(data):
-        changed = real_assume(data)
+    def spy(data, *args, **kwargs):      # the real function also takes the store's domain (and may take more later)
+        changed = real_assume(data, *args, **kwargs)
         if changed:
             inferred_log.append(id(data))
         return changed
@@ -99,6 +100,9 @@ def main() -> None:
             data, _tag = ScraperCascade().extract_from_rendered_html(html, url)
         except Exception as exc:      # one broken page never stops the measurement
             stats["error"] += 1
+            if os.environ.get("PH_TRACE"):
+                import traceback
+                traceback.print_exc()      # PH_TRACE=1 shows why a page failed
             misses.append({"domain": domain, "url": url, "why": f"error {type(exc).__name__}"})
             continue
         stats["pages"] += 1

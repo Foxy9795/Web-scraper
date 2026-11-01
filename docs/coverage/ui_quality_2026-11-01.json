@@ -1,0 +1,160 @@
+{
+ "base": "http://localhost:3010",
+ "pages": {
+  "phone 390 /": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 676,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /new-arrivals": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0664,
+   "lcp_ms": 1612,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /search": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 272,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /compare": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 208,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /settings": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0038,
+   "lcp_ms": 272,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "phone 390 /products/1": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0289,
+   "lcp_ms": 1048,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "desktop 1440 /": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0072,
+   "lcp_ms": 408,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "heading-order"
+    ]
+   },
+   "pass": true
+  },
+  "desktop 1440 /new-arrivals": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0364,
+   "lcp_ms": 436,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "desktop 1440 /search": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 200,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": []
+   },
+   "pass": true
+  },
+  "desktop 1440 /compare": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 180,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": [
+     "landmark-one-main",
+     "region"
+    ]
+   },
+   "pass": true
+  },
+  "desktop 1440 /settings": {
+   "sideways_scroll_px": 0,
+   "cls": 0.003,
+   "lcp_ms": 224,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": []
+   },
+   "pass": true
+  },
+  "desktop 1440 /products/1": {
+   "sideways_scroll_px": 0,
+   "cls": 0.0173,
+   "lcp_ms": 808,
+   "accessibility": {
+    "critical": [],
+    "serious": [],
+    "moderate_or_minor": []
+   },
+   "pass": true
+  }
+ },
+ "ok": true
+}

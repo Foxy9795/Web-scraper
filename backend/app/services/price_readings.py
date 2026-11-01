@@ -52,7 +52,7 @@ async def record_price_reading(
     last = (await db.execute(
         select(PriceHistory)
         .where(PriceHistory.store_product_id == store_product_id, PriceHistory.data_source != DataSource.FLAGGED_ANOMALY)
-        .order_by(PriceHistory.recorded_at.desc())
+        .order_by(PriceHistory.recorded_at.desc(), PriceHistory.id.desc())
         .limit(1)
     )).scalar_one_or_none()
     if needs_new_row(last, price, currency, stock_changed, now):

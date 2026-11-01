@@ -17,3 +17,24 @@ async def test_the_dashboards_own_addresses_are_allowed(client, origin):
     res = await client.get("/health", headers={"Origin": origin})
     assert res.headers.get("access-control-allow-origin") == origin
     assert res.headers.get("access-control-allow-credentials") == "true"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("host", ["evil-rebind.example", "127.0.0.1.evil.example", "localhost.evil.example:8010"])
+async def test_a_foreign_host_name_is_refused(client, host):
+    """DNS rebinding: a website that points its own domain at 127.0.0.1 reaches the server with its own name in the Host header."""
+    for path in ("/health", "/api/v1/health", "/api/v1/changes"):
+        res = await client.get(path, headers={"Host": host})
+        assert res.status_code == 400, (path, host, res.status_code)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("host", ["127.0.0.1:8010", "localhost:8010", "localhost", "[::1]:8010"])
+async def test_the_loopback_names_are_answered(client, host):
+    res = await client.get("/health", headers={"Host": host})
+    assert res.status_code == 200
+
+
+def test_the_third_party_reader_is_off_unless_turned_on():
+    from app.core.config import Settings
+    assert Settings.model_fields["ALLOW_THIRD_PARTY_READERS"].default is False

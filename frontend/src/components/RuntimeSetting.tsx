@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE, getAuthHeaders } from "@/lib/api";
+import { API_BASE, downloadWithAuth, getAuthHeaders } from "@/lib/api";
+import { askConfirm } from "@/components/ConfirmHost";
+import { showAppleToast } from "@/components/AppleToast";
 
 type Runtime = { stop_when_closed: boolean; open_mode: "app" | "tab"; store_all_data: boolean; launcher_managed: boolean; grace_seconds: number; open_tabs: number };
 
@@ -109,6 +111,60 @@ export function StoreAllDataSetting() {
           </span>
         </label>
       )}
+    </div>
+  );
+}
+
+/** Settings -> Developer: download or erase everything personal that belongs to this account. */
+export function PersonalDataSetting() {
+  const [busy, setBusy] = useState(false);
+
+  const download = async () => {
+    setBusy(true);
+    try {
+      await downloadWithAuth("/personal-data/export", "pricehound-personal-data.json");
+    } catch (err) {
+      showAppleToast({ type: "error", message: err instanceof Error ? err.message : "Could not download your data" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const erase = async () => {
+    const ok = await askConfirm(
+      "Erase your addresses, alerts, purchases, notes, groups, digests and saved sessions, and clear your webhook, Telegram and API key? Tracked products and prices stay. This cannot be undone.",
+      { confirmLabel: "Erase my data", danger: true },
+    );
+    if (!ok) return;
+    setBusy(true);
+    try {
+      const r = await fetch(`${API_BASE}/personal-data/erase`, { method: "POST", headers: { "Content-Type": "application/json", ...getAuthHeaders() }, body: JSON.stringify({ confirm: "ERASE" }) });
+      if (!r.ok) throw new Error(String(r.status));
+      showAppleToast({ type: "success", message: "Your personal data was erased" });
+    } catch {
+      showAppleToast({ type: "error", message: "Could not erase your data" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-white/10 p-4 space-y-3">
+      <div>
+        <span className="block text-sm font-semibold text-white">Your data</span>
+        <span className="block text-sm text-[#9a9aa6] mt-1">
+          Download everything personal that belongs to this account as a file (no passwords or keys), or erase it. Tracked products, store listings and price history are public store data and
+          are not part of either.
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={busy} onClick={() => void download()} className="min-h-[44px] px-4 rounded-xl border border-white/15 text-sm font-semibold text-white hover:bg-white/5 disabled:opacity-60">
+          Download my data
+        </button>
+        <button type="button" disabled={busy} onClick={() => void erase()} className="min-h-[44px] px-4 rounded-xl border border-red-400/40 text-sm font-semibold text-red-300 hover:bg-red-500/10 disabled:opacity-60">
+          Erase my personal data
+        </button>
+      </div>
     </div>
   );
 }

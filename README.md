@@ -121,7 +121,7 @@ A genuine HTTP 429 stops escalation; challenge pages do *not* (escalating past t
 
 ## Store coverage — honest numbers
 
-**Status on 2026-10-31 (read this first; the figures after it are older).** The registry now holds **1,993 stores** (India 743, US 500, world 750; `docs/STORE_LIST_2000.csv`). The 2,000-store crawl
+**Status on 2026-10-31 (read this first; the figures after it are older).** The registry now holds **2,000 stores** (India 750, US 500, world 750; `docs/STORE_LIST_2000.csv`). The 2,000-store crawl
 was still running: on its first 1,650 rows **67.9% gave a clean price (verified, corroborated or from the store's own feed) and 79.8% if single-source readings are counted**; the final report comes from
 `python scripts/post_crawl_report.py --retry` after the crawl ends. Independent critics rated the whole product 4.0 to 5.3 out of 10 on 2026-10-31; what they found, what was fixed and exactly what
 is needed for 9.8 is in [`docs/QUALITY_ROADMAP_2026-10-31.md`](docs/QUALITY_ROADMAP_2026-10-31.md). Known open items: the backend accepts any `Host` header, development mode serves a guest admin, browser
@@ -129,7 +129,7 @@ profiles are unencrypted, and no human has hand-checked prices yet. Note that `A
 set `ALLOW_THIRD_PARTY_READERS=false` to turn it off.
 
 
-(Older count, 850 stores, from `app/scraper/all_850_stores.py`; the registry has since grown to 1,993.) Of those, 14 have dedicated HTML parser modules
+(Older count, 850 stores, from `app/scraper/all_850_stores.py`; the registry has since grown to 2,000.) Of those, 14 have dedicated HTML parser modules
 (`app/scraper/parsers/`), 25 have dedicated store modules (`app/scraper/stores/`), and 47 carry selector overrides;
 the rest rely on Schema.org JSON-LD / embedded-state / platform (Shopify, WooCommerce, Magento) extraction.
 Registered ≠ working. Measured live on 2026-10-02 (default settings, one Indian IP, ≤ 2 product pages per store): **333 of 850 stores (39%) give a verified or corroborated price**, 61 more a plausible DOM-only price, 0 a price that disagrees with the store's own feed; 276 returned no price, 114 had no discoverable product page, 56 were blocked (HTTP 403/429), 10 unreachable. Bot-protected retailers (New Balance, REI, JD Sports, StockX, ...) need an opt-in managed scraping API; the opt-in browser layer recovered 11 of 31 JavaScript-only stores. Re-measure any time with `python scripts/measure_store_coverage.py --out coverage.jsonl` (details and caveats: FINDINGS.md section 13).

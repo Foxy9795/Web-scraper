@@ -1,7 +1,7 @@
 import re
 from typing import Optional
 from bs4 import BeautifulSoup
-from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
+from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain, extract_image_url
 from app.scraper.jsonld_extractor import extract_schema_jsonld
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 import logging
@@ -158,7 +158,7 @@ class WalmartParser(StoreParser):
                  soup.select_one("img[data-testid='productTileImage']") or \
                  soup.select_one("img.w-100") or \
                  soup.select_one("img")
-        image_url = img_el.get("src") if img_el else None
+        image_url = extract_image_url(img_el, url)
 
         # Stock Status Detection
         in_stock = True

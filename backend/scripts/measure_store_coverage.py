@@ -647,8 +647,9 @@ def classify(result: dict, truth) -> str:
         orig = result.get("original_price")
         if orig and abs(orig - truth) / truth <= 0.01 and price < truth:
             return "VERIFIED_FEED"  # on sale: the feed lists the list price, the page sells for less and states both
-        if (result.get("currency") or "").upper() == "INR" and not result.get("domain", "").endswith(".in"):
-            pass  # the store localised to an Indian visitor: the USD feed is not comparable, fall through to corroboration
+        if (result.get("currency") or "").upper() == "INR" and not result.get("domain", "").endswith(".in") and 75 <= price / truth <= 130:
+            pass  # the store localised to an Indian visitor: the USD / EUR / GBP feed is not comparable, but ONLY when the gap is the size of an exchange rate (INR is roughly 85 to 115 per unit);
+                  # any other gap is a wrong price (gynoveda.com: ours 20,634.8 against the feed's 499.0 was counted as working)
         else:
             return "WRONG"
     if result.get("source") == "PAGE_STRUCTURED" and result.get("corroboration") != CORROBORATION_CONFLICT:

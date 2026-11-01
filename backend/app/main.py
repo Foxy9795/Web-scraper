@@ -111,45 +111,45 @@ async def init_database():
 
 
 
-    # Seed canonical stores if table is empty
+    # Reconcile the catalog on every startup. Older databases were seeded with
+    # only the first 850 stores, so an empty-table-only check left newer
+    # registry entries invisible in the Store Directory.
 
     async with async_session_factory() as session:
 
-        stmt = select(Store)
+        existing = (await session.execute(select(Store))).scalars().all()
+        existing_domains = {
+            str(store.domain or "").strip().lower().removeprefix("www.")
+            for store in existing
+        }
+        used_names = {store.name for store in existing}
+        added = 0
 
-        existing = (await session.execute(stmt)).scalars().all()
+        for store_meta in CANONICAL_STORES:
+            domain = str(store_meta.get("domain") or "").strip().lower().removeprefix("www.")
+            if not domain or domain in existing_domains:
+                continue
 
-        if not existing:
+            # `stores.name` is unique and the registry has a few duplicate
+            # display names. Keep the domain suffix only when necessary.
+            base_name = store_meta.get("name") or domain
+            store_name = base_name if base_name not in used_names else f"{base_name} ({domain})"
+            used_names.add(store_name)
+            session.add(Store(
+                name=store_name,
+                domain=domain,
+                slug=store_meta.get("slug") or domain.replace(".", "-"),
+                country=store_meta["country"],
+                tier=store_meta["tier"],
+                status=StoreStatus.UNVERIFIED,
+                verified_product_count=0,
+            ))
+            existing_domains.add(domain)
+            added += 1
 
-            used_names = set()
-            for s in CANONICAL_STORES:
-
-                # `stores.name` is unique and the registry names two different shops "Chubbies": the second one is named with its domain (a fresh install used to crash here)
-                store_name = s["name"] if s["name"] not in used_names else f'{s["name"]} ({s["domain"]})'
-                used_names.add(store_name)
-                store_obj = Store(
-
-                    name=store_name,
-
-                    domain=s["domain"],
-
-                    slug=s["slug"],
-
-                    country=s["country"],
-
-                    tier=s["tier"],
-
-                    status=StoreStatus.UNVERIFIED,
-
-                    verified_product_count=0
-
-                )
-
-                session.add(store_obj)
-
+        if added:
             await session.commit()
-
-            logger.info(f"Seeded {len(CANONICAL_STORES)} canonical stores into database.")
+            logger.info("Added %s missing catalog stores; directory now tracks the full registry.", added)
 
 
 
@@ -292,6 +292,11 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 
 
 
+# Host header guard: a website that points its own domain at 127.0.0.1 (DNS rebinding) reaches this server with ITS name in the Host header; only loopback names are answered.
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+_ALLOWED_HOSTS = ["127.0.0.1", "localhost", "[::1]", "::1", "testserver", "test"] + [h.strip() for h in (settings.ALLOWED_HOSTS_EXTRA or "").split(",") if h.strip()]
+
 # CORS Middleware configuration
 
 app.add_middleware(
@@ -307,6 +312,8 @@ app.add_middleware(
     allow_headers=["*"],
 
 )
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS)
 
 
 

@@ -433,3 +433,11 @@ async def test_pages_a_stores_api_returns_go_through_the_same_junk_filters(monke
         return ["https://www.fluance.com/1-year-extended-warranty-for-rt87wh2mblue.html", "https://www.fluance.com/fluance-ringo-bluetooth-speaker.html"]
     monkeypatch.setattr(msc, "_search_api_products_raw", fake_api)
     assert await msc._search_api_products(None, "fluance.com") == ["https://www.fluance.com/fluance-ringo-bluetooth-speaker.html"]
+
+
+def test_an_inr_page_far_from_the_feed_price_is_wrong_not_localised():
+    """Only a gap the size of an exchange rate is "the store localised the price"; gynoveda.com read 20,634.8 against a feed of 499.0 and was counted as working."""
+    base = {"currency": "INR", "domain": "gynoveda.com", "source": "PAGE_DOM"}
+    assert msc.classify({**base, "price": 20634.8}, 499.0) == "WRONG"
+    assert msc.classify({**base, "price": 8450.0}, 99.99) == "DOM_ONLY"          # 84.5 per unit: a USD feed shown in rupees to an Indian visitor
+    assert msc.classify({**base, "price": 499.0}, 499.0) == "VERIFIED_FEED"

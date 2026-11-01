@@ -14,6 +14,7 @@ Supports:
 import json
 import os
 import logging
+from urllib.parse import urlparse
 
 from app.core.config import settings as app_settings
 from datetime import datetime, timezone
@@ -113,7 +114,7 @@ def send_webhook_alert(
 
     from app.services.image_resolver import is_safe_url_host
     if not is_safe_url_host(webhook_url):
-        logger.warning(f"[SSRF Guard] Blocked webhook alert to unsafe/private URL: {webhook_url}")
+        logger.warning(f"[SSRF Guard] Blocked webhook alert to an unsafe/private address (host: {urlparse(webhook_url).hostname})")
         return False
 
     try:

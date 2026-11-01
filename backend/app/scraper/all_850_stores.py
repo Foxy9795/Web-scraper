@@ -19,7 +19,7 @@ from app.models.enums import CountryCode, StoreTier
 from app.scraper.base_parser import ScrapedData, parse_numeric_price
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
-from app.services.image_resolver import upgrade_cdn_image_url
+from app.services.image_resolver import extract_product_image_candidates, upgrade_cdn_image_url
 from app.scraper.entity_matcher import is_exact_entity_match
 from app.services.store_registry import CANONICAL_STORES
 from app.scraper.browser_identity import CHROME_TARGET
@@ -1026,19 +1026,18 @@ async def scrape_dedicated_store_pdp(
             if raw_t:
                 title = re.sub(r"\s*\|\s*.*$", "", raw_t).strip()
 
-    img_url = None
+    image_candidates = extract_product_image_candidates(soup, url)
+    img_url = image_candidates[0] if image_candidates else None
     for sel in cfg.image_selectors:
         el = soup.select_one(sel)
         if el:
-            raw_src = el.get("src") or el.get("data-src") or (el.get("srcset", "").split()[0] if el.get("srcset") else None)
-            if raw_src:
-                img_url = upgrade_cdn_image_url(raw_src)
+            from app.scraper.base_parser import extract_image_url
+            candidate = extract_image_url(el, url)
+            if candidate:
+                img_url = candidate
+                if candidate not in image_candidates:
+                    image_candidates.insert(0, candidate)
                 break
-
-    if not img_url:
-        meta_img = soup.select_one("meta[property='og:image'], meta[name='twitter:image']")
-        if meta_img and meta_img.get("content"):
-            img_url = upgrade_cdn_image_url(meta_img.get("content"))
 
     # If already identified as out of stock, do NOT attempt generic price extraction!
     if is_out_of_stock:
@@ -1049,7 +1048,7 @@ async def scrape_dedicated_store_pdp(
             currency=cfg.currency,
             image_url=img_url,
             in_stock=False,
-            image_candidates=[img_url] if img_url else []
+            image_candidates=image_candidates
         )
 
     price = None
@@ -1105,7 +1104,7 @@ async def scrape_dedicated_store_pdp(
             currency=cfg.currency,
             image_url=img_url,
             in_stock=True,
-            image_candidates=[img_url] if img_url else []
+            image_candidates=image_candidates,
         )
 
     return None

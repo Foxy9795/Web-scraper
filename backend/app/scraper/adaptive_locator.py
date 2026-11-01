@@ -207,10 +207,10 @@ class AdaptiveElementLocator:
         return None
 
     def _extract_stock_status(self, soup: BeautifulSoup) -> bool:
-        text = soup.get_text().lower()
-        if "out of stock" in text or "currently unavailable" in text or "sold out" in text:
-            return False
-        return True
+        # Out-of-stock wording counts only when it is VISIBLE and nothing on the page can be added to a cart. A substring search of the whole page text read one shop's row
+        # in a per-store stock table ("Edmonton West: Out of Stock", Memory Express) as the product being unavailable.
+        from app.scraper.stock_signals import _GENERIC_OOS_PHRASES, page_says_unavailable
+        return not page_says_unavailable(soup, _GENERIC_OOS_PHRASES)
 
     def _extract_hydration_product(self, soup: BeautifulSoup, url: str, domain: str = "") -> Optional[ScrapedData]:
         """

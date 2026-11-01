@@ -704,7 +704,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({ history, currencySymbol,
       </dl>
 
       <div className="h-64 sm:h-72 w-full relative">
-        <Line data={{ datasets: datasets as any }} options={options as any} plugins={[endLabels, crosshair]} />
+        <Line data={{ datasets: datasets as any }} options={options as any} plugins={[endLabels, crosshair]} aria-label="Price history chart: one line per store, from the recorded readings" role="img" />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-zinc-500">

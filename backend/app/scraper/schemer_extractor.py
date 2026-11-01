@@ -242,11 +242,10 @@ class SchemerExtractor:
         return None
 
     def _extract_stock_status(self, soup: BeautifulSoup, raw_html: str) -> bool:
-        text = soup.get_text(separator=" ").lower()
-        for phrase in OUT_OF_STOCK_PHRASES:
-            if phrase in text:
-                return False
-        return True
+        # visible wording AND no active add-to-cart control (see stock_signals.page_says_unavailable): hidden templates and per-store stock tables say "out of stock" on pages
+        # that can be bought
+        from app.scraper.stock_signals import page_says_unavailable
+        return not page_says_unavailable(soup, OUT_OF_STOCK_PHRASES)
 
     def _extract_image_span(self, soup: BeautifulSoup, url: str) -> Optional[str]:
         from app.services.image_resolver import is_valid_product_image_url, upgrade_cdn_image_url

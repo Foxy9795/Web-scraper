@@ -273,11 +273,20 @@ async def trigger_product_scrape_now(
     request: Request,
     product_id: int,
     _current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    _spawn_background(check_single_product(product_id))
+    product_exists = await db.scalar(select(Product.id).where(Product.id == product_id))
+    if product_exists is None:
+        raise HTTPException(status_code=404, detail=f"Product {product_id} was not found")
+    try:
+        task = _spawn_background(check_single_product(product_id))
+    except Exception as exc:
+        logger.exception("Could not dispatch product scrape for %s", product_id)
+        raise HTTPException(status_code=503, detail="The product scrape could not be dispatched") from exc
     return {
         "status": "dispatched",
         "product_id": product_id,
+        "task_id": id(task),
         "message": "Price check running in background"
     }
 

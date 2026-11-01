@@ -1,6 +1,7 @@
 """Permanent store archive + cross-store product groups (temp dirs only; never touches real data)."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,8 @@ def repo(tmp_path):
     ]
     _w(r / "backend" / "coverage_a.jsonl", run1, raw_lines=["{this is not json", ""])
     (r / "backend" / "copy_of_a.jsonl").write_bytes((r / "backend" / "coverage_a.jsonl").read_bytes())      # identical copy
+    first = (r / "backend" / "coverage_a.jsonl").stat().st_mtime_ns
+    os.utime(r / "backend" / "copy_of_a.jsonl", ns=(first + 2_000_000_000, first + 2_000_000_000))      # the copy is clearly newer: equal timestamps made the choice depend on file-name order
     _w(r / "docs" / "coverage" / "owner_browser_2026-10-19.jsonl",
        [{"domain": "shop-c.com", "name": "Shop C", "url": "https://shop-c.com/x/sony-wh1000xm5-silver", "price": 310.0, "currency": "USD",
          "outcome": "OWNER_BROWSER", "ingested_at": "2026-10-19T10:00:00+00:00"}])
