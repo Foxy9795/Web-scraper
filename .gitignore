@@ -121,3 +121,17 @@ backend/runs_*/
 backend/*.db.bak*
 backend/overnight_*.jsonl.html/
 backend/coverage_*.jsonl.html/
+
+# raw run outputs of the coverage harness (evidence copies are the tracked docs/coverage files)
+backend/coverage_*.jsonl
+!backend/coverage_2000.jsonl
+backend/all_850_stores.jsonl
+dist_share/
+app/scraper/tools/awesome-web-scraping/
+app/scraper/tools/cdx_toolkit/
+app/scraper/tools/shopify-spy/
+backend/app/scraper/tools/awesome-web-scraping/
+backend/app/scraper/tools/cdx_toolkit/
+backend/app/scraper/tools/shopify-spy/
+tools/awesome-web-scraping/
+tools/shopify-spy/

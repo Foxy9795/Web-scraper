@@ -213,9 +213,16 @@ switch ($Action.ToLower()) {
         if ($a -and $w) {
             if ($alreadyUp) { Open-App } else { Open-App ("file:///" + ((Join-Path $PSScriptRoot "starting.html") -replace "\\", "/")) }
         }
+        $secWindow = [math]::Round(((Get-Date) - $script:T0).TotalSeconds, 1)
         $a = $a -and (Wait-For "$ApiUrl/health" "Backend" 90)
+        $secApi = [math]::Round(((Get-Date) - $script:T0).TotalSeconds, 1)
         $w = $w -and (Wait-For $WebUrl "Dashboard" 60)
-        if ($a -and $w) { Say "`n  Ready." "Green"; exit 0 }
+        if ($a -and $w) {
+            $secReady = [math]::Round(((Get-Date) - $script:T0).TotalSeconds, 1)
+            # Written every start (a few bytes): when the window was requested, when the backend and the dashboard answered. The owner's real cold-start numbers accumulate here.
+            try { (@{ at = (Get-Date -Format "s"); already_running = $alreadyUp; window_requested_s = $secWindow; backend_ready_s = $secApi; both_ready_s = $secReady } | ConvertTo-Json -Compress) | Add-Content -Path (Join-Path $LogDir "startup_timing.jsonl") } catch { }
+            Say "`n  Ready." "Green"; exit 0
+        }
         Show-Status
         Say "`n  PriceHound did not start completely. The messages above say why." "Red"
         Show-Failure "PriceHound did not start completely."

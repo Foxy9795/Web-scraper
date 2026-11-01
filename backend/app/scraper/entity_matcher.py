@@ -1140,11 +1140,17 @@ def are_brands_compatible(target_sig: EntitySignature, cand_sig: EntitySignature
 
 _GPU_BOARD_LINES = ("ventus", "shadow", "gaming x", "gaming trio", "suprim", "mag", "inspire", "expert", "tuf", "prime", "dual", "strix", "proart", "noctua", "windforce", "eagle",
                     "aorus", "gaming oc", "elite", "master", "pulse", "nitro", "red devil", "red dragon", "hellhound", "fighter", "challenger", "steel legend", "phantom", "taichi",
-                    "twin edge", "amp", "founders edition", "slim", "aero", "ichill", "x3", "x2", "classified", "ftw3", "xc3", "black edition", "gamerock", "super jetstream", "palit")
+                    "twin edge", "amp", "founders edition", "slim", "aero", "ichill", "classified", "ftw3", "xc3", "black edition", "gamerock", "super jetstream", "palit")
+
+
+_GPU_FAN_NOISE = re.compile(r"\b(?:dual|triple|twin)[ \t-]*(?:fans?|slot|bios|hdmi)\b|\b[23][ \t-]*x[ \t-]*(?:fans?|stormforce|windforce)\b")
 
 
 def _gpu_board_lines(title: str) -> set:
-    t = " " + re.sub(r"[^a-z0-9 ]+", " ", title.lower()) + " "
+    """Board-line names in a title ("ventus", "prime", ...). Marketing phrases that merely contain a line word ("Dual-Fan Thermal Design", "dual BIOS") are removed first, otherwise two
+    different lines that both say "dual fan" would share the word "dual"."""
+    lowered = _GPU_FAN_NOISE.sub(" ", title.lower())
+    t = " " + re.sub(r"[^a-z0-9 ]+", " ", lowered) + " "
     return {line for line in _GPU_BOARD_LINES if f" {line} " in t}
 
 
