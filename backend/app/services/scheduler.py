@@ -151,7 +151,21 @@ async def _required_interval_for(session, listing, product_id: int, now: datetim
     )
 
 
+_PRODUCT_LOCKS: dict = {}
+
+
 async def check_single_product(product_id: int):
+    """One check of one product at a time: the 6-hour catalog job, the 15-minute dispatcher and the trigger endpoints used to overlap, and two overlapping checks each read the cooldown
+    before either wrote it (two emails for one drop) and overwrote each other's readings. A second call while one runs is skipped (the running check already reads the page)."""
+    lock = _PRODUCT_LOCKS.setdefault(product_id, asyncio.Lock())
+    if lock.locked():
+        logger.info("[Scheduler] Product #%s is already being checked; this call is skipped", product_id)
+        return
+    async with lock:
+        await _check_single_product_unlocked(product_id)
+
+
+async def _check_single_product_unlocked(product_id: int):
     """
     Scheduled background task to re-scrape a specific product's listings using the 8-layer cascade.
     """
@@ -224,6 +238,13 @@ async def check_single_product(product_id: int):
                     FORCE_FRESH.reset(fresh_token)
                     SELECTOR_HINT.reset(hint_token)
                 duration_ms = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
+                try:        # the browser may have written this listing while the server was reading it: look again, and let the newer browser reading stand
+                    await session.refresh(listing)
+                except Exception:
+                    logger.debug("listing refresh after the scrape failed", exc_info=True)
+                if _owned_by_browser(listing, datetime.now(timezone.utc)) and (listing.last_scraped_at and _as_utc(listing.last_scraped_at) > start_time):
+                    logger.info("[Scheduler] Listing %s was read by the browser while the server was reading it; the browser reading is kept", listing.id)
+                    continue
 
                 archive_page_html = ""
                 try:      # additive archive hook: the page this reading came from (task-local), kept only if the reading is accepted below
@@ -318,6 +339,10 @@ async def check_single_product(product_id: int):
                 stock_known = bool(getattr(scrape_data, "in_stock_known", True))
                 new_in_stock = bool(scrape_data.in_stock) if stock_known else old_in_stock
                 new_price = float(scrape_data.price) if scrape_data.price and scrape_data.price > 0 else old_price
+                price_stated = bool(scrape_data.price and scrape_data.price > 0)
+                # A reading in ANOTHER currency (INR 72,754 re-read as USD 765.99) is a new baseline, not a price move: no sanity hold against the old numbers, no drop alert (same rule as
+                # persist_scraped).
+                currency_changed = bool(scrape_data.currency and listing.currency and scrape_data.currency.upper() != listing.currency.upper())
                 mrp = float(scrape_data.original_price) if scrape_data.original_price else None
                 discount_pct = round(((mrp - new_price) / mrp * 100), 1) if mrp and new_price and mrp > new_price else None
 
@@ -354,7 +379,7 @@ async def check_single_product(product_id: int):
                     and old_price and new_price and abs(new_price - old_price) / old_price > 0.01
                 )
                 recent_prices = await recent_trusted_prices(session, listing.id)
-                if is_price_anomalous(old_price, new_price, recent_prices) or corroboration_conflict:
+                if not currency_changed and price_stated and (is_price_anomalous(old_price, new_price, recent_prices) or corroboration_conflict):
                     stmt_prev = (
                         select(PriceHistory)
                         .where(PriceHistory.store_product_id == listing.id)
@@ -379,7 +404,7 @@ async def check_single_product(product_id: int):
                         session.add(PriceHistory(
                             store_product_id=listing.id,
                             price=new_price,
-                            currency=listing.currency or "USD",
+                            currency=scrape_data.currency or listing.currency or "USD",
                             data_source=DataSource.FLAGGED_ANOMALY,
                             scrape_layer=layer_used,
                             recorded_at=datetime.now(timezone.utc)
@@ -390,7 +415,7 @@ async def check_single_product(product_id: int):
                         continue
 
                 # Check restock transition
-                if not old_in_stock and new_in_stock and new_price:
+                if not old_in_stock and new_in_stock and new_price and price_stated and stock_known:
                     store_name = listing.store.name if listing.store else "Store"
                     await asyncio.to_thread(
                         trigger_restock_alert,
@@ -412,6 +437,8 @@ async def check_single_product(product_id: int):
                 if discount_pct is not None:
                     listing.discount_percent = discount_pct
                 listing.in_stock = new_in_stock
+                # A read that shows a price but states nothing about stock supersedes the old status without confirming it: "unknown" (the last known in_stock flag is kept). A read with NO price
+                # never reaches this line (it is a failed read), so a known out-of-stock is not erased by a silent page.
                 listing.stock_status = ("in_stock" if new_in_stock else "out_of_stock") if stock_known else "unknown"
                 if stock_known:
                     from app.services.stock_events import note_stock
@@ -499,6 +526,7 @@ async def check_single_product(product_id: int):
                 min_drop_pct = float(alert_settings.get("min_drop_pct", 5.0))
                 now_utc = datetime.now(timezone.utc)
 
+                alert_fired = False
                 # Evaluate per-user alerts with cooldown enforcement
                 for alert in user_alerts:
                     # Check cooldown
@@ -515,12 +543,19 @@ async def check_single_product(product_id: int):
                     # cannot be checked (unknown is not a hit). A drop percentage does not depend on the currency, so it uses the listing's own prices.
                     norm_new_price = convert_currency(new_price, list_curr, alert_curr)
 
-                    hit_target = bool(alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price)
+                    # A price alert needs a price the page actually stated for an item that can be bought, in the currency the listing already had. A sold-out page (no price) carries the
+                    # old price forward and must not fire "new price 90"; a currency change is a new baseline, not a drop. A target alert fires when the price CROSSES the target (it was
+                    # above it) or on the alert's first evaluation, not on every refresh while it stays below.
+                    price_alert_ok = bool(price_stated and new_in_stock and not currency_changed)
+                    norm_old_price = convert_currency(old_price, list_curr, alert_curr) if old_price else None
+                    crossed = bool(alert.last_triggered_at is None or norm_old_price is None or (alert.target_price and norm_old_price > alert.target_price))
+                    hit_target = bool(price_alert_ok and alert.target_price and norm_new_price is not None and norm_new_price <= alert.target_price and crossed)
                     from app.services.alert_rules import drop_threshold, hits_drop
-                    hit_drop_pct = hits_drop(old_price, new_price, drop_threshold(getattr(alert, "alert_type", None), getattr(alert, "threshold_value", None), min_drop_pct))
-                    is_restock_alert = bool(not old_in_stock and new_in_stock and new_price and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
+                    hit_drop_pct = bool(price_alert_ok and hits_drop(old_price, new_price, drop_threshold(getattr(alert, "alert_type", None), getattr(alert, "threshold_value", None), min_drop_pct)))
+                    is_restock_alert = bool(not old_in_stock and new_in_stock and stock_known and new_price and price_stated and (alert.notify_on_restock or getattr(alert, "alert_type", None) == "RESTOCK"))
 
                     if hit_target or hit_drop_pct or is_restock_alert:
+                        alert_fired = True
                         alert.last_triggered_at = now_utc
                         store_name = listing.store.name if listing.store else "Store"
                         if alert.user:
@@ -595,7 +630,7 @@ async def check_single_product(product_id: int):
                 ]
                 norm_targets = [t for t in norm_targets if t is not None]   # a target with no exchange rate to the listing's currency is left out
                 lowest_target = min(norm_targets, default=None)
-                if user_alerts:   # the desktop toast / global hook is only for products someone set an alert on (the per-user path above sends the real alerts)
+                if user_alerts and alert_fired:   # the desktop toast / global hook follows an alert that actually fired (cooldown and crossing rules above): one toast per alert, not one per refresh
                     await asyncio.to_thread(
                         trigger_price_alert,
                         product_title=product.title,

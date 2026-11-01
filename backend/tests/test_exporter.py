@@ -53,7 +53,7 @@ def test_generate_history_csv():
     rows = list(reader)
 
     assert len(rows) == 3
-    assert rows[0] == ["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title"]
+    assert rows[0] == ["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title", "Store"]
     assert rows[1][1] == "249.99"
     assert rows[1][3] == "scraped_live"
     assert rows[2][1] == "189.99"

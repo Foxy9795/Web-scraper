@@ -95,8 +95,9 @@ async def export_product_history_csv(
     if not product:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    stmt = select(PriceHistory).join(StoreProduct).where(StoreProduct.product_id == product_id).order_by(PriceHistory.recorded_at.asc())
-    history_entries = (await db.execute(stmt)).scalars().all()
+    stmt = (select(PriceHistory, Store.name).join(StoreProduct, PriceHistory.store_product_id == StoreProduct.id).join(Store, StoreProduct.store_id == Store.id)
+            .where(StoreProduct.product_id == product_id).order_by(PriceHistory.recorded_at.asc(), PriceHistory.id.asc()))
+    history_entries = (await db.execute(stmt)).all()
 
     history_data = [
         {
@@ -104,9 +105,10 @@ async def export_product_history_csv(
             "price": h.price,
             "currency": h.currency,
             "data_source": h.data_source.value if hasattr(h.data_source, "value") else str(h.data_source),
-            "scrape_layer": h.scrape_layer or ""
+            "scrape_layer": h.scrape_layer or "",
+            "store": store_name,
         }
-        for h in history_entries
+        for h, store_name in history_entries
     ]
 
     csv_content = generate_history_csv(

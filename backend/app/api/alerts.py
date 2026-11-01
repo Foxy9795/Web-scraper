@@ -166,7 +166,7 @@ async def update_notification_settings(
     _current_user: User = Depends(get_current_user),
 ):
     try:
-        saved = save_alert_settings(req.model_dump())
+        saved = save_alert_settings(req.model_dump(exclude_unset=True))      # only what the page sent: a save of two fields used to reset the webhook and the cooldown
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return {"status": "success", "settings": saved}

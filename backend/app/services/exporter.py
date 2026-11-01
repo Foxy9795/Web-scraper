@@ -111,7 +111,7 @@ def generate_history_csv(product_title: str, history_entries: List[Dict[str, Any
     output = io.StringIO()
     writer = csv.writer(output, quoting=csv.QUOTE_MINIMAL)
 
-    writer.writerow(["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title"])
+    writer.writerow(["Timestamp (UTC)", "Tracked Price", "Currency", "Data Source Provenance", "Scrape Layer", "Product Title", "Store"])
 
     for h in history_entries:
         ts = h.get("timestamp", "")
@@ -120,7 +120,7 @@ def generate_history_csv(product_title: str, history_entries: List[Dict[str, Any
         price = h.get("price", 0.0)
         ds = h.get("data_source", "scraped_live")
         layer = h.get("scrape_layer", "")
-        writer.writerow([ts, price, currency, safe_cell(ds), safe_cell(layer), safe_cell(product_title)])
+        writer.writerow([ts, price, h.get("currency") or currency, safe_cell(ds), safe_cell(layer), safe_cell(product_title), safe_cell(h.get("store", ""))])
 
     return output.getvalue()
 

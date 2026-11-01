@@ -49,3 +49,16 @@ def test_the_test_host_names_are_not_accepted_in_production():
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=os.path.dirname(os.path.dirname(__file__)), timeout=120)
     assert "testserver" not in out.stdout and "'test'" not in out.stdout and "127.0.0.1" in out.stdout, out.stdout + out.stderr[-400:]
     assert importlib  # keeps the import list honest for linters
+
+
+@pytest.mark.asyncio
+async def test_a_cross_site_write_is_refused_but_the_dashboard_and_scripts_pass(client, auth_headers):
+    """Second advisor review (2026-11-01): a form on another website could POST to the local API; state-changing requests need no Origin or an allowed one."""
+    from app.core.config import settings
+    url = "/api/v1/products/999999/merge-into/999998"
+    assert (await client.post(url, headers={**auth_headers, "Origin": "https://evil.example"})).status_code == 403
+    for origin in (settings.ALLOWED_ORIGINS[0], "chrome-extension://abcdef", None):
+        headers = dict(auth_headers)
+        if origin:
+            headers["Origin"] = origin
+        assert (await client.post(url, headers=headers)).status_code != 403

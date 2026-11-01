@@ -330,6 +330,20 @@ app.add_middleware(
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=_ALLOWED_HOSTS)
 
 
+@app.middleware("http")
+async def reject_cross_site_writes(request, call_next):
+    """A page on another website can make the browser send a "simple" POST (a form, text/plain) to this local API, which would then answer as the local user. Browsers always attach
+    `Origin` to such a request, so a state-changing request whose Origin is neither the dashboard (config.ALLOWED_ORIGINS) nor a browser extension is refused. Requests with NO Origin
+    (scripts, the dashboard's own server-side calls, curl, tests) are not browser cross-site requests and pass."""
+    from fastapi.responses import JSONResponse
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("origin")
+        if origin and origin not in settings.ALLOWED_ORIGINS and not origin.startswith(("chrome-extension://", "moz-extension://", "edge-extension://")):
+            return JSONResponse({"detail": "Cross-site request refused"}, status_code=403)
+    return await call_next(request)
+
+
+
 
 # Mount API routes
 

@@ -213,16 +213,26 @@ _FAILED_READ_TEXT = {
 }
 
 
+def _bare_host(url: str) -> str:
+    return (urlparse(url or "").hostname or "").lower().removeprefix("www.")
+
+
+async def _same_storefront_listings(db: AsyncSession, canonical_url: str, limit: int = 5):
+    """The tracked listings that are THIS page: the exact address, or (Amazon) the same ASIN on the SAME storefront. One ASIN is sold on many Amazon countries, so the host is compared
+    exactly (a substring test made amazon.com match amazon.com.br / .com.mx / .com.au) and a `/dp/<ASIN>` address with or without a query string is found."""
+    asin = re.search(r"/dp/([A-Z0-9]{10})", canonical_url or "")
+    if not asin:
+        return (await db.execute(select(StoreProduct).where(StoreProduct.url == canonical_url).limit(limit))).scalars().all()
+    host = _bare_host(canonical_url)
+    candidates = (await db.execute(select(StoreProduct).where(StoreProduct.url.like(f"%/dp/{asin.group(1)}%")).limit(50))).scalars().all()
+    return [l for l in candidates if _bare_host(l.url) == host][:limit]
+
+
 async def _note_failed_read(db: AsyncSession, canonical_url: str, reason: str, html: str = "") -> None:
     """A read that found no price still happened: the tracked listing records when and why, keeps its last price, and stops looking 'still reading' on the dashboard."""
     try:
-        asin = re.search(r"/dp/([A-Z0-9]{10})", canonical_url)
-        cond = StoreProduct.url == canonical_url if not asin else StoreProduct.url.like(f"%/dp/{asin.group(1)}%")
-        rows = (await db.execute(select(StoreProduct).where(cond).limit(5))).scalars().all()
-        host = (urlparse(canonical_url).hostname or "").lower().removeprefix("www.")
+        rows = await _same_storefront_listings(db, canonical_url)
         for listing in rows:
-            if asin and host not in (listing.url or "").lower():
-                continue
             if reason == "page_gone":
                 # owner's rule (2026-10-30): a store's own 404 page does not come back; the listing is removed at once (the store stays, the removal is logged), and a
                 # product left with no listing at all is removed too
@@ -370,10 +380,7 @@ async def ingest_from_extension(
     )
     if _is_oos and (not scraped_data or not (scraped_data.price and scraped_data.price > 0)):
         try:
-            asin = re.search(r"/dp/([A-Z0-9]{10})", canonical_url)
-            # the SAME storefront only: one ASIN is sold on many Amazon countries, and a read of amazon.com says nothing about amazon.it
-            cond = StoreProduct.url == canonical_url if not asin else StoreProduct.url.like(f"%{ingest_domain}/%/dp/{asin.group(1)}%")
-            rows = (await db.execute(select(StoreProduct).where(cond).limit(5))).scalars().all()
+            rows = await _same_storefront_listings(db, canonical_url)       # the SAME storefront only: a read of amazon.com says nothing about amazon.it
             if rows:
                 for listing in rows:
                     listing.in_stock = False

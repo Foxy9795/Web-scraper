@@ -218,7 +218,8 @@ class ProductIngestionService:
                     scraped_data.currency = row["currency"]
                 scraped_data.in_stock = True
 
-        effective_price = scraped_data.price if (scraped_data.price and scraped_data.price > 0) else (scraped_data.original_price or 0.0)
+        # Never the list price (MRP): a sold-out page that shows only "MRP 1999" used to overwrite a 1299 selling price, and the next in-stock read at 1299 became a fake 35% drop.
+        effective_price = scraped_data.price if (scraped_data.price and scraped_data.price > 0) else 0.0
 
         # Evaluate price anomaly vs historic listing price
         is_anomalous = False
@@ -243,7 +244,7 @@ class ProductIngestionService:
                 product_id=product.id,
                 store_id=store.id,
                 url=canonical_url,
-                current_price=effective_price,
+                current_price=effective_price or None,
                 original_price=scraped_data.original_price,
                 currency=scraped_data.currency or "USD",
                 in_stock=scraped_data.in_stock,
