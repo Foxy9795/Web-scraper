@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from app.services import arrivals_sweep as sweep
 from app.services.arrivals_categories import classify, valid
 
@@ -29,10 +31,11 @@ def test_woo_parse_keeps_the_stores_rating_when_it_has_reviews():
 
 
 def test_feed_boosts_chosen_interests_and_shows_more_of_them(monkeypatch):
+    recent = datetime.now(timezone.utc).isoformat()
     items = {}
     for n in range(10):
         items[f"https://s{n}.example/p/{n}"] = {"title": f"Thing {n}", "url": f"https://s{n}.example/p/{n}", "store_domain": f"s{n}.example", "price": 10.0, "compare_at": 20.0 if n < 5 else None,
-                                              "currency": "USD", "in_stock": True, "history": [], "category": "fashion" if n >= 5 else "toys", "first_seen": "2026-10-26T00:00:00+00:00"}
+                                              "currency": "USD", "in_stock": True, "history": [], "category": "fashion" if n >= 5 else "toys", "first_seen": recent}
     monkeypatch.setattr(sweep, "_load", lambda: {"items": items, "stores": {}})
     plain = sweep.top_feed(set(), 6)
     assert len(plain) == 6
@@ -56,7 +59,7 @@ async def test_interests_are_saved_on_the_account_and_unknown_ids_dropped(client
 
 def test_an_absurd_was_price_gives_no_discount(monkeypatch):
     item = {"title": "Sneaker", "url": "https://s.example/p/1", "store_domain": "s.example", "price": 104100.0, "compare_at": 15731000.0, "currency": "INR",
-            "in_stock": True, "history": [], "first_seen": "2026-10-26T00:00:00+00:00"}
+            "in_stock": True, "history": [], "first_seen": datetime.now(timezone.utc).isoformat()}
     monkeypatch.setattr(sweep, "_load", lambda: {"items": {item["url"]: item}, "stores": {}})
     got = sweep.top_feed(set(), 6)[0]
     assert got["discount_percent"] is None and got["reason"] == "newly published"
