@@ -15,6 +15,7 @@ import logging
 from typing import Optional, Any
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData
+from app.scraper.shopify_variant import select_shopify_variant
 from app.services.image_resolver import upgrade_cdn_image_url
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
 from app.services.currency import infer_currency_from_domain_or_text
@@ -139,23 +140,19 @@ class EmbeddedStateExtractor:
                         continue
 
                     title = prod.get("title") or prod.get("name")
-                    variants = prod.get("variants", [])
-                    price = None
-                    orig_price = None
-                    in_stock = True
-                    sku = None
-                    currency = infer_currency_from_domain_or_text(domain)
-
-                    if variants and isinstance(variants, list):
-                        v0 = variants[0]
-                        raw_p = v0.get("price")
-                        if raw_p is not None:
-                            price = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=currency, domain=domain, source_type="shopify_variant")
-                        raw_orig = v0.get("compare_at_price")
-                        if raw_orig is not None:
-                            orig_price = UniversalPriceSanitizer.parse_numeric_price(raw_orig, currency=currency, domain=domain, source_type="shopify_variant")
-                        in_stock = bool(v0.get("available", True))
-                        sku = v0.get("sku")
+                    variant = select_shopify_variant(prod.get("variants"), url)
+                    if variant is None:
+                        continue
+                    currency = prod.get("currency") or data.get("currency")
+                    if not isinstance(currency, str) or not re.fullmatch("[A-Za-z]{3}", currency):
+                        currency = infer_currency_from_domain_or_text(domain)
+                    currency = currency.upper()
+                    price = UniversalPriceSanitizer.parse_numeric_price(
+                        variant.get("price"), currency=currency, domain=domain, source_type="shopify_variant")
+                    orig_price = UniversalPriceSanitizer.parse_numeric_price(
+                        variant.get("compare_at_price"), currency=currency, domain=domain, source_type="shopify_variant")
+                    availability = variant.get("available")
+                    sku = variant.get("sku")
 
                     img = None
                     images = prod.get("images", [])
@@ -169,7 +166,8 @@ class EmbeddedStateExtractor:
                             price=price,
                             original_price=orig_price,
                             currency=currency,
-                            in_stock=in_stock,
+                            in_stock=availability if isinstance(availability, bool) else True,
+                            in_stock_known=isinstance(availability, bool),
                             image_url=upgrade_cdn_image_url(img) if img else None,
                             sku=str(sku) if sku else None,
                             store_domain=domain,

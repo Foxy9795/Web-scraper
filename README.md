@@ -4,9 +4,14 @@ Self-hosted, multi-store price tracker: scrape product pages through a layered a
 price history, and get alerts, deal ratings and price-integrity checks (fake "was" prices, bad parses, price
 discrimination) — with a Next.js dashboard, a FastAPI backend and a Chrome/Edge companion extension.
 
-> This tree is the consolidated, hardened version of the three variants found under
-> `Python/{Antigravity,Codex,Cursor}/pricehound`. See [`FINDINGS.md`](FINDINGS.md) for what was compared,
-> what was merged, every defect found and how each fix was verified.
+## This workspace copy
+
+- **Claude** supplies the application base, including shared alert evaluation, held-reading confirmation, and a dashboard that keeps the true age of cached prices.
+- **Codex** contributes the pinned dependency set and the extension's alternate local backend port. The Windows launcher uses port 8010 by default. For an existing local backend on 8090, set the address in the extension popup.
+- **Antigravity scraper** contributes locale-aware parsing of prices in embedded storefront data.
+- **Antigravity Clean Edition** contributes support for nested pricing and inventory in that same data. The decoder still checks that a candidate matches the page's product before using its price.
+
+This copy starts with a fresh PriceHound database. Historical coverage reports describe the runs recorded in those reports. See [FINDINGS.md](FINDINGS.md) for the earlier consolidation work.
 
 ## Quick start
 

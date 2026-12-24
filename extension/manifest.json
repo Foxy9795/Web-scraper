@@ -11,7 +11,9 @@
   ],
   "host_permissions": [
     "http://127.0.0.1:8010/*",
-    "http://localhost:8010/*"
+    "http://localhost:8010/*",
+    "http://127.0.0.1:8090/*",
+    "http://localhost:8090/*"
   ],
   "background": {
     "service_worker": "background.js"

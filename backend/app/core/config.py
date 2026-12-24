@@ -274,7 +274,13 @@ class Settings(BaseSettings):
 
     def data_path(self, *parts: str) -> str:
         """Absolute path inside the runtime data directory (parent folders are created on demand)."""
-        path = Path(self.DATA_DIR).joinpath(*parts)
+        base = Path(self.DATA_DIR).resolve()
+        for part in parts:
+            if Path(part).is_absolute():
+                raise ValueError(f"Absolute path not permitted in data_path: {part!r}")
+        path = base.joinpath(*parts).resolve()
+        if path != base and base not in path.parents:
+            raise ValueError(f"Path traversal outside DATA_DIR is not permitted: {parts!r}")
         path.parent.mkdir(parents=True, exist_ok=True)
         return str(path)
 

@@ -54,3 +54,40 @@ def test_store_without_either_endpoint_is_remembered_and_not_asked_again():
     assert asyncio.run(ss._platform_search_one(s, "plain-store.example", "asus")) == []
     n = len(s.calls)
     assert asyncio.run(ss._platform_search_one(s, "plain-store.example", "asus")) == [] and len(s.calls) == n
+
+def test_live_sweep_bounds_tasks(monkeypatch):
+    count = 0
+    real_ensure = asyncio.ensure_future
+    def counting(coro):
+        nonlocal count
+        count += 1
+        return real_ensure(coro)
+    class Session:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): pass
+    monkeypatch.setattr(ss, "AsyncSession", Session)
+    monkeypatch.setattr(ss.asyncio, "ensure_future", counting)
+    monkeypatch.setattr(ss, "flush_store_capabilities", lambda: None)
+    domains = [f"store{i}.example" for i in range(2000)]
+    progress = []
+    asyncio.run(ss.search_platform_stores_live("mouse", domains, concurrency=4, start_gap=0, already_searched=set(domains), render=False, on_progress=progress.append))
+    assert count == 4
+    assert progress[-1]["registered"] == 2000
+    called = []
+    active = 0
+    peak = 0
+    async def fake(domain):
+        nonlocal active, peak
+        called.append(domain)
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.01)
+        active -= 1
+        return []
+    monkeypatch.setattr(ss, "_dedicated_search", lambda domain, query: fake(domain))
+    monkeypatch.setattr(ss, "_has_dedicated_search", lambda domain: True)
+    monkeypatch.setattr(ss, "store_capability", lambda domain: "unknown")
+    asyncio.run(ss.search_platform_stores_live("mouse", domains[:10], concurrency=4, start_gap=0, render=False))
+    assert called == domains[:10]
+    assert peak == 4

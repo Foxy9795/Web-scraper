@@ -59,7 +59,9 @@ def canonical_url(url: str) -> str:
     if host.startswith("amazon.") and m:
         return f"{host}/dp/{m.group(1).upper()}"
     keep = [(k, v) for k, v in urllib.parse.parse_qsl(p.query) if k.lower() in ("variant", "sku", "id", "pid", "product_id", "productid", "v")]
-    return f"{host}{p.path.rstrip('/')}" + ("?" + urllib.parse.urlencode(sorted(keep)) if keep else "")
+    from app.services.store_registry import ikea_reshop_offer_fragment
+    fragment = ikea_reshop_offer_fragment(p)
+    return f"{host}{p.path.rstrip('/')}" + ("?" + urllib.parse.urlencode(sorted(keep)) if keep else "") + (f"#{fragment}" if fragment else "")
 
 
 def title_key(domain: str, title: str, price, currency) -> str:

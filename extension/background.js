@@ -279,7 +279,13 @@ async function runQueue(items, resume, trigger) {
         job.currentTabId = tab.id;
         await save({});
         const loaded = await waitForTabComplete(tab.id, TAB_LOAD_TIMEOUT_MS);
-        const finalUrl = await new Promise((resolve) => chrome.tabs.get(tab.id, (t) => resolve(chrome.runtime.lastError || !t ? "" : t.url || "")));
+        let finalUrl = await new Promise((resolve) => chrome.tabs.get(tab.id, (t) => resolve(chrome.runtime.lastError || !t ? "" : t.url || "")));
+        if (loaded && !finalUrl) {
+          try {
+            const res = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => window.location.href });
+            finalUrl = (res && res[0] && res[0].result) || "";
+          } catch (e) { /* scripting may be denied on non-matching host */ }
+        }
         if (loaded && finalUrl && PHQueue.redirectedAway(item.url, finalUrl)) {
           counts.unreadable++;
           await recordResult(item.url, "moved");
@@ -290,6 +296,14 @@ async function runQueue(items, resume, trigger) {
         }
         if (loaded) await patientSleep(5000);   // let the page's own scripts fill in the price
         let page = loaded && !(await stopWanted()) ? await readTab(tab.id, item) : null;
+        if (page && page.url && PHQueue.redirectedAway(item.url, page.url)) {
+          counts.unreadable++;
+          await recordResult(item.url, "moved");
+          closeTab(tab.id);
+          job.currentTabId = null;
+          await save(counts);
+          continue;
+        }
         if (page && page.follow_url && PHQueue.hostOf(page.follow_url) === host) {
           // the tracked address is a category page: open the card that is this product (same store only) and read that page instead
           await chrome.tabs.update(tab.id, { url: page.follow_url });

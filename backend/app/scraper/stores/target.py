@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
+from app.scraper.stock_signals import has_active_purchase_control, page_says_unavailable
 from app.services.image_resolver import upgrade_cdn_image_url
 
 
@@ -11,16 +12,25 @@ class TargetStoreParser(BaseStoreParser):
     def __init__(self):
         super().__init__(domain="target.com")
 
-    def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
-        page_text = soup.get_text(separator=" ", strip=True).lower()
+    def dom_price_is_in_product_area(self, html: str, price: float) -> bool:
+        if "module-product-detail-price" not in html:
+            return True
+        # A partially rendered Target gift card can show "$25" in its name
+        # while the product's entire pricing module is still empty.
+        soup = BeautifulSoup(html, "lxml")
+        module = soup.select_one('[data-test^="module-product-detail-price"]')
+        if module is None or module.get_text(strip=True):
+            return True
+        for meta in soup.select('meta[property="product:price:amount"], meta[itemprop="price"]'):
+            if parse_numeric_price(meta.get("content", "")) == price:
+                return True
+        return False
 
+    def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):
         # 1. Stock Status
-        out_of_stock_el = soup.select_one(
-            "[data-test='outOfStockLabel'], .styles__SoldOutText, [data-test='soldOutPill']"
-        )
-        if out_of_stock_el or any(k in page_text for k in ["out of stock", "currently out of stock", "temporarily out of stock", "sold out"]):
+        if page_says_unavailable(soup, ("out of stock", "sold out")):
             data.in_stock = False
-        else:
+        elif not data.in_stock_known and has_active_purchase_control(soup):
             data.in_stock = True
 
         # 2. Title

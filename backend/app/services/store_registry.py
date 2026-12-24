@@ -908,6 +908,15 @@ _TRACKING_PARAM_REGEX = re.compile(
 )
 
 
+def ikea_reshop_offer_fragment(parts) -> str:
+    """IKEA UK identifies a branch-specific secondhand offer in its URL fragment."""
+    if ((parts.hostname or "").lower().removeprefix("www.") == "ikea.com"
+            and parts.path.rstrip("/") == "/gb/en/second-hand/buy-from-ikea"
+            and re.fullmatch(r"/[a-z0-9+%-]+/\d+/?", parts.fragment, re.I)):
+        return parts.fragment.rstrip("/")
+    return ""
+
+
 def clean_canonical_product_url(url: str) -> str:
     """
     Unwraps ad tracking redirects and purges bot-triggering and search-provenance query parameters.
@@ -923,7 +932,7 @@ def clean_canonical_product_url(url: str) -> str:
         qs = urllib.parse.parse_qsl(parsed.query, keep_blank_values=False)
         clean_qs = [(k, v) for k, v in qs if not _TRACKING_PARAM_REGEX.match(k)]
         new_query = urllib.parse.urlencode(clean_qs)
-        return urllib.parse.urlunparse(parsed._replace(query=new_query, fragment=""))
+        return urllib.parse.urlunparse(parsed._replace(query=new_query, fragment=ikea_reshop_offer_fragment(parsed)))
     except Exception:
         return raw_url
 
@@ -1298,6 +1307,9 @@ def is_genuine_product_pdp_url(url: str) -> bool:
     path = parsed.path.lower()
     query = parsed.query.lower()
 
+    if ((parsed.hostname or "").lower().removeprefix("www.") == "ikea.com"
+            and path.rstrip("/") == "/gb/en/second-hand/buy-from-ikea"):
+        return bool(ikea_reshop_offer_fragment(parsed))
     netloc_early = parsed.netloc.lower()
     for host_re, pdp_re in _STORE_PDP_RULES:
         if host_re.search(netloc_early):

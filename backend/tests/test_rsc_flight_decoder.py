@@ -72,3 +72,52 @@ def test_a_different_model_number_is_a_different_product():
     older = {"product": {"name": "Aero Trail Runner 1", "price": 89.0, "sku": "ATR-1"}}
     assert decode_product(_html([older]), "Aero Trail Runner 2", "https://x.example.com/p", "x.example.com") is None
     assert decode_product(_html([older]), "Aero Trail Runner 1", "https://x.example.com/p", "x.example.com").sku == "ATR-1"
+
+
+
+def test_nested_pricing_preserves_locale_and_explicit_stock():
+    product = {
+        "name": "Alpine Trail Runner",
+        "pricing": {"price": "1.299,90 EUR", "listPrice": "1.499,90 EUR", "currency": "EUR"},
+        "inventory": {"inStock": False},
+    }
+    data = decode_product(_html([CAROUSEL, product]), "Alpine Trail Runner")
+    assert (data.price, data.original_price, data.currency) == (1299.90, 1499.90, "EUR")
+    assert data.in_stock_known and not data.in_stock
+
+
+def test_nested_list_price_alone_is_not_an_offer():
+    product = {"name": "Alpine Trail Runner", "pricing": {"listPrice": "1.499,90 EUR"}}
+    assert decode_product(_html([product]), "Alpine Trail Runner") is None
+
+
+def test_amount_supplies_currency_and_rejects_conflicting_evidence():
+    product = {"name": "Alpine Trail Runner", "price": "1.299,90 EUR", "listPrice": "US$1499.90"}
+    result = decode_product(_html([product]), product["name"], default_currency="USD")
+    assert (result.price, result.currency, result.original_price) == (1299.90, "EUR", None)
+    for price in ("EUR 12 USD", "ZZZ 12", {"amount": "€12", "currency": "USD"}):
+        assert decode_product(_html([{**product, "price": price}]), product["name"]) is None
+
+
+def test_single_offer_uses_its_currency_and_stock():
+    offer = {"@type": "Offer", "price": "CA$129.00", "availability": "out of stock"}
+    product = {"name": "Alpine Trail Runner", "offers": [offer]}
+    result = decode_product(_html([product]), product["name"])
+    assert (result.price, result.currency, result.in_stock, result.in_stock_known) == (129, "CAD", False, True)
+    product["offers"].append({**offer, "price": "CA$89.00"})
+    assert decode_product(_html([product]), product["name"]) is None
+
+
+def test_non_latin_title_matches_its_product():
+    product = {"name": "軽量 バックパック", "price": "JPY 2500", "sku": "BAG"}
+    result = decode_product(_html([CAROUSEL, product]), "軽量 バックパック | ストア")
+    assert (result.sku, result.price, result.currency) == ("BAG", 2500, "JPY")
+
+
+def test_same_name_with_two_offers_requires_variant_evidence():
+    a = {"name": "Alpine Trail Runner", "price": 99, "sku": "blue-42"}
+    b = {**a, "price": 109, "sku": "blue-43", "image": "/43.jpg"}
+    for title in (a["name"], ""):
+        assert decode_product(_html([a, b]), title) is None
+    duplicate = decode_product(_html([a, {**a, "image": "/42.jpg"}]), a["name"])
+    assert duplicate.sku == "blue-42"

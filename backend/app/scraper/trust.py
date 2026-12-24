@@ -329,7 +329,8 @@ def validate_scraped(data, url: str, domain: str) -> Tuple[Optional[object], Tru
     # Currency: structured/API data states its own currency and is trusted; elsewhere a country-code domain wins
     # over the silent USD default (this is what labelled Indian stores as USD).
     expected = currency_for_domain(domain)
-    if expected and cur != expected and source not in (PAGE_STRUCTURED, OFFICIAL_API):
+    labelled_offer = getattr(data, "displayed_offer", None) == (price, cur) and source == PAGE_DOM
+    if expected and cur != expected and source not in (PAGE_STRUCTURED, OFFICIAL_API) and not labelled_offer:
         is_browser = ("BROWSER_EXTENSION" in str(source) or "BROWSER_EXTENSION" in str(getattr(data, "resolution_layer", "")) or "BROWSER_EXTENSION" in str(getattr(data, "price_source", "")))
         if cur == "USD":
             data.currency = expected

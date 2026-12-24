@@ -75,7 +75,7 @@ soundfile>=0.13.1
 pydub>=0.25.1
 pytesseract>=0.3.13
 seleniumbase>=4.34.0
-botright>=0.5.1
+# The legacy Botright adapter has incompatible Playwright dependencies (see requirements-optional.txt).
 playwright-stealth>=1.0.6
 scrapling>=0.3.0
 cloudscraper>=1.2.71

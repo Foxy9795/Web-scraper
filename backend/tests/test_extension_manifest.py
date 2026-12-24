@@ -12,7 +12,7 @@ MANIFEST = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
 def test_manifest_v3_with_minimal_permissions():
     assert MANIFEST["manifest_version"] == 3
     assert set(MANIFEST["permissions"]) == {"activeTab", "scripting", "storage", "alarms"}   # alarms: the opt-in 6-hourly refresh
-    assert set(MANIFEST["host_permissions"]) == {f"http://{h}:{p}/*" for h in ("127.0.0.1", "localhost") for p in (8010,)}   # the extension itself talks only to the local backend
+    assert set(MANIFEST["host_permissions"]) == {f"http://{h}:{p}/*" for h in ("127.0.0.1", "localhost") for p in (8010, 8090)}   # the extension itself talks only to the local backend
     assert MANIFEST["background"]["service_worker"] == "background.js"
     assert (EXT / "background.js").exists() and (EXT / "content.js").exists() and (EXT / MANIFEST["action"]["default_popup"]).exists()
 

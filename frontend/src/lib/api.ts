@@ -1124,6 +1124,27 @@ export const fetchNewArrivals = async (limit = 6, interests: string[] = []): Pro
   return res.json();
 };
 
+export const refreshNewArrivals = async (limit = 6, interests: string[] = []): Promise<{ items: NewArrival[]; recent?: NewArrival[]; count: number; sweep?: ArrivalsSweepStatus; categories?: ArrivalCategory[] }> => {
+  const params = new URLSearchParams({ limit: String(Math.min(limit, 24)) });
+  if (interests.length) params.set("interests", interests.join(","));
+  const res = await fetch(`${API_BASE}/discover/new-arrivals/refresh?${params.toString()}`, {
+    method: "POST",
+    headers: { ...getAuthHeaders() },
+  });
+  if (!res.ok) throw new Error("Could not refresh new arrivals");
+  return res.json();
+};
+
+export const verifyNewArrivalPrice = async (url: string): Promise<{ url: string; verified: boolean; price?: number; original_price?: number | null; currency?: string; in_stock?: boolean | null; last_seen?: string }> => {
+  const res = await fetch(`${API_BASE}/discover/new-arrivals/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ url }),
+  });
+  if (!res.ok) throw new Error("Could not verify live price");
+  return res.json();
+};
+
 /** The New arrivals categories the person chose: null = never asked, [] = asked and chose none. */
 export const fetchInterests = async (): Promise<string[] | null> => {
   const res = await fetch(`${API_BASE}/settings`, { headers: { ...getAuthHeaders() }, cache: "no-store" });
@@ -3000,6 +3021,18 @@ export interface ScrapeHealthReport {
 }
 
 
+
+export interface StoreDiagnostics {
+  sweep: ArrivalsSweepStatus;
+  banned_hosts: { count: number; hosts: Array<{ host: string; since?: string; reason?: string }> };
+  domain_strategies: { count: number; by_layer: Record<string, number>; hosts: Array<{ host: string; layer?: string }> };
+}
+
+export const fetchStoreDiagnostics = async (): Promise<StoreDiagnostics> => {
+  const res = await fetch(`${API_BASE}/audit/store-diagnostics`, { headers: { ...getAuthHeaders() }, cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch store diagnostics");
+  return res.json();
+};
 
 export const fetchScrapeHealthReport = async (forceRefresh = false): Promise<ScrapeHealthReport> => {
 

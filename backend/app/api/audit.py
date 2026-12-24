@@ -36,3 +36,51 @@ async def get_scrape_health_telemetry(request: Request, db: AsyncSession = Depen
     """
     return await compute_scrape_health_report(db)
 
+
+@router.get("/audit/store-diagnostics")
+@limiter.limit("30/minute")
+async def get_store_diagnostics(request: Request):
+    """
+    Returns store sweep coverage, banned/walled hosts, and learned per-domain fetch strategies.
+    """
+    import json
+    import os
+    from collections import Counter
+    from app.core.config import settings
+    from app.services.arrivals_sweep import sweep_status
+
+    def _read_json(name: str, default):
+        path = settings.data_path(name)
+        if not os.path.exists(path):
+            return default
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                return json.load(fh)
+        except Exception:
+            return default
+
+    banned_raw = _read_json("banned_hosts.json", {})
+    banned_list = [
+        {"host": k, **(v if isinstance(v, dict) else {"reason": str(v)})}
+        for k, v in (banned_raw.items() if isinstance(banned_raw, dict) else [])
+    ]
+    strategies_raw = _read_json("domain_strategies.json", {})
+    layer_counts: Counter = Counter()
+    strategy_rows = []
+    if isinstance(strategies_raw, dict):
+        for host, info in sorted(strategies_raw.items()):
+            layer = info.get("layer") or info.get("strategy") if isinstance(info, dict) else str(info)
+            if layer:
+                layer_counts[str(layer)] += 1
+            strategy_rows.append({"host": host, "layer": layer, **(info if isinstance(info, dict) else {})})
+
+    return {
+        "sweep": sweep_status(),
+        "banned_hosts": {"count": len(banned_list), "hosts": banned_list[:50]},
+        "domain_strategies": {
+            "count": len(strategy_rows),
+            "by_layer": dict(layer_counts.most_common(12)),
+            "hosts": strategy_rows[:50],
+        },
+    }
+

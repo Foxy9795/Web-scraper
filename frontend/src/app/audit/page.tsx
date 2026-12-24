@@ -8,6 +8,8 @@ import {
   fetchAuditReport,
   ScrapeHealthReport,
   fetchScrapeHealthReport,
+  StoreDiagnostics,
+  fetchStoreDiagnostics,
   StoreHealthMetric
 } from "@/lib/api";
 import {
@@ -33,7 +35,7 @@ import { useCurrency } from "@/context/CurrencyContext";
 import { useSettings } from "@/context/SettingsContext";
 import { formatLocalDateTime } from "@/lib/dateUtils";
 
-type AuditTab = "sql_audit" | "scrape_health";
+type AuditTab = "sql_audit" | "scrape_health" | "store_diagnostics";
 
 export default function AuditPage() {
   const { currency } = useCurrency();
@@ -42,6 +44,7 @@ export default function AuditPage() {
   const [activeTab, setActiveTab] = useState<AuditTab>("sql_audit");
   const [report, setReport] = useState<AuditReport | null>(null);
   const [scrapeHealth, setScrapeHealth] = useState<ScrapeHealthReport | null>(null);
+  const [storeDiag, setStoreDiag] = useState<StoreDiagnostics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
   // Scrape health filters
@@ -53,12 +56,14 @@ export default function AuditPage() {
     playClickSound();
     setIsLoading(true);
     try {
-      const [auditData, healthData] = await Promise.all([
+      const [auditData, healthData, diagData] = await Promise.all([
         fetchAuditReport(true).catch(() => null),
         fetchScrapeHealthReport(true).catch(() => null),
+        fetchStoreDiagnostics().catch(() => null),
       ]);
       if (auditData) setReport(auditData);
       if (healthData) setScrapeHealth(healthData);
+      if (diagData) setStoreDiag(diagData);
     } catch (e) {
       console.error("Audit load error:", e);
     } finally {
@@ -151,6 +156,22 @@ export default function AuditPage() {
                 <Activity className="w-3.5 h-3.5" />
                 <span>Scraper Health Matrix</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound();
+                  setActiveTab("store_diagnostics");
+                }}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+                  activeTab === "store_diagnostics"
+                    ? "bg-white text-zinc-950 shadow-md"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>Store Coverage</span>
+              </button>
             </div>
 
             <motion.button
@@ -173,6 +194,55 @@ export default function AuditPage() {
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="apple-glass-card h-48 rounded-3xl animate-pulse" />
               ))}
+            </div>
+          </div>
+        ) : activeTab === "store_diagnostics" ? (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+              {[
+                { label: "Stores Known", val: storeDiag?.sweep?.stores_known ?? 0 },
+                { label: "Stores Checked", val: storeDiag?.sweep?.stores_checked ?? 0 },
+                { label: "Open Catalogs", val: storeDiag?.sweep?.with_catalog ?? 0 },
+                { label: "Arrival Pages", val: storeDiag?.sweep?.stores_with_page ?? 0 },
+                { label: "Walled Stores", val: storeDiag?.sweep?.stores_walled ?? 0 },
+                { label: "Saved Items", val: storeDiag?.sweep?.products_saved ?? 0 },
+              ].map((m) => (
+                <div key={m.label} className="apple-glass-card rounded-2xl p-4 border border-white/5">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">{m.label}</div>
+                  <div className="mt-1 text-2xl font-bold text-white">{m.val}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
+                <h2 className="text-sm font-bold text-white mb-3">Learned Fetch Strategies ({storeDiag?.domain_strategies?.count ?? 0})</h2>
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(storeDiag?.domain_strategies?.by_layer || {}).map(([layer, count]) => (
+                    <span key={layer} className="rounded-full bg-white/[0.06] border border-white/10 px-3 py-1 text-xs text-zinc-200">
+                      <span className="font-mono font-semibold">{layer}</span>: {count}
+                    </span>
+                  ))}
+                  {Object.keys(storeDiag?.domain_strategies?.by_layer || {}).length === 0 && (
+                    <span className="text-xs text-zinc-400">No domain strategies recorded yet.</span>
+                  )}
+                </div>
+              </div>
+
+              <div className="apple-glass-card rounded-3xl p-6 border border-white/5">
+                <h2 className="text-sm font-bold text-white mb-3">Temporarily Banned / Walled Hosts ({storeDiag?.banned_hosts?.count ?? 0})</h2>
+                <div className="space-y-2 max-h-64 overflow-y-auto">
+                  {(storeDiag?.banned_hosts?.hosts || []).map((b) => (
+                    <div key={b.host} className="flex items-center justify-between text-xs border-b border-white/5 pb-1.5">
+                      <span className="font-mono text-zinc-200">{b.host}</span>
+                      <span className="text-zinc-400 truncate max-w-[220px]">{b.reason || "blocked"}</span>
+                    </div>
+                  ))}
+                  {(storeDiag?.banned_hosts?.hosts || []).length === 0 && (
+                    <span className="text-xs text-zinc-400">No banned hosts recorded.</span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         ) : activeTab === "scrape_health" ? (

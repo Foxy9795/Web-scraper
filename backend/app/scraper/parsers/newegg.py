@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 from app.scraper.base_parser import StoreParser, ScrapedData, parse_numeric_price, extract_domain
 from app.scraper.jsonld_extractor import extract_schema_jsonld
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
+from app.scraper.stock_signals import has_active_purchase_control, visible_text_contains
 from app.services.image_resolver import upgrade_cdn_image_url
 
 
@@ -13,7 +14,7 @@ class NeweggParser(StoreParser):
 
     @staticmethod
     def _checked_pane_price(soup):
-        """(price, was-price, selector) of the buy-box pane whose condition radio is checked; (None, None, None) when the page has no such pane."""
+        """Return the current price, prior price and selected condition's pane together."""
         for pane in soup.select("div.product-buy-box div.product-pane"):
             radio = pane.select_one("input[name='product-buy-condition']")
             # A pane with a condition radio is the offer shown only when its radio is checked; a single-condition item has no radio at all.
@@ -32,7 +33,7 @@ class NeweggParser(StoreParser):
                 price = parse_numeric_price(el.get_text(strip=True))
             was_el = pane.select_one(".price-was-data")
             was = parse_numeric_price(was_el.get_text(strip=True)) if was_el else None
-            return (price, was, "newegg_dom:buybox-checked-pane") if price else (None, None, None)
+            return (price, was, pane) if price else (None, None, None)
         return None, None, None
 
     def parse(self, html: str, url: str) -> Optional[ScrapedData]:
@@ -66,7 +67,6 @@ class NeweggParser(StoreParser):
         jsonld_data = extract_schema_jsonld(html, url)
         if jsonld_data and jsonld_data.price and jsonld_data.price > 0:
             if not page_title or jsonld_data.title[:20].lower() in page_title.lower() or page_title[:20].lower() in jsonld_data.title.lower():
-                jsonld_data.currency = "USD"
                 jsonld_data.store_domain = "newegg.com"
                 jsonld_data.resolution_layer = "layer2_newegg_jsonld"
                 # Check for original price in DOM if missing
@@ -87,13 +87,26 @@ class NeweggParser(StoreParser):
         # 3b. The 2026 layout: the buy box has one pane per condition ("Buy Used" / "Buy New"), each with its own price in
         #     div.price-current_2026; the pane whose radio is checked is the offer being shown. (The old selectors below never match that class, and a
         #     page-wide reader then took "17 New from $344.99" or "available for $344.99 from a Top Rated seller", which are other sellers' offers.)
-        pane_price, pane_was, pane_selector = self._checked_pane_price(soup)
+        pane_price, pane_was, pane = self._checked_pane_price(soup)
         if pane_price:
             price_, original_ = UniversalPriceSanitizer.validate_price_mrp_pair(pane_price, pane_was)
-            return ScrapedData(
-                title=page_title, price=price_, original_price=original_, currency="USD", in_stock=True, url=url, store_domain="newegg.com",
-                resolution_layer="layer2_newegg_dom", winning_selector=pane_selector, html_snapshot=None,
+            result = ScrapedData(
+                title=page_title, price=price_, original_price=original_, currency="USD", url=url, store_domain="newegg.com",
+                resolution_layer="layer2_newegg_dom", winning_selector="newegg_dom:buybox-checked-pane",
             )
+            radio = pane.select_one("input[name='product-buy-condition'][checked]")
+            label = radio.find_parent("label") if radio else None
+            if label:
+                result.condition = {"buy new": "new", "buy used": "used", "buy refurbished": "refurbished"}.get(label.get_text(" ", strip=True).casefold())
+            # The main purchase button is a sibling of the condition panes.
+            # Each alternate seller or recommended item can have a separate button.
+            actions = pane.find_parent(class_="product-buy-box").select_one("#ProductBuy")
+            if actions:
+                buy = has_active_purchase_control(actions)
+                unavailable = visible_text_contains(actions, ("out of stock", "sold out", "auto notify", "currently unavailable"))
+                if buy != unavailable:
+                    result.in_stock = buy
+            return result
 
         # 4. Target the Main Buy-Box Container strictly
         buybox_price_el = (

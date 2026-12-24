@@ -107,7 +107,7 @@ async def test_searches_are_paced_one_at_a_time_with_a_pause_and_the_same_words_
     from app.scraper import search_scrapers
 
     async def fake(query, domains, concurrency=64, on_progress=None, deadline=0, partial_out=None, already_searched=None, on_hits=None, store_budget=None, start_gap=0.0, **_):
-        assert concurrency <= 4 and start_gap >= 0.5                       # few stores at once, one started every half second
+        assert concurrency <= 4 and start_gap >= 0.5  # few stores at once, and started every half second
         on_hits("amazon.nl", [
             {"title": "Apple iPhone 17 256GB", "url": "https://www.amazon.nl/dp/B0FQFQF7SN?ref=a", "price": 1008, "currency": "EUR"},
             {"title": "Apple iPhone 17 256GB", "url": "https://www.amazon.nl/Other-Name/dp/B0FQFQF7SN/ref=b", "price": 1008, "currency": "EUR"},   # same ASIN

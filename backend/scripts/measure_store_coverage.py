@@ -6,6 +6,7 @@ For each store domain it (1) finds real product pages on the live site, (2) runs
 
     python scripts/measure_store_coverage.py --out coverage.jsonl [--limit 40] [--offset 0] [--concurrency 6] [--domains a.com,b.com]
     python scripts/measure_store_coverage.py --summarize coverage.jsonl
+    python scripts/measure_store_coverage.py --public-http --pins pins.json --out public.jsonl --concurrency 4
 
 Outcome classes (best first):
   VERIFIED_FEED     price equals the store's own public /products.json price (independent ground truth, Shopify only)
@@ -32,6 +33,8 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from contextvars import ContextVar
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urljoin, urlparse
@@ -41,13 +44,16 @@ sys.path.insert(0, str(BACKEND_DIR))
 os.environ.setdefault("PRICEHOUND_DATA_DIR", tempfile.mkdtemp(prefix="coverage_"))
 
 from curl_cffi.requests import AsyncSession  # noqa: E402
+import httpx  # noqa: E402
 from app.scraper.cascade import LAST_FAILURE_REASON, LAST_SEEN_PAGE  # noqa: E402
 from app.scraper.browser_identity import CHROME_TARGET  # noqa: E402   (one Chrome identity everywhere: CLAUDE.md "Browser identity")
 
 from app.core.config import settings  # noqa: E402
-from app.scraper.cascade import ScraperCascade  # noqa: E402
+from app.scraper.cascade import ScraperCascade, _SSRF_GUARD_HOOKS  # noqa: E402
+from app.scraper.html_decoding import decode_html  # noqa: E402
 from app.scraper.page_type import declares_non_product_page, has_strong_product_evidence, looks_like_listing, url_declares_product  # noqa: E402
 from app.scraper.trust import is_listing_url  # noqa: E402
+from app.scraper.trust import registrable_site  # noqa: E402
 from app.scraper.wall_pages import wall_page_reason  # noqa: E402
 from app.scraper.corroboration import CONFLICT as CORROBORATION_CONFLICT  # noqa: E402
 from app.services.store_registry import CANONICAL_STORES, is_genuine_product_pdp_url  # noqa: E402
@@ -739,6 +745,91 @@ async def scrape_one(cascade: ScraperCascade, product: dict) -> dict:
             "condition": getattr(data, "condition", None), "seconds": round(time.time() - started, 1)}
 
 
+PUBLIC_HTTP_MAX_BYTES = 8_000_000
+_PUBLIC_STORE_SITE: ContextVar[str] = ContextVar("public_store_site", default="")
+
+
+class OffSiteRedirect(ValueError):
+    pass
+
+
+async def _check_public_store_request(request: httpx.Request):
+    if request.url.scheme not in ("http", "https") or request.url.username or request.url.password:
+        raise ValueError("expected a public product URL without credentials")
+    if registrable_site(request.url.host) != _PUBLIC_STORE_SITE.get():
+        raise OffSiteRedirect()
+    for guard in _SSRF_GUARD_HOOKS["request"]:
+        await guard(request)
+
+
+async def public_http_page(client, cascade, url: str, domain: str) -> dict:
+    """Read one pinned page. HTTP status, extraction and stock are observations from this request."""
+    row = {"url": url, "checked_utc": datetime.now(timezone.utc).isoformat(), "price": None, "stock": "unknown"}
+    host = urlparse(url).hostname
+    store_site = registrable_site(domain.partition("/")[0])
+    if not host or registrable_site(host) != store_site:
+        return {**row, "outcome": "OFF_SITE"}
+    token = _PUBLIC_STORE_SITE.set(store_site)
+    try:
+        async with client.stream("GET", url) as response:
+            row["http_status"] = response.status_code
+            # Redirect query strings can contain session or verification tokens.
+            row["final_page"] = str(response.url.copy_with(query=None, fragment=None))
+            if response.status_code in (401, 403, 429, 451):
+                return {**row, "outcome": "BLOCKED"}
+            if response.status_code != 200:
+                return {**row, "outcome": "HTTP_ERROR"}
+            if registrable_site(response.url.host) != store_site:
+                return {**row, "outcome": "OFF_SITE"}
+            content_type = response.headers.get("content-type", "")
+            if content_type.partition(";")[0].strip().lower() not in ("text/html", "application/xhtml+xml"):
+                return {**row, "outcome": "NON_HTML"}
+            body = bytearray()
+            async for chunk in response.aiter_bytes(chunk_size=65_536):
+                if len(body) + len(chunk) > PUBLIC_HTTP_MAX_BYTES:
+                    return {**row, "outcome": "BODY_TOO_LARGE"}
+                body.extend(chunk)
+    except OffSiteRedirect:
+        return {**row, "outcome": "OFF_SITE"}
+    except (httpx.HTTPError, ValueError) as exc:
+        return {**row, "outcome": "UNREACHABLE", "error": type(exc).__name__}
+    finally:
+        _PUBLIC_STORE_SITE.reset(token)
+    html = decode_html(bytes(body), content_type)
+    try:
+        data, layer = await asyncio.to_thread(cascade.extract_from_rendered_html, html, url)
+    except Exception as exc:
+        return {**row, "outcome": "PARSER_ERROR", "error": type(exc).__name__}
+    row["layer"] = layer
+    if data:
+        row.update(title=data.title, price=data.price, currency=data.currency if data.price else None,
+                   stock=data.stock_status, availability_detail=data.availability_detail, source=data.price_source)
+    if row["price"]:
+        save_priced_html(url, html)
+        return {**row, "outcome": "PRICE_RETURNED"}
+    save_failed_html(url, html)
+    if row["stock"] == "out_of_stock":
+        return {**row, "outcome": "OUT_OF_STOCK"}
+    reason = wall_page_reason(html)
+    if reason:
+        return {**row, "outcome": "BLOCKED", "wall_page": reason}
+    reason = non_product_page_reason(url, html)
+    return {**row, "outcome": "NOT_A_PRODUCT" if reason else "NO_PRICE"}
+
+
+async def public_http_store(client, cascade, store, urls):
+    pages = [await public_http_page(client, cascade, url, store["domain"]) for url in urls]
+    outcomes = {page["outcome"] for page in pages}
+    if "PRICE_RETURNED" in outcomes:
+        outcome = "PRICE_RETURNED"
+    elif "OUT_OF_STOCK" in outcomes:
+        outcome = "OUT_OF_STOCK"
+    else:
+        outcome = pages[0]["outcome"] if len(outcomes) == 1 else "MIXED_FAILURES"
+    return {"name": store["name"], "domain": store["domain"], "discovery": "pinned",
+            "transport": "public_http", "outcome": outcome, "pages": pages}
+
+
 def write_json_atomic(path: str, data) -> None:
     """Temp file + replace: a kill in the middle of a write can never leave a truncated pins file (the next start would crash on it)."""
     tmp = f"{path}.tmp"
@@ -851,6 +942,12 @@ async def _measure_store(store: dict, session, cascade: ScraperCascade, ignore_p
 
 def summarize(path: str, diagnosis_path: str = "") -> None:
     rows = [json.loads(line) for line in open(path, encoding="utf-8") if line.strip()]
+    if rows and all(row.get("transport") == "public_http" for row in rows):
+        print(f"Pinned stores checked with ordinary HTTP: {len(rows)}")
+        for outcome, count in sorted(Counter(row["outcome"] for row in rows).items()):
+            print(f"  {outcome:18} {count:4}")
+        print("Independent price and stock verification: not performed by this transport check.")
+        return
     walled = set()
     if diagnosis_path and os.path.exists(diagnosis_path):
         # diagnose_failures.py found a bot wall (Akamai, PerimeterX, Cloudflare, CAPTCHA ...) on these stores: they need the browser extension, not a scraper fix
@@ -882,6 +979,8 @@ async def main() -> int:
     ap.add_argument("--summarize", default="")
     ap.add_argument("--diagnosis", default="", help="diagnosis.json from diagnose_failures.py: stores it found bot-walled are reported separately in --summarize")
     ap.add_argument("--pins", default="", help="JSON {domain: [urls]}: measure exactly these pages; domains without pins are discovered and their pages are written back")
+    ap.add_argument("--public-http", action="store_true",
+                    help="Use ordinary HTTP and HTML extraction on the URLs in --pins only. Does not discover URLs or verify returned offers.")
     ap.add_argument("--max-attempts", type=int, default=0, help="pages tried per store before giving up (default 4)")
     ap.add_argument("--max-products", type=int, default=0, help="priced pages wanted per store before it stops (default 2); 1 for stores already verified twice")
     ap.add_argument("--count", action="store_true", help="print how many stores would be measured and exit")
@@ -889,12 +988,16 @@ async def main() -> int:
     args = ap.parse_args()
     global HTML_DIR
     HTML_DIR = Path(args.out + ".html")
-    if args.count:
+    if args.count and not args.public_http:
         print(len(json.load(open(args.targets, encoding="utf-8"))["stores"]) if args.targets else len(CANONICAL_STORES))
         return 0
     if args.summarize:
         summarize(args.summarize, args.diagnosis)
         return 0
+    if args.public_http and (not args.pins or not Path(args.pins).is_file()):
+        ap.error("--public-http requires an existing --pins file")
+    if args.concurrency < 1:
+        ap.error("--concurrency must be positive")
     other_file = BACKEND_DIR.parent / "docs" / "coverage" / "pinned_pages_other_market.json"
     if other_file.exists():
         try:
@@ -911,6 +1014,8 @@ async def main() -> int:
         try:
             PINS.update(json.load(open(args.pins, encoding="utf-8")))
         except ValueError:
+            if args.public_http:
+                ap.error("could not read the public HTTP pin file")
             print(f"{args.pins} is unreadable (interrupted write?): starting without pins", flush=True)
     global MAX_PRODUCTS, MAX_ATTEMPTS
     if args.max_products:
@@ -920,30 +1025,54 @@ async def main() -> int:
     stores = CANONICAL_STORES
     if args.targets:
         stores = json.load(open(args.targets, encoding="utf-8"))["stores"]
+    if args.public_http:
+        if not PINS or any(not isinstance(urls, list) or not urls or not all(isinstance(u, str) and u for u in urls)
+                           for urls in PINS.values()):
+            ap.error("--public-http expects pins in the form {domain: [url, ...]}")
+        known = {s["domain"]: s for s in stores}
+        stores = [known.get(domain, {"name": domain, "domain": domain}) for domain in PINS
+                  if not args.targets or domain in known]
     if args.domains:
         wanted = {d.strip().lower() for d in args.domains.split(",") if d.strip()}
         stores = [s for s in stores if s["domain"] in wanted]
     stores = stores[args.offset:]
     if args.limit:
         stores = stores[: args.limit]
+    if args.public_http and args.count:
+        print(len(stores))
+        return 0
     done = set()
     if os.path.exists(args.out):
-        done = {json.loads(line)["domain"] for line in open(args.out, encoding="utf-8") if line.strip()}
+        for line in Path(args.out).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                old = json.loads(line)
+                if (old.get("transport") == "public_http") != args.public_http:
+                    ap.error("choose a separate output file for each transport mode")
+                done.add(old["domain"])
     todo = [s for s in stores if s["domain"] not in done]
     print(f"{len(todo)} stores to measure ({len(done)} already in {args.out})", flush=True)
     sem = asyncio.Semaphore(args.concurrency)
     cascade = ScraperCascade()
     lock = asyncio.Lock()
     finished = 0
-    async with AsyncSession(impersonate=CHROME_TARGET) as session:
+    client = (httpx.AsyncClient(timeout=httpx.Timeout(20, connect=8), follow_redirects=True, max_redirects=8,
+                                event_hooks={"request": [_check_public_store_request]}, headers={"Accept-Encoding": "identity"})
+              if args.public_http else AsyncSession(impersonate=CHROME_TARGET))
+    async with client as session:
         async def run(store):
             nonlocal finished
             async with sem:
                 sink: list = []
                 try:
-                    rec = await asyncio.wait_for(measure_store(store, session, cascade, sink=sink), STORE_TIMEOUT)
+                    if args.public_http:
+                        urls = PINS[store["domain"]][:args.max_attempts or None]
+                        rec = await public_http_store(session, cascade, store, urls)
+                    else:
+                        rec = await asyncio.wait_for(measure_store(store, session, cascade, sink=sink), STORE_TIMEOUT)
                 except Exception as exc:
                     rec = {"name": store["name"], "domain": store["domain"], "discovery": "none", "outcome": "UNREACHABLE", "pages": [], "error": type(exc).__name__}
+                    if args.public_http:
+                        rec.update(transport="public_http", discovery="pinned", outcome="ERROR")
                     measured = [p for p in sink if p.get("class")]
                     if measured:   # the store ran out of time AFTER some pages were measured: keep them (they used to be thrown away and the store scored UNREACHABLE)
                         real = {p["class"] for p in measured} - {"NOT_A_PRODUCT"}
@@ -954,9 +1083,10 @@ async def main() -> int:
             async with lock:
                 with open(args.out, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(rec) + "\n")
-                archive_row(rec, args.out)
+                if not args.public_http:
+                    archive_row(rec, args.out)
                 priced_pages = [p["url"] for p in rec.get("pages", []) if p.get("url") and p.get("price")]
-                if args.pins and rec.get("discovery") != "pinned" and priced_pages:
+                if args.pins and not args.public_http and rec.get("discovery") != "pinned" and priced_pages:
                     # only pages that really returned a price are pinned: a failed or non-product page pinned once would be measured (and fail) forever
                     PINS[rec["domain"]] = priced_pages[:MAX_ATTEMPTS]
                     write_json_atomic(args.pins, PINS)

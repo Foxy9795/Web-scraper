@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   backendUrlEl.addEventListener("change", () => {
     const clean = PHQueue.normalizeBackendUrl(backendUrlEl.value);
     if (!clean) {
-      backendHintEl.textContent = "Not accepted. Use http://127.0.0.1:8010 (or localhost): this computer only.";
+      backendHintEl.textContent = "Enter a local HTTP address using port 8010 or 8090.";
       return;
     }
     backendUrl = clean;

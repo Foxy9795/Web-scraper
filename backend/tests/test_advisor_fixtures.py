@@ -39,3 +39,17 @@ def test_what_the_extractor_reads_from_a_saved_store_page(name, data_regression)
     html = gzip.decompress((FIXTURES / (name + ".gz")).read_bytes()).decode("utf-8", errors="replace")
     data, _tag = ScraperCascade().extract_from_rendered_html(html, PAGES[name])
     data_regression.check({"price": None if data is None else data.price, "currency": None if data is None else data.currency})
+
+
+@pytest.mark.parametrize(("name", "url", "price", "currency"), [
+    ("hifiman.com", "https://store.hifiman.com/index.php/he400se.html", 109.0, "USD"),
+    ("microsoft.com", "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk", 1699.0, "INR"),
+    ("ouraring.com", "https://ouraring.com/store/accessories/oura-ring-4-charger", 59.0, "USD"),
+    ("world.taobao.com", "https://world.taobao.com/item/aFZTZmZrelFqdTJBcithWG5PY201UT09.htm", 7818.0, "CNY"),
+])
+def test_store_price_matches_the_documented_offer(name, url, price, currency):
+    # Microsoft uses the checked denomination in the capture. The other prices come from the saved-page review.
+    html = gzip.decompress((FIXTURES / f"{name}.html.gz").read_bytes()).decode("utf-8", errors="replace")
+    data, _ = ScraperCascade().extract_from_rendered_html(html, url)
+    assert data is not None
+    assert (data.price, data.currency) == (price, currency)

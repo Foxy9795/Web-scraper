@@ -187,7 +187,8 @@ async def proxy_product_image(
     5. Optionally removes white/light studio backgrounds, converting to WebP with soft alpha.
     6. Caches in memory (LRU) and on disk (bounded) for instant delivery.
     """
-    clean_url = upgrade_cdn_image_url(url.strip())
+    raw_url = url.strip()
+    clean_url = upgrade_cdn_image_url(raw_url)
     if not is_valid_product_image_url(clean_url) or not await is_safe_url_host_async(clean_url):
         raise HTTPException(status_code=400, detail="Invalid, non-compliant, or non-routable product image URL")
 
@@ -211,7 +212,8 @@ async def proxy_product_image(
         return Response(content=disk_hit[0], media_type=disk_hit[1], headers={"ETag": etag, **_RESPONSE_HEADERS})
 
     try:
-        raw_bytes, content_type = await _fetch_image(clean_url)
+        fallback_url = raw_url if raw_url != clean_url else None
+        raw_bytes, content_type = await _fetch_image(clean_url, fallback_url=fallback_url)
 
         if transparent:
             processed_bytes, out_type = await asyncio.to_thread(
@@ -267,7 +269,7 @@ def _read_disk_cache(path: str) -> Optional[Tuple[bytes, str]]:
             data = f.read()
         if header.startswith("image/") and data:
             return data, header
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         pass
     return None
 
@@ -318,7 +320,7 @@ def _sniff_image_type(raw: bytes) -> Optional[str]:
     return None
 
 
-async def _fetch_image(clean_url: str) -> Tuple[bytes, str]:
+async def _fetch_image(clean_url: str, fallback_url: Optional[str] = None) -> Tuple[bytes, str]:
     """
     Downloads an image, validating the destination host before every single hop (redirects are
     handled manually, for both httpx and the curl_cffi fallback), verifying TLS, and capping size.
@@ -346,6 +348,14 @@ async def _fetch_image(clean_url: str) -> Tuple[bytes, str]:
                 if await is_safe_url_host_async(fallback_target):
                     current_target = fallback_target
                     status, headers, body = await _httpx_get_capped(client, current_target, fetch_headers)
+
+            # Auto-fallback: if a CDN-upgraded URL 404s, retry the SSRF-validated original URL once.
+            if status == 404 and fallback_url and current_target != fallback_url:
+                if is_valid_product_image_url(fallback_url) and await is_safe_url_host_async(fallback_url):
+                    current_target = fallback_url
+                    fallback_url = None
+                    continue
+                fallback_url = None
 
             # TLS / anti-bot fallback: retry once with Chrome impersonation when the CDN rejects plain HTTP.
             if status is None or status in (403, 502, 503) or (status == 200 and len(body) < 32):

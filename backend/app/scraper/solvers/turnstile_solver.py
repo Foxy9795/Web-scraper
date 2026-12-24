@@ -500,8 +500,9 @@ class TurnstileSolver:
                 try:
                     from app.services.session_vault import session_vault
                     from app.scraper.session_manager import session_manager
-                    session_vault.save_session(clean_domain, cookies=cookie_dict, user_agent=ua)
-                    session_vault.save_session(domain, cookies=cookie_dict, user_agent=ua)
+                    headers = {"User-Agent": ua} if ua else None
+                    session_vault.save_session(clean_domain, cookies=cookie_dict, headers=headers)
+                    session_vault.save_session(domain, cookies=cookie_dict, headers=headers)
                     session_manager.store_cookies(clean_domain, cookie_dict)
                     session_manager.clear_walled(clean_domain)
                 except Exception:

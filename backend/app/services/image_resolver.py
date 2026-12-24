@@ -118,12 +118,19 @@ def _is_public_ip(ip) -> bool:
     """
     True only for globally routable addresses. `is_global` also rejects ranges the individual
     is_private/is_loopback flags miss (e.g. CGNAT 100.64.0.0/10, benchmarking, documentation nets),
-    and IPv4-mapped IPv6 addresses (::ffff:127.0.0.1) are unwrapped first.
+    and IPv4-mapped / IPv4-compatible / NAT64 IPv6 addresses are unwrapped first.
     """
     mapped = getattr(ip, "ipv4_mapped", None)
     if mapped is not None:
         ip = mapped
-    return bool(ip.is_global) and not (ip.is_multicast or ip.is_unspecified)
+    elif ip.version == 6:
+        raw = int(ip)
+        # IPv4-compatible IPv6 (::/96, e.g. ::127.0.0.1) or NAT64 well-known prefix (64:ff9b::/96)
+        if (raw >> 32) in (0, 0x0064FF9B0000000000000000):
+            ip = ipaddress.IPv4Address(raw & 0xFFFFFFFF)
+    return bool(ip.is_global) and not (
+        ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    )
 
 
 _HOST_SAFETY_TTL_SECONDS = 300.0
@@ -149,6 +156,10 @@ def _is_safe_host_cached(host_lower: str) -> bool:
 
 def _evaluate_host_safety(host_lower: str) -> bool:
     """Uncached host validation (may perform a blocking DNS lookup)."""
+    host_lower = (host_lower or "").strip().rstrip(".")
+    if not host_lower:
+        return False
+
     # Reject obvious localhost / metadata / internal hostnames
     if host_lower in ("localhost", "127.0.0.1", "::1", "0.0.0.0", "metadata.google.internal", "instance-data"):
         return False
@@ -160,6 +171,14 @@ def _evaluate_host_safety(host_lower: str) -> bool:
     tld = parts[-1]
     if tld in ("local", "internal", "lan", "home", "arpa", "corp", "localhost"):
         return False
+
+    # Reject non-canonical IPv4 notations (octal e.g. 0177.0.0.1, hex e.g. 0x7f.0.0.1, or shortened dotted forms)
+    if all(re.fullmatch(r"(?:0[xX][0-9a-fA-F]+|0[0-7]+|\d+)", p) for p in parts):
+        try:
+            ip = ipaddress.ip_address(host_lower)
+            return _is_public_ip(ip)
+        except ValueError:
+            return False
 
     # Check if direct IP address
     try:
@@ -206,7 +225,7 @@ def is_safe_url_host(url: str) -> bool:
         if not hostname:
             return False
 
-        host_lower = hostname.lower().strip("[]")
+        host_lower = hostname.lower().strip("[]").rstrip(".")
         return _is_safe_host_cached(host_lower)
     except Exception as e:
         logger.debug(f"[SSRF Guard] Host resolution failed for {url}: {e}")
@@ -220,7 +239,7 @@ async def is_safe_url_host_async(url: str) -> bool:
     """
     import asyncio
     try:
-        host = (urlparse((url or "").strip()).hostname or "").lower().strip("[]")
+        host = (urlparse((url or "").strip()).hostname or "").lower().strip("[]").rstrip(".")
     except Exception:
         return False
     hit = _HOST_SAFETY_CACHE.get(host)
@@ -262,22 +281,33 @@ def normalize_product_image_url(raw_url: object, page_url: str) -> Optional[str]
     """Resolve relative/protocol-relative/lazy image URLs against a product page; data: URLs are rejected."""
     if not isinstance(raw_url, str) or not raw_url.strip():
         return None
-    raw_url = raw_url.strip()
-    candidate = "https:" + raw_url if raw_url.startswith("//") else urllib.parse.urljoin(page_url, raw_url)
-    if urllib.parse.urlparse(candidate).scheme not in ("http", "https"):
+    raw_url = raw_url.strip().replace("\\/", "/").replace("\\u002F", "/").replace("\\u002f", "/")
+    raw_url = raw_url.split("#", 1)[0].strip()
+    if not raw_url:
         return None
+    candidate = "https:" + raw_url if raw_url.startswith("//") else urllib.parse.urljoin(page_url, raw_url)
+    parsed = urllib.parse.urlparse(candidate)
+    if parsed.scheme not in ("http", "https"):
+        return None
+    if parsed.fragment:
+        candidate = urllib.parse.urlunparse(parsed._replace(fragment=""))
     cand_parts, page_parts = urllib.parse.urlparse(candidate), urllib.parse.urlparse(page_url or "")
     if cand_parts.netloc == page_parts.netloc and cand_parts.path.rstrip("/") == page_parts.path.rstrip("/"):
         return None   # an <img src> that resolves to the page itself (src="", "#", "?") is not an image
     return upgrade_cdn_image_url(candidate)
 
 
+_SRCSET_SPLIT_RE = re.compile(
+    r"(?<=\d[wx])\s*,\s*|,\s+(?=(?:https?:|//|/|data:)|[^,\s]+\s+\d+(?:\.\d+)?[wx])"
+)
+
+
 def _srcset_urls(srcset: object) -> List[str]:
-    """Return srcset URLs with the largest declared width/density first."""
-    if not isinstance(srcset, str):
+    """Return srcset URLs with the largest declared width/density first, preserving comma-containing CDN paths."""
+    if not isinstance(srcset, str) or not srcset.strip():
         return []
     ranked = []
-    for entry in srcset.split(","):
+    for entry in _SRCSET_SPLIT_RE.split(srcset.strip()):
         parts = entry.strip().split()
         if not parts or parts[0].startswith("data:"):
             continue
@@ -382,17 +412,44 @@ def extract_product_image_candidates(soup, page_url: str, limit: int = 24) -> Li
         for element in soup.select(selector)[:3]:
             add(element.get(attribute))
 
-    preferred = soup.select(_GALLERY_SELECTORS)
-    preferred_ids = {id(element) for element in preferred}
-    ordered_images = preferred + [img for img in soup.find_all("img") if id(img) not in preferred_ids]
-    for image in ordered_images:
+    _DISQUALIFIED_CONTAINERS = (
+        "header, footer, nav, aside, "
+        "[id*='sims-'], [id*='similar'], [id*='recommend'], "
+        "[class*='related'], [class*='recommend'], [class*='upsell'], [class*='cross-sell'], "
+        "[data-testid*='recommend'], [data-testid*='similar']"
+    )
+    disqualified_ids = {
+        id(el)
+        for container in soup.select(_DISQUALIFIED_CONTAINERS)
+        for el in container.find_all(["img", "source"])
+    }
+
+    def _collect_from_element(element) -> None:
         for attribute in ("data-zoom-image", "data-full-size-image-url", "data-large-img", "data-large_image",
                           "data-original", "data-lazy-src", "data-src"):
-            add(image.get(attribute))
+            add(element.get(attribute))
         for attribute in ("data-srcset", "srcset"):
-            for candidate in _srcset_urls(image.get(attribute)):
+            for candidate in _srcset_urls(element.get(attribute)):
                 add(candidate)
-        add(image.get("src"))
+        add(element.get("src"))
+        style_attr = element.get("style")
+        if isinstance(style_attr, str) and "url(" in style_attr:
+            for bg_match in re.findall(r"url\(\s*['\"]?([^'\")\s]+)['\"]?\s*\)", style_attr):
+                add(bg_match)
+
+    preferred_raw = [el for el in soup.select(_GALLERY_SELECTORS) if id(el) not in disqualified_ids]
+    preferred = []
+    for el in preferred_raw:
+        if el.parent and getattr(el.parent, "name", None) == "picture":
+            preferred.extend(s for s in el.parent.find_all("source") if id(s) not in disqualified_ids)
+        preferred.append(el)
+    preferred_ids = {id(element) for element in preferred}
+    ordered_elements = preferred + [
+        el for el in soup.find_all(["img", "source"])
+        if id(el) not in preferred_ids and id(el) not in disqualified_ids
+    ]
+    for element in ordered_elements:
+        _collect_from_element(element)
         if len(candidates) >= limit:
             break
     return rank_image_candidates(candidates, page_url)
@@ -929,7 +986,7 @@ def _fallback_matches_product(haystack: str, title: str, brand: Optional[str] = 
     hay = _compact(haystack)
     if brand and _compact(brand) and _compact(brand) not in hay:
         return False
-    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-]*", re.sub(r"[,|(\[].*?[)\]]", " ", title or ""))
+    words = re.findall(r"[A-Za-z0-9][A-Za-z0-9\-]*", re.sub(r"\([^()]*\)|\[[^\[\]]*\]|[,|]", " ", title or ""))
     models = [_compact(w) for w in words if re.search(r"\d", w) and re.search(r"[A-Za-z]", w) and len(_compact(w)) >= 3]
     if models:
         return any(m in hay for m in models)
@@ -951,7 +1008,7 @@ async def resolve_fallback_product_image(title: str, brand: Optional[str] = None
         from curl_cffi.requests import AsyncSession
         from app.scraper.browser_identity import CHROME_TARGET
         
-        clean_title = re.sub(r'[,|(\[].*?[)\]]', ' ', title).strip()
+        clean_title = re.sub(r"\([^()]*\)|\[[^\[\]]*\]|[,|]", " ", title).strip()
         tokens = clean_title.split()[:7]
         query = " ".join(tokens)
         if brand and brand.lower() not in query.lower():

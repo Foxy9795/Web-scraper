@@ -1260,13 +1260,30 @@ async def search_platform_stores_live(
         finish(domain, hits, not no_search)
 
     async with AsyncSession(impersonate=CHROME_TARGET) as session:
-        tasks = [asyncio.ensure_future(one(session, d, i * start_gap)) for i, d in enumerate(domains)]
+        domain_iter = iter(domains)
+        start_lock = asyncio.Lock()
+        next_start = 0.0
+        async def worker():
+            nonlocal next_start
+            while True:
+                async with start_lock:
+                    domain = next(domain_iter, None)
+                    if domain is None:
+                        return
+                    delay = max(0.0, next_start - time.monotonic())
+                    if delay:
+                        await asyncio.sleep(delay)
+                    next_start = time.monotonic() + start_gap
+                await one(session, domain)
+        tasks = [asyncio.ensure_future(worker()) for _ in range(min(concurrency, len(domains)))]
+
         try:
             await asyncio.wait(tasks, timeout=deadline)
         finally:
             for t in tasks:
                 if not t.done():
                     t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
             flush_store_capabilities()
         if render and on_store is not None:
             await _render_pass(query, answers, results, generic_hits, page_sink, on_hits, on_store, store_budget or 60.0, start_gap)

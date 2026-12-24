@@ -57,6 +57,10 @@ def has_product_evidence(html: str) -> bool:
         return True
     try:
         soup = BeautifulSoup(head, "lxml")
+        if "__ecButtonContainer" in head and "in.store.asus.com" in head:
+            from app.scraper.stores.asus import estore_offer
+            if estore_offer(soup):
+                return True
         if has_active_purchase_control(soup):
             return True
         return any(_LOCALISED_BUY_RE.search(el.get_text(" ", strip=True) or str(el.get("value", ""))) for el in soup.find_all(["button", "input", "a"]))
@@ -199,6 +203,14 @@ def declares_non_product_page(html: str, url: str = "") -> bool:
     if not html:
         return False
     declared: set = set()
+    # Magento puts priced Product schemas on each category tile. Its body class
+    # identifies the page even when a retired product URL redirected here.
+    if "catalog-category-view" in html or "catalogsearch-result-index" in html:
+        body = re.search(r"<body\b[^>]*>", html, re.I)
+        if body:
+            element = BeautifulSoup(body[0], "lxml").body
+            if element and {"catalog-category-view", "catalogsearch-result-index"}.intersection(element.get("class", [])):
+                return True
     for block in re.findall(r'<script[^>]*ld\+json[^>]*>(.*?)</script>', html[:900_000], re.S | re.I):
         try:
             doc = json.loads(block.strip())

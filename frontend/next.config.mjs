@@ -3,6 +3,9 @@ const nextConfig = {
   reactStrictMode: true,
   devIndicators: false, // the round "N" badge of `next dev`
   skipTrailingSlashRedirect: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     unoptimized: true,
   },

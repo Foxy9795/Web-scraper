@@ -1,0 +1,2399 @@
+{
+  "baseline": "live-store-recheck-20261126-124434.json",
+  "archive": "backend/data/store_checks/20261126-132247",
+  "cohort_size": 60,
+  "method": "One ordinary HTTP read and one standard Chromium navigation per primary target. HTML parsed with the PriceHound production rendered-page extractor and trust gate. Captured visible price and purchase controls were checked separately. Additional captures include deliberate product, variant and branch selections. Independent web references and the separate Casio dealer do not contribute to the original cohort.",
+  "summary": {
+    "price_and_stock_confirmed": 25,
+    "access_denied": 25,
+    "price_only_confirmed": 1,
+    "unreachable": 3,
+    "no_offer": 1,
+    "unavailable_confirmed": 2,
+    "price_returned_unconfirmed": 1,
+    "non_product": 1,
+    "service_unavailable": 1
+  },
+  "stores": [
+    {
+      "store": "amazon.co.uk",
+      "baseline_url": "https://www.amazon.co.uk/dp/B07R5QBCBL",
+      "original": {
+        "url": "https://www.amazon.co.uk/dp/B07R5QBCBL",
+        "checked_utc": "2026-11-26T13:22:47.906524+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.amazon.co.uk/dp/B07R5QBCBL",
+            "capture": "01.http.html.gz",
+            "sha256": "191206b5e2d85f50269879527aeb3b2314e55787075fe879f63eaa434e8f2d94",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "wall": "classifier: CAPTCHA_CHALLENGE"
+            }
+          },
+          "browser": {
+            "page": "https://www.amazon.co.uk/dp/B07R5QBCBL",
+            "capture": "01.browser.html.gz",
+            "sha256": "d64ce385883b4dbe0fa25b738cc4048b7ce7b1de7d84e835e65cb1088a87c7b7",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "SEALSKINZ Suffield | Unisex Premium Solo Merino Liner Wool Sock",
+              "price": 1491.8,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "amazon_dom:#corePrice_feature_div .a-price:not(.a-text-price) .a-offscreen",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "01.visible.txt.gz",
+        "expectation": {
+          "price": 1491.8,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "SEALSKINZ black size L, buy box for delivery to India.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.amazon.co.uk/dp/B07R5QBCBL"
+    },
+    {
+      "store": "newegg.com",
+      "baseline_url": "https://www.newegg.com/lasko-2004w-clip-fan/p/N82E16803005663",
+      "original": {
+        "url": "https://www.newegg.com/lasko-2004w-clip-fan/p/N82E16803005663",
+        "checked_utc": "2026-11-26T13:22:47.906524+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.newegg.com/lasko-2004w-clip-fan/p/N82E16803005663",
+        "price": 30.99,
+        "currency": "USD",
+        "stock": "in_stock",
+        "evidence": "Add to cart on the Lasko clip fan listing."
+      },
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.newegg.com/lasko-2004w-clip-fan/p/N82E16803005663"
+    },
+    {
+      "store": "adafruit.com",
+      "baseline_url": "https://www.adafruit.com/product/4864",
+      "original": {
+        "url": "https://www.adafruit.com/product/4864",
+        "checked_utc": "2026-11-26T13:22:47.906524+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.adafruit.com/product/4864",
+            "capture": "03.http.html.gz",
+            "sha256": "d7fdb10df77f50e0bcb2f32bd227227e511fde00ec3f6eedf2a6e335943e4069",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico RP2040",
+              "price": 4.0,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.product-price span",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.adafruit.com/product/4864",
+            "capture": "03.browser.html.gz",
+            "sha256": "e4b88f2cd11038f59f2971b7da98f4fe31c570ce8d49cb8ba97b93fd915f43a9",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico RP2040",
+              "price": 4.0,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.product-price span",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "03.visible.txt.gz",
+        "expectation": {
+          "price": 4,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "RP2040, quantity-one price and In stock next to Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.adafruit.com/product/4864"
+    },
+    {
+      "store": "sparkfun.com",
+      "baseline_url": "https://www.sparkfun.com/raspberry-pi-pico-2.html",
+      "original": {
+        "url": "https://www.sparkfun.com/raspberry-pi-pico-2.html",
+        "checked_utc": "2026-11-26T13:22:47.906524+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.sparkfun.com/raspberry-pi-pico-2.html",
+            "capture": "04.http.html.gz",
+            "sha256": "7948f2d3a0fee59e1df9788bb357b69581c28663417b3fcfb6444e3aaf67bf0f",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico 2",
+              "price": 5.75,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.price",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.sparkfun.com/raspberry-pi-pico-2.html",
+            "capture": "04.browser.html.gz",
+            "sha256": "401671d60df4bcb90ab7bb20b60abdb3d53a75613a171ef97bae669a89d6fe4a",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico 2",
+              "price": 5.75,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.price",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "04.visible.txt.gz",
+        "expectation": {
+          "price": 5.75,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "Raspberry Pi Pico 2, $5.75 and IN STOCK in the purchase panel.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.sparkfun.com/raspberry-pi-pico-2.html"
+    },
+    {
+      "store": "ouraring.com",
+      "baseline_url": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+      "original": {
+        "url": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+        "checked_utc": "2026-11-26T13:22:48.404321+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+            "capture": "05.http.html.gz",
+            "sha256": "f700c96aea563b5fafc884a96b877f70ab2eff327d708e88329e71d142551811",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "title": "Oura Ring 4 Charger",
+              "price": 59.0,
+              "currency": "USD",
+              "stock": "unknown",
+              "detail": "retail_partners_only",
+              "market": "India",
+              "price_source": "PAGE_DOM",
+              "selector": null,
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+            "capture": "05.browser.html.gz",
+            "sha256": "51e38f34ec5d9f6474cf64b06801cb274c2f5e02bcd92ec470de1f0c74196954",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "title": "Oura Ring 4 Charger",
+              "price": 59.0,
+              "currency": "USD",
+              "stock": "unknown",
+              "detail": "retail_partners_only",
+              "market": "India",
+              "price_source": "PAGE_DOM",
+              "selector": null,
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "05.visible.txt.gz",
+        "expectation": {
+          "price": 59,
+          "currency": "USD",
+          "stock": "unknown",
+          "detail": "retail_partners_only",
+          "market": "India"
+        },
+        "evidence": "$59 charger. The page directs India customers to other retailers.",
+        "outcome": "price_only_confirmed"
+      },
+      "additional": [
+        {
+          "url": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+          "analysis_utc": "2026-11-26T13:35:40.193382+00:00",
+          "visible_text_capture": "follow-oura.visible.txt.gz",
+          "shopper_context": "Local India storefront with no configuration or country change.",
+          "channels": {
+            "browser": {
+              "page": "https://ouraring.com/store/accessories/oura-ring-4-charger",
+              "capture": "follow-oura.browser.html.gz",
+              "sha256": "b43a6701a185711a4760080f1314b2d6d835278254bd2c0e35a0d7d8fb486d67",
+              "output": {
+                "title": "Oura Ring 4 Charger",
+                "original_price": 59.0,
+                "price": 59.0,
+                "currency": "USD",
+                "stock": "unknown",
+                "detail": "retail_partners_only",
+                "market": "India"
+              }
+            }
+          },
+          "expectation": {
+            "price": 59.0,
+            "currency": "USD",
+            "stock": "unknown",
+            "detail": "retail_partners_only",
+            "market": "India"
+          },
+          "evidence": "$59 charger, disabled Add to Cart. Merchant explicitly redirects Indian shoppers to Croma and Amazon.",
+          "outcome": "price_only_confirmed"
+        }
+      ],
+      "store_outcome": "price_only_confirmed",
+      "best_observation_url": "https://ouraring.com/store/accessories/oura-ring-4-charger"
+    },
+    {
+      "store": "thepihut.com",
+      "baseline_url": "https://thepihut.com/products/raspberry-pi-pico-2",
+      "original": {
+        "url": "https://thepihut.com/products/raspberry-pi-pico-2",
+        "checked_utc": "2026-11-26T13:22:55.093075+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://thepihut.com/products/raspberry-pi-pico-2",
+            "capture": "06.http.html.gz",
+            "sha256": "d1b2f68d9abe3bf351f2c484a364541157bc76483ebd658210e9c5ea1635dc5e",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "Raspberry Pi Pico 2",
+              "price": 4.8,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "css:div.product-form__info-item",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://thepihut.com/products/raspberry-pi-pico-2",
+            "capture": "06.browser.html.gz",
+            "sha256": "8c244eddf3dbe10e784d84ac30e06276febe1edb1a24dc484eaf32d255c8bc7f",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico 2",
+              "price": 4.8,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.product-form__info-item",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "06.visible.txt.gz",
+        "expectation": {
+          "price": 4.8,
+          "currency": "GBP",
+          "stock": "in_stock"
+        },
+        "evidence": "Pico 2 selected, £4.80, In stock and Add to cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://thepihut.com/products/raspberry-pi-pico-2"
+    },
+    {
+      "store": "shop.pimoroni.com",
+      "baseline_url": "https://shop.pimoroni.com/products/raspberry-pi-pico-2",
+      "original": {
+        "url": "https://shop.pimoroni.com/products/raspberry-pi-pico-2",
+        "checked_utc": "2026-11-26T13:22:55.562478+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://shop.pimoroni.com/products/raspberry-pi-pico-2",
+            "capture": "07.http.html.gz",
+            "sha256": "6681e0b0284fdedab11c1ad950f23a05a4c83f6e695e7148706de64e04c9a15e",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico 2",
+              "price": 4.3,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://shop.pimoroni.com/products/raspberry-pi-pico-2",
+            "capture": "07.browser.html.gz",
+            "sha256": "d32a804a42d6127019f5c497e92f25a78271c121e3f7e3c2cb46c4c591ebf1ac",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Raspberry Pi Pico 2",
+              "price": 4.3,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.price div",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "07.visible.txt.gz",
+        "expectation": {
+          "price": 4.3,
+          "currency": "GBP",
+          "stock": "in_stock"
+        },
+        "evidence": "Pico 2 base board, £4.30 and Add to cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://shop.pimoroni.com/products/raspberry-pi-pico-2"
+    },
+    {
+      "store": "ikea.com",
+      "baseline_url": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+      "original": {
+        "url": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+        "checked_utc": "2026-11-26T13:22:55.601698+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+            "capture": "08.http.html.gz",
+            "sha256": "bb11852d644cbf2b3c3abd87793f7a47522a523c0d1163c73acc8034c97efb37",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "LACK Side table - white 55x55 cm",
+              "price": 10.0,
+              "currency": "GBP",
+              "stock": "unknown",
+              "detail": "location_stock_pending",
+              "market": null,
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.pipcom-price__nowrap",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+            "capture": "08.browser.html.gz",
+            "sha256": "c5a459c6d6c374e2bb7970531372a335f2b87c310bd62bc3ed24725bccf889c3",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "LACK Side table - white 55x55 cm",
+              "price": 10.0,
+              "currency": "GBP",
+              "stock": "unknown",
+              "detail": "location_stock_pending",
+              "market": null,
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.pipcom-price__nowrap",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "08.visible.txt.gz",
+        "expectation": {
+          "price": 10,
+          "currency": "GBP"
+        },
+        "evidence": "Regular price £10, local stock requires a postcode.",
+        "outcome": "price_only_confirmed"
+      },
+      "additional": [
+        {
+          "url": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+          "analysis_utc": "2026-11-26T13:35:32.614347+00:00",
+          "visible_text_capture": "follow-ikea.visible.txt.gz",
+          "shopper_context": "Selected branch by official name. No postal code entered.",
+          "channels": {
+            "browser": {
+              "page": "https://www.ikea.com/gb/en/p/lack-side-table-white-30449908/",
+              "capture": "follow-ikea.browser.html.gz",
+              "sha256": "142875585427776ec2802e17b935dddaf8f0231afb92e8a2be129728e16cf7bd",
+              "output": {
+                "title": "LACK Side table - white 55x55 cm",
+                "original_price": 10.0,
+                "price": 10.0,
+                "currency": "GBP",
+                "stock": "unknown",
+                "detail": "location_stock_pending",
+                "selector": "jsonld:schema.org/Product"
+              }
+            }
+          },
+          "expectation": {
+            "price": 10.0,
+            "currency": "GBP",
+            "stock": "unknown"
+          },
+          "evidence": "The store selector shows Wembley. The product panel still prompts to check delivery and in-stock availability and then asks for a postcode.",
+          "outcome": "price_only_confirmed"
+        },
+        {
+          "url": "https://www.ikea.com/gb/en/second-hand/buy-from-ikea/#/wembley+london/885881457",
+          "analysis_utc": "2026-11-26T13:35:33.206838+00:00",
+          "visible_text_capture": "follow-ikea_tuffing.visible.txt.gz",
+          "shopper_context": "Selected Wembley by store name on IKEA's UK site and opened a specific Re-shop and Re-use offer. No postcode, login or reservation.",
+          "channels": {
+            "browser": {
+              "page": "https://www.ikea.com/gb/en/second-hand/buy-from-ikea/#/wembley+london/885881457",
+              "capture": "follow-ikea_tuffing.browser.html.gz",
+              "sha256": "30a6a43bf69b5cc67088d1ee912f3b3e83539129211e0ab6a02d28f8025a7165",
+              "output": {
+                "title": "TUFFING loft bed frame, 90x200 cm, dark grey",
+                "condition_grade": "good",
+                "original_price": 129.0,
+                "price": 80.0,
+                "currency": "GBP",
+                "stock": "in_stock",
+                "detail": "available_for_pickup",
+                "market": "IKEA Wembley - London",
+                "selector": "css:.price-module__current-price .price__sr-text"
+              }
+            }
+          },
+          "expectation": {
+            "title": "TUFFING loft bed frame, 90x200 cm, dark grey",
+            "price": 80,
+            "currency": "GBP",
+            "stock": "in_stock",
+            "detail": "available_for_pickup",
+            "market": "IKEA Wembley - London",
+            "condition_grade": "good",
+            "original_price": 129
+          },
+          "evidence": "Separate branch-specific offer for a TUFFING loft bed frame, condition Good, ex-showroom. Current £80 and previous £129, explicitly available for pickup in IKEA Wembley - London.",
+          "outcome": "price_and_stock_confirmed"
+        }
+      ],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.ikea.com/gb/en/second-hand/buy-from-ikea/#/wembley+london/885881457"
+    },
+    {
+      "store": "microsoft.com",
+      "baseline_url": "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk",
+      "original": {
+        "url": "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk",
+        "checked_utc": "2026-11-26T13:22:55.724547+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk",
+            "capture": "09.http.html.gz",
+            "sha256": "e550cfe3ce1f47bd825043cfb7359503d47e279436e1eb7ccb25db7dc3f4c23f",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Xbox Gift Card – Digital Code",
+              "price": 3399.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:label.custom-control-label",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk",
+            "capture": "09.browser.html.gz",
+            "sha256": "8ecedd2474c71158d0ce23bc3ec6a53db4f650fd6f994b7f3b532da29c988098",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Xbox Gift Card – Digital Code",
+              "price": 3399.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:label.custom-control-label",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "09.visible.txt.gz",
+        "expectation": {
+          "price": 3399,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Selected ₹3,399 gift card denomination and Add to cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.microsoft.com/en-in/p/xbox-gift-card-digital-code/cfq7ttc0k7qk"
+    },
+    {
+      "store": "penguinrandomhouse.com",
+      "baseline_url": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+      "original": {
+        "url": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+        "checked_utc": "2026-11-26T13:23:02.093368+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+            "capture": "10.http.html.gz",
+            "sha256": "eff0a44d69d7fe77c51a3a0858aa574ae4af8a317016910590e592d6a393ab7b",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Atomic Habits",
+              "price": 27.0,
+              "currency": "USD",
+              "stock": "in_stock",
+              "detail": "in_stock",
+              "market": null,
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.frmtName",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+            "capture": "10.browser.html.gz",
+            "sha256": "1eb5b3a02091c64e8394765a7e06e444f395de6222d247983dd7d04fa3712b25",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Atomic Habits",
+              "price": 27.0,
+              "currency": "USD",
+              "stock": "in_stock",
+              "detail": "in_stock",
+              "market": null,
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.frmtName",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "10.visible.txt.gz",
+        "expectation": {
+          "price": 27,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "Atomic Habits hardcover, $27 and enabled Add to Cart for ISBN 9780735211292.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [
+        {
+          "url": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+          "analysis_utc": "2026-11-26T13:35:26.545233+00:00",
+          "visible_text_capture": "follow-prh.visible.txt.gz",
+          "shopper_context": "No shopper input.",
+          "channels": {
+            "browser": {
+              "page": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/",
+              "capture": "follow-prh.browser.html.gz",
+              "sha256": "c5e86ec16f9275cf2249c44e1e66495b1cef0f81c21ac36bb7bc0291ccffea32",
+              "output": {
+                "title": "Atomic Habits",
+                "original_price": 27.0,
+                "price": 27.0,
+                "currency": "USD",
+                "stock": "in_stock",
+                "detail": "in_stock",
+                "selector": "css:div.frmtName"
+              }
+            }
+          },
+          "expectation": {
+            "title": "Atomic Habits",
+            "price": 27,
+            "currency": "USD",
+            "stock": "in_stock"
+          },
+          "evidence": "Exact original ISBN. The hardcover format purchase panel has an enabled Add to Cart next to the $27 hardcover offer.",
+          "outcome": "price_and_stock_confirmed"
+        }
+      ],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.penguinrandomhouse.com/books/543993/atomic-habits-by-james-clear/9780735211292/"
+    },
+    {
+      "store": "bestbuy.com",
+      "baseline_url": "https://www.bestbuy.com/site/sony-wh1000xm5-wireless-noise-canceling-over-the-ear-headphones-black/6505727.p?skuId=6505727",
+      "original": {
+        "url": "https://www.bestbuy.com/site/sony-wh1000xm5-wireless-noise-canceling-over-the-ear-headphones-black/6505727.p?skuId=6505727",
+        "checked_utc": "2026-11-26T13:23:04.706489+00:00",
+        "http_status": null,
+        "browser_status": null,
+        "channels": {},
+        "http_error": "No response before timeout.",
+        "browser_error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR",
+        "outcome": "unreachable"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.bestbuy.com/product/sony-wh-1000xm5-wireless-noise-cancelling-over-the-ear-headphones-black/J7XSRH5CXG",
+        "price": 169.99,
+        "currency": "USD",
+        "stock": "in_stock",
+        "evidence": "SKU 6505727. Retailer canonical product page displayed the sale price and Add to Cart."
+      },
+      "store_outcome": "unreachable",
+      "best_observation_url": "https://www.bestbuy.com/site/sony-wh1000xm5-wireless-noise-canceling-over-the-ear-headphones-black/6505727.p?skuId=6505727"
+    },
+    {
+      "store": "walmart.com",
+      "baseline_url": "https://www.walmart.com/ip/Carolines-Treasures-DAC4049PTHD-7-5-x-7-5-in-Unisex-Hippie-Animal-White-Tiger-Pair-of-Pot-Holders/5208454083",
+      "original": {
+        "url": "https://www.walmart.com/ip/Carolines-Treasures-DAC4049PTHD-7-5-x-7-5-in-Unisex-Hippie-Animal-White-Tiger-Pair-of-Pot-Holders/5208454083",
+        "checked_utc": "2026-11-26T13:23:05.270585+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.walmart.com/blocked",
+            "capture": "12.http.html.gz",
+            "sha256": "752c2e1cc42ede5d09ab2185329544237c1c6047b312012f850c643229565d5d",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": "classifier: CAPTCHA_CHALLENGE"
+            }
+          },
+          "browser": {
+            "page": "https://www.walmart.com/blocked",
+            "capture": "12.browser.html.gz",
+            "sha256": "ed11071f688bf98eab1d6006e34bbe12f0b809469bde80113e9b5ad402718c43",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": "classifier: CAPTCHA_CHALLENGE"
+            }
+          }
+        },
+        "visible_text_capture": "12.visible.txt.gz",
+        "outcome": "access_denied",
+        "evidence": "Both 200 responses presented a human verification page."
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.walmart.com/ip/Carolines-Treasures-DAC4049PTHD-7-5-x-7-5-in-Unisex-Hippie-Animal-White-Tiger-Pair-of-Pot-Holders/5208454083"
+    },
+    {
+      "store": "target.com",
+      "baseline_url": "https://www.target.com/p/campus-lab-university-of-arkansas-at-monticello-official-uam-boll-weevils-logo-unisex-adult-pull-over-hoodie/-/A-1000000076",
+      "original": {
+        "url": "https://www.target.com/p/campus-lab-university-of-arkansas-at-monticello-official-uam-boll-weevils-logo-unisex-adult-pull-over-hoodie/-/A-1000000076",
+        "checked_utc": "2026-11-26T13:23:05.463030+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.target.com/p/campus-lab-university-of-arkansas-at-monticello-official-uam-boll-weevils-logo-unisex-adult-pull-over-hoodie/-/A-1000000076",
+            "capture": "13.http.html.gz",
+            "sha256": "ce76ff5d9ad2b1aae559e04fcfe2fbd124e3de6eb274069c9ff05a08c54441ea",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://www.target.com/p/campus-lab-university-of-arkansas-at-monticello-official-uam-boll-weevils-logo-unisex-adult-pull-over-hoodie/-/A-1000000076",
+            "capture": "13.browser.html.gz",
+            "sha256": "60f4f7fdc2d3529cb93ca01571cf4e03ab8e51536713da5a092e6489e0abc055",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          }
+        },
+        "visible_text_capture": "13.visible.txt.gz",
+        "outcome": "no_offer",
+        "evidence": "The current-price module on the hoodie page was empty."
+      },
+      "additional": [
+        {
+          "url": "https://www.target.com/p/-/A-93562336",
+          "checked_utc": "2026-11-26T13:18:30.942287+00:00",
+          "http_status": 200,
+          "browser_status": 200,
+          "channels": {
+            "http": {
+              "page": "https://www.target.com/p/-/A-93562336",
+              "capture": "target-02.http.html.gz",
+              "sha256": "87baf2a51055e3af2084ba8c9173a72cb26b222f9b00f78ead5114f265f1f6db",
+              "output": {
+                "layer": "BROWSER_EXTENSION_FALLBACK",
+                "wall": null
+              }
+            },
+            "browser": {
+              "page": "https://www.target.com/p/-/A-93562336",
+              "capture": "target-02.browser.html.gz",
+              "sha256": "ccea5ec651269cde7a5f6a36186ccaf9f0d1bd4a3fec190c03aacb538300f158",
+              "output": {
+                "layer": "BROWSER_EXTENSION_FALLBACK",
+                "wall": null
+              }
+            }
+          },
+          "visible_text_capture": "target-02.visible.txt.gz",
+          "outcome": "no_offer",
+          "evidence": "Gift-card face value printed in the title, no purchase price in the price panel."
+        },
+        {
+          "url": "https://www.target.com/p/-/A-90239090",
+          "checked_utc": "2026-11-26T13:18:30.942287+00:00",
+          "http_status": 200,
+          "browser_status": 200,
+          "channels": {
+            "http": {
+              "page": "https://www.target.com/p/-/A-90239090",
+              "capture": "target-04.http.html.gz",
+              "sha256": "8570a6f883ece8a46984084325905c3581129da497f07425efabca15d09e5d79",
+              "output": {
+                "layer": "BROWSER_EXTENSION_FALLBACK",
+                "wall": null
+              }
+            },
+            "browser": {
+              "page": "https://www.target.com/p/-/A-90239090",
+              "capture": "target-04.browser.html.gz",
+              "sha256": "5c86388a53df5bbdb2e571e734b8b43605ec6c3d5597abdb5888c1fac91f0112",
+              "output": {
+                "layer": "BROWSER_EXTENSION_FALLBACK",
+                "wall": null
+              }
+            }
+          },
+          "visible_text_capture": "target-04.visible.txt.gz",
+          "outcome": "no_offer",
+          "evidence": "Gift-card face value printed in the title, no purchase price in the price panel."
+        }
+      ],
+      "store_outcome": "no_offer",
+      "best_observation_url": "https://www.target.com/p/campus-lab-university-of-arkansas-at-monticello-official-uam-boll-weevils-logo-unisex-adult-pull-over-hoodie/-/A-1000000076"
+    },
+    {
+      "store": "bhphotovideo.com",
+      "baseline_url": "https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html",
+      "original": {
+        "url": "https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html",
+        "checked_utc": "2026-11-26T13:23:08.612436+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.bhphotovideo.com/c/product/1782614-REG/b_h_photo_video_tsgr_lfs73bc50_since_1973_celebrating.html"
+    },
+    {
+      "store": "abebooks.com",
+      "baseline_url": "https://www.abebooks.com/books/100-years-of-winnie-the-pooh-rare-finds-from-the-hundred-acre-wood",
+      "original": {
+        "url": "https://www.abebooks.com/magazines-periodicals/Punch-Magazine-1924-Feb-13th-1st/32353489105/bd",
+        "checked_utc": "2026-11-26T13:23:09.018736+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.abebooks.com/magazines-periodicals/Punch-Magazine-1924-Feb-13th-1st/32353489105/bd",
+            "capture": "15.http.html.gz",
+            "sha256": "a5e813da68f8d944216cfe340e864f4f5d653b9882f25534beae6cb8302afdb9",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Punch Magazine 1924 Feb 13th 1st Winnie The Pooh By A. A. Milne & E. H. Shepard - When We Were Very Young",
+              "price": 10803.72,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span[data-test-id=\"listing-price\"]",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.abebooks.com/magazines-periodicals/Punch-Magazine-1924-Feb-13th-1st/32353489105/bd",
+            "capture": "15.browser.html.gz",
+            "sha256": "d9c45b8106c7cf0c159e52d8c2302ed5d4537a567bbc458a1c896b13ba3b6711",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Punch Magazine 1924 Feb 13th 1st Winnie The Pooh By A. A. Milne & E. H. Shepard - When We Were Very Young",
+              "price": 10803.72,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span[data-test-id=\"listing-price\"]",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "15.visible.txt.gz",
+        "expectation": {
+          "price": 10803.72,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "Seller listing for Punch Magazine US$10,803.72, quantity 1 available.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.abebooks.com/magazines-periodicals/Punch-Magazine-1924-Feb-13th-1st/32353489105/bd"
+    },
+    {
+      "store": "barnesandnoble.com",
+      "baseline_url": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676?ean=9781668260425",
+      "original": {
+        "url": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676?ean=9781668260425",
+        "checked_utc": "2026-11-26T13:23:10.608592+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676",
+            "capture": "16.http.html.gz",
+            "sha256": "b9ab1bbdf4b99397f6fe32e7c06b150eaa05391a9a87bb5d08299d9e7f9eb2f2",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Peck & Peck: A Novel (Signed B&N Exclusive Edition)",
+              "price": 30.0,
+              "currency": "USD",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.product__prices.grow-1.text-right",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676",
+            "capture": "16.browser.html.gz",
+            "sha256": "638f152d617d31db943b2f860b778d04780b693e0ee7d91967e79a156c170c88",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Peck & Peck: A Novel (Signed B&N Exclusive Edition)",
+              "price": 30.0,
+              "currency": "USD",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "16.visible.txt.gz",
+        "expectation": {
+          "price": 30,
+          "currency": "USD",
+          "stock": "out_of_stock"
+        },
+        "evidence": "Signed hardcover $30. Page says currently out of stock online.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.barnesandnoble.com/w/peck-peck-bonnie-garmus/1149552676?ean=9781668260425"
+    },
+    {
+      "store": "costco.com",
+      "baseline_url": "https://www.costco.com/wren-zero-gravity-power-leather-recliner-with-power-headrest.product.4000436304.html",
+      "original": {
+        "url": "https://www.costco.com/wren-zero-gravity-power-leather-recliner-with-power-headrest.product.4000436304.html",
+        "checked_utc": "2026-11-26T13:23:14.660370+00:00",
+        "http_status": 429,
+        "browser_status": 429,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.costco.com/wren-zero-gravity-power-leather-recliner-with-power-headrest.product.4000436304.html"
+    },
+    {
+      "store": "microcenter.com",
+      "baseline_url": "https://www.microcenter.com/product/625558/360",
+      "original": {
+        "url": "https://www.microcenter.com/product/625558/360",
+        "checked_utc": "2026-11-26T13:23:15.262115+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.microcenter.com/product/625558/360"
+    },
+    {
+      "store": "gamestop.com",
+      "baseline_url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+      "original": {
+        "url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+        "checked_utc": "2026-11-26T13:23:15.748894+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+            "capture": "19.http.html.gz",
+            "sha256": "349a57bb4843b82ac7a2dce4e80d0aca19a45a1116e78494b93dfc03738fabe7",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Wolfenstein: The New Order - Xbox 360",
+              "price": 4.99,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html",
+            "capture": "19.browser.html.gz",
+            "sha256": "6d5c1b9b4ea6b5804e45d34437a78134b7d79112edbe71cbe07bb1ed0498d5b7",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Wolfenstein: The New Order - Xbox 360",
+              "price": 4.99,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.condition-price",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "19.visible.txt.gz",
+        "expectation": {
+          "price": 4.99,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "Pre-owned Xbox 360 copy $4.99 with Add to Cart. Pro member price is $4.74.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.gamestop.com/video-games/xbox-360/products/wolfenstein-the-new-order---xbox-360/100047.html"
+    },
+    {
+      "store": "macys.com",
+      "baseline_url": "https://www.macys.com/shop/product/philipp-plein-valentine-charm-friendship-bracelet?ID=20078828",
+      "original": {
+        "url": "https://www.macys.com/shop/product/philipp-plein-valentine-charm-friendship-bracelet?ID=20078828",
+        "checked_utc": "2026-11-26T13:23:18.745982+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.macys.com/shop/product/philipp-plein-valentine-charm-friendship-bracelet?ID=20078828"
+    },
+    {
+      "store": "sephora.com",
+      "baseline_url": "https://www.sephora.com/product/one-size-by-patrick-starrr-turn-up-base-buttersilk-concealer-P473741",
+      "original": {
+        "url": "https://www.sephora.com/product/one-size-by-patrick-starrr-turn-up-base-buttersilk-concealer-P473741",
+        "checked_utc": "2026-11-26T13:23:19.080983+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.sephora.com/product/one-size-by-patrick-starrr-turn-up-base-buttersilk-concealer-P473741"
+    },
+    {
+      "store": "wayfair.com",
+      "baseline_url": "https://www.wayfair.com/decor-pillows/pdp/red-barrel-studio-potted-basil-4-piece-wrapped-canvas-painting-set-w006238502.html",
+      "original": {
+        "url": "https://www.wayfair.com/decor-pillows/pdp/red-barrel-studio-potted-basil-4-piece-wrapped-canvas-painting-set-w006238502.html",
+        "checked_utc": "2026-11-26T13:23:19.353905+00:00",
+        "http_status": 429,
+        "browser_status": 429,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.wayfair.com/decor-pillows/pdp/red-barrel-studio-potted-basil-4-piece-wrapped-canvas-painting-set-w006238502.html"
+    },
+    {
+      "store": "homedepot.com",
+      "baseline_url": "https://www.homedepot.com/p/Frigidaire-30-in-5-Element-Free-Standing-Rear-Control-Electric-Range-in-Black-Stainless-Steel-with-Stone-Baked-Pizza-GCRE3070BF/343317933",
+      "original": {
+        "url": "https://www.homedepot.com/p/Frigidaire-30-in-5-Element-Free-Standing-Rear-Control-Electric-Range-in-Black-Stainless-Steel-with-Stone-Baked-Pizza-GCRE3070BF/343317933",
+        "checked_utc": "2026-11-26T13:23:20.845644+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.homedepot.com/p/Frigidaire-30-in-5-Element-Free-Standing-Rear-Control-Electric-Range-in-Black-Stainless-Steel-with-Stone-Baked-Pizza-GCRE3070BF/343317933"
+    },
+    {
+      "store": "lowes.com",
+      "baseline_url": "https://www.lowes.com/pd/OB-LOFTWORK-12X20/5015635359",
+      "original": {
+        "url": "https://www.lowes.com/pd/OB-LOFTWORK-12X20/5015635359",
+        "checked_utc": "2026-11-26T13:23:20.968847+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.lowes.com/pd/OB-LOFTWORK-12X20/5015635359"
+    },
+    {
+      "store": "rei.com",
+      "baseline_url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+      "original": {
+        "url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+        "checked_utc": "2026-11-26T13:23:21.186768+00:00",
+        "http_status": 403,
+        "browser_status": null,
+        "channels": {},
+        "browser_error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR",
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair",
+        "price": 149.95,
+        "currency": "USD",
+        "stock": "in_stock",
+        "evidence": "ENO Lounger DL Mesh Chair listing with Add to Cart."
+      },
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.rei.com/product/239066/eno-lounger-dl-mesh-chair"
+    },
+    {
+      "store": "newbalance.com",
+      "baseline_url": "https://www.newbalance.com/pd/nb-essential-train-bra/WB51035.html",
+      "original": {
+        "url": "https://www.newbalance.com/pd/nb-essential-train-bra/WB51035.html",
+        "checked_utc": "2026-11-26T13:23:21.276948+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.newbalance.com/pd/nb-essential-train-bra/WB51035.html",
+        "price": 44.99,
+        "currency": "USD",
+        "stock": "unknown",
+        "evidence": "Size selection required."
+      },
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.newbalance.com/pd/nb-essential-train-bra/WB51035.html"
+    },
+    {
+      "store": "lenovo.com",
+      "baseline_url": "https://www.lenovo.com/us/en/p/accessories-and-software/cases-and-bags/backpacks/gx41t08941",
+      "original": {
+        "url": "https://www.lenovo.com/us/en/p/accessories-and-software/cases-and-bags/backpacks/gx41t08941",
+        "checked_utc": "2026-11-26T13:23:21.442348+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.lenovo.com/us/en/p/accessories-and-software/cases-and-bags/backpacks/gx41t08941",
+            "capture": "27.http.html.gz",
+            "sha256": "075b33571ab94f2630f1f153de735662acf82ac8d1d879b333306d4bbb4eec0b",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Lenovo Legion 16\" Armored Gaming Backpack GB900",
+              "price": 95.99,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.lenovo.com/us/en/p/accessories-and-software/cases-and-bags/backpacks/gx41t08941",
+            "capture": "27.browser.html.gz",
+            "sha256": "234c5977fe717a1ed620d74f0c6e8c2bcef49b225561a91385b56adc5047260e",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Lenovo Legion 16\" Armored Gaming Backpack GB900",
+              "price": 95.99,
+              "currency": "USD",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.price-summary-info.style-auto-gaming.price-summary-info-pc",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "27.visible.txt.gz",
+        "expectation": {
+          "price": 95.99,
+          "currency": "USD",
+          "stock": "in_stock"
+        },
+        "evidence": "GB900 backpack $95.99, Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.lenovo.com/us/en/p/accessories-and-software/cases-and-bags/backpacks/gx41t08941"
+    },
+    {
+      "store": "dell.com",
+      "baseline_url": "https://www.dell.com/en-us/shop/laptop-computers/spd/dellprorugged14rb14250",
+      "original": {
+        "url": "https://www.dell.com/en-us/shop/laptop-computers/spd/dellprorugged14rb14250",
+        "checked_utc": "2026-11-26T13:23:21.504907+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.dell.com/en-us/shop/laptop-computers/spd/dellprorugged14rb14250",
+        "price": 3766,
+        "currency": "USD",
+        "stock": "in_stock",
+        "evidence": "Base Dell Pro Rugged 14 listing with Add to Cart."
+      },
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.dell.com/en-us/shop/laptop-computers/spd/dellprorugged14rb14250"
+    },
+    {
+      "store": "hp.com",
+      "baseline_url": "https://www.hp.com/my-bh/shop/personal-laptops-hp-14s",
+      "original": {
+        "url": "https://www.hp.com/my-en/shop/hp-laptop-14-ep1252tu-e21qbpa.html",
+        "checked_utc": "2026-11-26T13:23:21.759769+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.hp.com/my-en/shop/hp-laptop-14-ep1252tu-e21qbpa.html",
+            "capture": "29.http.html.gz",
+            "sha256": "f0d5a03cfd332bb303efd022d1c7a32d0963ffecc056576e499c208b987ef7b2",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "HP Laptop 14-ep1252TU",
+              "price": 3299.0,
+              "currency": "MYR",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "meta[product:price:amount]",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.hp.com/my-en/shop/hp-laptop-14-ep1252tu-e21qbpa.html",
+            "capture": "29.browser.html.gz",
+            "sha256": "6812c7366277b175f8e7ed1e6949493a62e85ebaba4738b465e34edcc8f25af3",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "HP Laptop 14-ep1252TU",
+              "price": 3299.0,
+              "currency": "MYR",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "meta[product:price:amount]",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "29.visible.txt.gz",
+        "expectation": {
+          "price": 3299,
+          "currency": "MYR",
+          "stock": "out_of_stock"
+        },
+        "evidence": "HP Laptop 14-ep1252TU RM 3,299.00 and Notify Me.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.hp.com/my-en/shop/hp-laptop-14-ep1252tu-e21qbpa.html"
+    },
+    {
+      "store": "apple.com/in",
+      "baseline_url": "https://www.apple.com/in/shop/buy-airpods/special-edition",
+      "original": {
+        "url": "https://www.apple.com/in/shop/buy-airpods/special-edition",
+        "checked_utc": "2026-11-26T13:23:22.791346+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.apple.com/in/shop/buy-airpods/airpods-5",
+            "capture": "30.http.html.gz",
+            "sha256": "eee1aa480d85fc3ef9c771932d8a14a00fd79d9606cddca2d8a7d352e8c1ff62",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "AirPods 5",
+              "price": 14900.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.current_price",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.apple.com/in/shop/buy-airpods/airpods-5",
+            "capture": "30.browser.html.gz",
+            "sha256": "ae3e1ddae62a5e1fb6d05ff518c832e11646f4d005c63ed984c87dc1878c20b2",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "AirPods 5",
+              "price": 14900.0,
+              "currency": "INR",
+              "stock": "unknown",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.price-point.price-point-fullPrice-short",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "30.visible.txt.gz",
+        "expectation": {
+          "price": 14900,
+          "currency": "INR"
+        },
+        "evidence": "Displayed base configuration is ₹14,900. Availability depends on the configuration.",
+        "outcome": "price_only_confirmed"
+      },
+      "additional": [
+        {
+          "url": "https://www.apple.com/in/shop/buy-airpods/airpods-5/without-wireless-charging-case",
+          "analysis_utc": "2026-11-26T13:35:29.848309+00:00",
+          "visible_text_capture": "follow-apple.visible.txt.gz",
+          "shopper_context": "Selected exact variant from the model page, chose No Engraving. No bag action.",
+          "channels": {
+            "browser": {
+              "page": "https://www.apple.com/in/shop/buy-airpods/airpods-5/without-wireless-charging-case",
+              "capture": "follow-apple.browser.html.gz",
+              "sha256": "09e500750a90eb97562a3c3baa808d33a6d9a1863aab203cef74647b2258c096",
+              "output": {
+                "title": "AirPods 5",
+                "original_price": 14900.0,
+                "price": 14900.0,
+                "currency": "INR",
+                "stock": "in_stock",
+                "selector": "css:span.price-point.price-point-fullPrice-short"
+              }
+            }
+          },
+          "expectation": {
+            "title": "AirPods 5",
+            "price": 14900,
+            "currency": "INR",
+            "stock": "in_stock"
+          },
+          "evidence": "Product panel shows MRP ₹14900.00 and an enabled Add to Bag on the base model with No Engraving.",
+          "outcome": "price_and_stock_confirmed"
+        }
+      ],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.apple.com/in/shop/buy-airpods/airpods-5/without-wireless-charging-case"
+    },
+    {
+      "store": "samsung.com/in",
+      "baseline_url": "https://www.samsung.com/in/tvs/qled-tv/qn900f-65-inch-neo-qled-8k-mini-led-smart-tv-qa65qn900fuxxl/",
+      "original": {
+        "url": "https://www.samsung.com/in/tvs/qled-tv/qn900f-65-inch-neo-qled-8k-mini-led-smart-tv-qa65qn900fuxxl/",
+        "checked_utc": "2026-11-26T13:23:23.097732+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.samsung.com/in/tvs/qled-tv/qn900f-65-inch-neo-qled-8k-mini-led-smart-tv-qa65qn900fuxxl/",
+            "capture": "31.http.html.gz",
+            "sha256": "87d851360512b66135734fec7f6d4ad5af215c024f251b069e36f2251073acb4",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://www.samsung.com/in/tvs/qled-tv/qn900f-65-inch-neo-qled-8k-mini-led-smart-tv-qa65qn900fuxxl/",
+            "capture": "31.browser.html.gz",
+            "sha256": "ada953f6affc9b8bbdbcea9b625aa840d76c02f0dc5c68e99d8c5306e2c72f96",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "1.63 m (65) QN900F Neo QLED 8K Smart TV (2025)",
+              "price": null,
+              "stock": "out_of_stock",
+              "price_source": "PAGE_DOM",
+              "selector": null,
+              "agreement": null,
+              "wall": null
+            }
+          }
+        },
+        "visible_text_capture": "31.visible.txt.gz",
+        "expectation": {
+          "price": null,
+          "stock": "out_of_stock"
+        },
+        "evidence": "TV purchase control shows Get stock alert. No selling price appears.",
+        "outcome": "unavailable_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "unavailable_confirmed",
+      "best_observation_url": "https://www.samsung.com/in/tvs/qled-tv/qn900f-65-inch-neo-qled-8k-mini-led-smart-tv-qa65qn900fuxxl/"
+    },
+    {
+      "store": "oneplus.in",
+      "baseline_url": "https://www.oneplus.in/oneplus-nord-ce6-lite",
+      "original": {
+        "url": "https://www.oneplus.in/oneplus-nord-ce6-lite",
+        "checked_utc": "2026-11-26T13:23:29.036634+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.oneplus.in/oneplus-nord-ce6-lite",
+            "capture": "32.http.html.gz",
+            "sha256": "287b9ae7f563b6839bc9b7b954fe95712a452d538f0c40d62e8ad70ea63aad43",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://www.oneplus.in/oneplus-nord-ce6-lite",
+            "capture": "32.browser.html.gz",
+            "sha256": "07f597b4745c7a57c2408e781ce84ae692e0860941d9cd014ca5336bb453fddf",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "Buy OnePlus Nord CE6 Lite Online | OnePlus India",
+              "price": 28999.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "css:.price",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "32.visible.txt.gz",
+        "expectation": {
+          "price": 28999,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Vivid Mint 6 GB / 128 GB, ₹28,999 before exchange and Buy now.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.oneplus.in/oneplus-nord-ce6-lite"
+    },
+    {
+      "store": "asus.com/in",
+      "baseline_url": "https://www.asus.com/in/microsite/buy-gaming-laptop-online/",
+      "original": {
+        "url": "https://www.asus.com/in/microsite/buy-gaming-laptop-online/",
+        "checked_utc": "2026-11-26T13:23:29.438071+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.asus.com/in/microsite/buy-gaming-laptop-online/",
+            "capture": "33.http.html.gz",
+            "sha256": "aeff8bf37e53eb8d4dd77ef69bc50e1403344ab76eb30ba7fcfac6e2fc8ee6ef",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://www.asus.com/in/microsite/buy-gaming-laptop-online/",
+            "capture": "33.browser.html.gz",
+            "sha256": "4c1d2f26c7e4e8f49f19a0153f82d72a1f7f8fd1f9e4054689d8b1ad5dcecb02",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          }
+        },
+        "visible_text_capture": "33.visible.txt.gz",
+        "outcome": "non_product",
+        "evidence": "Multi-model ASUS promotional page."
+      },
+      "additional": [
+        {
+          "url": "https://www.asus.com/in/accessories/adapters-and-chargers/asus-adapters-and-chargers/asus-100w-usb-c-gan-charger/where-to-buy/",
+          "checked_utc": "2026-11-26T13:18:30.942287+00:00",
+          "http_status": 200,
+          "browser_status": 200,
+          "channels": {
+            "http": {
+              "page": "https://www.asus.com/in/accessories/adapters-and-chargers/asus-adapters-and-chargers/asus-100w-usb-c-gan-charger/where-to-buy/",
+              "capture": "asus-offer.http.html.gz",
+              "sha256": "af95bf909e8f72b4392da8be5f29c351f03408bc7fd32f26d16bb08d88596cab",
+              "output": {
+                "layer": "BROWSER_EXTENSION_FALLBACK",
+                "wall": null
+              }
+            },
+            "browser": {
+              "page": "https://www.asus.com/in/accessories/adapters-and-chargers/asus-adapters-and-chargers/asus-100w-usb-c-gan-charger/where-to-buy/",
+              "capture": "asus-offer.browser.html.gz",
+              "sha256": "5ef7d2c3559036c8d86fc14869742826a977232e9bcd23e5813e579d6ec2cce9",
+              "output": {
+                "layer": "BROWSER_EXTENSION",
+                "title": "ASUS 100W USB-C GaN Charger",
+                "price": 4999.0,
+                "currency": "INR",
+                "stock": "in_stock",
+                "price_source": "PAGE_DOM",
+                "selector": "css:[class*=\"__ecButtonContainer___\"] [class*=\"__price___\"]",
+                "agreement": "single"
+              }
+            }
+          },
+          "visible_text_capture": "asus-offer.visible.txt.gz",
+          "expectation": {
+            "title": "ASUS 100W USB-C GaN Charger",
+            "price": 4999,
+            "currency": "INR",
+            "stock": "in_stock"
+          },
+          "evidence": "ASUS eStore seller panel at ₹4,999, marked In Stock for the exact AC100-03 unit.",
+          "outcome": "price_and_stock_confirmed",
+          "seller_panel_text": "asus-seller-panel.txt.gz"
+        }
+      ],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.asus.com/in/accessories/adapters-and-chargers/asus-adapters-and-chargers/asus-100w-usb-c-gan-charger/where-to-buy/"
+    },
+    {
+      "store": "croma.com",
+      "baseline_url": "https://croma.com/google-fitbit-air-fitness-tracker-with-optical-heart-rate-monitor-water-sweat-resistant-obsidian-band-/p/327184",
+      "original": {
+        "url": "https://croma.com/google-fitbit-air-fitness-tracker-with-optical-heart-rate-monitor-water-sweat-resistant-obsidian-band-/p/327184",
+        "checked_utc": "2026-11-26T13:23:30.436011+00:00",
+        "http_status": 200,
+        "browser_status": 403,
+        "channels": {
+          "http": {
+            "page": "https://www.croma.com/google-fitbit-air-fitness-tracker-with-optical-heart-rate-monitor-water-sweat-resistant-obsidian-band-/p/327184",
+            "capture": "34.http.html.gz",
+            "sha256": "5da91edfd5d330ef4ed4d9ee80ecce8585597f34409ba71aa9f41d068829fd49",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Google Fitbit Air Fitness Tracker with Optical Heart Rate Monitor (Water & Sweat Resistant, Obsidian Band)",
+              "price": 13999.0,
+              "currency": "INR",
+              "stock": "unknown",
+              "detail": "location_stock_pending",
+              "market": null,
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          }
+        },
+        "outcome": "price_returned_unconfirmed",
+        "evidence": "The HTTP product markup quotes INR 13,999. The buying controls are disabled pending a delivery PIN. The browser returned HTTP 403."
+      },
+      "additional": [],
+      "store_outcome": "price_returned_unconfirmed",
+      "best_observation_url": "https://croma.com/google-fitbit-air-fitness-tracker-with-optical-heart-rate-monitor-water-sweat-resistant-obsidian-band-/p/327184"
+    },
+    {
+      "store": "reliancedigital.in",
+      "baseline_url": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092",
+      "original": {
+        "url": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092",
+        "checked_utc": "2026-11-26T13:23:30.920757+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092",
+            "capture": "35.http.html.gz",
+            "sha256": "dae64e297be04f95eaa6bae94bc158605e56bb0be4272e3199c51e5a7187034d",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "LG 574 L 3 Star Convertible French Door Refrigerator, Prime Silver, GV-B23FFLMB",
+              "price": 111290.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.add-to-card-container__product-price",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092",
+            "capture": "35.browser.html.gz",
+            "sha256": "8308a9ababfc29f0d2c8de9f615f4dc956b5c5d4b3157dcfe3c3e251a7756d30",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "LG 574 L 3 Star Convertible French Door Refrigerator, Prime Silver, GV-B23FFLMB",
+              "price": 111290.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.add-to-card-container__product-price",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "35.visible.txt.gz",
+        "expectation": {
+          "price": 111290,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "GV-B23FFLMB ₹1,11,290, Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.reliancedigital.in/product/lg-574-l-3-star-convertible-french-door-refrigerator-prime-silver-gv-b23fflmb-mou0db-10056092"
+    },
+    {
+      "store": "vijaysales.com",
+      "baseline_url": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+      "original": {
+        "url": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+        "checked_utc": "2026-11-26T13:23:35.129989+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+            "capture": "36.http.html.gz",
+            "sha256": "81cc25fc85c6c383e94e437511820fe52a95bbac52aab6f46de95e0f5d0d876b",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Kenstar 90 Litres Desert Air Cooler with Honeycomb Cooling Pads, Inverter Compatible (SNOWCOOLHC90, White)",
+              "price": 11990.0,
+              "currency": "INR",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:p.product__price--vsp.offer.d-none",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white",
+            "capture": "36.browser.html.gz",
+            "sha256": "6598ed4871b0b2442100b6c8e6213a7bb3b406555c236a2f3c85bcfc6d279177",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Kenstar 90 Litres Desert Air Cooler with Honeycomb Cooling Pads, Inverter Compatible (SNOWCOOLHC90, White)",
+              "price": 11990.0,
+              "currency": "INR",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:p.product__price--price.offer",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "36.visible.txt.gz",
+        "expectation": {
+          "price": 11990,
+          "currency": "INR",
+          "stock": "out_of_stock"
+        },
+        "evidence": "Kenstar cooler ₹11,990, Currently unavailable and Notify Me.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.vijaysales.com/p/200261/kenstar-90-ltrs-desert-air-cooler-snowcoolhc90-white"
+    },
+    {
+      "store": "moglix.com",
+      "baseline_url": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393",
+      "original": {
+        "url": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393",
+        "checked_utc": "2026-11-26T13:23:36.303307+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393",
+            "capture": "37.http.html.gz",
+            "sha256": "f962d2fb4167dd49004e65feb8fcb89ea32a417351e348ebc345a527664ae095",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Fenner HRC Plug-in Fly Wheel Coupling Size: 180-150",
+              "price": 17396.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:p.actual-price strong",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393",
+            "capture": "37.browser.html.gz",
+            "sha256": "292740677f29120267351b254678226ea93714fa2245a7996bff8f8e18628c00",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Fenner HRC Plug-in Fly Wheel Coupling Size: 180-150",
+              "price": 17396.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:p.actual-price strong",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "37.visible.txt.gz",
+        "expectation": {
+          "price": 17396,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Fenner coupling ₹17,396 including taxes, Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.moglix.com/fenner-hrc-plug-in-fly-wheel-coupling-size-180-150/mp/msn2qgpcmm6393"
+    },
+    {
+      "store": "myntra.com",
+      "baseline_url": "https://www.myntra.com/Cushion-Covers/Soumya/Soumya-Multicoloured-Set-of-5-Floral-Square-Cushion-Covers/10027189/buy",
+      "original": {
+        "url": "https://www.myntra.com/Cushion-Covers/Soumya/Soumya-Multicoloured-Set-of-5-Floral-Square-Cushion-Covers/10027189/buy",
+        "checked_utc": "2026-11-26T13:23:38.276414+00:00",
+        "http_status": null,
+        "browser_status": null,
+        "channels": {},
+        "http_error": "No response before timeout.",
+        "browser_error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR",
+        "outcome": "unreachable"
+      },
+      "additional": [],
+      "store_outcome": "unreachable",
+      "best_observation_url": "https://www.myntra.com/Cushion-Covers/Soumya/Soumya-Multicoloured-Set-of-5-Floral-Square-Cushion-Covers/10027189/buy"
+    },
+    {
+      "store": "ajio.com",
+      "baseline_url": "https://www.ajio.com/asics-men-match-seasonal-graphic-t-shirt/p/701298709_purple",
+      "original": {
+        "url": "https://www.ajio.com/asics-men-match-seasonal-graphic-t-shirt/p/701298709_purple",
+        "checked_utc": "2026-11-26T13:23:38.487563+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.ajio.com/asics-men-match-seasonal-graphic-t-shirt/p/701298709_purple"
+    },
+    {
+      "store": "flipkart.com",
+      "baseline_url": "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f",
+      "original": {
+        "url": "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f",
+        "checked_utc": "2026-11-26T13:23:38.928420+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f",
+            "capture": "40.http.html.gz",
+            "sha256": "c0eb6fa3ca9c348f1be923311a6d0e7b9dfd4c5a3dd43247bc85bb8bbdc2ba10",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "SolaceActive Solid Men Round Neck Reversible Maroon T-Shirt",
+              "price": 571.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f",
+            "capture": "40.browser.html.gz",
+            "sha256": "373fe6c28203b92874d8b1ed67ea167d52a98bb3ca8fa62a86e812e801f5303d",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "SolaceActive Solid Men Round Neck Reversible Maroon T-Shirt",
+              "price": 571.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "40.visible.txt.gz",
+        "expectation": {
+          "price": 571,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Maroon T-shirt ₹571, Add to cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.flipkart.com/solaceactive-solid-men-round-neck-reversible-maroon-t-shirt/p/itm007f14f7e973f"
+    },
+    {
+      "store": "decathlon.in",
+      "baseline_url": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed",
+      "original": {
+        "url": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed",
+        "checked_utc": "2026-11-26T13:23:41.791871+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed",
+            "capture": "41.http.html.gz",
+            "sha256": "e836d4968b05b189a7510d792de16e805e5e07c6fcf262568bb577ce6e90cfd1",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Rear Derailleur Microshift Advent 1X9 Speed Medium Screed",
+              "price": 3499.0,
+              "currency": "INR",
+              "stock": "unknown",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed",
+            "capture": "41.browser.html.gz",
+            "sha256": "1d1c4274ad4252160d5199b85e0cf8620b6fe070d18554b1accf4e087a16e907",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Rear Derailleur Microshift Advent 1X9 Speed Medium Screed",
+              "price": 3499.0,
+              "currency": "INR",
+              "stock": "out_of_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "41.visible.txt.gz",
+        "expectation": {
+          "price": 3499,
+          "currency": "INR",
+          "stock": "out_of_stock"
+        },
+        "evidence": "Rendered page shows ₹3,499 and Notify me for its default location. Initial HTML shows a loader.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.decathlon.in/p/864435/rear-derailleur-microshift-advent-1x9-speed-medium-screed"
+    },
+    {
+      "store": "clovia.com",
+      "baseline_url": "https://www.clovia.com/product/cotton-padded-non-wired-t-shirt-bra-4/",
+      "original": {
+        "url": "https://www.clovia.com/product/cotton-padded-non-wired-t-shirt-bra-4/",
+        "checked_utc": "2026-11-26T13:23:44.133729+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.clovia.com/product/cotton-padded-non-wired-t-shirt-bra-4/",
+            "capture": "42.http.html.gz",
+            "sha256": "4ef7dc0da2e2346258863d1d048a1752aab9b34949161904f895113aea838c31",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Cotton Padded Non-Wired T-shirt Bra",
+              "price": 676.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.netPrice",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.clovia.com/product/cotton-padded-non-wired-t-shirt-bra-4/",
+            "capture": "42.browser.html.gz",
+            "sha256": "c5ce4c522f6d3a87ed4180020d541e5609a77e5294f94b441989449deef94c36",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Cotton Padded Non-Wired T-shirt Bra",
+              "price": 676.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:span.netPrice",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "42.visible.txt.gz",
+        "expectation": {
+          "price": 676,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Selling Price ₹676 and Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.clovia.com/product/cotton-padded-non-wired-t-shirt-bra-4/"
+    },
+    {
+      "store": "zivame.com",
+      "baseline_url": "https://www.zivame.com/zivame-double-layered-underwired-bra-blue.html",
+      "original": {
+        "url": "https://www.zivame.com/zivame-double-layered-underwired-bra-blue.html",
+        "checked_utc": "2026-11-26T13:23:45.417584+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.zivame.com/zivame-double-layered-underwired-bra-blue.html"
+    },
+    {
+      "store": "wildcraft.com",
+      "baseline_url": "https://www.wildcraft.com/wiki-tote-a-cheks-12667-pink.html",
+      "original": {
+        "url": "https://wildcraft.com/ranger-laptop-backpack-35l-navy-13986-navy",
+        "checked_utc": "2026-11-26T13:23:45.834277+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://wildcraft.com/ranger-laptop-backpack-35l-navy-13986-navy",
+            "capture": "44.http.html.gz",
+            "sha256": "16f61e1c37bc973df906c7ce1aeb6112176c1e7f437c76c8652ae5a70cb38f7e",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://wildcraft.com/ranger-laptop-backpack-35l-navy-13986-navy",
+            "capture": "44.browser.html.gz",
+            "sha256": "5b492885aa090d0348a313176999926a39e5c5d6d097abb77ac036b1fa208e5b",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "Wildcraft Ranger Laptop Backpack 35L - Navy",
+              "price": 2999.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_DOM",
+              "selector": "css:span[itemprop='price']",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "44.visible.txt.gz",
+        "expectation": {
+          "price": 2999,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Ranger Laptop Backpack 35L Navy ₹2,999 and Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://wildcraft.com/ranger-laptop-backpack-35l-navy-13986-navy"
+    },
+    {
+      "store": "titan.co.in",
+      "baseline_url": "https://www.titan.co.in/product/titan-raga-power-pearls-quartz-analog-mother-of-pearl-dial-rose-gold-metal-strap-watch-for-women-2810wm03f.html",
+      "original": {
+        "url": "https://www.titan.co.in/product/titan-raga-power-pearls-quartz-analog-mother-of-pearl-dial-rose-gold-metal-strap-watch-for-women-2810wm03f.html",
+        "checked_utc": "2026-11-26T13:23:47.328945+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.titan.co.in/product/titan-raga-power-pearls-quartz-analog-mother-of-pearl-dial-rose-gold-metal-strap-watch-for-women-2810wm03f.html"
+    },
+    {
+      "store": "casioindiashop.com",
+      "baseline_url": "https://www.casioindiashop.com/products/gm-6900cmg-3dr",
+      "original": {
+        "url": "https://www.casioindiashop.com/products/gm-6900cmg-3dr",
+        "checked_utc": "2026-11-26T13:23:47.842642+00:00",
+        "http_status": 200,
+        "browser_status": 404,
+        "channels": {
+          "http": {
+            "page": "https://support.casio.in/redirect/redirect_to_casiostorebhawar",
+            "capture": "46.http.html.gz",
+            "sha256": "97f791bf38df1bbb70bdf860d54e3e09ef315d8a4a0bbe8926fb49b12ea79e0b",
+            "output": {
+              "layer": "BROWSER_EXTENSION_FALLBACK",
+              "wall": null
+            }
+          }
+        },
+        "outcome": "non_product",
+        "evidence": "The original product redirects to Casio support. The authorized dealer has the matching watch on a new storefront."
+      },
+      "additional": [],
+      "store_outcome": "non_product",
+      "best_observation_url": "https://www.casioindiashop.com/products/gm-6900cmg-3dr"
+    },
+    {
+      "store": "boat-lifestyle.com",
+      "baseline_url": "https://boat-lifestyle.com/products/boat-airdopes-clip",
+      "original": {
+        "url": "https://boat-lifestyle.com/products/boat-airdopes-clip",
+        "checked_utc": "2026-11-26T13:23:48.461165+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.boat-lifestyle.com/products/boat-airdopes-clip",
+            "capture": "47.http.html.gz",
+            "sha256": "b50d1e871390514e3a61de500329c15fa8097c6e5f98464df09ea26d7e02be90",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "boAt Airdopes Clip | Open-Ear Earbuds with 42 Hours Playback & Air Conduction Tech",
+              "price": 1499.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "agree"
+            }
+          },
+          "browser": {
+            "page": "https://www.boat-lifestyle.com/products/boat-airdopes-clip",
+            "capture": "47.browser.html.gz",
+            "sha256": "757a70106894309bef37a1c53362df8183e1598d80568b8f6a3e33f369dd0d2a",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "boAt Airdopes Clip | Open-Ear Earbuds with 42 Hours Playback & Air Conduction Tech",
+              "price": 1499.0,
+              "currency": "INR",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "jsonld:schema.org/Product",
+              "agreement": "agree"
+            }
+          }
+        },
+        "visible_text_capture": "47.visible.txt.gz",
+        "expectation": {
+          "price": 1499,
+          "currency": "INR",
+          "stock": "in_stock"
+        },
+        "evidence": "Airdopes Clip ₹1,499 sale price with Add to Cart.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://boat-lifestyle.com/products/boat-airdopes-clip"
+    },
+    {
+      "store": "argos.co.uk",
+      "baseline_url": "https://www.argos.co.uk/product/07mjye24",
+      "original": {
+        "url": "https://www.argos.co.uk/product/8211530",
+        "checked_utc": "2026-11-26T13:23:49.933879+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "independent_page_reference": {
+        "date_viewed_utc": "2026-11-26",
+        "source": "Web-indexed retailer product page, external to the local scraper",
+        "url": "https://www.argos.co.uk/product/8211530",
+        "price": 8,
+        "currency": "GBP",
+        "stock": "unknown",
+        "evidence": "Check stock requires a location."
+      },
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.argos.co.uk/product/8211530"
+    },
+    {
+      "store": "currys.co.uk",
+      "baseline_url": "https://www.currys.co.uk/products/lg-series-4-pro-f4y711nctn1-wifienabled-11-kg-1400-spin-washing-machine-black-10304144.html",
+      "original": {
+        "url": "https://www.currys.co.uk/products/lg-series-4-pro-f4y711nctn1-wifienabled-11-kg-1400-spin-washing-machine-black-10304144.html",
+        "checked_utc": "2026-11-26T13:23:51.011924+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.currys.co.uk/products/lg-series-4-pro-f4y711nctn1-wifienabled-11-kg-1400-spin-washing-machine-black-10304144.html"
+    },
+    {
+      "store": "johnlewis.com",
+      "baseline_url": "https://www.johnlewis.com/whistles-camilla-wide-leg-trousers/p5966220",
+      "original": {
+        "url": "https://www.johnlewis.com/whistles-camilla-wide-leg-trousers/p5966220",
+        "checked_utc": "2026-11-26T13:23:52.210761+00:00",
+        "http_status": null,
+        "browser_status": null,
+        "channels": {},
+        "http_error": "No response before timeout.",
+        "browser_error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR",
+        "outcome": "unreachable"
+      },
+      "additional": [],
+      "store_outcome": "unreachable",
+      "best_observation_url": "https://www.johnlewis.com/whistles-camilla-wide-leg-trousers/p5966220"
+    },
+    {
+      "store": "marksandspencer.com",
+      "baseline_url": "https://www.marksandspencer.com/the-beauty-advent-calender-2026/p/hbp61228694",
+      "original": {
+        "url": "https://www.marksandspencer.com/the-beauty-advent-calender-2026/p/hbp61228694",
+        "checked_utc": "2026-11-26T13:23:52.879877+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.marksandspencer.com/the-beauty-advent-calendar-2026-worth-450500/p/hbp61228694",
+            "capture": "51.http.html.gz",
+            "sha256": "796ff6d63768eb1ca9a087a79ef014465d461a1cc022870f09ad22c7f258e9f8",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "The Beauty Advent Calendar 2026 - Worth £450/€500",
+              "price": null,
+              "stock": "out_of_stock",
+              "price_source": "PAGE_DOM",
+              "selector": null,
+              "agreement": null,
+              "wall": null
+            }
+          },
+          "browser": {
+            "page": "https://www.marksandspencer.com/the-beauty-advent-calendar-2026-worth-450500/p/hbp61228694",
+            "capture": "51.browser.html.gz",
+            "sha256": "d699d2064aafa8df91e22062aa3516b2792c84ab236d28b6ba1a9784cb0b6ee6",
+            "output": {
+              "layer": "BROWSER_EXTENSION",
+              "title": "The Beauty Advent Calendar 2026 - Worth £450/€500",
+              "price": null,
+              "stock": "out_of_stock",
+              "price_source": "PAGE_DOM",
+              "selector": null,
+              "agreement": null,
+              "wall": null
+            }
+          }
+        },
+        "visible_text_capture": "51.visible.txt.gz",
+        "expectation": {
+          "price": null,
+          "stock": "out_of_stock"
+        },
+        "evidence": "Calendar purchase panel says the item is no longer available.",
+        "outcome": "unavailable_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "unavailable_confirmed",
+      "best_observation_url": "https://www.marksandspencer.com/the-beauty-advent-calender-2026/p/hbp61228694"
+    },
+    {
+      "store": "next.co.uk",
+      "baseline_url": "https://www.next.co.uk/style/sv304981/e34024",
+      "original": {
+        "url": "https://www.next.co.uk/style/sv304981/e34024",
+        "checked_utc": "2026-11-26T13:23:56.361632+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.next.co.uk/style/sv304981/e34024"
+    },
+    {
+      "store": "wickes.co.uk",
+      "baseline_url": "https://www.wickes.co.uk/Primaflow-White-Radiator-Valve-with-Integrated-Drain-Off-Valve---15mm/p/421549",
+      "original": {
+        "url": "https://www.wickes.co.uk/Primaflow-White-Radiator-Valve-with-Integrated-Drain-Off-Valve---15mm/p/421549",
+        "checked_utc": "2026-11-26T13:23:57.410936+00:00",
+        "http_status": 200,
+        "browser_status": 200,
+        "channels": {
+          "http": {
+            "page": "https://www.wickes.co.uk/Primaflow-White-Radiator-Valve-with-Integrated-Drain-Off-Valve---15mm/p/421549",
+            "capture": "53.http.html.gz",
+            "sha256": "e168e122dd3bdd4b807b7f53ae5655274cef90305522ca6b6502c21f73450d5a",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Primaflow White Radiator Valve with Integrated Drain Off Valve - 15mm",
+              "price": 8.0,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.pdp-price__value div",
+              "agreement": "single"
+            }
+          },
+          "browser": {
+            "page": "https://www.wickes.co.uk/Primaflow-White-Radiator-Valve-with-Integrated-Drain-Off-Valve---15mm/p/421549",
+            "capture": "53.browser.html.gz",
+            "sha256": "20edba2315e6828039f00ffcc8530979c4e89d8927e949185951e7e7bc21cf15",
+            "output": {
+              "layer": "BROWSER_EXTENSION_JSONLD",
+              "title": "Primaflow White Radiator Valve with Integrated Drain Off Valve - 15mm",
+              "price": 8.0,
+              "currency": "GBP",
+              "stock": "in_stock",
+              "price_source": "PAGE_STRUCTURED",
+              "selector": "css:div.pdp-price__value div",
+              "agreement": "single"
+            }
+          }
+        },
+        "visible_text_capture": "53.visible.txt.gz",
+        "expectation": {
+          "price": 8,
+          "currency": "GBP",
+          "stock": "in_stock"
+        },
+        "evidence": "Product code 421549, £8 and Currently in Stock.",
+        "outcome": "price_and_stock_confirmed"
+      },
+      "additional": [],
+      "store_outcome": "price_and_stock_confirmed",
+      "best_observation_url": "https://www.wickes.co.uk/Primaflow-White-Radiator-Valve-with-Integrated-Drain-Off-Valve---15mm/p/421549"
+    },
+    {
+      "store": "screwfix.com",
+      "baseline_url": "https://www.screwfix.com/p/flomasta-600mm-x-605mm-3386btu-black-horizontal-4-column-radiator/547ah",
+      "original": {
+        "url": "https://www.screwfix.com/p/flomasta-600mm-x-605mm-3386btu-black-horizontal-4-column-radiator/547ah",
+        "checked_utc": "2026-11-26T13:23:57.894757+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.screwfix.com/p/flomasta-600mm-x-605mm-3386btu-black-horizontal-4-column-radiator/547ah"
+    },
+    {
+      "store": "asos.com",
+      "baseline_url": "https://www.asos.com/pullbear/pullbear-basic-short-sleeve-cotton-t-shirt-in-blue-white/prd/210700183",
+      "original": {
+        "url": "https://www.asos.com/pullbear/pullbear-basic-short-sleeve-cotton-t-shirt-in-blue-white/prd/210700183",
+        "checked_utc": "2026-11-26T13:23:58.566938+00:00",
+        "http_status": null,
+        "browser_status": 403,
+        "channels": {},
+        "http_error": "No response before timeout.",
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.asos.com/pullbear/pullbear-basic-short-sleeve-cotton-t-shirt-in-blue-white/prd/210700183"
+    },
+    {
+      "store": "boots.com",
+      "baseline_url": "https://boots.com/no7-skincare/no7-beauty-advent-calendars",
+      "original": {
+        "url": "https://www.boots.com/boots-double-faced-round-cotton-wool-pads-100-pack-10263977",
+        "checked_utc": "2026-11-26T13:24:04.803937+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.boots.com/boots-double-faced-round-cotton-wool-pads-100-pack-10263977"
+    },
+    {
+      "store": "canadiantire.ca",
+      "baseline_url": "https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html",
+      "original": {
+        "url": "https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html",
+        "checked_utc": "2026-11-26T13:24:05.660182+00:00",
+        "http_status": 403,
+        "browser_status": null,
+        "channels": {},
+        "browser_error": "Page.goto: Timeout 28000ms exceeded.",
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.canadiantire.ca/en/pdp/27-led-light-with-hook-magnet-assorted-3993772p.html"
+    },
+    {
+      "store": "sportchek.ca",
+      "baseline_url": "https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html",
+      "original": {
+        "url": "https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html",
+        "checked_utc": "2026-11-26T13:24:09.094050+00:00",
+        "http_status": 403,
+        "browser_status": null,
+        "channels": {},
+        "browser_error": "Page.goto: Timeout 28000ms exceeded.",
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://www.sportchek.ca/en/pdp/holbrook-cincinnati-matte-black-w-prizm-black-10654666f.html"
+    },
+    {
+      "store": "staples.ca",
+      "baseline_url": "https://staples.ca/products/3136735-fr-genuine-bac-de-rangement-transparent-en-plastique-16-gal",
+      "original": {
+        "url": "https://staples.ca/products/3136735-fr-genuine-bac-de-rangement-transparent-en-plastique-16-gal",
+        "checked_utc": "2026-11-26T13:24:10.339880+00:00",
+        "http_status": 403,
+        "browser_status": 403,
+        "channels": {},
+        "outcome": "access_denied"
+      },
+      "additional": [],
+      "store_outcome": "access_denied",
+      "best_observation_url": "https://staples.ca/products/3136735-fr-genuine-bac-de-rangement-transparent-en-plastique-16-gal"
+    },
+    {
+      "store": "castorama.fr",
+      "baseline_url": "https://www.castorama.fr/vase-stella-terre-cuite-37-cm-deroma/3491780133106_CAFR.prd",
+      "original": {
+        "url": "https://www.castorama.fr/vase-stella-terre-cuite-37-cm-deroma/3491780133106_CAFR.prd",
+        "checked_utc": "2026-11-26T13:24:11.049341+00:00",
+        "http_status": 503,
+        "browser_status": 503,
+        "channels": {},
+        "outcome": "service_unavailable"
+      },
+      "additional": [],
+      "store_outcome": "service_unavailable",
+      "best_observation_url": "https://www.castorama.fr/vase-stella-terre-cuite-37-cm-deroma/3491780133106_CAFR.prd"
+    }
+  ],
+  "successor_store_outside_cohort": [
+    {
+      "store": "casiostore.bhawar.com",
+      "url": "https://casiostore.bhawar.com/products/gm-6900cmg-3dr",
+      "checked_utc": "2026-11-26T13:25:33.816145+00:00",
+      "http_status": 200,
+      "browser_status": 200,
+      "channels": {
+        "http": {
+          "page": "https://casiostore.bhawar.com/products/gm-6900cmg-3dr",
+          "capture": "casio-dealer.http.html.gz",
+          "sha256": "3b06457bd4e4d6e459eb2b1485b78b6c48762360c901b61c7949777c05166ee1",
+          "output": {
+            "layer": "BROWSER_EXTENSION_JSONLD",
+            "title": "GM-6900CMG-3",
+            "price": 19995.0,
+            "currency": "INR",
+            "stock": "in_stock",
+            "price_source": "PAGE_STRUCTURED",
+            "selector": "jsonld:schema.org/Product",
+            "agreement": "agree"
+          }
+        },
+        "browser": {
+          "page": "https://casiostore.bhawar.com/products/gm-6900cmg-3dr",
+          "capture": "casio-dealer.browser.html.gz",
+          "sha256": "dd9841d023eaba604e17e4875faa264f7dd716afe67be70e27fab40ce752a103",
+          "output": {
+            "layer": "BROWSER_EXTENSION_JSONLD",
+            "title": "GM-6900CMG-3",
+            "price": 19995.0,
+            "currency": "INR",
+            "stock": "in_stock",
+            "price_source": "PAGE_STRUCTURED",
+            "selector": "jsonld:schema.org/Product",
+            "agreement": "agree"
+          }
+        }
+      },
+      "visible_text_capture": "casio-dealer.visible.txt.gz",
+      "expectation": {
+        "price": 19995,
+        "currency": "INR",
+        "stock": "in_stock"
+      },
+      "evidence": "Exact watch GM-6900CMG-3DR, displayed price and enabled Add to Cart at the authorized dealer.",
+      "outcome": "price_and_stock_confirmed"
+    }
+  ],
+  "replay": "From backend with PYTHONPATH set to the full backend directory: python scripts/replay_store_check.py ../docs/coverage/live-store-recheck-20261126-132247.json --require-all-stores"
+}

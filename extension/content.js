@@ -213,10 +213,11 @@
 
   // Listen for popup messages
   chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    if (request.action === "getPageData") {
+    if (request && request.action === "getPageData") {
       pagePayload(request.listingId ? { listing_id: Number(request.listingId) } : null, request).then((pageData) => sendResponse(pageData)).catch((e) => sendResponse({ error: e.message }));
+      return true;
     }
-    return true;
+    return false;
   });
 
   // Which stores this runs on is decided ONLY by the "matches" list in manifest.json (no second list here to forget).

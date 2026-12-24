@@ -23,11 +23,16 @@ class BjsParser(BaseStoreParser):
 
     def _parse_embedded_js(self, html: str, data: ScrapedData):
         # identity-checked read only: the generic 'first offerPrice on the page' regex would take a related product's price, so it is not run here
-        m = re.search(r"/product/([a-z0-9-]+)/\d{10,}", urlparse(getattr(self, "_url", "") or "").path or "", re.I)
-        slug = m.group(1).lower() if m else ""
+        parsed_path = urlparse(getattr(self, "_url", "") or "").path or ""
+        m_slug = re.search(r"/product/([a-z0-9-]+)/\d{10,}", parsed_path, re.I)
+        m_id = re.search(r"/product/[a-z0-9-]+/(\d{10,})", parsed_path, re.I)
+        slug = m_slug.group(1).lower() if m_slug else ""
+        target_id = m_id.group(1) if m_id else ""
         for rec in re.finditer(r'"description":\{"itemId":"(\d{10,})","available":(\d)[^{}]*?"name":"([^"]{3,200})"', html):
             item_id, available, name = rec.group(1), rec.group(2), rec.group(3)
-            if not slug or _slug(name) != slug:
+            name_slug = _slug(name)
+            is_match = (target_id and target_id == item_id) or (slug and (slug == name_slug or slug in name_slug or name_slug in slug))
+            if not is_match and (slug or target_id):
                 continue
             price = re.search(r'"itemPrices":\{"%s":\{[^{}]*?"offerPrice":([\d.]+)' % item_id, html)
             strike = re.search(r'"itemPrices":\{"%s":\{[^{}]*?"priceStrike":([\d.]+)' % item_id, html)

@@ -74,7 +74,9 @@ def shop(monkeypatch):
     async def guard(url):
         return f"127.0.0.1:{port}" in url
 
+    from app.services import image_resolver
     monkeypatch.setattr(cascade_module, "is_safe_url_host_async", guard)
+    monkeypatch.setattr(image_resolver, "is_safe_url_host_async", guard)
     monkeypatch.setattr(cascade_module.settings, "ENABLE_BROWSER_TOOLS", False)   # the registry tier has its own tests; here it would only add minutes
     yield lambda path: f"http://127.0.0.1:{port}{path}"
     server.shutdown()

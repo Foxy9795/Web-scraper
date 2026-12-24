@@ -53,6 +53,7 @@ def main() -> int:
     ap.add_argument("--sheet", default="../docs/coverage/stock_review_sheet.csv")
     ap.add_argument("--labels", nargs="*", default=["../docs/coverage/stockreview_output_1.json", "../docs/coverage/stockreview_output_2.json"])
     ap.add_argument("--jsonl", default="coverage_2000.jsonl")
+    ap.add_argument("--html-dir", help="directory containing saved pages grouped by retailer")
     ap.add_argument("--baseline", default="../docs/coverage/stock_regression_baseline.json")
     ap.add_argument("--domains", default="../docs/coverage/stock_regression_domains.json")
     ap.add_argument("--out", default="")
@@ -82,7 +83,9 @@ def main() -> int:
         sheet_urls = {r["url"] for r in sheet}
         domain_of = {u: d for u, d in domain_of.items() if u in sheet_urls}      # only the pages of the frozen review sheet
         domains_path.write_text(json.dumps(domain_of, indent=0), encoding="utf-8")
-    folder = Path(a.jsonl + ".html")
+    folder = Path(a.html_dir or a.jsonl + ".html")
+    if not folder.is_dir():
+        ap.error(f"saved HTML directory does not exist: {folder}; supply --html-dir")
     now, table = {}, Counter()
     disagreements = []
     for r in sheet:
@@ -103,14 +106,24 @@ def main() -> int:
     ours_out = sum(v for (s, _), v in table.items() if s == "out_of_stock")
     wrong_in = table[("in_stock", "out_of_stock")]
     wrong_out = table[("out_of_stock", "in_stock")]
+    labeled = ("in_stock", "out_of_stock")
+    labeled_captures = sum(count for (_, reader), count in table.items() if reader in labeled)
+    answered_labeled = sum(count for (state, reader), count in table.items() if state in labeled and reader in labeled)
+    correct = sum(table[(state, state)] for state in labeled)
     report = {
-        "pages": len(now), "ours_in_stock": ours_in, "ours_out_of_stock": ours_out, "ours_unknown": sum(v for (s, _), v in table.items() if s in ("unknown", "no_price")),
+        "labeled_captures": labeled_captures,
+        "stock_answer_coverage_pct": round(100 * answered_labeled / labeled_captures, 1) if labeled_captures else None,
+        "stock_agreement_pct": round(100 * correct / answered_labeled, 1) if answered_labeled else None,
+        "pages": len(now), "review_pages": len(sheet), "missing_captures": len(sheet) - len(now),
+        "pages_without_price": sum(v for (s, _), v in table.items() if s == "no_price"), "ours_in_stock": ours_in, "ours_out_of_stock": ours_out, "ours_unknown": sum(v for (s, _), v in table.items() if s in ("unknown", "no_price")),
         "wrong_in_stock": wrong_in, "wrong_in_stock_pct": round(100 * wrong_in / max(1, ours_in), 1), "wrong_out_of_stock": wrong_out, "wrong_out_of_stock_pct": round(100 * wrong_out / max(1, ours_out), 1),
         "wrong_out_of_stock_where_the_store_states_in_stock_or_nothing": sum(1 for d in disagreements if d["ours"] == "out_of_stock" and d["store_structured_data_says"] != "out_of_stock"),
         "wrong_out_of_stock_disputed_by_the_stores_own_structured_data": sum(1 for d in disagreements if d["ours"] == "out_of_stock" and d["store_structured_data_says"] == "out_of_stock"),
         "note": "the reader is an LLM on a text digest: where the store's own schema.org data says OutOfStock for every offer and the reader saw an Add-to-cart label, the label is DISPUTED, not proven wrong; a human has to look",
         "disagreements": disagreements, "confusion_ours_vs_reader": {f"{s} | reader {r}": v for (s, r), v in sorted(table.items())}, "reader": "LLM on text digests of saved pages (frozen labels), not a human",
     }
+    if not now:
+        ap.error(f"none of the {len(sheet)} review pages matched a saved capture in {folder}")
     base_path = Path(a.baseline)
     if base_path.exists():
         base = json.loads(base_path.read_text(encoding="utf-8")).get("answers", {})

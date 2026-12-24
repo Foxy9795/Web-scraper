@@ -19,8 +19,14 @@ from urllib.parse import parse_qs, urlparse
 from curl_cffi.requests import AsyncSession
 
 from app.scraper.base_parser import ScrapedData
+from app.scraper.shopify_variant import select_shopify_variant
 from app.scraper.fetch_policy import get_with_retry
 from app.scraper.browser_identity import CHROME_TARGET
+from app.services import image_resolver
+from app.services.image_resolver import (
+    is_valid_product_image_url,
+    normalize_product_image_url,
+)
 
 logger = logging.getLogger("pricehound.platform_api")
 
@@ -60,24 +66,37 @@ def parse_shopify_product_js(product: Dict[str, Any], currency: Optional[str], u
         return None
 
     wanted = (parse_qs(urlparse(url).query).get("variant") or [None])[0]
-    chosen = next((v for v in variants if wanted and str(v.get("id")) == str(wanted)), None)
-    how = f"variant {wanted}"
+    chosen = select_shopify_variant(variants, url)
     if chosen is None:
-        chosen = next((v for v in variants if v.get("available")), variants[0])  # what a theme shows by default
-        how = "default variant" if len({v.get("price") for v in variants}) > 1 else "all variants share one price"
+        return None
+    if wanted:
+        how = f"variant {wanted}"
+    else:
+        how = "default variant" if len({v.get("price") for v in variants if isinstance(v.get("price"), int)}) > 1 else "all variants share one price"
     price = _minor_units(chosen.get("price"))
     if price is None:
         return None
     compare = _minor_units(chosen.get("compare_at_price"))
     available = chosen.get("available")
     featured = product.get("featured_image")
+    raw_images = [featured] if featured else []
+    for img in product.get("images") or []:
+        src = img.get("src") if isinstance(img, dict) else img
+        if src:
+            raw_images.append(src)
+    image_candidates = []
+    for raw_img in raw_images:
+        norm_img = normalize_product_image_url(raw_img, url)
+        if norm_img and is_valid_product_image_url(norm_img) and norm_img not in image_candidates:
+            image_candidates.append(norm_img)
     host = urlparse(url).netloc.lower().removeprefix("www.")
     data = ScrapedData(
         title=title,
         price=price,
         original_price=compare if compare and compare > price else None,
         currency=currency,
-        image_url=("https:" + featured) if isinstance(featured, str) and featured.startswith("//") else (featured if isinstance(featured, str) else None),
+        image_url=image_candidates[0] if image_candidates else None,
+        image_candidates=image_candidates,
         brand=(str(product.get("vendor")).strip() or None) if product.get("vendor") else None,
         sku=str(chosen.get("sku")) if chosen.get("sku") else None,
         store_domain=host,
@@ -136,7 +155,12 @@ def parse_woocommerce_product(item: Dict[str, Any], url: str) -> Optional[Scrape
     title = re.sub(r"<[^>]+>", "", str(item.get("name") or "")).strip()
     if not title:
         return None
-    images = [i.get("src") for i in (item.get("images") or []) if isinstance(i, dict) and i.get("src")]
+    images = []
+    for i in item.get("images") or []:
+        if isinstance(i, dict) and i.get("src"):
+            norm_img = normalize_product_image_url(i.get("src"), url)
+            if norm_img and is_valid_product_image_url(norm_img) and norm_img not in images:
+                images.append(norm_img)
     host = urlparse(url).netloc.lower().removeprefix("www.")
     data = ScrapedData(
         title=title,
@@ -173,6 +197,8 @@ def page_says_out_of_stock_in_markup(html: str) -> bool:
 class PlatformApis:
     @classmethod
     async def try_resolve(cls, url: str) -> Optional[ScrapedData]:
+        if not await image_resolver.is_safe_url_host_async(url):
+            return None
         handle = shopify_handle(url)
         if not handle:
             return await cls._try_woocommerce(url) or await cls._try_magento(url)
@@ -254,7 +280,7 @@ class PlatformApis:
 
 
 # ── Magento 2 GraphQL (public storefront API) ─────────────────────────────────────────────────────
-_MAGENTO_QUERY = ("{products(filter:{url_key:{eq:\"%s\"}}){items{name sku url_key stock_status "
+_MAGENTO_QUERY = ("{products(filter:{url_key:{eq:\"%s\"}}){items{name sku url_key stock_status image{url} "
                   "price_range{minimum_price{final_price{value currency} regular_price{value currency}}}}}}")
 _magento_absent: Dict[str, float] = {}
 
@@ -286,8 +312,13 @@ def parse_magento_products(payload: Dict[str, Any], url_key: str, url: str) -> O
         reg = float(regular.get("value"))
     except (TypeError, ValueError):
         reg = None
+    raw_image = (item.get("image") or {}).get("url") if isinstance(item.get("image"), dict) else None
+    image_url = normalize_product_image_url(raw_image, url)
+    if image_url and not is_valid_product_image_url(image_url):
+        image_url = None
     data = ScrapedData(
         title=title, price=price, original_price=reg if reg and reg > price else None, currency=currency,
+        image_url=image_url, image_candidates=[image_url] if image_url else [],
         sku=str(item.get("sku")) if item.get("sku") else None, store_domain=urlparse(url).netloc.lower().removeprefix("www."), url=url,
         resolution_layer="L2B_MAGENTO_GRAPHQL", winning_selector=f"magento:graphql url_key={url_key}", price_source=OFFICIAL_API, identity_verified=True,
     )

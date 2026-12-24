@@ -111,7 +111,7 @@ export default function HomeClient() {
   useLayoutEffect(() => {
     const first = gridRef.current?.firstElementChild as HTMLElement | null | undefined;
     if (first && first.offsetHeight > 200 && Math.abs(first.offsetHeight - cardH) > 4) setCardH(first.offsetHeight);
-  });
+  }, [cardH]);
 
   // fill in the rest while the browser is idle, four cards at a time
   useEffect(() => {

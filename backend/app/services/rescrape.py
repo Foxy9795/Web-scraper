@@ -120,7 +120,8 @@ async def rescrape_product(db: AsyncSession, product_id: int, on_event: Optional
 
             failed_count += 1
 
-            listing.scrape_error = "Only an unverified source answered (a search card or a third-party reader); the stored page-read price is kept"
+            if listing.scrape_layer_used != "BROWSER_EXTENSION":
+                listing.scrape_error = "Only an unverified source answered (a search card or a third-party reader); the stored page-read price is kept"
 
             results_detail.append({"store": listing.store.name if listing.store else "Store", "status": "failed", "reason": listing.scrape_error})
 

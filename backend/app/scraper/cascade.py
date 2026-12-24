@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from app.core.config import settings
 from app.scraper.base_parser import BaseStoreParser, ScrapedData, parse_numeric_price
 from app.scraper.stores import get_parser_for_url
-from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page, visible_evidence_overrides_schema_out_of_stock, has_active_purchase_control
+from app.scraper.stock_signals import page_says_unavailable, page_says_not_yet_available, data_says_unavailable, infer_stock_from_page, visible_evidence_overrides_schema_out_of_stock, has_active_purchase_control, product_stock_soup, stock_badge_says_unavailable, pending_stock_detail
 from app.scraper.provenance import build_price_witness
 from app.services.telemetry_stream import emit_scrape_event
 from app.scraper import embedded_by_id, list_price, page_type, platform_currency
@@ -701,6 +701,12 @@ class ScraperCascade:
     ) -> Tuple[Optional[ScrapedData], str]:
         """The extraction below, plus stock read from what the page shows when the markup stated none (a priced page with a working add-to-cart control is in stock; the
         shop's own out-of-stock wording with no such control is out of stock), in the shop's own language."""
+        if domain == "ikea.com":
+            from app.services.store_registry import ikea_reshop_offer_fragment
+            if ikea_reshop_offer_fragment(urlparse(url)):
+                from app.scraper.ikea_reshop import read_offer
+                offer = read_offer(html, url, layer_label)
+                return self._gate(offer, url, domain, PAGE_DOM), layer_label
         data, tag = self._extract_product_from_html_priced(html, url, domain, parser, layer_label)
         try:
             if data is not None and not data.in_stock_known and data.price:
@@ -727,6 +733,17 @@ class ScraperCascade:
                 logger.info("[Cascade] %s: schema.org says out of stock but the page has a working buy button; stock left unknown", url[:100])
         except Exception:
             logger.debug("[Cascade] stock override skipped", exc_info=True)
+        pending = pending_stock_detail(html) if data is not None else None
+        if data is not None and domain == "ouraring.com":
+            from app.scraper.stock_signals import oura_retail_partner_market
+            market = oura_retail_partner_market(html)
+            if market:
+                pending = "retail_partners_only"
+                data.location_used = market
+        if pending:
+            data.in_stock = True
+            data.in_stock_known = False
+            data.availability_detail = pending
         try:
             if data is not None and data.price:
                 from app.services.size_prices import read_size_prices
@@ -762,6 +779,13 @@ class ScraperCascade:
             logger.info(f"[Cascade PageType] {domain}: canonical is a parent landing page, not the requested product ({url[:120]})")
             return None, layer_label
         _report("reading", "Reading the price and title from the page")
+        from app.scraper.inactive_buybox import inactive_buybox
+        handled, status = inactive_buybox(html, domain)
+        if handled:
+            if status is not None:
+                status.resolution_layer = layer_label
+                status = self._gate(status, url, domain, PAGE_DOM)
+            return status, layer_label
         data, tag = self._extract_with_selector_memory(html, url, domain, parser, layer_label)
         if (data is None or not data.price) and html and not page_type.declares_non_product_page(html, url) and not page_type.looks_like_listing(html, url):
             # JavaScript storefronts: the product's own record in the page's embedded state / its own API responses, tied by the URL's id
@@ -884,14 +908,14 @@ class ScraperCascade:
             if not jsonld_quick.in_stock_known:
                 # Only when the markup states no availability: whole-page text is a weak signal (another variant's swatch, a related
                 # product or a footer can say "sold out"), so it must never override an explicit schema.org availability.
-                soup_pre = BeautifulSoup(html, "html.parser")
+                soup_pre = product_stock_soup(html)
                 if page_says_unavailable(soup_pre, ["out of stock", "sold out", "currently unavailable", "get in-stock alert", "options from $", "available from other sellers"]):
                     jsonld_quick.in_stock = False
-                if soup_pre.select_one("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock"):
+                if stock_badge_says_unavailable(soup_pre):
                     jsonld_quick.in_stock = False
             elif jsonld_quick.in_stock:
                 # The markup says InStock, but a visible "Available soon / Notify me" with no add-to-cart means the price is greyed (Lenovo): not purchasable.
-                soup_pre = BeautifulSoup(html, "html.parser")
+                soup_pre = product_stock_soup(html)
                 if page_says_not_yet_available(soup_pre):
                     jsonld_quick.in_stock = False
                     # "Email me when it's back in stock" next to a plain "Out of stock" (Currys) is out of stock, not "available soon"
@@ -964,7 +988,7 @@ class ScraperCascade:
             if page_cur and page_cur != (data.currency or "").upper():
                 # Only a DEFAULT guess (nothing or "USD") is replaced by what the page declares. Two real, different currency labels are a conflict: the amount is never converted
                 # (a "¥" page would be divided by a yen rate) and the price keeps its own source, so the page-evidence and wrong-price guards still apply to it.
-                if (data.currency or "").upper() in ("", "USD"):
+                if (data.currency or "").upper() in ("", "USD") and data.displayed_offer != (data.price, data.currency):
                     data.currency = page_cur
             data = self._gate(data, url, domain, PAGE_DOM)
             if data:
@@ -2850,10 +2874,11 @@ class ScraperCascade:
             for el in soup.select(sel):
                 if _Sanitizer.is_disqualified_node(el):
                     continue
-                num = parse_numeric_price(el.get_text(strip=True))
+                spaced = _Sanitizer.extract_element_price_text(el)
+                num = parse_numeric_price(spaced)
                 if num and num > 0:
                     price_val = num
-                    price_text = el.get_text(" ", strip=True)
+                    price_text = spaced
                     break
             if price_val:
                 break

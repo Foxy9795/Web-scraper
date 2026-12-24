@@ -485,3 +485,18 @@ def test_related_products_carousel_does_not_make_a_product_page_a_tile_grid():
     url = "https://www.amazon.com.br/Alma-Genius-Raquete/dp/B0GYFNLWG5/"
     assert not page_type.looks_like_listing(_carousel_page("a-carousel"), url)       # tiles are inside a carousel: related products
     assert page_type.looks_like_listing(_carousel_page("product-grid"), "https://www.amazon.com.br/b/?node=16194397011")     # the same tiles as the page's own grid, on a category address: a listing (a /dp/<ASIN> address names one product and is never one)
+
+
+@pytest.mark.parametrize(("flag", "value", "expected"), [
+    ("outOfStock", "false", True),
+    ("outOfStock", "true", False),
+    ("inStock", "false", False),
+    ("inStock", "true", True),
+])
+def test_embedded_stock_flags_keep_their_polarity(flag, value, expected):
+    from app.scraper.base_parser import BaseStoreParser, ScrapedData
+
+    data = ScrapedData()
+    BaseStoreParser()._parse_embedded_js(f'<script>{{"{flag}": {value}}}</script>', data)
+    assert data.in_stock_known
+    assert data.in_stock is expected

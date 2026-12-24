@@ -193,7 +193,7 @@ function Open-App([string]$Target = "") {
     if (-not $Target) { $Target = $WebUrl }
     $exe = Get-BrowserExe
     if (-not $exe) { Start-Process $Target; return }
-    if ((Get-OpenMode) -eq "app") { Start-Process $exe -ArgumentList "--app=$Target" } else { Start-Process $exe -ArgumentList $Target }
+    if ((Get-OpenMode) -eq "app") { Start-Process $exe -ArgumentList ("--app=`"$target`"") } else { Start-Process $exe -ArgumentList ("`"$target`"") }
 }
 
 function Show-Failure($text) {

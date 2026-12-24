@@ -269,19 +269,32 @@ class ResponseClassifier:
                         content_length=content_len
                     )
 
-            # D. Soft Blocks (HTTP 200/403 with access denied messages)
-            if not rich_product and (status_code in (403, 401) or (status_code == 200 and content_len < 15000)):
+            # D. Soft Blocks (HTTP 200/401/403/418/451 with access denied messages or status)
+            if not rich_product and (status_code in (401, 403, 418, 451) or (status_code == 200 and content_len < 15000)):
                 for p in SOFT_BLOCK_PATTERNS:
                     if p.search(html):
                         return ClassificationResult(
                             category=ResponseCategory.SOFT_BLOCK,
                             confidence=0.92,
                             reason="Soft block: Access Denied / Unusual Traffic message",
+                            challenge_type="SOFT_BLOCK",
                             suggested_next_layer="L2_TLS_IMPERSONATION",
                             canonical_url=canonical_url,
                             redirect_url=redirect_url,
                             content_length=content_len
                         )
+                if status_code in (401, 403, 418, 451):
+                    is_geo = status_code == 418 or "unavailable" in (html or "").lower()
+                    return ClassificationResult(
+                        category=ResponseCategory.GEO_BLOCK if is_geo else ResponseCategory.SOFT_BLOCK,
+                        confidence=0.90,
+                        reason=f"HTTP {status_code} client rejection / WAF block without product markup",
+                        challenge_type=f"HTTP_{status_code}_WAF_BLOCK",
+                        suggested_next_layer="GEO_PROXY_OR_VAULT" if is_geo else "L2_TLS_IMPERSONATION",
+                        canonical_url=canonical_url,
+                        redirect_url=redirect_url,
+                        content_length=content_len
+                    )
 
             # E. Cookie Required
             if any(p.search(html) for p in COOKIE_REQUIRED_PATTERNS) and content_len < 10000:

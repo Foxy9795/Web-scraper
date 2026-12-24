@@ -71,3 +71,16 @@ def test_sitemap_parsing_reads_index_children_urls_and_lastmod():
     assert got["children"] == ["https://s.example/sitemap-core-category.xml", "https://s.example/sitemap-product.xml"] and got["urls"] == []
     urls = "<urlset><url><loc>https://s.example/p/1</loc><lastmod>2026-10-20</lastmod></url><url><loc>https://s.example/p/2</loc></url></urlset>"
     assert sweep.parse_sitemap(urls)["urls"] == [("https://s.example/p/1", "2026-10-20"), ("https://s.example/p/2", "")]
+
+
+def test_top_feed_excludes_stale_unrefreshed_items(monkeypatch):
+    now = datetime.now(timezone.utc)
+    fresh_url = "https://fresh.example/products/1"
+    stale_url = "https://stale.example/products/2"
+    items = {
+        fresh_url: {**_item(fresh_url, 100.0, days=2, store="fresh.example"), "first_seen": now.isoformat(), "last_seen": now.isoformat(), "history": []},
+        stale_url: {**_item(stale_url, 11999.0, days=30, store="stale.example"), "first_seen": (now - timedelta(days=30)).isoformat(), "last_seen": (now - timedelta(days=30)).isoformat(), "history": []},
+    }
+    monkeypatch.setattr(sweep, "_cache", {"items": items, "stores": {}})
+    feed = sweep.top_feed(set(), limit=6)
+    assert [f["url"] for f in feed] == [fresh_url]

@@ -38,7 +38,26 @@ _HIDDEN_STYLE_RE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden", re.
 
 _SKIP_TAGS = frozenset({"script", "style", "template", "noscript", "head", "title"})
 
-_MAX_ANCESTORS = 8
+_AVAILABLE = frozenset({"instock", "limitedavailability", "onlineonly"})
+_UNAVAILABLE = frozenset({
+    "outofstock", "soldout", "discontinued", "backorder", "preorder", "presale",
+    "comingsoon", "instoreonly", "reserved", "unavailable", "notinstock", "temporarilyunavailable",
+})
+
+
+def structured_stock(value: object) -> bool | None:
+    """Interpret stated online availability, leaving missing or unrecognized values unknown."""
+    if isinstance(value, dict):
+        value = value.get("@id") or value.get("@value")
+    if not isinstance(value, str):
+        return None
+    status = re.split(r"[/#:]", value.strip().casefold())[-1]
+    status = re.sub(r"[\s_-]+", "", status)
+    if status in _AVAILABLE:
+        return True
+    if status in _UNAVAILABLE:
+        return False
+    return None
 
 
 
@@ -74,11 +93,9 @@ def _is_hidden(el: Tag) -> bool:
 
 def _hidden_in_ancestry(node) -> bool:
 
-    depth = 0
-
     parent = node.parent
 
-    while parent is not None and depth < _MAX_ANCESTORS:
+    while parent is not None:
 
         if getattr(parent, "name", None) in _SKIP_TAGS or (isinstance(parent, Tag) and _is_hidden(parent)):
 
@@ -86,7 +103,6 @@ def _hidden_in_ancestry(node) -> bool:
 
         parent = parent.parent
 
-        depth += 1
 
     return False
 
@@ -98,7 +114,7 @@ def has_active_purchase_control(soup: BeautifulSoup) -> bool:
 
     """True when a visible, enabled add-to-cart / buy-now button exists."""
 
-    for el in soup.find_all(["button", "input", "a"]):
+    for el in soup.select('button, input, a, [role="button"]'):
 
         label = " ".join(filter(None, [el.get_text(" ", strip=True), str(el.get("value", "")), str(el.get("aria-label", ""))]))
 
@@ -114,6 +130,11 @@ def has_active_purchase_control(soup: BeautifulSoup) -> bool:
             continue
 
         if _is_hidden(el) or _hidden_in_ancestry(el):
+            continue
+
+        if any(node.has_attr("inert") or str(node.get("aria-disabled", "")).lower() == "true"
+               or (node.name == "fieldset" and node.has_attr("disabled"))
+               for node in (el, *el.parents) if isinstance(node, Tag)):
 
             continue
 
@@ -248,13 +269,82 @@ def data_says_unavailable(html: str) -> bool:
     return bool(_STATUS_FIELD_RE.search(html)) and bool(_INVENTORY_META_ZERO_RE.search(html))
 
 
+def stock_badge_says_unavailable(soup: BeautifulSoup) -> bool:
+    badges = soup.select("[data-automation-id='out-of-stock'], [data-testid='out-of-stock'], .out-of-stock")
+    return (any(el.get_text(strip=True) and not _is_hidden(el) and not _hidden_in_ancestry(el) for el in badges)
+            and not has_active_purchase_control(soup))
+
+
+def product_stock_soup(html: str) -> BeautifulSoup:
+    from app.scraper.price_sanitizer import strip_related_containers
+
+    return strip_related_containers(BeautifulSoup(html, "html.parser"))
+
+
+def location_stock_pending(html: str) -> bool:
+    if "js-how-to-get-it" not in html:
+        return False
+    soup = BeautifulSoup(html, "lxml")
+    return any(not _is_hidden(section) and not _hidden_in_ancestry(section)
+               and visible_text_contains(section, ("checking availability", "check delivery and in-stock availability"))
+               for section in soup.select(".js-how-to-get-it"))
+
+
+def pending_stock_detail(html: str) -> str | None:
+    if location_stock_pending(html):
+        return "location_stock_pending"
+    if "disableCartBtn" in html and "add-pincode-header-prompt" in html:
+        soup = BeautifulSoup(html, "lxml")
+        prompt = soup.select_one(".add-pincode-header-prompt")
+        panel = soup.select_one(".cp-product-details .pd-action")
+        if (prompt and panel and visible_text_contains(prompt, ("update pincode",))
+                and panel.select_one("button.pdp-add-to-cart.disableCartBtn") and panel.select_one("button.disableBuyNow")
+                and not visible_text_contains(panel, ("out of stock", "sold out", "notify me", "currently unavailable"))):
+            return "location_stock_pending"
+    if "continueButton" in html and "product-selection-" in html:
+        soup = BeautifulSoup(html, "lxml")
+        if soup.select_one('button[data-autom="continueButton"][disabled]'):
+            choices = soup.select('input[type="radio"][name][data-trigger-id^="product-selection-"]')
+            groups = {el["name"] for el in choices}
+            selected = {el["name"] for el in choices if el.has_attr("checked") or el.get("aria-checked") == "true"}
+            if groups - selected:
+                return "configuration_required"
+    if "pdp-product-actions-" in html:
+        soup = BeautifulSoup(html, "lxml")
+        panels = soup.select('section[aria-label="Product purchase actions"]')
+        if any(panel.select_one('[role="status"][data-test-id="loader"]') for panel in panels):
+            if not any(has_active_purchase_control(panel) for panel in panels):
+                return "purchase_controls_loading"
+    return None
+
+
+def oura_retail_partner_market(html: str) -> str | None:
+    """Market named in Oura's disabled direct-purchase panel, independent of partner inventory."""
+    if "blocked-add-to-cart-message" not in html:
+        return None
+    soup = BeautifulSoup(html, "lxml")
+    for panel in soup.select('[data-cy$="product-options-panel"]'):
+        message = panel.select_one('[data-cy="blocked-add-to-cart-message"]')
+        button = panel.select_one('button[data-cy="add-to-cart-button"]')
+        if not message or not message.select_one("a[href]") or not button:
+            continue
+        if not button.has_attr("disabled") and button.get("aria-disabled") != "true":
+            continue
+        if not visible_text_contains(message, ["available in "]) or has_active_purchase_control(panel):
+            continue
+        match = re.match(r"Available in ([^\n:]{2,60}?) at\s+", message.get_text(" ", strip=True), re.I)
+        if match:
+            return match.group(1)
+    return None
+
+
 def infer_stock_from_page(html: str):
     """True / False / None from what a shopper sees on the page, in any of the shop languages above: a visible, enabled add-to-cart control and no out-of-stock wording
     = can be bought (True); out-of-stock wording and no cart control = cannot (False); anything else = not stated (None). Used only when the markup gave no stock fact."""
     if not html or len(html) < 500:
         return None
     try:
-        soup = BeautifulSoup(html, "html.parser")
+        soup = product_stock_soup(html)
     except Exception:
         return None
     cart = has_active_purchase_control(soup)
@@ -280,7 +370,7 @@ def visible_evidence_overrides_schema_out_of_stock(html: str) -> bool:
     if not html or len(html) < 500:
         return False
     try:
-        soup = BeautifulSoup(html, "html.parser")
+        soup = product_stock_soup(html)
     except Exception:
         return False
     return (has_active_purchase_control(soup) and visible_text_contains(soup, IN_STOCK_PHRASES)

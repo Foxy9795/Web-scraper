@@ -1,3 +1,4 @@
+import math
 import re
 import logging
 from typing import Optional
@@ -24,6 +25,13 @@ VAT_RATES = {
     "ch": 0.081,  # Switzerland
     "cz": 0.21,   # Czechia
 }
+
+def _snap_retail_cents(calc: float) -> float:
+    """Snap VAT-computed totals within 2 cents of .00 or .99 to the closer retail price point."""
+    candidates = (float(round(calc)), round(math.floor(calc) + 0.99, 2))
+    nearest = min(candidates, key=lambda c: abs(calc - c))
+    return nearest if abs(calc - nearest) <= 0.02 else calc
+
 
 def resolve_gross_price(net_price: float, html: str, domain: str, currency: str) -> float:
     """
@@ -68,9 +76,7 @@ def resolve_gross_price(net_price: float, html: str, domain: str, currency: str)
         if vat_m:
             try:
                 rate = float(vat_m.group(1)) / 100.0
-                calc = round(net_price * (1.0 + rate), 2)
-                if abs(calc - round(calc)) <= 0.02:
-                    calc = float(round(calc))
+                calc = _snap_retail_cents(round(net_price * (1.0 + rate), 2))
                 logger.info(f"[VAT Resolver] Applied page vatPercentage {vat_m.group(1)}%: {net_price} -> {calc}")
                 return calc
             except Exception:
@@ -88,9 +94,7 @@ def resolve_gross_price(net_price: float, html: str, domain: str, currency: str)
         rate = 0.19  # Standard default European VAT
 
     if rate is not None:
-        calc = round(net_price * (1.0 + rate), 2)
-        if abs(calc - round(calc)) <= 0.02:
-            calc = float(round(calc))
+        calc = _snap_retail_cents(round(net_price * (1.0 + rate), 2))
         logger.info(f"[VAT Resolver] Applied country statutory VAT {rate*100}% for {dom}: {net_price} -> {calc}")
         return calc
 

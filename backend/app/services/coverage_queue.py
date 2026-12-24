@@ -124,7 +124,8 @@ def clean_queue_url(url: str) -> Optional[str]:
         return None
     keep = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True)
             if k.lower() not in _TRACKING_KEYS and not k.lower().startswith("utm_") and not (k.lower() == "p" and v.lower().startswith("webgains"))]
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(keep), ""))
+    from app.services.store_registry import ikea_reshop_offer_fragment
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(keep), ikea_reshop_offer_fragment(parts)))
 
 
 def load_pins(extra: Optional[Iterable[Path]] = None, cov: Path = COV) -> dict:

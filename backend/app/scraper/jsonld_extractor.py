@@ -11,7 +11,8 @@ from app.services.image_resolver import normalize_product_image_url
 from app.scraper import offer_details
 from app.services.product_identity import normalize_mpn
 from app.scraper.price_sanitizer import UniversalPriceSanitizer
-from app.services.currency import infer_currency_from_domain_or_text
+from app.scraper.stock_signals import structured_stock
+from app.services.currency import explicit_currency, infer_currency_from_domain_or_text
 
 logger = logging.getLogger("pricehound.jsonld")
 
@@ -36,22 +37,22 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     if not html:
         return None
 
-    script_texts = _jsonld_script_texts(html)
+    documents = [_loads_jsonld(raw) for raw in _jsonld_script_texts(html)]
+    references = _structured_references(documents)
 
     candidates: List[ScrapedData] = []
     domain = extract_domain(url)
 
     url_tokens = _url_identity_tokens(url)
 
-    for raw_text in script_texts:
-        data = _loads_jsonld(raw_text)
+    for data in documents:
         if data is None:
             continue
 
         product_nodes = _collect_all_product_nodes(data)
         listing_ids = {id(n) for n in _collect_listing_nodes(data)}
         for node in product_nodes:
-            parsed = _parse_product_node(node, url, domain, html)
+            parsed = _parse_product_node(node, url, domain, html, references=references)
             if parsed and ((parsed.price and parsed.price > 0) or (not parsed.in_stock)):
                 parsed._from_listing = id(node) in listing_ids  # type: ignore[attr-defined]
                 candidates.append(parsed)
@@ -67,8 +68,8 @@ def extract_schema_jsonld(html: str, url: str) -> Optional[ScrapedData]:
     # Prefer the variant whose SKU/GTIN/URL matches the PDP, then quality.
     candidates.sort(key=lambda c: (
         0 if getattr(c, "_from_listing", False) else 1,  # a product inside an ItemList/carousel is not the page's product
-        1 if _identity_matches(c, url_tokens) else 0,
-        1 if (c.in_stock and c.price and c.price > 0) else 0,
+        1 if _identity_matches(c, url_tokens, url) else 0,
+        1 if (c.in_stock_known and c.in_stock and c.price and c.price > 0) else 0,
         1 if (c.price and c.price > 0) else 0,
         1 if c.image_url else 0,
         1 if c.original_price and c.original_price > (c.price or 0) else 0,
@@ -157,14 +158,20 @@ def _url_identity_tokens(url: str) -> List[str]:
     return tokens
 
 
-def _identity_matches(data: ScrapedData, tokens: List[str]) -> bool:
+def _identity_matches(data: ScrapedData, tokens: List[str], page_url: str = "") -> bool:
     """
-    True when the candidate's own SKU / GTIN is referenced by the page URL (ASIN, ?sku=, slug, ...).
-    Only identity fields are compared: every candidate carries the *page* URL, so matching on that would
-    make all variants "match" and defeat the purpose.
+    True when the candidate's own SKU / GTIN / node URL is referenced by the page URL (ASIN, ?sku=, ?variant=, slug, ...).
+    Only node-specific identity fields are compared: every candidate carries the *page* URL on `data.url`.
     """
     hay = " ".join(filter(None, [data.sku, data.gtin])).lower()
-    return any(token and token in hay for token in tokens)
+    if any(token and token in hay for token in tokens):
+        return True
+    node_url = getattr(data, "_node_url", None)
+    if node_url and page_url:
+        np, pp = urlparse(node_url), urlparse(page_url)
+        if np.path.rstrip("/").lower() == pp.path.rstrip("/").lower() and np.query and np.query == pp.query:
+            return True
+    return False
 
 
 _RELATED_KEYS = {"isSimilarTo", "isRelatedTo", "isAccessoryOrSparePartFor", "isConsumableFor", "relatedLink", "isVariantOf_"}
@@ -192,7 +199,8 @@ def _collect_all_product_nodes(data: Any) -> List[Dict[str, Any]]:
 
     if isinstance(data, dict):
         obj_type = data.get("@type", "")
-        types_list = [obj_type.lower()] if isinstance(obj_type, str) else [t.lower() for t in obj_type if isinstance(t, str)]
+        types = obj_type if isinstance(obj_type, list) else [obj_type]
+        types_list = [t.rsplit("/", 1)[-1].rsplit(":", 1)[-1].lower() for t in types if isinstance(t, str)]
 
         if any(t in PRODUCT_TYPES for t in types_list):
             found.append(data)
@@ -248,7 +256,67 @@ def _cheapest_offer(offers: List[Dict[str, Any]]) -> Dict[str, Any]:
     return offers[0]
 
 
-def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str = "") -> Optional[ScrapedData]:
+def _structured_references(documents: list) -> dict:
+    """Index definitions embedded in this page. Conflicting definitions are ambiguous."""
+    definitions = {}
+    pending = list(documents)
+    while pending:
+        item = pending.pop()
+        if isinstance(item, list):
+            pending.extend(item)
+        elif isinstance(item, dict):
+            identifier = item.get("@id")
+            if isinstance(identifier, str) and len(item) > 1:
+                if identifier in definitions and definitions[identifier] != item:
+                    definitions[identifier] = None
+                else:
+                    definitions[identifier] = item
+            pending.extend(item.values())
+    return definitions
+
+
+def _resolve_reference(value, references):
+    if isinstance(value, dict) and isinstance(value.get("@id"), str):
+        target = references.get(value["@id"])
+        if target:
+            return {**target, **value}
+    return value
+
+
+def _offer_price(value, declared, fallback, domain):
+    stated = explicit_currency(value) if isinstance(value, str) else None
+    if isinstance(declared, str):
+        declared = declared.strip().upper()
+    else:
+        declared = None
+    if stated and declared and stated != declared:
+        return None, declared
+    currency = stated or declared or fallback
+    amount = UniversalPriceSanitizer.parse_numeric_price(value, currency=currency, domain=domain, source_type="jsonld")
+    return amount, currency
+
+
+def _selected_price_offers(html: str, offers: list[dict]) -> list[dict]:
+    """Use a checked SKU's monetary label to identify its matching offer."""
+    if 'sku-selector' not in html or len(offers) < 2:
+        return offers
+    soup = BeautifulSoup(html, "lxml")
+    selected = soup.select('input[type="radio"][name="sku-selector"][checked]:not([disabled])')
+    if len(selected) != 1 or not selected[0].get("id"):
+        return offers
+    label = soup.find("label", attrs={"for": selected[0]["id"]})
+    if label is None:
+        return offers
+    text = label.get_text(" ", strip=True)
+    code = explicit_currency(text)
+    if not code:
+        return offers
+    amount = UniversalPriceSanitizer.parse_numeric_price(text, currency=code)
+    matching = [offer for offer in offers if offer["currency"] == code and offer["price"] == amount]
+    return matching or offers
+
+
+def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str = "", *, references: Optional[dict] = None) -> Optional[ScrapedData]:
     """Extracts and sanitizes ScrapedData from a schema.org Product node."""
     title = _as_plain_text(node.get("name") or node.get("headline"))
     if not title:
@@ -267,14 +335,17 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
     )
     brand = None
 
-    # Brand
+    # Brand (fall back to parent isVariantOf when child variant omits it)
     brand_node = node.get("brand")
+    if not brand_node and isinstance(node.get("isVariantOf"), dict):
+        brand_node = node["isVariantOf"].get("brand")
     if isinstance(brand_node, dict):
         brand = brand_node.get("name")
     elif isinstance(brand_node, str):
         brand = brand_node
 
-    offers = node.get("offers")
+    references = references or {}
+    offers = _resolve_reference(node.get("offers"), references)
     price: Optional[float] = None
     original_price: Optional[float] = None
 
@@ -284,13 +355,14 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
         if "offers" in offers and isinstance(offers["offers"], list):
             parent_currency = offers.get("priceCurrency") or offers.get("currency")
             for child in offers["offers"]:
+                child = _resolve_reference(child, references)
                 if isinstance(child, dict) and parent_currency and not (child.get("priceCurrency") or child.get("currency")):
                     child = {**child, "priceCurrency": parent_currency}   # a sub-offer without its own currency is priced in the parent's (an INR page was labelled USD)
                 offer_list.append(child)
         else:
             offer_list.append(offers)
     elif isinstance(offers, list):
-        offer_list.extend([o for o in offers if isinstance(o, dict)])
+        offer_list.extend(_resolve_reference(o, references) for o in offers if isinstance(o, dict))
 
     from app.services.currency import convert_currency
 
@@ -305,51 +377,52 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
     if any(_is_new(o) for o in offer_list):
         offer_list = [o for o in offer_list if _is_new(o)]
 
-    currency_explicit = any(isinstance(o, dict) and (o.get("priceCurrency") or o.get("currency")) for o in offer_list)
-
     for off in offer_list:
         if not isinstance(off, dict):
             continue
-        off_curr = str(off.get("priceCurrency") or off.get("currency") or currency).upper()
-        avail = str(off.get("availability", "")).lower()
-        off_in_stock = not any(k in avail for k in ["outofstock", "soldout", "discontinued", "backorder", "preorder", "presale", "comingsoon"])
-        off_stock_known = bool(avail.strip())  # no availability key => the markup says nothing about stock
-
+        declared = off.get("priceCurrency") or off.get("currency")
+        stock = structured_stock(off.get("availability"))
         raw_p = off.get("price") or off.get("lowPrice")
-        p_parsed = UniversalPriceSanitizer.parse_numeric_price(raw_p, currency=off_curr, domain=domain, source_type="jsonld")
+        p_parsed, off_curr = _offer_price(raw_p, declared, currency, domain)
+        currency_explicit = bool(declared or (isinstance(raw_p, str) and explicit_currency(raw_p)))
 
-        # NOTE: AggregateOffer.highPrice is the most expensive *seller/variant*, not a list price / MRP, so it is
-        # deliberately NOT used as original_price (that fabricated discounts). Only an explicit list-price spec is.
+        # AggregateOffer.highPrice belongs to another offer, not to a list-price comparison.
         op_parsed = None
-
-        # Inspect priceSpecification
         pspec = off.get("priceSpecification")
-        if not p_parsed and pspec:
-            # Some offers state the selling price only inside priceSpecification (Sam's Club: UnitPriceSpecification without a priceType);
-            # list / MRP / strikethrough entries are never the selling price.
-            for ps in (pspec if isinstance(pspec, list) else [pspec]):
-                if isinstance(ps, dict) and not any(k in str(ps.get("priceType", "")).lower() for k in ["list", "mrp", "original", "regular", "strike", "msrp", "srp", "minimum", "maximum"]):
-                    ps_cur = str(ps.get("priceCurrency") or off_curr).upper()
-                    candidate = UniversalPriceSanitizer.parse_numeric_price(ps.get("price"), currency=ps_cur, domain=domain, source_type="jsonld")
-                    if candidate and candidate > 0:
-                        p_parsed, off_curr = candidate, ps_cur
-                        break
-        if isinstance(pspec, list):
-            for ps in pspec:
-                if isinstance(ps, dict):
-                    pt = str(ps.get("priceType", "")).lower()
-                    if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
-                        op = UniversalPriceSanitizer.parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=off_curr, domain=domain, source_type="jsonld")
-                        if op and op > (p_parsed or 0):
-                            op_parsed = op
-        elif isinstance(pspec, dict):
-            pt = str(pspec.get("priceType", "")).lower()
-            if any(k in pt for k in ["list", "mrp", "original", "regular", "strike"]):
-                op = UniversalPriceSanitizer.parse_numeric_price(pspec.get("price") or pspec.get("maxPrice"), currency=off_curr, domain=domain, source_type="jsonld")
-                if op and op > (p_parsed or 0):
-                    op_parsed = op
+        specs = pspec if isinstance(pspec, list) else [pspec]
+        specs = [_resolve_reference(spec, references) for spec in specs]
+        sale_prices = set()
+        list_specs = []
+        for spec in specs:
+            if not isinstance(spec, dict):
+                continue
+            price_type = str(spec.get("priceType", "")).lower()
+            if any(word in price_type for word in ("list", "mrp", "original", "regular", "strike", "msrp", "srp")):
+                list_specs.append(spec)
+                continue
+            if (any(word in price_type for word in ("minimum", "maximum", "shipping", "installment", "subscription"))
+                    or any(spec.get(key) is not None for key in ("billingDuration", "billingIncrement", "billingStart",
+                                                                "referenceQuantity", "validForMemberTier"))
+                    or "deliverycharge" in str(spec.get("@type", "")).lower()
+                    or "paymentcharge" in str(spec.get("@type", "")).lower()):
+                continue
+            amount, code = _offer_price(spec.get("price"), spec.get("priceCurrency") or declared, currency, domain)
+            if amount:
+                stamped = bool(spec.get("priceCurrency") or declared or (isinstance(spec.get("price"), str) and explicit_currency(spec["price"])))
+                sale_prices.add((amount, code, stamped))
+        if not p_parsed and not raw_p and len({(amount, code) for amount, code, _ in sale_prices}) == 1:
+            p_parsed, off_curr, _ = next(iter(sale_prices))
+            currency_explicit = any(stamped for _, _, stamped in sale_prices)
+        if p_parsed:
+            list_prices = set()
+            for spec in list_specs:
+                amount, code = _offer_price(spec.get("price") or spec.get("maxPrice"), spec.get("priceCurrency"), off_curr, domain)
+                if amount and code == off_curr and amount > p_parsed:
+                    list_prices.add(amount)
+            if len(list_prices) == 1:
+                op_parsed = next(iter(list_prices))
 
-# VAT Resolution: Check if price excludes VAT (valueAddedTaxIncluded=false)
+        # VAT Resolution: Check if price excludes VAT (valueAddedTaxIncluded=false)
         vat_inc = off.get("valueAddedTaxIncluded")
         if vat_inc is None and isinstance(pspec, dict):
             vat_inc = pspec.get("valueAddedTaxIncluded")
@@ -376,17 +449,21 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
                 "price": p_parsed,
                 "original_price": op_parsed,
                 "currency": off_curr,
-                "in_stock": off_in_stock,
-                "stock_known": off_stock_known,
+                "currency_explicit": currency_explicit,
+                "in_stock": stock is not False,
+                "stock_known": stock is not None,
                 "norm_usd": norm_usd
             })
 
     if not parsed_offers:
         return None
 
-    # Filter in-stock offers first
-    in_stock_offers = [o for o in parsed_offers if o["in_stock"]]
-    winning_offer = _cheapest_offer(in_stock_offers or parsed_offers)
+    parsed_offers = _selected_price_offers(html, parsed_offers)
+
+    # Filter in-stock sellers after resolving the selected SKU.
+    in_stock_offers = [o for o in parsed_offers if o["stock_known"] and o["in_stock"]]
+    unknown_offers = [o for o in parsed_offers if not o["stock_known"]]
+    winning_offer = _cheapest_offer(in_stock_offers or unknown_offers or parsed_offers)
 
     price = winning_offer["price"]
     original_price = winning_offer["original_price"]
@@ -404,8 +481,10 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
         # Validate price / MSRP invariant
         price, original_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, original_price)
 
-    # Image extraction
+    # Image extraction (fall back to parent isVariantOf when child variant omits it)
     img_data = node.get("image")
+    if not img_data and isinstance(node.get("isVariantOf"), dict):
+        img_data = node["isVariantOf"].get("image")
     image_url: Optional[str] = None
     image_candidates: List[str] = []
 
@@ -455,9 +534,10 @@ def _parse_product_node(node: Dict[str, Any], url: str, domain: str, html: str =
         resolution_layer="L2_SCHEMA_JSONLD",
         winning_selector="schema.org:JSON-LD",
         # priceCurrency present in the markup -> currency is stated by the page; otherwise it was inferred from the domain
-        price_source="PAGE_STRUCTURED" if currency_explicit else "PAGE_DOM",
+        price_source="PAGE_STRUCTURED" if winning_offer["currency_explicit"] else "PAGE_DOM",
     )
     offer_details.apply_to_scraped(data, winning_details)
+    data._node_url = _as_plain_text(node.get("url"))  # type: ignore[attr-defined]
     if data.condition is None:
         data.condition = offer_details.condition_from_text(title) if offer_details.condition_from_text(title) not in (None, "new") else None
     return data

@@ -53,7 +53,11 @@ def looks_like_undecoded_body(text: str) -> bool:
 
 _HUMAN_CHECK_TITLE = re.compile(
     r"human verification|are you a (?:robot|human)|verify (?:real visitors|you are (?:a )?human|that you are human)|thank you for your patience|pardon our interruption|"
-    r"request unsuccessful|checking your browser|please verify you|one more step|you have been blocked|unusual traffic")
+    r"request unsuccessful|checking your browser|please verify you|one more step|you have been blocked|unusual traffic|just a moment|attention required|security check|"
+    r"potvrďte|アクセスを遮断|접속이 잠시 제한|não é possível acessar|site is currently unavailable|this page isn't working|"
+    r"jūs neesat robots|вы не робот|ar esate robotas|oletko robotti|czy jesteś robotem|sind sie ein roboter|êtes-vous un robot|eres un robot|sei un robot|ben je een robot",
+    re.I
+)
 
 
 def _has_priced_product(html: str) -> bool:

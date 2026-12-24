@@ -52,6 +52,7 @@ FEED_SIZE = 6
 MAX_PLAUSIBLE_DISCOUNT = 90
 FEED_MAX = 24                        # with chosen interests the feed shows more
 MAX_AGE_DAYS = 45                    # a product published longer ago than this is not "new"
+MAX_STALE_DAYS = 14                  # a saved product not re-seen within two weeks is too stale to quote as current
 PER_STORE_IN_FEED = 2
 PER_STORE_IN_FEED_LIKED = 3
 HTTP_TIMEOUT = 12.0
@@ -517,7 +518,7 @@ def top_feed(tracked_urls: Set[str], limit: int = FEED_SIZE, interests: Optional
     skip = {_norm(u) for u in tracked_urls}
     now = _now()
     ranked = sorted(
-        (i for i in list(_load()["items"].values()) if i.get("in_stock") and _norm(i["url"]) not in skip and i.get("price") and _age_days(i, now) <= MAX_AGE_DAYS and (not only_liked or not liked or classify_item(i) in liked)),
+        (i for i in list(_load()["items"].values()) if i.get("in_stock") and _norm(i["url"]) not in skip and i.get("price") and _age_days(i, now) <= MAX_AGE_DAYS and not _is_stale(i, now) and (not only_liked or not liked or classify_item(i) in liked)),
         # `recent`: the products the sweep found most recently (any store, one per store), newest first: this is the part of New arrivals that visibly changes
         key=(lambda i: (i.get("first_seen", ""),)) if recent else (lambda i: (classify_item(i) in liked if liked else False, score_item(i, now), i.get("last_seen", ""))), reverse=True,
     )
@@ -552,6 +553,11 @@ def top_feed(tracked_urls: Set[str], limit: int = FEED_SIZE, interests: Optional
 def _age_days(item: Dict[str, Any], now: datetime) -> float:
     published = _parse_dt(item.get("published_at")) or _parse_dt(item.get("first_seen"))
     return max(0.0, (now - published).total_seconds() / 86400) if published else 0.0
+
+
+def _is_stale(item: Dict[str, Any], now: datetime) -> bool:
+    last_seen = _parse_dt(item.get("last_seen"))
+    return bool(last_seen and (now - last_seen).total_seconds() / 86400 > MAX_STALE_DAYS)
 
 
 def sweep_status() -> Dict[str, Any]:

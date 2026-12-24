@@ -3,6 +3,7 @@ import asyncio
 import sys
 from pathlib import Path
 
+import httpx
 import pytest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -41,6 +42,56 @@ async def test_nothing_is_saved_when_the_cascade_saw_no_page(tmp_path, monkeypat
 def test_discovery_uses_the_shared_chrome_identity():
     assert "chrome124" not in (SCRIPTS / "measure_store_coverage.py").read_text(encoding="utf-8")
     assert msc.CHROME_TARGET
+
+
+@pytest.mark.asyncio
+async def test_public_http_only_reads_a_guarded_store_page(tmp_path, monkeypatch):
+    html = '''<script type="application/ld+json">{"@type":"Product","name":"Grey Desk Lamp",
+        "offers":{"@type":"Offer","price":24.95,"priceCurrency":"USD","availability":"InStock"}}</script>'''
+    urls = []
+    guarded = []
+
+    async def guard(request):
+        guarded.append(str(request.url))
+
+    def respond(request):
+        urls.append(str(request.url))
+        if request.url.path == "/old":
+            return httpx.Response(302, headers={"location": "https://lamps.example/product/desk-lamp-12345"})
+        return httpx.Response(200, text=html, headers={"content-type": "text/html"})
+
+    monkeypatch.setattr(msc, "_SSRF_GUARD_HOOKS", {"request": [guard]})
+    monkeypatch.setattr(msc, "HTML_DIR", tmp_path)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond), follow_redirects=True,
+                                 event_hooks={"request": [msc._check_public_store_request]}) as client:
+        row = await msc.public_http_page(client, msc.ScraperCascade(), "https://www.lamps.example/old", "lamps.example")
+    assert guarded == urls == ["https://www.lamps.example/old", "https://lamps.example/product/desk-lamp-12345"]
+    assert (row["outcome"], row["price"], row["currency"], row["stock"]) == ("PRICE_RETURNED", 24.95, "USD", "in_stock")
+
+
+@pytest.mark.asyncio
+async def test_public_http_stops_off_site_redirect_before_request(monkeypatch):
+    visited = []
+
+    def respond(request):
+        visited.append(request.url.host)
+        return httpx.Response(302, headers={"location": "https://unrelated.example/product/42"})
+
+    monkeypatch.setattr(msc, "_SSRF_GUARD_HOOKS", {"request": []})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond), follow_redirects=True,
+                                 event_hooks={"request": [msc._check_public_store_request]}) as client:
+        row = await msc.public_http_page(client, None, "https://store.example/p/42", "store.example")
+    assert row["outcome"] == "OFF_SITE"
+    assert visited == ["store.example"]
+
+
+@pytest.mark.asyncio
+async def test_public_http_refuses_oversize_body_before_parsing(monkeypatch):
+    monkeypatch.setattr(msc, "PUBLIC_HTTP_MAX_BYTES", 100)
+    response = httpx.Response(200, content=b"x" * 101, headers={"content-type": "text/html"})
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda request: response)) as client:
+        row = await msc.public_http_page(client, None, "https://store.example/p/42", "store.example")
+    assert (row["outcome"], row["price"]) == ("BODY_TOO_LARGE", None)
 
 
 # -- discovery must not score a store on a page that is not a product page ---------------------------------------------------------------------

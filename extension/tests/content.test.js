@@ -188,7 +188,10 @@ test("the manifest is the single store list: no second hardcoded list in content
     assert.ok(matches.includes(store), `${store} must be covered by the manifest`);
   }
   // only the local backend may be contacted by the extension itself
-  assert.deepStrictEqual(manifest.host_permissions.sort(), ["http://127.0.0.1:8010/*", "http://localhost:8010/*"]);
+  assert.deepStrictEqual(manifest.host_permissions.sort(), [
+    "http://127.0.0.1:8010/*", "http://127.0.0.1:8090/*",
+    "http://localhost:8010/*", "http://localhost:8090/*",
+  ]);
 });
 
 

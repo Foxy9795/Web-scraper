@@ -12,12 +12,33 @@ export const PING_TYPE = "PRICEHOUND_PING";
 export const PONG_TYPE = "PRICEHOUND_PONG";
 export const ACK_TYPE = "PRICEHOUND_OPEN_ACK";
 
+/** Storefront currency hints for stores that support a currency query parameter (e.g. Amazon) */
+function applyCurrencyHint(u: URL): void {
+  const host = u.hostname.toLowerCase();
+  if (host.includes("amazon.co.uk") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "GBP");
+  } else if ((host.includes("amazon.de") || host.includes("amazon.it") || host.includes("amazon.fr") || host.includes("amazon.es") || host.includes("amazon.nl")) && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "EUR");
+  } else if (host.includes("amazon.com.au") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "AUD");
+  } else if (host.includes("amazon.com.br") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "BRL");
+  } else if (host.includes("amazon.ca") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "CAD");
+  } else if (host.includes("amazon.co.jp") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "JPY");
+  } else if (host.includes("amazon.in") && !u.searchParams.has("currency")) {
+    u.searchParams.set("currency", "INR");
+  }
+}
+
 /** `url` with the marker fragment; an address that cannot be parsed (or is not http/https) is returned unchanged. */
 export function markerHref(url: string, listingId: number): string {
   if (!url || !Number.isInteger(listingId) || listingId <= 0) return url;
   try {
     const u = new URL(url);
     if (u.protocol !== "http:" && u.protocol !== "https:") return url;
+    applyCurrencyHint(u);
     u.hash = `${OWNER_MARK}=${listingId}`;
     return u.toString();
   } catch {

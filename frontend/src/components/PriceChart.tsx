@@ -148,6 +148,7 @@ const crosshair = {
   id: "crosshair",
   afterEvent(chart: any, args: any) {
     const e = args.event;
+    if (!chart.chartArea) return;
     if (e.type === "mouseout") chart.$cxTarget = null;
     else if (e.type === "mousemove" && e.x !== null) chart.$cxTarget = Math.min(Math.max(e.x, chart.chartArea.left), chart.chartArea.right);
     else return;
@@ -223,16 +224,18 @@ export const PriceChart: React.FC<PriceChartProps> = ({ history, currencySymbol,
     const filtered = all.filter((h) => !out.has(h.store_name || "Retailer"));
     if (filtered.length < 3) return filtered;
 
-    // Outlier protection: calculate median converted price and discard extreme anomalies (e.g. > 3.5x median or < 0.2x median)
+    // Outlier protection: calculate median converted price and discard extreme anomalies.
+    // Never mix raw foreign-currency prices with converted display-currency prices in the median.
+    const hasConverted = filtered.some((h) => h.converted_price !== null && h.converted_price !== undefined);
     const validPrices = filtered
-      .map((h) => (h.converted_price !== null && h.converted_price !== undefined ? h.converted_price : h.price))
+      .map((h) => (hasConverted ? h.converted_price : h.price))
       .filter((pr): pr is number => typeof pr === "number" && pr > 0)
       .sort((a, b) => a - b);
     if (validPrices.length < 3) return filtered;
     const median = validPrices[Math.floor(validPrices.length / 2)];
     return filtered.filter((h) => {
-      const pr = h.converted_price !== null && h.converted_price !== undefined ? h.converted_price : h.price;
-      if (typeof pr !== "number" || pr <= 0) return false;
+      const pr = hasConverted ? h.converted_price : h.price;
+      if (typeof pr !== "number" || pr <= 0) return !hasConverted ? false : false;
       return pr <= median * 2.0 && pr >= median * 0.4;
     });
   }, [history, unavailableStores]);

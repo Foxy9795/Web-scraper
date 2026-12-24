@@ -28,6 +28,11 @@ CHALLENGE_SIGNATURES = [
     r"<title>[^<]*pardon our interruption[^<]*</title>",   # Imperva interstitial (recorded: tests/fixtures/html/challenges/imperva_pardon_our_interruption_boots.html)
     r"myracloud-captcha",
     r"bitte klicken sie.*wenn sie kein roboter sind",
+    r"jūs neesat robots",
+    r"вы не робот",
+    r"ar esate robotas",
+    r"oletko robotti",
+    r"czy jesteś robotem",
 ]
 
 # Domains that consistently block plain HTTP and must skip Layer 1 directly to Layer 2 (TLS Impersonation) or Layer 4 (Headless Stealth)

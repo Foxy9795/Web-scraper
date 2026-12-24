@@ -109,11 +109,17 @@ _PROMO_BEFORE_RE = re.compile(
 _PROMO_AFTER_RE = re.compile(
     r"^\s*\)?\s*(?:value\b|worth\b|min\b|min\.|minimum\b|spend\b|and\s+up\b|off\b|shipping\b|will\s+be\s+(?:applied|charged|added)\b"
     r"|for\s+(?:all\s+)?orders\b|(?:express|standard)\s+(?:shipping|delivery)\b|(?:return|restocking|handling)\s+(?:fee|charge)\b)", re.I)
+_ALTERNATE_PROMO_VALUE_RE = re.compile(r"[$£€₹¥]\s*\d[\d.,]*\s*/\s*$")
 
 
 def is_promo_amount(text: str, start: int, end: int) -> bool:
     """True when the amount at text[start:end] is the threshold/worth of a shipping or spend promotion (see the note above)."""
-    return bool(_PROMO_BEFORE_RE.search(text[max(0, start - 40):start]) or _PROMO_AFTER_RE.match(text[end:end + 16]))
+    prefix = text[max(0, start - 64):start]
+    # In "worth £450/€500" both currency amounts describe the contents.
+    paired = _ALTERNATE_PROMO_VALUE_RE.search(prefix)
+    if paired:
+        prefix = prefix[:paired.start()]
+    return bool(_PROMO_BEFORE_RE.search(prefix) or _PROMO_AFTER_RE.match(text[end:end + 16]))
 
 
 _PRODUCT_ITEMTYPE_RE = re.compile(r"schema\.org/(?:Product|ProductGroup|IndividualProduct)\b", re.I)
@@ -582,6 +588,21 @@ class UniversalPriceSanitizer:
         return val
 
     @staticmethod
+    def extract_element_price_text(element: Tag) -> str:
+        """
+        Extracts price text from a DOM element without fusing split integer/cents spans
+        (e.g. `<span>$</span><span>199</span><span>00</span>` -> `"$ 199.00"` instead of `"$19900"`).
+        """
+        spaced = element.get_text(" ", strip=True)
+        spaced = re.sub(r"\s+([.,]\d{2})\b", r"\1", spaced)
+        m = re.fullmatch(r"([$£€₹¥]?\s*\d[\d,.]*)\s+(\d{2})(?:\s*([$£€₹¥]))?", spaced)
+        if m:
+            int_part, cents, trailing_sym = m.group(1), m.group(2), m.group(3) or ""
+            sep = "," if ("." in int_part and len(int_part.rsplit(".", 1)[1]) == 3 and "," not in int_part) else "."
+            spaced = f"{int_part}{sep}{cents}{(' ' + trailing_sym) if trailing_sym else ''}"
+        return spaced
+
+    @staticmethod
     def extract_buybox_prices(
         soup: BeautifulSoup,
         custom_price_selectors: Optional[List[str]] = None,
@@ -647,7 +668,7 @@ class UniversalPriceSanitizer:
                 if UniversalPriceSanitizer.is_strikethrough_node(el):
                     continue
 
-                raw_text = el.get_text(strip=True)
+                raw_text = UniversalPriceSanitizer.extract_element_price_text(el)
                 p = UniversalPriceSanitizer.parse_numeric_price(raw_text, currency=currency, domain=domain)
                 if p and p > 0:
                     selling_price = p
@@ -688,7 +709,7 @@ class UniversalPriceSanitizer:
                 if UniversalPriceSanitizer.is_disqualified_node(el):
                     continue
 
-                raw_text = el.get_text(strip=True)
+                raw_text = UniversalPriceSanitizer.extract_element_price_text(el)
                 orig = UniversalPriceSanitizer.parse_numeric_price(raw_text, currency=currency, domain=domain)
                 if orig and selling_price and orig > selling_price:
                     original_price = orig

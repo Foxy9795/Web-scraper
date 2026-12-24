@@ -83,7 +83,7 @@
   // ── backend address (a stored popup setting) ──────────────────────────────────────────────────────────────────
   // The extension may only ever talk to the person's own PriceHound on this computer: http, loopback host, a port manifest.json grants.
   const DEFAULT_BACKEND_URL = "http://127.0.0.1:8010";
-  const ALLOWED_BACKEND_PORTS = ["8010"];
+  const ALLOWED_BACKEND_PORTS = ["8010", "8090"];
   const ALLOWED_BACKEND_HOSTS = ["127.0.0.1", "localhost"];
 
   // Returns the clean origin ("http://127.0.0.1:8010") or null when the text is not an acceptable backend address.

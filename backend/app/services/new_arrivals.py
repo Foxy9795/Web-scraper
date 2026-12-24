@@ -72,10 +72,16 @@ def parse_store_list(host: str, payload: Dict[str, Any], now: Optional[datetime]
         if age_days < 0 or age_days > MAX_AGE_DAYS:
             continue
         images = p.get("images") or []
+        raw_img = images[0].get("src") if images and isinstance(images[0], dict) else None
+        product_url = f"https://{host}/products/{handle}"
+        from app.services.image_resolver import normalize_product_image_url, is_valid_product_image_url
+        clean_img = normalize_product_image_url(raw_img, product_url)
+        if clean_img and not is_valid_product_image_url(clean_img):
+            clean_img = None
         out.append({
             "title": title,
-            "url": f"https://{host}/products/{handle}",
-            "image_url": (images[0].get("src") if images and isinstance(images[0], dict) else None),
+            "url": product_url,
+            "image_url": clean_img,
             "published_at": published.isoformat(),
             "store_domain": host.removeprefix("www."),
         })

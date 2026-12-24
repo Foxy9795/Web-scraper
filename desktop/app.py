@@ -18,7 +18,7 @@ import logging
 logger = logging.getLogger("pricehound.desktop")
 
 BACKEND_URL = "http://127.0.0.1:8010"
-FRONTEND_URL = "http://127.0.0.1:3000"
+FRONTEND_URL = "http://127.0.0.1:3010"
 
 
 def _set_win32_app_id():
@@ -104,17 +104,24 @@ def run_tkinter_fallback():
 
         def _do():
             try:
+                headers = {"Content-Type": "application/json"}
+                api_key = os.environ.get("PRICEHOUND_API_KEY", "").strip()
+                if api_key:
+                    headers["X-API-Key"] = api_key
                 req = urllib.request.Request(
                     f"{BACKEND_URL}/api/v1/products/scrape",
                     data=json.dumps({"url": u}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"}
+                    headers=headers,
                 )
                 with urllib.request.urlopen(req, timeout=30) as resp:
                     res = json.loads(resp.read().decode())
-                    root.after(0, lambda: messagebox.showinfo("Scrape Success", f"Tracked: {res.get('title')} at ${res.get('price')}"))
+                    root.after(0, lambda: messagebox.showinfo("Scrape Success", f"Tracked: {res.get('title')} at {res.get('currency', '')} {res.get('price')}"))
                     root.after(0, lambda: url_entry.delete(0, tk.END))
+            except urllib.error.HTTPError as e:
+                msg = "Authentication required (set PRICEHOUND_API_KEY)." if e.code == 401 else str(e)
+                root.after(0, lambda m=msg: messagebox.showerror("Scrape Failed", m))
             except Exception as e:
-                root.after(0, lambda: messagebox.showerror("Scrape Failed", str(e)))
+                root.after(0, lambda err=str(e): messagebox.showerror("Scrape Failed", err))
 
         threading.Thread(target=_do, daemon=True).start()
 
@@ -146,8 +153,12 @@ def run_tkinter_fallback():
     root.mainloop()
 
 
-if __name__ == "__main__":
+def main():
     _wait_for_backend(timeout=5)
     # Prefer PyWebview loading frontend or backend, with Tkinter fallback
     if not run_pywebview_window(FRONTEND_URL):
         run_tkinter_fallback()
+
+
+if __name__ == "__main__":
+    main()

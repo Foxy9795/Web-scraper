@@ -12,7 +12,7 @@ Extracts structured product data directly from serialized framework state trees:
 import json
 import re
 import logging
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any, List, Tuple
 from bs4 import BeautifulSoup
 from app.scraper.base_parser import ScrapedData
 from app.services.image_resolver import upgrade_cdn_image_url
@@ -318,6 +318,17 @@ class EmbeddedStateExtractor:
 
     @staticmethod
     def _search_tree_for_product(data: Any, url: str, domain: str, layer_name: str = "L3_EMBEDDED_STATE") -> Optional[ScrapedData]:
+        from urllib.parse import urlparse
+        candidates: List[Tuple[ScrapedData, int]] = []
+
+        url_tokens = set()
+        if url:
+            try:
+                path = urlparse(url).path.lower()
+                url_tokens = {t for t in re.split(r"[-_/.]", path) if len(t) >= 3 and not t.isdigit()}
+            except Exception:
+                pass
+
         def _unpack_val(v: Any) -> Any:
             if isinstance(v, dict):
                 for k in ("amount", "value", "current", "raw", "sellingPrice", "finalPrice", "price", "salePrice", "min", "discountedPrice"):
@@ -330,91 +341,122 @@ class EmbeddedStateExtractor:
                             return inner
             return v
 
-        if isinstance(data, dict):
-            explicit_currency = data.get("currency") or data.get("currencyCode") or data.get("currency_code") or data.get("priceCurrency")
-            if isinstance(explicit_currency, str) and re.fullmatch(r"[A-Za-z]{3}", explicit_currency.strip()):
-                currency = explicit_currency.strip().upper()
-            else:
-                currency = infer_currency_from_domain_or_text(domain)
+        _RECS_RE = re.compile(r"(?:recommend|related|suggest|upsell|cross_?sell|frequently_?bought|similar|recent|viewed|cart|basket|carousel|fbt)", re.I)
+        _PRIMARY_RE = re.compile(r"^(?:product|pdp|item|productDetail|currentProduct|mainProduct|pdpData)$", re.I)
 
-            title = None
-            for tk in ("title", "name", "productTitle", "product_name", "productName", "item_name", "itemName", "displayName", "display_name"):
-                val = data.get(tk)
-                if isinstance(val, str) and len(val.strip()) >= 3:
-                    title = val.strip()
-                    break
+        def _traverse(node: Any, parent_key: str = "", depth: int = 0) -> None:
+            if depth > 12 or len(candidates) >= 30:
+                return
+            if isinstance(node, dict):
+                explicit_currency = node.get("currency") or node.get("currencyCode") or node.get("currency_code") or node.get("priceCurrency")
+                if isinstance(explicit_currency, str) and re.fullmatch(r"[A-Za-z]{3}", explicit_currency.strip()):
+                    currency = explicit_currency.strip().upper()
+                else:
+                    currency = infer_currency_from_domain_or_text(domain)
 
-            price_val = None
-            for pk in ("price", "currentPrice", "offerPrice", "salePrice", "sellingPrice", "selling_price", "finalPrice", "final_price", "specialPrice", "special_price", "discountedPrice", "discounted_price", "effectivePrice", "netPrice", "displayPrice", "unitPrice", "unit_price", "priceAmount", "price_amount"):
-                val = data.get(pk)
-                if val is not None:
-                    unpacked = _unpack_val(val)
-                    if unpacked is not None:
-                        price_val = unpacked
+                title = None
+                for tk in ("title", "name", "productTitle", "product_name", "productName", "item_name", "itemName", "displayName", "display_name"):
+                    val = node.get(tk)
+                    if isinstance(val, str) and len(val.strip()) >= 3:
+                        title = val.strip()
                         break
 
-            if title and price_val is not None:
-                price = UniversalPriceSanitizer.parse_numeric_price(price_val, currency=currency, domain=domain, source_type="embedded_state")
-                if price and price > 0:
-                    orig_val = None
-                    for ok in ("originalPrice", "wasPrice", "compareAtPrice", "mrp", "markedPrice", "listPrice", "regularPrice", "strikePrice", "retailPrice", "fullPrice", "strikethroughPrice", "original_price", "regular_price"):
-                        val = data.get(ok)
-                        if val is not None:
-                            unpacked = _unpack_val(val)
-                            if unpacked is not None:
-                                orig_val = unpacked
-                                break
-                    orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_val, currency=currency, domain=domain, source_type="embedded_state") if orig_val else None
-                    price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
+                price_val = None
+                for pk in ("price", "currentPrice", "offerPrice", "salePrice", "sellingPrice", "selling_price", "finalPrice", "final_price", "specialPrice", "special_price", "discountedPrice", "discounted_price", "effectivePrice", "netPrice", "displayPrice", "unitPrice", "unit_price", "priceAmount", "price_amount"):
+                    val = node.get(pk)
+                    if val is not None:
+                        unpacked = _unpack_val(val)
+                        if unpacked is not None:
+                            price_val = unpacked
+                            break
 
-                    img = data.get("image") or data.get("imageUrl") or data.get("thumbnail") or data.get("primaryImage")
-                    if isinstance(img, list) and img:
-                        img = img[0]
-                    if isinstance(img, dict):
-                        img = img.get("url") or img.get("src")
+                if title and price_val is not None:
+                    price = UniversalPriceSanitizer.parse_numeric_price(price_val, currency=currency, domain=domain, source_type="embedded_state")
+                    if price and price > 0:
+                        orig_val = None
+                        for ok in ("originalPrice", "wasPrice", "compareAtPrice", "mrp", "markedPrice", "listPrice", "regularPrice", "strikePrice", "retailPrice", "fullPrice", "strikethroughPrice", "original_price", "regular_price"):
+                            val = node.get(ok)
+                            if val is not None:
+                                unpacked = _unpack_val(val)
+                                if unpacked is not None:
+                                    orig_val = unpacked
+                                    break
+                        orig_price = UniversalPriceSanitizer.parse_numeric_price(orig_val, currency=currency, domain=domain, source_type="embedded_state") if orig_val else None
+                        price, orig_price = UniversalPriceSanitizer.validate_price_mrp_pair(price, orig_price)
 
-                    in_stock = True
-                    if "inStock" in data:
-                        in_stock = bool(data["inStock"])
-                    elif "in_stock" in data:
-                        in_stock = bool(data["in_stock"])
-                    elif "available" in data:
-                        in_stock = bool(data["available"])
-                    elif "isAvailable" in data:
-                        in_stock = bool(data["isAvailable"])
-                    elif "outOfStock" in data:
-                        in_stock = not bool(data["outOfStock"])
-                    elif "inventory_quantity" in data and isinstance(data["inventory_quantity"], (int, float)):
-                        in_stock = data["inventory_quantity"] > 0
+                        img = node.get("image") or node.get("imageUrl") or node.get("thumbnail") or node.get("primaryImage")
+                        if isinstance(img, list) and img:
+                            img = img[0]
+                        if isinstance(img, dict):
+                            img = img.get("url") or img.get("src")
 
-                    sku_val = data.get("sku") or data.get("id") or data.get("productId") or data.get("product_id") or data.get("item_id")
-                    sku = str(sku_val).strip() if sku_val is not None else None
+                        in_stock = True
+                        if "inStock" in node:
+                            in_stock = bool(node["inStock"])
+                        elif "in_stock" in node:
+                            in_stock = bool(node["in_stock"])
+                        elif "available" in node:
+                            in_stock = bool(node["available"])
+                        elif "isAvailable" in node:
+                            in_stock = bool(node["isAvailable"])
+                        elif "outOfStock" in node:
+                            in_stock = not bool(node["outOfStock"])
+                        elif "inventory_quantity" in node and isinstance(node["inventory_quantity"], (int, float)):
+                            in_stock = node["inventory_quantity"] > 0
 
-                    return ScrapedData(
-                        title=str(title).strip(),
-                        price=price,
-                        original_price=orig_price,
-                        currency=currency,
-                        image_url=upgrade_cdn_image_url(str(img)) if img else None,
-                        in_stock=in_stock,
-                        sku=sku,
-                        url=url,
-                        store_domain=domain,
-                        price_source="PAGE_STRUCTURED",
-                        resolution_layer=layer_name
+                        sku_val = node.get("sku") or node.get("id") or node.get("productId") or node.get("product_id") or node.get("item_id")
+                        sku = str(sku_val).strip() if sku_val is not None else None
+
+                        scraped = ScrapedData(
+                            title=str(title).strip(),
+                            price=price,
+                            original_price=orig_price,
+                            currency=currency,
+                            image_url=upgrade_cdn_image_url(str(img)) if img else None,
+                            in_stock=in_stock,
+                            sku=sku,
+                            url=url,
+                            store_domain=domain,
+                            price_source="PAGE_STRUCTURED",
+                            resolution_layer=layer_name
+                        )
+
+                        score = 0
+                        if _PRIMARY_RE.search(parent_key):
+                            score += 20
+                        if _RECS_RE.search(parent_key):
+                            score -= 30
+                        title_tokens = {t for t in re.split(r"[-_\s/.]", title.lower()) if len(t) >= 3}
+                        if url_tokens and title_tokens:
+                            overlap = len(url_tokens & title_tokens)
+                            score += overlap * 5
+                        if in_stock:
+                            score += 2
+                        if orig_price and orig_price > price:
+                            score += 1
+                        if sku:
+                            score += 1
+                        candidates.append((scraped, score))
+
+                sorted_items = sorted(
+                    node.items(),
+                    key=lambda item: (
+                        -1 if _PRIMARY_RE.search(str(item[0])) else (
+                            1 if _RECS_RE.search(str(item[0])) else 0
+                        )
                     )
+                )
+                for k, v in sorted_items:
+                    if isinstance(v, (dict, list)):
+                        _traverse(v, parent_key=str(k), depth=depth + 1)
 
-            for v in data.values():
-                if isinstance(v, (dict, list)):
-                    res = EmbeddedStateExtractor._search_tree_for_product(v, url, domain, layer_name)
-                    if res:
-                        return res
+            elif isinstance(node, list):
+                for item in node:
+                    if isinstance(item, (dict, list)):
+                        _traverse(item, parent_key=parent_key, depth=depth + 1)
 
-        elif isinstance(data, list):
-            for item in data:
-                if isinstance(item, (dict, list)):
-                    res = EmbeddedStateExtractor._search_tree_for_product(item, url, domain, layer_name)
-                    if res:
-                        return res
-
-        return None
+        _traverse(data)
+        if not candidates:
+            return None
+        candidates.sort(key=lambda cs: cs[1], reverse=True)
+        return candidates[0][0]

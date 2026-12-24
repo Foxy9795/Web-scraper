@@ -87,3 +87,7 @@ def test_resolver_end_to_end_and_refusal(monkeypatch):
     monkeypatch.setattr(pa, "get_with_retry", refused)
     assert asyncio.run(pa.PlatformApis.try_resolve(URL)) is None
     assert asyncio.run(pa.PlatformApis.try_resolve("https://x.com/pages/about")) is None
+
+
+def test_unknown_requested_variant_does_not_fall_back_to_another_sku():
+    assert pa.parse_shopify_product_js(_product(), "USD", URL + "?variant=missing") is None

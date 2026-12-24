@@ -5,6 +5,7 @@ from typing import Dict, Type
 from app.scraper.base_parser import BaseStoreParser
 from app.scraper.stores.amazon_us import AmazonUSParser
 from app.scraper.stores.amazon_in import AmazonINParser
+from app.scraper.stores.asus import AsusParser
 from app.scraper.stores.walmart import WalmartParser
 from app.scraper.stores.target import TargetParser
 from app.scraper.stores.bestbuy import BestBuyParser
@@ -33,6 +34,7 @@ from app.scraper.stores.selector_table import SELECTOR_TABLE_PARSERS
 from app.scraper.stores.bjs import BjsParser
 
 PARSER_REGISTRY: Dict[str, Type[BaseStoreParser]] = {
+    "asus.com": AsusParser,
     # Top Tier Enterprise Stores (Rule 3 Compliance)
     "amazon.com": AmazonUSParser,
     "amazon.in": AmazonINParser,

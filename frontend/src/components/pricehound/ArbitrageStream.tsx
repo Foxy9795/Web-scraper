@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { ShieldCheck, Sparkles, Loader2 } from "lucide-react";
+import { ShieldCheck, Sparkles, Loader2, RefreshCw } from "lucide-react";
 import Stars from "@/components/Stars";
 import { StoreMark } from "./atoms";
 import { FeedImage } from "./FeedImage";
@@ -13,7 +13,7 @@ import { InterestsPicker } from "@/components/InterestsPicker";
 import { ArrivalDialog } from "@/components/ArrivalDialog";
 import { showAppleToast } from "@/components/AppleToast";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { fetchNewArrivals, fetchInterests, saveInterests, ArrivalCategory, ArrivalsSweepStatus, NewArrival, scrapeProductUrl, deleteProduct } from "@/lib/api";
+import { fetchNewArrivals, refreshNewArrivals, verifyNewArrivalPrice, fetchInterests, saveInterests, ArrivalCategory, ArrivalsSweepStatus, NewArrival, scrapeProductUrl, deleteProduct } from "@/lib/api";
 
 const BASE_ITEMS = 6;
 const LIKED_ITEMS = 18;
@@ -120,6 +120,7 @@ export const ArbitrageStream: React.FC<{
   const [interests, setInterests] = useState<string[] | null | undefined>(undefined);      // undefined = not read yet, null = never asked
   const [chooser, setChooser] = useState(false);
   const [detail, setDetail] = useState<NewArrival | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [changed, setChanged] = useState<Record<string, number>>({});                      // url -> when its price last changed on screen
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   // per item address: working (tracking), done (tracked, with the product id so it can be untracked), untracking, error
@@ -239,6 +240,45 @@ export const ArbitrageStream: React.FC<{
   }, [trackState]);
 
   /** The button where "track" was pressed: tracks, and once tracked it untracks. Both say so in a toast. */
+  const triggerRefresh = useCallback(async () => {
+    if (refreshing || busyRef.current) return;
+    setRefreshing(true);
+    try {
+      const res = await refreshNewArrivals(wanted, likedKey ? likedKey.split(",") : []);
+      setError(null);
+      if (res.categories?.length) setCategories(res.categories);
+      setItems(res.items.slice(0, wanted));
+      setSweep(res.sweep ?? null);
+      setUpdatedAt(Date.now());
+      showAppleToast({ message: "Feed refreshed", subtitle: `${res.items.length} products loaded`, type: "success" });
+    } catch (e: unknown) {
+      showAppleToast({ message: "Refresh failed", subtitle: e instanceof Error ? e.message : "Could not refresh feed", type: "error" });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshing, wanted, likedKey]);
+
+  const openDetail = useCallback((item: NewArrival) => {
+    setDetail(item);
+    verifyNewArrivalPrice(item.url)
+      .then((res) => {
+        if (!res.verified || typeof res.price !== "number") return;
+        setItems((prev) =>
+          prev.map((it) =>
+            it.url === item.url
+              ? { ...it, price: res.price!, original_price: res.original_price ?? it.original_price, currency: res.currency || it.currency, in_stock: res.in_stock ?? it.in_stock, last_seen: res.last_seen ?? it.last_seen }
+              : it,
+          ),
+        );
+        setDetail((curr) =>
+          curr && curr.url === item.url
+            ? { ...curr, price: res.price!, original_price: res.original_price ?? curr.original_price, currency: res.currency || curr.currency, in_stock: res.in_stock ?? curr.in_stock, last_seen: res.last_seen ?? curr.last_seen }
+            : curr,
+        );
+      })
+      .catch(() => { /* best-effort background verification */ });
+  }, []);
+
   const toggleTrack = async (item: NewArrival) => {
     const current = trackState[item.url];
     if (current?.s === "working" || current?.s === "untracking") return;
@@ -306,6 +346,10 @@ export const ArbitrageStream: React.FC<{
             ) : (
               <span>Best finds of every kind</span>
             )}
+            <button type="button" onClick={() => void triggerRefresh()} disabled={refreshing} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--border)] px-3 font-semibold text-zinc-200 hover:border-[var(--border-hover)] disabled:opacity-60" title="Sweep stores now and refresh feed">
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+            </button>
             <button type="button" onClick={() => setChooser(true)} className="min-h-9 rounded-full border border-[var(--border)] px-3 font-semibold text-zinc-200 hover:border-[var(--border-hover)]">
               {liked.length ? "Change" : "Choose what you like"}
             </button>
@@ -339,7 +383,7 @@ export const ArbitrageStream: React.FC<{
                     transition={{ type: "spring", stiffness: 350, damping: 30 }}
                     className={`group flex min-w-0 max-w-full gap-3 rounded-2xl border bg-white/[0.02] p-3 transition-colors duration-700 hover:border-white/20 hover:bg-white/[0.05] ${flash ? "border-emerald-400/70 bg-emerald-400/10" : "border-white/[0.08]"}`}
                   >
-                    <button type="button" onClick={() => setDetail(item)} aria-label={`More about ${cleanTitle(item.title)}`} className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 sm:h-36 sm:w-36">
+                    <button type="button" onClick={() => openDetail(item)} aria-label={`More about ${cleanTitle(item.title)}`} className="relative h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-white p-1.5 sm:h-36 sm:w-36">
                       {item.image_url ? (
                         <FeedImage url={item.image_url} width={360} initial={item.store_domain} />
                       ) : (
@@ -355,7 +399,7 @@ export const ArbitrageStream: React.FC<{
                         <span className="text-slate-500">·</span>
                         <span className="whitespace-nowrap font-mono text-[11px]">{item.published_at ? publishedAgo(item.published_at, now) : "new to our sweep"}</span>
                       </div>
-                      <button type="button" onClick={() => setDetail(item)} className="mt-1 text-left text-sm font-semibold leading-snug text-[var(--foreground)] line-clamp-2 hover:text-[var(--accent)]">{cleanTitle(item.title)}</button>
+                      <button type="button" onClick={() => openDetail(item)} className="mt-1 text-left text-sm font-semibold leading-snug text-[var(--foreground)] line-clamp-2 hover:text-[var(--accent)]">{cleanTitle(item.title)}</button>
                       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                         <span className="text-base font-extrabold text-emerald-300"><AnimatedPrice value={shown.value} format={(n) => storePrice(n, shown.currency)} /></span>
                         {discount && item.original_price ? <span className="text-xs tabular-nums text-slate-400 line-through" title="The store's own list price">{storePrice(item.original_price, item.currency)}</span> : null}
@@ -369,7 +413,7 @@ export const ArbitrageStream: React.FC<{
                       </div>
                       {state === "error" && <p className="mt-1 text-xs leading-snug text-rose-300" role="alert">{(trackState[item.url]?.msg ?? "Could not track this product.").slice(0, 200)}</p>}
                       <div className="mt-auto flex items-center gap-2 pt-2">
-                        <button type="button" onClick={() => setDetail(item)} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--pill-bg)] px-3.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--border-hover)]" title="See more about this product here" aria-label={`Open details of ${cleanTitle(item.title)}`}>
+                        <button type="button" onClick={() => openDetail(item)} className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--pill-bg)] px-3.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--border-hover)]" title="See more about this product here" aria-label={`Open details of ${cleanTitle(item.title)}`}>
                           Open
                         </button>
                         {state === "done" && trackState[item.url]?.id ? (

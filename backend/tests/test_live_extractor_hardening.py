@@ -246,3 +246,15 @@ def test_price_range_parsing():
     low_inr, high_inr = UniversalPriceSanitizer.parse_price_range("₹1,499 to ₹2,999", currency="INR")
     assert low_inr == 1499.0
     assert high_inr == 2999.0
+
+
+def test_embedded_shopify_variant_matches_the_requested_id():
+    product = {"title": "Canvas Backpack", "currency": "EUR", "variants": [
+        {"id": 1, "sku": "small", "price": 2000, "available": True},
+        {"id": 2, "sku": "large", "price": 2600},
+    ]}
+    html = f"<script>var meta = {json.dumps({'product': product})};</script>"
+    url = "https://shop.example/products/backpack?variant="
+    data = EmbeddedStateExtractor.extract(html, url + "2", "shop.example")
+    assert (data.price, data.currency, data.sku, data.in_stock_known) == (26, "EUR", "large", False)
+    assert EmbeddedStateExtractor.extract(html, url + "3", "shop.example") is None

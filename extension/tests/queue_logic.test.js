@@ -41,6 +41,7 @@ test("the backend address is loopback http on a granted port, nothing else", () 
   assert.equal(q.DEFAULT_BACKEND_URL, "http://127.0.0.1:8010");
   assert.equal(q.normalizeBackendUrl("http://127.0.0.1:8010"), "http://127.0.0.1:8010");
   assert.equal(q.normalizeBackendUrl(" http://localhost:8010/ "), "http://localhost:8010");
+  assert.equal(q.normalizeBackendUrl("http://localhost:8090/"), "http://localhost:8090");
   for (const bad of ["https://127.0.0.1:8010", "http://evil.example:8010", "http://127.0.0.1.evil.com:8010", "http://127.0.0.1:9999", "http://127.0.0.1", "http://user:pw@127.0.0.1:8010",
     "http://127.0.0.1:8010/api", "http://127.0.0.1:8010/?x=1", "http://192.168.1.5:8010", "http://[::1]:8010", "", null, "ftp://127.0.0.1:8010"]) {
     assert.equal(q.normalizeBackendUrl(bad), null, String(bad));

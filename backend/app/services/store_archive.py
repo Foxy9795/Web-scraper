@@ -132,7 +132,9 @@ def canonical_url(url: Any) -> str:
     path = re.sub(r"/+$", "", parts.path or "")
     keep = sorted((k.lower(), v) for k, v in parse_qsl(parts.query, keep_blank_values=False) if k.lower() in _ID_QUERY_KEYS)
     q = "&".join(f"{k}={v}" for k, v in keep)
-    return f"{host}{path}" + (f"?{q}" if q else "")
+    from app.services.store_registry import ikea_reshop_offer_fragment
+    fragment = ikea_reshop_offer_fragment(parts)
+    return f"{host}{path}" + (f"?{q}" if q else "") + (f"#{fragment}" if fragment else "")
 
 
 def url_hash(url: Any) -> str:

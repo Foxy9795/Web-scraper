@@ -7,7 +7,7 @@ from app.scraper.price_sanitizer import UniversalPriceSanitizer
 
 
 _OTHER_OFFER_BOXES = "#buybox-see-all-buying-choices, #olpLinkWidget_feature_div, #olp_feature_div, #mbc, #usedBuySection, .olp-text-box, #outOfStockBuyBox_feature_div"
-_OTHER_OFFER_RE = re.compile(r"(?:options?|offers?)[^0-9]{0,30}?(?:new|used)?[^0-9]{0,12}?([₹£€$]|Rs\.?|INR|USD|GBP|EUR)?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)", re.I)
+_OTHER_OFFER_RE = re.compile(r"(?:options?|offers?)[^0-9]{0,30}?(?:new|used)?[^0-9]{0,12}?([₹£€$]|Rs\.?|INR|USD|GBP|EUR)?\s*([0-9]+(?:[.,][0-9]{2,3})*(?:[.,][0-9]{1,2})?|[0-9]+(?:[.,][0-9]{1,2})?)", re.I)
 
 
 def third_party_offer_price(soup) -> Optional[float]:

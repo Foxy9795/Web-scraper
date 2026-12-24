@@ -11,8 +11,10 @@ import os
 import asyncio
 from pathlib import Path
 
-# Add current folder to path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Add backend and current folder to path (root first for engines/parsers/solvers, backend second for `app.*`)
+_ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(_ROOT / "backend"))
+sys.path.insert(0, str(_ROOT))
 
 from unified_scraper import UnifiedScraper
 from solvers import (

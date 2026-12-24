@@ -1,8 +1,11 @@
 import sys
 from pathlib import Path
-_ROOT_DIR = str(Path(__file__).resolve().parent)
-if _ROOT_DIR not in sys.path:
-    sys.path.insert(0, _ROOT_DIR)
+_ROOT_DIR = Path(__file__).resolve().parent
+_BACKEND_DIR = _ROOT_DIR / "backend"
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
+if str(_ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(_ROOT_DIR))
 """
 Unified Antigravity Scraper SDK
 Master facade orchestrating Botright, SeleniumBase UC, Nodriver, Scrapling, Patchright,

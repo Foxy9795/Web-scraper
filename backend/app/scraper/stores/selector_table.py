@@ -18,6 +18,23 @@ from app.scraper.price_sanitizer import RELATED_CONTAINER_KEYWORDS
 SELECTOR_TABLE: Dict[str, Tuple[str, Optional[str], Optional[str]]] = {
     "lazada.com.ph": (".pdp-v2-product-price-content-salePrice-amount", ".pdp-v2-product-price-content-originalPrice-amount", "PHP"),
     "oliveyoung.co.kr": ("[data-qa-name='text-product-discount-price']", "[data-qa-name='text-product-original-price']", "KRW"),
+    "patagonia.com": (".product-price .price-value, .pdp-price span, span.price", None, "USD"),
+    "coolblue.nl": (".sales-price__current", ".sales-price__former", "EUR"),
+    "coolblue.be": (".sales-price__current", ".sales-price__former", "EUR"),
+    "darty.com": (".price-final, .product_price, span.price, span.product-price", None, "EUR"),
+    "fnac.com": (".userPrice, .f-priceBox__price, .price-main", None, "EUR"),
+    "pichau.com.br": (".price-template span, .product-price, div.price", None, "BRL"),
+    "hornbach.de": (".article-details__price, span[data-testid='price']", None, "EUR"),
+    "bstn.com": (".price-box .price, [data-price-type='finalPrice']", None, "EUR"),
+    "digitec.ch": ("[data-testid='product-price'] span, .productPrice, [data-test='product-price']", None, "CHF"),
+    "galaxus.ch": ("[data-testid='product-price'] span, .productPrice, [data-test='product-price']", None, "CHF"),
+    "spar.at": (".product-price__price, .price-display, .price", None, "EUR"),
+    "pingodoce.pt": (".product-price, .price-final, span.price", None, "EUR"),
+    "wells.pt": (".product-price .price, .sales span, span.price", None, "EUR"),
+    "decathlon.es": (".prc__active-price, .current-price, span.price", None, "EUR"),
+    "druni.es": (".product-price, span.price, .current-price", None, "EUR"),
+    "indianshelf.in": (".product-price, span.float-start.h5, .price-display", None, "INR"),
+    "coop.no": (".product-price, .item-price, span.price", None, "NOK"),
 }
 
 

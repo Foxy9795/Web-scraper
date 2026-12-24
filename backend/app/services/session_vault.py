@@ -144,7 +144,11 @@ class SessionVaultManager:
             entry = self._vault.get(key)
             if entry:
                 return entry.cookies
-        for k, e in self._vault.items():
+            for e in self._vault.values():
+                if e.user_id == user_id and (e.domain == clean_d or e.domain in clean_d or clean_d in e.domain):
+                    return e.cookies
+            return {}
+        for e in self._vault.values():
             if e.domain == clean_d or e.domain in clean_d or clean_d in e.domain:
                 return e.cookies
         return {}
@@ -156,7 +160,11 @@ class SessionVaultManager:
             entry = self._vault.get(key)
             if entry:
                 return entry.headers
-        for k, e in self._vault.items():
+            for e in self._vault.values():
+                if e.user_id == user_id and (e.domain == clean_d or e.domain in clean_d or clean_d in e.domain):
+                    return e.headers
+            return {}
+        for e in self._vault.values():
             if e.domain == clean_d or e.domain in clean_d or clean_d in e.domain:
                 return e.headers
         return {}

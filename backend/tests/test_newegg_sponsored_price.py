@@ -90,6 +90,40 @@ def test_the_real_2026_page_through_the_extension_pipeline_gives_the_buy_new_pri
     from app.scraper.cascade import ScraperCascade
     data, _tag = ScraperCascade().extract_from_rendered_html(REAL_2026, URL)
     assert data is not None and data.price == 389.0
+    assert data.condition == "new" and data.stock_status == "in_stock"
+
+
+def test_selected_used_price_and_sold_out_action_survive_another_sellers_cart():
+    from bs4 import BeautifulSoup
+    from app.scraper.cascade import ScraperCascade
+
+    soup = BeautifulSoup(REAL_2026, "html.parser")
+    for radio in soup.select("input[name='product-buy-condition']"):
+        if radio.find_parent("label").get_text(strip=True) == "Buy Used":
+            radio["checked"] = ""
+        else:
+            radio.attrs.pop("checked", None)
+    actions = soup.select_one("#ProductBuy")
+    actions.clear()
+    actions.append("Out of stock")
+    other_offer = soup.new_tag("button")
+    other_offer.string = "Add to Cart"
+    soup.body.append(other_offer)
+
+    html = str(soup)
+    direct = _parse(html)
+    captured, _ = ScraperCascade().extract_from_rendered_html(html, URL)
+    for result in (direct, captured):
+        assert (result.price, result.condition, result.stock_status) == (328.0, "used", "out_of_stock")
+
+
+def test_newegg_preserves_the_selected_structured_offers_currency():
+    html = """<h1 class="product-title">AMD Ryzen 7 7800X3D</h1>
+        <script type="application/ld+json">{"@type":"Product","name":"AMD Ryzen 7 7800X3D",
+        "offers":{"@type":"Offer","price":"299","priceCurrency":"GBP"}}</script>"""
+    global_url = "https://www.newegg.com/global/uk-en/p/N82E16819113793"
+    result = get_parser_for_url(global_url).parse(html, global_url)
+    assert (result.price, result.currency) == (299, "GBP")
 
 
 def test_a_single_condition_page_without_a_condition_radio_reads_the_buy_box_price():

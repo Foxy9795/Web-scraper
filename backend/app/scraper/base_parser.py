@@ -171,6 +171,8 @@ class ScrapedData:
     refurbished_price: Optional[float] = None
     sales_rank: Optional[int] = None
     sales_category: Optional[str] = None
+    # Exact amount and unambiguous currency printed together in the active purchase box.
+    displayed_offer: Optional[tuple[float, str]] = None
 
 
 
@@ -445,7 +447,13 @@ class BaseStoreParser:
 
         if not data.title or not data.price:
 
-            self._parse_embedded_js(html, data)
+            # JSON-LD has already gone through offer validation. Embedded-state heuristics
+            # must not reinterpret one of its rejected fields as a standalone price.
+            embedded_html = re.sub(
+                r"""<script\b(?=[^>]*\btype\s*=\s*["']?application/ld\+json(?:["'\s;>]))[^>]*>.*?</script\s*>""",
+                "", html, flags=re.I | re.S,
+            )
+            self._parse_embedded_js(embedded_html, data)
 
 
 
@@ -726,119 +734,19 @@ class BaseStoreParser:
 
 
 
-            # Offers
+            if node.get("offers") and not data.price:
+                # Keep the selected offer's price, currency and stock together in each parser.
+                from app.scraper.jsonld_extractor import _parse_product_node
 
-            offers = node.get("offers")
-
-            if offers:
-
-                offer_list = offers if isinstance(offers, list) else [offers]
-
-                for off in offer_list:
-
-                    if isinstance(off, dict):
-
-                        raw_p = off.get("price") or off.get("lowPrice")
-
-                        if "priceCurrency" in off and off["priceCurrency"]:
-
-                            data.currency = str(off["priceCurrency"]).upper()
-
-
-
-                        pspec = off.get("priceSpecification")
-                        if not raw_p and pspec:
-                            if isinstance(pspec, dict):
-                                raw_p = pspec.get("price")
-                            elif isinstance(pspec, list):
-                                for ps in pspec:
-                                    if isinstance(ps, dict) and ps.get("price"):
-                                        raw_p = ps.get("price")
-                                        break
-
-                        p = parse_numeric_price(raw_p, currency=data.currency, domain=self.domain, source_type="jsonld")
-
-                        vat_inc = off.get("valueAddedTaxIncluded")
-                        if vat_inc is None and isinstance(pspec, dict):
-                            vat_inc = pspec.get("valueAddedTaxIncluded")
-                        elif vat_inc is None and isinstance(pspec, list):
-                            for ps in pspec:
-                                if isinstance(ps, dict) and "valueAddedTaxIncluded" in ps:
-                                    vat_inc = ps.get("valueAddedTaxIncluded")
-                                    break
-                        if (vat_inc is False or str(vat_inc).lower() == "false") and p and p > 0:
-                            from app.scraper.vat_resolver import resolve_gross_price
-                            gross_p = resolve_gross_price(p, getattr(self, "_html", "") or "", self.domain, data.currency)
-                            if gross_p and gross_p > p:
-                                p = gross_p
-
-                        if p and not data.price:
-
-                            data.price = p
-
-                            data.winning_selector = "jsonld:schema.org/Product.offers.price"
-
-                            try:
-
-                                data.html_snapshot = json.dumps(off, default=str)[:1500]
-
-                            except Exception:
-
-                                logger.debug("base_parser._extract_product_from_json: ignored error", exc_info=True)
-
-
-
-                        if "availability" in off:
-
-                            avail = str(off["availability"]).lower()
-
-                            if "outofstock" in avail or "soldout" in avail:
-
-                                data.in_stock = False
-
-                            elif "instock" in avail or "in_stock" in avail:
-
-                                data.in_stock = True
-
-
-
-                        # Extract original / list price from priceSpecification or highPrice if present
-
-                        if off.get("highPrice"):
-
-                            hp = parse_numeric_price(off.get("highPrice"), currency=data.currency, domain=self.domain, source_type="jsonld")
-
-                            if hp and data.price and hp > data.price:
-
-                                data.original_price = hp
-
-
-
-                        pspec = off.get("priceSpecification")
-
-                        if isinstance(pspec, dict):
-
-                            orig = parse_numeric_price(pspec.get("maxPrice") or pspec.get("originalPrice") or pspec.get("price"), currency=data.currency, domain=self.domain, source_type="jsonld")
-
-                            if orig and data.price and orig > data.price:
-
-                                data.original_price = orig
-
-                        elif isinstance(pspec, list):
-
-                            for ps in pspec:
-
-                                if isinstance(ps, dict):
-
-                                    orig = parse_numeric_price(ps.get("price") or ps.get("maxPrice"), currency=data.currency, domain=self.domain, source_type="jsonld")
-
-                                    if orig and data.price and orig > data.price:
-
-                                        data.original_price = orig
-
-                                        break
-
-
+                offer = _parse_product_node(node, data.url or "", self.domain, getattr(self, "_html", "") or "")
+                if offer and offer.price:
+                    data.price = offer.price
+                    data.currency = offer.currency
+                    data.original_price = offer.original_price
+                    if offer.in_stock_known:
+                        data.in_stock = offer.in_stock
+                    data.winning_selector = "jsonld:schema.org/Product.offers.price"
+                    data.html_snapshot = json.dumps(node["offers"], default=str)[:1500]
 
             # Fallback MRP from description if not yet found
 
@@ -972,6 +880,15 @@ class BaseStoreParser:
                     data.winning_selector = f"meta[{price_meta.get('property') or price_meta.get('name')}]"
 
                     data.html_snapshot = str(price_meta)[:1000]
+                    amount_key = price_meta.get("property") or price_meta.get("name") or ""
+                    if amount_key in ("product:price:amount", "og:price:amount"):
+                        currency_meta = _meta_tag(soup, amount_key.replace(":amount", ":currency"))
+                        if currency_meta:
+                            from moneyed import CURRENCIES
+                            code = str(currency_meta.get("content", "")).strip().upper()
+                            if code in CURRENCIES:
+                                data.currency = code
+                                data.displayed_offer = (p, code)
 
 
 
@@ -1065,40 +982,25 @@ class BaseStoreParser:
 
 
 
-        # Stock availability patterns
-
+        # Stock availability patterns. The outOfStock flag has inverted polarity.
         stock_patterns = [
-
-            r'"availability"\s*:\s*"(?:https?://schema.org/)?(OutOfStock|InStock)"',
-
-            r'"inStock"\s*:\s*(true|false)',
-
-            r'"outOfStock"\s*:\s*(true|false)',
-
-            r'"listingStatus"\s*:\s*"([^"]+)"',
-
+            (r'"availability"\s*:\s*"(?:https?://schema.org/)?(OutOfStock|InStock)"', False),
+            (r'"inStock"\s*:\s*(true|false)\b', False),
+            (r'"outOfStock"\s*:\s*(true|false)\b', True),
+            (r'"listingStatus"\s*:\s*"([^"]+)"', False),
         ]
 
-        for pat in stock_patterns:
-
-            m = re.search(pat, html, re.I)
-
-            if m:
-
-                val = m.group(1).lower()
-
-                if val in ["outofstock", "false"] or "out_of_stock" in val or "sold_out" in val:
-
-                    data.in_stock = False
-
-                    break
-
-                elif val in ["instock", "true"]:
-
-                    data.in_stock = True
-
-                    break
-
+        for pattern, invert in stock_patterns:
+            match = re.search(pattern, html, re.I)
+            if not match:
+                continue
+            value = match.group(1).lower()
+            if value in {"outofstock", "false"} or "out_of_stock" in value or "sold_out" in value:
+                data.in_stock = invert
+                break
+            if value in {"instock", "true"}:
+                data.in_stock = not invert
+                break
 
 
     def _parse_css_fallback(self, soup: BeautifulSoup, data: ScrapedData):

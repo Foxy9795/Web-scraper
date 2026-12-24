@@ -42,7 +42,7 @@ class AmazonUSParser(BaseStoreParser):
         if location_notice:
             data.location_used = location_used_from_soup(soup)
 
-        from app.scraper.stock_signals import has_active_purchase_control as has_cart_control
+        from app.scraper.stock_signals import has_active_purchase_control as has_cart_control, visible_text_contains
 
         def _real_oos(el) -> bool:
             return not location_notice or bool(re.search(r"currently unavailable|out of stock|back in stock|derzeit nicht|actuellement indisponible", el.get_text(" ", strip=True), re.I))
@@ -112,6 +112,10 @@ class AmazonUSParser(BaseStoreParser):
             data.original_price = None
             data.availability_detail = data.availability_detail or "no_featured_offer"
             mark_unknown_stock(data)
+        elif not location_notice:
+            primary = soup.select_one("#availability .primary-availability-message")
+            if primary and primary.get_text(" ", strip=True).lower().rstrip(".") == "in stock" and visible_text_contains(primary, ["in stock"]):
+                data.in_stock = True
 
         # 2. Authentic Selling Price (Prioritize .priceToPay / .apexPriceToPay scoped strictly to buybox)
         if not data.price and data.in_stock and not no_buybox:
@@ -143,6 +147,7 @@ class AmazonUSParser(BaseStoreParser):
                         stated = explicit_currency(el.get_text(" ", strip=True))   # the price's own text beats the domain's default currency
                         if stated:
                             data.currency = stated
+                            data.displayed_offer = (p, stated)
                         data.winning_selector = f"amazon_dom:{sel}"
                         parent_el = el.parent or el
                         data.html_snapshot = str(parent_el)[:1500]
@@ -165,6 +170,7 @@ class AmazonUSParser(BaseStoreParser):
                                     stated = explicit_currency(sym.get_text(strip=True))
                                     if stated:
                                         data.currency = stated
+                                        data.displayed_offer = (data.price, stated)
                                 data.winning_selector = "amazon_dom:.priceToPay"
                                 data.html_snapshot = str(ptp)[:1500]
                             except ValueError:
