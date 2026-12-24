@@ -58,10 +58,19 @@ jobs:
         run: ruff check .
 
       # Fails the build on a known-vulnerable backend dependency.
+      # Temporarily ignore only advisories with no fixed PyPI release as of 2026-12-24:
+      # - orjson==3.13.0 (latest; transitive via camoufox/browserforge/hrequests, not directly imported):
+      #   PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
+      # - pillow==13.0.0 (latest; advisory is in unused ImageMath): CVE-2026-137940
       - name: Dependency audit (pip-audit)
         run: |
           pip install pip-audit
-          pip-audit -r requirements.lock.txt --no-deps --progress-spinner off
+          pip-audit -r requirements.lock.txt --no-deps --progress-spinner off \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406 \
+            --ignore-vuln CVE-2026-137940
 
       # The browser-layer tests drive a real Chromium; without it they are skipped, which hides a broken layer.
       - name: Install Chromium for the browser-layer tests
